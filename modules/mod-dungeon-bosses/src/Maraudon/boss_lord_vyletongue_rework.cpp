@@ -18,7 +18,7 @@
  *   VY2 Vanish    10 s, then every 15 s: the bomb at his feet, 2 s hidden (threat kept), then him and up to two Vyle
  *                 Images at three floor cells 20+ yd apart (one triple picked uniformly among the valid ones). Only
  *                 he carries the glint. Images: normal no new one while 6 stand; heroic uncapped (ceiling 20, logged).
- *   VY3 Barrage   20 s, then every 30 s: a 4 s bar (not kickable) and the emote; then 75% (heroic 150%) to every
+ *   VY3 Barrage   20 s, then every 30 s: a 4 s bar (not kickable) and the emote; then 75% (heroic 90%) to every
  *                 player he can see. The get-in: one Soak per cloud alive at the resolve (BM-MA1's claim window,
  *                 the cloud and its keep-off ring lifted for its claimer).
  *   VY4 Image     rooted, Shoots a random visible player every 2 s for 2% (heroic 4%); its death pops a cloud and
@@ -488,6 +488,13 @@ private:
         _cloudInfo[added.id] = cloud;
         Log("cloud", Acore::StringFormat("why={} id={} at={:.1f},{:.1f} life={}ms clouds={} tag={}", why, added.id,
             at.GetPositionX(), at.GetPositionY(), life, _cloudInfo.size(), uint32(TAG_VY_SMOKE)));
+        // A cloud that forms while the bar casts is a shelter too (CLEAR4 run 3: an image popped 0.3 s into the
+        // cast and its cloud was never offered; the only shelter was 42 yd off). Register the set again.
+        if (_barrageLandMs && _clouds.ClockMs() < _barrageLandMs)
+        {
+            ClearShelters();
+            RegisterShelters();
+        }
     }
 
     bool Unseen(Unit const* u) const
@@ -720,6 +727,7 @@ private:
         _barrageDue = _fightMs + Tune::kBarrageEveryMs;
         ++_barrages;
         Talk(EMOTE_VY_BARRAGE);
+        _barrageLandMs = _clouds.ClockMs() + Tune::kBarrageCastMs;
         RegisterShelters();
     }
 
@@ -727,10 +735,14 @@ private:
     // nearest the party's center ranked first (ShelterClaimRanks; CLEAR3: the party took the lowest id). Bots
     // step in for the last lead ms and out right after (BM-MA1); the cloud, the clouds it overlaps and the keep-off
     // rings round it are lifted for the claimer (rule 88: the shelter is a hazard by design, paid by the lift).
+    // Called at the bar's start and again for a cloud formed mid-cast (AddCloud): the soaks end when the bar lands.
     void RegisterShelters()
     {
         uint64 const now = _clouds.ClockMs();
-        uint64 const resolve = now + Tune::kBarrageCastMs + Tune::kCloudAliveMarginMs;
+        if (now >= _barrageLandMs)
+            return;
+        uint32 const untilLand = uint32(_barrageLandMs - now);
+        uint64 const resolve = _barrageLandMs + Tune::kCloudAliveMarginMs;
         std::vector<DungeonKit::Puddle> alive;
         for (DungeonKit::Puddle const& p : _clouds.All())
             if (p.Armed(now) && !p.Expired(resolve))
@@ -759,7 +771,7 @@ private:
         {
             DungeonKit::Puddle const& c = alive[i];
             MechanicRef soak = Mechanic::Soak(me, DungeonKit::ToPosition(c.center, c.z),
-                Tune::kBarrageSoakRadiusYd, uint8(count), Ms(Tune::kBarrageCastMs));
+                Tune::kBarrageSoakRadiusYd, uint8(count), Ms(untilLand));
             if (!soak.IsValid())
                 continue;
             soak.ClaimRank(ranks[i]).OneClaimPerBot().ClaimWindow(Ms(lead), Ms(Tune::kBarrageStayMs))
@@ -781,8 +793,9 @@ private:
             }
             _soaks.push_back(soak.Handle());
         }
-        Log("barrage", Acore::StringFormat("n={} shelters={} per-shelter={} lead={}ms stay={}ms players={} tag={}",
-            _barrages, _soaks.size(), count, lead, Tune::kBarrageStayMs, players, uint32(TAG_VY_BARRAGE_SOAK)));
+        Log("barrage", Acore::StringFormat(
+            "n={} shelters={} per-shelter={} lead={}ms stay={}ms players={} land-in={}ms tag={}", _barrages,
+            _soaks.size(), count, lead, Tune::kBarrageStayMs, players, untilLand, uint32(TAG_VY_BARRAGE_SOAK)));
     }
 
     void ClearShelters()
@@ -803,15 +816,17 @@ private:
             return;
         }
         ClearShelters();
+        _barrageLandMs = 0;
         if (r.retryMs)
             _barrageDue = _fightMs + r.retryMs;
         Log("barrage-lost", Acore::StringFormat("end={} retry={}ms", uint32(r.end), r.retryMs));
     }
 
-    // The bar landed: 75% (heroic 150%) on every player he can see; no Weakened (a large hit).
+    // The bar landed: 75% (heroic 90%, R-C5 A) on every player he can see; no Weakened (a large hit).
     void LandBarrage()
     {
         _soaks.clear();     // the shelters resolve at their own timer
+        _barrageLandMs = 0;
         GuidSet seen;
         uint32 hidden = 0;
         for (Player* p : FightPlayers())
@@ -1038,6 +1053,7 @@ private:
         EndVanish();
         _vanishDue = 0;
         _barrageDue = 0;
+        _barrageLandMs = 0;
         _multiShotDue = 0;
         _shootDue = 0;
         _reappearAt = 0;
@@ -1065,6 +1081,7 @@ private:
     uint64 _fightMs = 0;                    // ms since the pull: every timer of the fight
     uint64 _vanishDue = 0;
     uint64 _barrageDue = 0;
+    uint64 _barrageLandMs = 0;              // the clouds' clock when the casting bar lands; 0: no bar
     uint64 _multiShotDue = 0;
     uint64 _shootDue = 0;
     uint64 _reappearAt = 0;
