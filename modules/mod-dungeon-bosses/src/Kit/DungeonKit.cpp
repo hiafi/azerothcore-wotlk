@@ -60,6 +60,8 @@ namespace DungeonKit
             ref.Spell(linger.spellId);
         if (linger.slow && linger.slowSpell)
             ref.Rider(linger.slowSpell);
+        if (linger.noCross)
+            ref.NoCross();
         if (linger.color)
             ref.Color(*linger.color);
         if (linger.tag)

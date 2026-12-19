@@ -911,7 +911,7 @@ private:
             MechanicHandle const zone = Mechanic::Circle(stalker, at, Tune::kStormRadiusYd, Ms(Tune::kStormMarkerMs))
                 .Persistent(Ms(Tune::kStormLifeMs), Ms(Tune::kStormTickMs)).Damage(pct).TankDamage(pct)
                 .School(SPELL_SCHOOL_FROST).Spell(SPELL_MANASTORM_TICK).Tag(TAG_MANASTORM)
-                .Color(BossMechanics::Color::Teal).OnHit([boss](Unit* hit)
+                .Color(BossMechanics::Color::Teal).NoCross().OnHit([boss](Unit* hit)
                 {
                     // AZ5: 4% of maximum mana a tick, players fighting him only (rule 27).
                     Player* player = hit ? hit->ToPlayer() : nullptr;

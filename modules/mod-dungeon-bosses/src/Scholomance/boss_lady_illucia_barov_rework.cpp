@@ -296,6 +296,7 @@ private:
             linger.spellId = SPELL_IB_MEMORY;
             linger.slow = false;            // SC IB2: 10% a second, no slow
             linger.tag = TAG_MEMORY;
+            linger.noCross = true;          // every tick is a registry failure: GradeWatch takes the Passing Grade
             Position const from = DungeonKit::ToPosition(piece.from, z);
             Position const to = DungeonKit::ToPosition(piece.to, z);
             MechanicRef ref = DungeonKit::Linger(owner, BossMechanics::Shapes::Line(from, to, kTrailWidth), linger);

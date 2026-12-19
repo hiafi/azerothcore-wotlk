@@ -2254,7 +2254,7 @@ private:
         ref.Persistent(Ms(BrdRingOfLaw::kVenomSpitLifeMs), Ms(BrdRingOfLaw::kVenomSpitTickMs))
             .Damage(BrdRingOfLaw::kVenomSpitPct(_heroic)).TankDamage(BrdRingOfLaw::kVenomSpitPct(_heroic))
             .Spell(BrdRingOfLaw::SPELL_RW_VENOM_SPIT)
-            .Tag(BrdRingOfLaw::TAG_RW_VENOM_SPIT);
+            .Tag(BrdRingOfLaw::TAG_RW_VENOM_SPIT).NoCross();
         BrdRingOfLaw::JudgedPersistent(ref, me, "risen-venom-spit");
         if (ref.IsValid())
             if (Creature* pool = owner->SummonCreature(NPC_BRD_STALKER, spot, TEMPSUMMON_TIMED_DESPAWN,
