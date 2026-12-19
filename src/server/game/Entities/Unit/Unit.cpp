@@ -82,8 +82,10 @@
 #include "World.h"
 #include "WorldPacket.h"
 #include <algorithm>
+#include <boost/container/small_vector.hpp> // Custom: proc walk snapshot
 #include <cmath>
 #include <limits>
+#include <unordered_set>
 
 // Speeds at Rate.MoveSpeed.NPC/Player = 1
 static constexpr std::array<float, MAX_MOVE_TYPE> DefaultMoveSpeed =
@@ -12768,8 +12770,35 @@ void Unit::GetProcAurasTriggeredOnEvent(AuraApplicationProcContainer& aurasTrigg
     // or generate one on our own
     else
     {
-        for (AuraApplicationMap::iterator itr = GetAppliedAuras().begin(); itr != GetAppliedAuras().end(); ++itr)
-            processAuraApplication(itr->second);
+        // Custom: walk a snapshot. m_appliedAuras is a flat_multimap (upstream de866ed4f8), so a CheckProc or
+        // PrepareProc hook that applies or removes an aura on this unit (the Arcane Mastery marker 200085 from
+        // spell_mage_clearcasting / spell_mage_missile_barrage_proc) shifts or reallocates the vector under a live
+        // iterator and the walk reads freed memory (worldserver GP fault, Maraudon CLEAR3 2026-12-19, Uldaman
+        // 2026-11-27). Applications are freed only in Aura::_DeleteRemovedApplications and
+        // Unit::_DeleteRemovedAuras, never inside a proc, so these pointers outlive the walk. Local, not a member:
+        // the walk is re-entrant (a triggered cast runs a nested walk on the same unit).
+        boost::container::small_vector<AuraApplication*, 64> snapshot;
+        snapshot.reserve(m_appliedAuras.size());
+        for (auto const& [id, aurApp] : m_appliedAuras)
+            snapshot.push_back(aurApp);
+
+        for (AuraApplication* aurApp : snapshot)
+        {
+            if (aurApp->GetRemoveMode())
+                continue;
+            std::size_t const sizeBefore = m_appliedAuras.size();
+            processAuraApplication(aurApp);
+            // Custom: name each aura whose proc hook changes the applied auras mid-walk, once per aura id per
+            // thread (safe now; it shows which hooks would have crashed the live walk).
+            if (m_appliedAuras.size() != sizeBefore)
+            {
+                thread_local std::unordered_set<uint32> reported;
+                uint32 const auraId = aurApp->GetBase()->GetId();
+                if (reported.insert(auraId).second)
+                    LOG_INFO("spells.aura", "Proc walk on {}: aura {} changed the applied auras mid-walk ({} -> {}); "
+                        "walked a snapshot", GetGUID().ToString(), auraId, sizeBefore, m_appliedAuras.size());
+            }
+        }
     }
 }
 
