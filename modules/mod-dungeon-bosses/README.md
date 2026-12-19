@@ -795,7 +795,7 @@ boss file's test table its own.
 | `pair` | (D3, Morphaz and Hazzas) `info` |
 | `jammalan` | (D4, Jammal'an and Ogom) `info` |
 | `avatar` | (D5) `info` `state` `corrupt` `nova` `drain` `keeper` `feed` `pool` `reset` |
-| `shade` | (D6) `info` `hardmode [show\|arm\|clear]` |
+| `shade` | (D6) `info` `hardmode [show\|arm\|clear]` `state` `cloud` `sleep` `nightmare` `roar` `breath` `sweep` `poison` `dreamer` `whelps` |
 | `shadehm` | (D6H, Wake the Dreamer, heroic) `info` `state` |
 | `atal` | (D7) `info` `hardmode [show\|arm\|clear]` |
 | `atalhm` | (D7H, The Wardens Return, heroic) `info` `state` |

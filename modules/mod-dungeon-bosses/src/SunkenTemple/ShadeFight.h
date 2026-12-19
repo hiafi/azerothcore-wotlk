@@ -25,6 +25,17 @@
  * Units the package summons come from Summon (despawned by D6's cleanup, a DungeonKit::SummonSet: W15) and registry
  * handles go to Track (canceled with the fight). Bot shapes take `.Within(SunkenTempleRework::FloorBounds(
  * SLOT_SHADE))` (rule 14).
+ *
+ * D6's hooks for the hard mode (D6-SHADEFIGHT-READY.txt; the spec's Hard mode, S:1419-1465, handoff D6H digest):
+ *   the clouds   AddCloud (a stage 2 bed where an add died: count-1 on heroic, the coming Waking Nightmare's Soak
+ *                covers it like any cloud), RemoveCloud (the Wanderer drinks one), Clouds (where they are),
+ *                SetCloudRise (stage 2: none rise any more), SetCloudLifeMs (the hard mode's 20 s clouds)
+ *   the sleeps   SetDreamerSleeps (stage 2: his own sleeps stop, no Dreamwalker), PutToSleep (Lull: a 2 s sleep as a
+ *                cloud's, Restless after), IsAsleep, TimesSlept
+ *   the clock    NextNightmareAtMs (the P4 BeatClock's beat: the hold until 15 s before it), NightmaresLanded
+ *   the events   WakeTheDreamerPackage::OnDreamerSleeps (a brood wave with each sleep), OnNightmareCast,
+ *                OnNightmareLanded (the sleepers), OnAddDied (every add of the fight: the stage 2 beds)
+ * Every time is on the fight's clock (ClockMs, ms since the pull).
  */
 
 #ifndef MOD_DUNGEON_BOSSES_SUNKEN_TEMPLE_SHADE_FIGHT_H
@@ -32,6 +43,7 @@
 
 #include "BossMechanics.h"
 #include "Define.h"
+#include "ObjectGuid.h"
 #include "Position.h"
 #include "SunkenTempleRework.h"
 #include <functional>
@@ -78,6 +90,42 @@ namespace ShadeRework
         virtual void Log(char const* mechanic, std::string const& detail = {}) = 0;
         // The players the fight acts on: on the threat list, alive, in the world, not a game master, the tank too.
         virtual std::vector<Player*> FightPlayers() = 0;
+
+        // ---- D6's hooks for the hard mode (D6-SHADEFIGHT-READY.txt) ----
+
+        // A Deep Slumber cloud (5 yd) at `at`, armed after `armMs` (the marker shows at once), for `lifeMs`. On heroic
+        // (the hard mode is heroic) one sleeper a cloud: it goes when its sleeper wakes. The next Waking Nightmare's
+        // Soak covers it like any cloud alive past the landing (a stage 2 bed: AddCloud(pos, 15000, 0, "bed")).
+        // Returns its id (0: refused).
+        virtual uint32 AddCloud(Position const& at, uint32 lifeMs, uint32 armMs, char const* why) = 0;
+        // The cloud goes now (the Wanderer drinks it). Its sleeper, if any, sleeps on to the end of the 2 s.
+        virtual void RemoveCloud(uint32 id, char const* why) = 0;
+        struct CloudView
+        {
+            uint32 id = 0;
+            Position at;                    // the center (z on the floor)
+            float radius = 0.f;
+            bool armed = false;
+            ObjectGuid sleeper;             // heroic: the one who sleeps in it now (empty: free)
+            uint64 expiresAtMs = 0;         // the fight's clock
+        };
+        virtual std::vector<CloudView> Clouds() const = 0;
+        // false: no cloud rises any more (stage 2: "no clouds rise any more"); true again restores the timetable.
+        virtual void SetCloudRise(bool on) = 0;
+        // The life of the clouds he raises from now (the hard mode's 20 s; 0: his own, 30 s).
+        virtual void SetCloudLifeMs(uint32 lifeMs) = 0;
+
+        // false: his own sleeps stop (stage 2 "he no longer sleeps": no Dreamwalker, no heal); a sleep running ends.
+        virtual void SetDreamerSleeps(bool on) = 0;
+        // A 2 s sleep on `player` as a cloud's (Lull): 90% less damage taken, then Restless (heroic +5 s a sleep);
+        // counts as a sleep. False: dead, Restless, already asleep, or immune.
+        virtual bool PutToSleep(Player* player, char const* why) = 0;
+        virtual bool IsAsleep(Player const* player) const = 0;
+        virtual uint32 TimesSlept(Player const* player) const = 0;
+
+        // The next Waking Nightmare's landing on the fight's clock (its cast starts 4 s before).
+        virtual uint64 NextNightmareAtMs() const = 0;
+        virtual uint32 NightmaresLanded() const = 0;
     };
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -93,6 +141,17 @@ namespace ShadeRework
         virtual void OnUpdate(ShadeFight& /*fight*/, uint32 /*diff*/) { }
         // The encounter ends: the boss's death (won), a wipe or an evade. Undo everything here.
         virtual void OnEnd(ShadeFight& /*fight*/, bool /*won*/) { }
+        // His k-th own sleep starts (0-based: 30, 75, 120 s; never once SetDreamerSleeps(false)): the brood waves.
+        virtual void OnDreamerSleeps(ShadeFight& /*fight*/, uint32 /*k*/) { }
+        // The k-th Waking Nightmare's 4 s cast starts (0-based); it lands at `landsAtMs` (the fight's clock).
+        virtual void OnNightmareCast(ShadeFight& /*fight*/, uint32 /*k*/, uint64 /*landsAtMs*/) { }
+        // The k-th Waking Nightmare landed; `sleepers` slept through it (the rest took the awake hit).
+        virtual void OnNightmareLanded(ShadeFight& /*fight*/, uint32 /*k*/, std::vector<ObjectGuid> const& /*sleepers*/)
+        {
+        }
+        // Any add of the fight died (his whelps, the personal Nightmares, a Dreamwalker, the package's own summons):
+        // the stage 2 beds. Called from the boss's SummonedCreatureDies, before the corpse goes.
+        virtual void OnAddDied(ShadeFight& /*fight*/, Creature* /*add*/, Unit* /*killer*/) { }
         // Extra entries for the bots' boss data (bots never fight the hard mode; kept for the GM's group checks).
         virtual void DescribeExtra(ShadeFight& /*fight*/, BossMechanics::Descriptor& /*d*/) { }
         // One line for `.dbtest sunk shadehm state`.
