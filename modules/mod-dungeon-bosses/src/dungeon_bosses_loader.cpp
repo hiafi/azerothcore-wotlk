@@ -365,6 +365,23 @@ void AddSC_boss_princess_theradras_rework();        // D9: Princess Theradras (T
 void AddSC_theradras_hard_mode_rework();            // D9H: Mother of the Centaur (.dbtest mara mother)
 void AddSC_npc_zaetar_bound_spirit_rework();        // D9H: Zaetar's Bound Spirit (.dbtest mara bound)
 void AddSC_dungeon_bosses_mara_commandscript();
+// Sunken Temple (map 109): the Sunken Temple skeleton (WP-S0): the instance (registered under the stock name
+// instance_sunken_temple, replacing the stock one; with go_sunk_atalai_statue and the inert Hex of Jammal'an and Awaken
+// the Soulflayer spell scripts), the boss stubs every boss WP fills and the `.dbtest sunk` shell. The boss WPs (D1 to
+// D8, D6H, D7H) and Q add their lines here through the orchestrator. KT-ST's SunkenTempleKit has no AddSC_.
+void AddSC_instance_sunken_temple_rework();         // S0: the instance, the statues, the two inert spell scripts
+void AddSC_boss_dreamscythe_rework();               // D1: Dreamscythe (.dbtest sunk dreamscythe)
+void AddSC_boss_weaver_rework();                    // D2: Weaver (.dbtest sunk weaver)
+void AddSC_boss_morphaz_hazzas_rework();            // D3: Morphaz and Hazzas (.dbtest sunk pair)
+void AddSC_boss_jammalan_ogom_rework();             // D4: Jammal'an and Ogom (.dbtest sunk jammalan)
+void AddSC_boss_avatar_of_hakkar_rework();          // D5: the Avatar of Hakkar (.dbtest sunk avatar)
+void AddSC_boss_shade_of_eranikus_rework();         // D6: the Shade of Eranikus (ShadeFight.h's hooks)
+void AddSC_shade_of_eranikus_hard_mode_rework();    // D6H: Wake the Dreamer (.dbtest sunk shadehm)
+void AddSC_go_essence_font_wake_rework();           // D6H: the Essence Font (go_essence_font_wake)
+void AddSC_boss_atalalarion_rework();               // D7: Atal'alarion (AtalalarionFight.h's hooks)
+void AddSC_atalalarion_hard_mode_rework();          // D7H: The Wardens Return (.dbtest sunk atalhm)
+void AddSC_defenders_sunken_temple_rework();        // D8: the six statue Defenders (.dbtest sunk defenders)
+void AddSC_dungeon_bosses_sunk_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
 // `.wbtest` (src/WorldBosses/WorldBossKit.cpp; the boss WPs never edit this file)
 void AddSC_world_bosses_rework();
@@ -771,6 +788,18 @@ void Addmod_dungeon_bossesScripts()
     AddSC_boss_princess_theradras_rework();
     AddSC_theradras_hard_mode_rework();
     AddSC_npc_zaetar_bound_spirit_rework();
+    AddSC_instance_sunken_temple_rework();
+    AddSC_boss_dreamscythe_rework();
+    AddSC_boss_weaver_rework();
+    AddSC_boss_morphaz_hazzas_rework();
+    AddSC_boss_jammalan_ogom_rework();
+    AddSC_boss_avatar_of_hakkar_rework();
+    AddSC_boss_shade_of_eranikus_rework();
+    AddSC_shade_of_eranikus_hard_mode_rework();
+    AddSC_go_essence_font_wake_rework();
+    AddSC_boss_atalalarion_rework();
+    AddSC_atalalarion_hard_mode_rework();
+    AddSC_defenders_sunken_temple_rework();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();
@@ -829,4 +858,5 @@ void Addmod_dungeon_bossesScripts()
     AddSC_dungeon_bosses_bfd_commandscript();
     AddSC_dungeon_bosses_rfd_commandscript();
     AddSC_dungeon_bosses_mara_commandscript();
+    AddSC_dungeon_bosses_sunk_commandscript();
 }

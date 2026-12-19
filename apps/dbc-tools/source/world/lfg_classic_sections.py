@@ -30,8 +30,8 @@ A section's last boss moves `lastEncounterDungeon` (the Finder's completion link
 section 1 edit, nothing to write by hand), 230 the Ring -> 30, 235 Bael'Gar -> 308, 237 Argelmach -> 309; 245 the
 Emperor stays 276. The same edit is what the heroic copies follow.
 
-Gnomeregan's two sections (14 and 320), Uldaman's three (22, 323 and 324), Dire Maul West's credit move (36) and
-Wailing Caverns' two sections (1 and 332) follow at the end of the file.
+Gnomeregan's two sections (14 and 320), Uldaman's three (22, 323 and 324), Dire Maul West's credit move (36),
+Wailing Caverns' two sections (1 and 332) and Sunken Temple's two (341 and 28) follow at the end of the file.
 
 Shared file (no --scope owns it): only a full generate.py run writes these rows. `instance_encounters` rows naming 308
 and 309 need `lfgdungeons_dbc` 308 / 309 loaded first (ObjectMgr::LoadInstanceEncounters skips the row otherwise): the
@@ -159,4 +159,27 @@ lfg_override(1, last_encounter=586)
 lfg_dungeon(
     332, "Wailing Caverns - The Winding Chasm", map_id=43, like=1, min_level=15, max_level=25, target_level=19,
     last_encounter=591, position=(-118.1, -73.1, -68.1, 4.94),
+)
+
+# Sunken Temple's two Dungeon Finder sections (Sunken Temple build, WP-S0; handoff 2.5, 4.1 S0 bullet and 7 #6, ruled
+# A in 10).
+# Stock has one entry on map 109, 28 "Sunken Temple" (levels 45-55, target 49, no `lfg_dungeon_template` row: the
+# queue lands on areatrigger 446's target), ended by the Shade of Eranikus (493). The rework splits the dungeon in two
+# runs from the same zone-in (the heroic entries 342 and 343 are WP-H's, source/world/lfg_classic_heroic.py; they copy
+# each row's start and complete on the heroic copy of the same boss):
+#
+# | Section | Finder entry | Window (target) | Start | Last boss (completes the run) |
+# | 1 The ring | 341 (new) | 45-55 (49) | the zone-in | Weaver (487) |
+# | 2 The main level | 28 (stock row) | 45-55 (49), stock | the zone-in | the Shade of Eranikus (493), stock |
+#
+# Section 1: `like=28` gives the texture, description, expansion and order of the stock row, so the entry joins Random
+# Classic (258) with it; Weaver (487) takes the new link. Its name is a designer question (STAGE-S0 report). Section 2:
+# the stock row keeps its final boss and gets a template row at the zone-in (SunkenTempleRework.h kZoneIn), so a
+# Finder group lands where a walking group enters. The optional wing (the statues, the Defenders and Atal'alarion)
+# belongs to the main level and completes no Finder entry. No new normal DungeonEncounter row is written.
+lfg_override(28, position=(-319.24, 99.9, -131.85, 3.19))
+
+lfg_dungeon(
+    341, "Sunken Temple - The Ring", map_id=109, like=28, min_level=45, max_level=55, target_level=49,
+    last_encounter=487, position=(-319.24, 99.9, -131.85, 3.19),
 )
