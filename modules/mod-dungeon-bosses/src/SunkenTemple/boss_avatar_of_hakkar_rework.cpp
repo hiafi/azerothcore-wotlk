@@ -931,7 +931,7 @@ private:
         if (!ref.IsValid())
             return;
         ref.Damage(pct).TankDamage(pct).School(kSchoolShadow).Spell(SPELL_AV_SPAT_POOL).Eligible(players)
-            .Color(BossMechanics::Color::Green).Tag(TAG_AV_POOL)
+            .Color(BossMechanics::Color::Green).Tag(TAG_AV_POOL).NoCross()
             .OnHit([owner](Unit* hit) { OnPoolHit(owner, hit); });
         _poolSet = ref.Handle();
         _poolSetPct = pct;

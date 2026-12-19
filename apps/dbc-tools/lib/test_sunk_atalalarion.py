@@ -381,9 +381,9 @@ class AtalalarionSqlTest(unittest.TestCase):
                                              "`SourceGroup` = 2 AND `SourceEntry` = 8580 AND `SourceId` = 0")
 
     def test_the_seal_gameobject(self):
-        self.assertEqual(self.statements[2], f"DELETE FROM `gameobject_template` WHERE `entry` = {SEAL_GO}")
-        insert = self.statements[3]
-        match = re.match(r"INSERT INTO `gameobject_template` \(([^)]*)\) VALUES \((.*)\)$", insert)
+        insert = self.statements[2]     # an upsert: gameobject_template rows are never deleted (codestyle-sql)
+        match = re.match(r"INSERT INTO `gameobject_template` \(([^)]*)\) VALUES \((.*)\) ON DUPLICATE KEY UPDATE ",
+                         insert)
         self.assertTrue(match)
         columns = [c.strip(" `") for c in match.group(1).split(",")]
         values = [v.strip() for v in re.findall(r"\s*('(?:[^']|'')*'|[^,]+)", match.group(2))]
@@ -394,19 +394,20 @@ class AtalalarionSqlTest(unittest.TestCase):
         self.assertEqual(int(row["type"]), 5)
         self.assertEqual(int(row["displayId"]), _visual("AT_SEAL_GODI"))
         self.assertEqual(row["ScriptName"], "''")
-        self.assertEqual(self.statements[4], f"DELETE FROM `gameobject_template_addon` WHERE `entry` = {SEAL_GO}")
-        self.assertTrue(self.statements[5].endswith(f"VALUES ({SEAL_GO}, 0, 16, 0, 0, 0, 0, 0, 0)"))
+        self.assertNotIn("DELETE FROM `gameobject_template` ", " ".join(self.statements))
+        self.assertEqual(self.statements[3], f"DELETE FROM `gameobject_template_addon` WHERE `entry` = {SEAL_GO}")
+        self.assertTrue(self.statements[4].endswith(f"VALUES ({SEAL_GO}, 0, 16, 0, 0, 0, 0, 0, 0)"))
         self.assertRegex(_header(), r"GO_SEAL\s*=\s*kGameObjectSlice\.first \+ 0,")
 
     def test_texts_are_the_helpers_output(self):
         common, ns = _texts()
         sql = common.creature_text_sql(ENTRY, ns["TEXTS"], ns["TEXT_COMMENT"])
         rendered = [" ".join(s.split()) for s in sql.split(";\n") if s.strip()]
-        self.assertEqual([s.rstrip(";") for s in self.statements[6:]], [s.rstrip(";") for s in rendered])
-        self.assertIn("`GroupID` IN (2, 3, 4, 5, 6, 7, 8)", self.statements[6])     # 0 and 1 stay stock
+        self.assertEqual([s.rstrip(";") for s in self.statements[5:]], [s.rstrip(";") for s in rendered])
+        self.assertIn("`GroupID` IN (2, 3, 4, 5, 6, 7, 8)", self.statements[5])     # 0 and 1 stay stock
 
     def test_nothing_else_is_touched(self):
-        for s in self.statements[6:]:
+        for s in self.statements[5:]:
             self.assertTrue(s.startswith(("DELETE FROM `creature_text` ", "INSERT INTO `creature_text` ")), s[:60])
         body = " ".join(self.statements)
         for forbidden in ("creature_template", "waypoint", "creature_addon", "`creature` ", "INSERT INTO `conditions`",

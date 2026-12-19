@@ -17,13 +17,16 @@ DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId` = 22 AND `SourceGroup` 
 -- script summons on the water over a seal a chain is about to hit and despawns when the chain falls. Generic (type 5),
 -- V's AT_SEAL_GODI 5812 (WarlockMountRitualCircle01, 13 yd across) at size 0.92: 12 yd across, the 6 yd seal.
 -- Not selectable (flags 16). No spawn: summoned only.
-DELETE FROM `gameobject_template` WHERE `entry` = 301623;
+-- Upsert: gameobject_template rows are never deleted (codestyle-sql not_delete).
 INSERT INTO `gameobject_template` (`entry`, `type`, `displayId`, `name`, `IconName`, `castBarCaption`, `unk1`, `size`,
     `Data0`, `Data1`, `Data2`, `Data3`, `Data4`, `Data5`, `Data6`, `Data7`, `Data8`, `Data9`, `Data10`, `Data11`,
     `Data12`, `Data13`, `Data14`, `Data15`, `Data16`, `Data17`, `Data18`, `Data19`, `Data20`, `Data21`, `Data22`,
     `Data23`, `AIName`, `ScriptName`, `VerifiedBuild`) VALUES
 (301623, 5, 5812, 'Seal of the Atal''ai', '', '', '', 0.92, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, '', '', 0);
+    0, 0, 0, 0, 0, '', '', 0)
+ON DUPLICATE KEY UPDATE `type` = VALUES(`type`), `displayId` = VALUES(`displayId`), `name` = VALUES(`name`),
+    `size` = VALUES(`size`), `Data0` = VALUES(`Data0`), `Data1` = VALUES(`Data1`), `Data2` = VALUES(`Data2`),
+    `Data3` = VALUES(`Data3`), `AIName` = VALUES(`AIName`), `ScriptName` = VALUES(`ScriptName`);
 DELETE FROM `gameobject_template_addon` WHERE `entry` = 301623;
 INSERT INTO `gameobject_template_addon` (`entry`, `faction`, `flags`, `mingold`, `maxgold`, `artkit0`, `artkit1`,
     `artkit2`, `artkit3`) VALUES

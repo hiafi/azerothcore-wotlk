@@ -40,13 +40,16 @@ UPDATE `gameobject` SET `state` = 0 WHERE `id` = 149433 AND `guid` = 268934;
 -- The start object 301620 (go_sunk_avatar_focus): a goober at the summoning focus (the Evil God Spell Focus 148422's
 -- spot), V's AV_START_OBJECT_GODI 1327 (Summon_Ritual). Any player out of combat uses it; the script refuses while he
 -- fights and once he is dead. No lock, no quest, no event.
-DELETE FROM `gameobject_template` WHERE `entry` = 301620;
+-- Upsert: gameobject_template rows are never deleted (codestyle-sql not_delete).
 INSERT INTO `gameobject_template` (`entry`, `type`, `displayId`, `name`, `IconName`, `castBarCaption`, `unk1`, `size`,
     `Data0`, `Data1`, `Data2`, `Data3`, `Data4`, `Data5`, `Data6`, `Data7`, `Data8`, `Data9`, `Data10`, `Data11`,
     `Data12`, `Data13`, `Data14`, `Data15`, `Data16`, `Data17`, `Data18`, `Data19`, `Data20`, `Data21`, `Data22`,
     `Data23`, `AIName`, `ScriptName`, `VerifiedBuild`) VALUES
 (301620, 10, 1327, 'Altar of Hakkar', '', '', '', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, '', 'go_sunk_avatar_focus', 0);
+    0, 0, '', 'go_sunk_avatar_focus', 0)
+ON DUPLICATE KEY UPDATE `type` = VALUES(`type`), `displayId` = VALUES(`displayId`), `name` = VALUES(`name`),
+    `size` = VALUES(`size`), `Data0` = VALUES(`Data0`), `Data1` = VALUES(`Data1`), `Data2` = VALUES(`Data2`),
+    `Data3` = VALUES(`Data3`), `AIName` = VALUES(`AIName`), `ScriptName` = VALUES(`ScriptName`);
 DELETE FROM `gameobject_template_addon` WHERE `entry` = 301620;
 INSERT INTO `gameobject_template_addon` (`entry`, `faction`, `flags`, `mingold`, `maxgold`, `artkit0`, `artkit1`,
     `artkit2`, `artkit3`) VALUES

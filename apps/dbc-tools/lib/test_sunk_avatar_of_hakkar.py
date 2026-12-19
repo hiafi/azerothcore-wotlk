@@ -435,7 +435,7 @@ class AvatarSqlTest(unittest.TestCase):
                           (MODULE_DIR / "SunkenTempleRework.h").read_text(encoding="utf-8"))
         self.assertEqual([float(v) for v in values[7:10]], [float(focus.group(i)) for i in (1, 2, 3)])
         template = [s for s in self.statements if s.startswith("INSERT INTO `gameobject_template` ")][0]
-        tvalues = _values(template.split(" VALUES (", 1)[1].rstrip(")"))
+        tvalues = _values(template.split(" VALUES (", 1)[1].split(") ON DUPLICATE KEY UPDATE ", 1)[0])
         self.assertEqual(int(tvalues[2]), _visual("AV_START_OBJECT_GODI"))
 
     def test_texts_are_the_helpers_output(self):
@@ -454,7 +454,8 @@ class AvatarSqlTest(unittest.TestCase):
             self.assertTrue(match, s[:60])
             table = match.group(1)
             self.assertEqual(len(match.group(2).split(",")), LIVE_COLUMNS[table], table)
-            for row in re.findall(r"\((\d+, .*?)\)(?:,|$)", match.group(3)):
+            rows = match.group(3).split(" ON DUPLICATE KEY UPDATE ", 1)[0]    # gameobject_template is an upsert
+            for row in re.findall(r"\((\d+, .*?)\)(?:,|$)", rows):
                 self.assertEqual(len(_values(row)), LIVE_COLUMNS[table], row[:60])
 
     def test_nothing_else_is_touched(self):

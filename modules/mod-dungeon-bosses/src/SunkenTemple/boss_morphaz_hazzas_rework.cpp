@@ -333,7 +333,7 @@ struct boss_hazzas_rework : public BossAI
         // question 2).
         MechanicRef fires = Mechanic::ZoneSet(me, BossMechanics::ZoneSets::Spec().Tick(Ms(Tune::kFireTickMs)));
         fires.Damage(Tune::kFirePct).TankDamage(Tune::kFirePct).School(SPELL_SCHOOL_FIRE)
-            .Spell(SPELL_ANIMATE_FLAME_FIRE).Within(_bounds).Tag(TAG_ANIMATE_FLAME);
+            .Spell(SPELL_ANIMATE_FLAME_FIRE).Within(_bounds).Tag(TAG_ANIMATE_FLAME).NoCross();
         DungeonKit::ApplySide(fires, DreamSide::Awake, SPELL_DREAMING);
         _fireSet = fires.Handle();
 

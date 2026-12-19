@@ -358,7 +358,7 @@ private:
         float const pct = Tune::kBathPct(_heroic);
         return ref.Persistent(Ms(Tune::kFightLongMs), Ms(Tune::kBathTickMs)).Damage(pct).TankDamage(pct)
             .School(SPELL_SCHOOL_NATURE).Spell(SPELL_ACID_BATH_HIT).Within(_bounds)
-            .Color(BossMechanics::Color::Green).Tag(TAG_ACID_BATH);
+            .Color(BossMechanics::Color::Green).Tag(TAG_ACID_BATH).NoCross();
     }
 
     // The pull: he turns and breathes down the hall behind him; the bath is a wall for the fight.

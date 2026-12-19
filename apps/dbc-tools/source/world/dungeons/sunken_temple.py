@@ -331,8 +331,8 @@ sunken_temple = dungeon(
             8580: _boss(8580, 550_000),             # Atal'alarion (kAtalalarion)
             # The six statue Defenders (kStatueDefender 79,000): boss bodies, a 20 s pull each.
             **{entry: _boss(entry, 79_000) for entry in (5712, 5713, 5714, 5715, 5716, 5717)},
-            # The Spawn of Hakkar (the stock rare patrol, a trash body on the rare tier): only its own heroic lootid, so the
-            # Heroic tier of its two list items drops (WP L; source/items/sunken_temple_loot.py).
+            # The Spawn of Hakkar (the stock rare patrol, a trash body on the rare tier): only its own heroic lootid, so
+            # the Heroic tier of its two list items drops (WP L; source/items/sunken_temple_loot.py).
             5708: dict(columns=_own_loot(5708)),
             **{entry: values for entry, values in _KIT_HEROIC.items() if entry in _declared},
         },
