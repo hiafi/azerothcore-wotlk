@@ -268,6 +268,29 @@ struct boss_avatar_of_hakkar_rework : public BossAI
         Cleanup();
         BossAI::JustDied(killer);
         EventDone(me);
+        FillEggs();
+    }
+
+    // WP Q: his death fills the Egg of Hakkar of every holder of The God Hakkar on the map (AvatarOfHakkarLogic.h
+    // Egg; normal and heroic). The empty egg goes first, so the filled one takes its bag slot; a failed store (never
+    // expected: the slot was just freed) gives the empty egg back.
+    void FillEggs()
+    {
+        uint32 filled = 0;
+        for (MapReference const& ref : me->GetMap()->GetPlayers())
+        {
+            Player* p = ref.GetSource();
+            if (!p || !Egg::FillsEgg(p->GetQuestStatus(Egg::QUEST_GOD_HAKKAR) == QUEST_STATUS_INCOMPLETE,
+                p->HasItemCount(Egg::ITEM_EGG, 1, false), p->HasItemCount(Egg::ITEM_FILLED_EGG, 1, true)))
+                continue;
+            p->DestroyItemCount(Egg::ITEM_EGG, 1, true);
+            if (p->AddItem(Egg::ITEM_FILLED_EGG, 1))
+                ++filled;
+            else
+                p->AddItem(Egg::ITEM_EGG, 1);
+        }
+        if (filled)
+            LogFiring(me, kKey, "egg-filled", uint32(_fightMs), Acore::StringFormat("players={}", filled));
     }
 
     // Only the Bloodkeepers join his fight; the pool looks live in _poolLooks (Cleanup despawns them), never zoned.

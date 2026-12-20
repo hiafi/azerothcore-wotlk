@@ -549,6 +549,26 @@ namespace AvatarOfHakkar
         float const group = float(Tune::kGroupDps) * (heroic ? Tune::kDpsPerDpsHeroic : Tune::kDpsPerDpsNormal);
         return group > 0.f ? KeeperWaveDps(heroic) / group : 0.f;
     }
+
+    // ---- The Egg of Hakkar (WP Q; the spec's Dungeon quests walkthrough, decision 66 A) ----
+    // The God Hakkar (3528, the open-world capstone) asks for the Filled Egg of Hakkar. Stock filled it with the
+    // Essence of Hakkar his corpse dropped, after the egg itself had started the event; D5's start object replaced
+    // that start, so his death fills it: on either difficulty, every player on the map with 3528 in the log, not yet
+    // complete, who carries the empty egg in the bags (never the bank) gets the filled egg in its place. The Essence
+    // of Hakkar no longer drops (the quest SQL rev drops its loot row: it would be a second, useless copy).
+    namespace Egg
+    {
+        inline constexpr std::uint32_t QUEST_GOD_HAKKAR = 3528;
+        inline constexpr std::uint32_t ITEM_EGG = 10465;            // Egg of Hakkar (3528's StartItem)
+        inline constexpr std::uint32_t ITEM_FILLED_EGG = 10662;     // Filled Egg of Hakkar (3528's objective)
+
+        // One player at his death: the quest incomplete (QUEST_STATUS_INCOMPLETE), the empty egg in the bags and no
+        // filled egg yet (a filled egg completes the quest, so a second one is never wanted).
+        constexpr bool FillsEgg(bool questIncomplete, bool carriesEgg, bool carriesFilledEgg)
+        {
+            return questIncomplete && carriesEgg && !carriesFilledEgg;
+        }
+    }
 }
 
 #endif

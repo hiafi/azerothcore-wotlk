@@ -47,7 +47,8 @@ Whelp and Nightmare 302160-302162 (D6), the Wake the Dreamer brood 302175-302177
 302195-302200 (D7H) and the Defenders' Guardians, ward, totem and skeleton 302210-302215 (D8). The units that get NO
 heroic body: the dream stalkers and every look or marker helper (302125 Dream Stalker, 302130-302131 the Weaver's
 pool and fate stalkers, 302135 Animate Flame, 302151 Spat Blood, 302163 Dream Cloud, 302190 Chain Stalker), the
-dreamers' stand-in 302124 (friendly) and Q's quest NPCs (302220-302224, pinned normal-only).
+dreamers' stand-in 302124 (friendly) and Q's quest NPCs (302220-302224, pinned normal-only; the entrance NPC 302220 is
+an `extra=` npc, which gets no heroic template).
 
 **Spawns.** Every non-event spawn of the live map takes the heroic bit through the generated `spawnMask | 2` UPDATE
 (312 creature and 16 gameobject spawns, all spawnMask 1 live), except the spawns S0's revs hid (spawnMask 0: the 179
@@ -239,8 +240,8 @@ _KIT_HEROIC = {
 }
 
 # The Quest WP's friendly NPCs (the creature slice 302220-302224, handoff 3.3: heroic is level 60 and has no dungeon
-# quests; rule 142 analog: hand spawns at spawnMask 1) stay normal-only. Nothing is declared there yet; the pin is in
-# place so the heroic emitter never adds the bit to a quest giver.
+# quests; rule 142 analog: hand spawns at spawnMask 1) stay normal-only: the entrance NPC 302220 (WP Q, an `extra=`
+# npc above); 302221-302224 are spare. The pin keeps the heroic emitter from adding the bit to a quest giver.
 _NORMAL_ONLY_CREATURES = tuple(range(302220, 302225))
 
 _KIT_NPCS = Path(__file__).resolve().parents[2] / "npcs" / "sunken_temple"
@@ -312,6 +313,9 @@ sunken_temple = dungeon(
         # spawns (source/npcs/sunken_temple/heroic_clones.py; the S0 rev repoints 39828, 39833, 39840 and 39745).
         creature(302225, "Mummified Atal'ai", "trash", spawns=3),
         creature(302226, "Atal'ai Priest", "trash", spawns=1),
+        # WP Q's entrance quest NPC (source/npcs/sunken_temple/dungeon_quests.py; hand spawn 3022200, spawnMask 1): an
+        # npc, so no heroic template, and normal only through `normal_only_creatures`.
+        creature(302220, "Jin'zakk", "npc", spawns=1),
     ),
     heroic=heroic(
         map_difficulty_id=1019, access_id=141, min_level=60, max_players=5,

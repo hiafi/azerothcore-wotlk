@@ -164,6 +164,7 @@ KIT_RANGE = range(302120, 302240)
 # F-1a (R-1 ruling 3 C): the map-109 copies of 5263 and 5269 the four kept lair spawns name (the skeleton rev repoints
 # them): `extra=` with their spawn counts, no summoner, the tier's elite body on heroic (no override)
 CLONES = {302225: 3, 302226: 1}
+QUEST_NPCS = {302220: 1}  # WP Q: the entrance NPC Jin'zakk (source/npcs/sunken_temple/dungeon_quests.py), one spawn
 CLONE_GUIDS = {302225: (39828, 39833, 39840), 302226: (39745,)}
 CLONE_STOCK = {302225: 5263, 302226: 5269}
 # the proc and kick flags the boss kit binds (source/npcs/sunken_temple/_common.py boss_columns)
@@ -324,8 +325,13 @@ class DeclarationTest(unittest.TestCase):
             self.assertEqual(by_entry[clone]["spawns"], spawns, clone)
             self.assertFalse(by_entry[clone]["summoned_by"], clone)
         self.assertEqual({c["entry"] for c in self.entry["creatures"] if c["source"] == "extra"},
-                         {*KIT_UNITS, *CLONES})
+                         {*KIT_UNITS, *CLONES, *QUEST_NPCS})
+        # WP Q's entrance NPC: a spawned npc (no heroic template: SKIP_ROLES), so the map has no undeclared entry
+        for npc, spawns in QUEST_NPCS.items():
+            self.assertEqual((by_entry[npc]["role"], by_entry[npc]["spawns"]), ("npc", spawns), npc)
         for never in NO_HEROIC:
+            if never in QUEST_NPCS:
+                continue
             self.assertNotIn(never, by_entry)  # run on their normal entry, friendly, or a helper nobody targets
         # the Avatar event's stock units are not summoned any more (D5 dropped their SmartAI): none is declared extra
         for stale in (8437, 8438, 8440, 8497):

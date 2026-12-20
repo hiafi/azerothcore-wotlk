@@ -311,6 +311,40 @@ namespace
     }
 }
 
+namespace
+{
+    // WP Q: his death fills the Egg of Hakkar of each holder of The God Hakkar (3528), on either difficulty.
+    void TestEggFill()
+    {
+        CHECK(Egg::QUEST_GOD_HAKKAR == 3528u);
+        CHECK(Egg::ITEM_EGG == 10465u);
+        CHECK(Egg::ITEM_FILLED_EGG == 10662u);
+        CHECK(Egg::FillsEgg(true, true, false));
+        CHECK(!Egg::FillsEgg(false, true, false));     // no quest, a complete one or a rewarded one: never
+        CHECK(!Egg::FillsEgg(true, false, false));     // no empty egg in the bags
+        CHECK(!Egg::FillsEgg(true, true, true));       // a filled egg already (the quest is complete)
+
+        std::string const text = ReadFile(SourceDir() / "boss_avatar_of_hakkar_rework.cpp");
+        std::size_t const died = text.find("void JustDied(Unit* killer) override");
+        std::size_t const fill = text.find("FillEggs();", died);
+        std::size_t const done = text.find("EventDone(me);", died);
+        CHECK(died != std::string::npos && fill != std::string::npos && done != std::string::npos && done < fill);
+        // the whole map, both difficulties: no heroic or difficulty check in the fill
+        std::size_t const body = text.find("void FillEggs()");
+        std::size_t const end = text.find("\n    }\n", body);
+        CHECK(body != std::string::npos && end != std::string::npos);
+        std::string const fillBody = text.substr(body, end - body);
+        CHECK(Has(fillBody, "me->GetMap()->GetPlayers()"));
+        CHECK(Has(fillBody, "GetQuestStatus(Egg::QUEST_GOD_HAKKAR) == QUEST_STATUS_INCOMPLETE"));
+        CHECK(Has(fillBody, "HasItemCount(Egg::ITEM_EGG, 1, false)"));      // bags only: the slot it frees is used
+        CHECK(Has(fillBody, "DestroyItemCount(Egg::ITEM_EGG, 1, true)"));
+        CHECK(Has(fillBody, "AddItem(Egg::ITEM_FILLED_EGG, 1)"));
+        CHECK(Has(fillBody, "AddItem(Egg::ITEM_EGG, 1)"));                  // a failed store gives the egg back
+        CHECK(fillBody.find("DestroyItemCount") < fillBody.find("AddItem(Egg::ITEM_FILLED_EGG"));
+        CHECK(!Has(fillBody, "Heroic") && !Has(fillBody, "_heroic"));
+    }
+}
+
 int main()
 {
     TestSliceAndTags();
@@ -327,5 +361,6 @@ int main()
     TestKeepersAndFlames();
     TestPoolsAndRule20();
     TestSourceRules();
+    TestEggFill();
     return Report("sunk_avatar_test");
 }
