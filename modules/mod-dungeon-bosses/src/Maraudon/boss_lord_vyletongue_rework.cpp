@@ -588,14 +588,16 @@ private:
         return filter;
     }
 
-    // A floor cell with 3 yd of floor round it (four probes, each within 1.5 yd of its height).
+    // A floor cell with kSpotClearanceYd of floor round it (eight probes, each within 1.5 yd of its height).
     std::optional<Position> ClearCell(MaraudonRework::FloorFilter const& filter, Vec2 c) const
     {
         std::optional<Position> cell = FloorAt(me, filter, c);
         if (!cell)
             return std::nullopt;
         float const r = Tune::kSpotClearanceYd;
-        for (Vec2 const& d : { Vec2{ r, 0.f }, Vec2{ -r, 0.f }, Vec2{ 0.f, r }, Vec2{ 0.f, -r } })
+        float const k = r * 0.70710678f;
+        for (Vec2 const& d : { Vec2{ r, 0.f }, Vec2{ -r, 0.f }, Vec2{ 0.f, r }, Vec2{ 0.f, -r }, Vec2{ k, k },
+                 Vec2{ k, -k }, Vec2{ -k, k }, Vec2{ -k, -k } })
         {
             std::optional<Position> probe = FloorAt(me, filter, Vec2{ c.x + d.x, c.y + d.y });
             if (!probe || std::fabs(probe->GetPositionZ() - cell->GetPositionZ()) > Tune::kSpotFlatYd)

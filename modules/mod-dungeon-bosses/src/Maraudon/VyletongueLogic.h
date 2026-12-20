@@ -157,7 +157,10 @@ namespace Vyletongue
         inline constexpr std::uint32_t kVanishEveryMs = 15000;
         inline constexpr std::uint32_t kVanishHiddenMs = 2000;
         inline constexpr float kSpotApartYd = 20.f;             // the three spots, pairwise
-        inline constexpr float kSpotClearanceYd = 3.f;          // four floor probes this far round a spot
+        // Eight floor probes this far round a spot: a bomb cloud there keeps 1.5 yd of floor past its edge on every
+        // side (CLEAR6 DIAG-NOPATH: at 3 yd and four axis probes a cloud sat 3.0 yd from a diagonal rim and pinned a
+        // bot against it for 11 s).
+        inline constexpr float kSpotClearanceYd = 7.5f;
         inline constexpr std::uint32_t kSpotCandidates = 40;    // floor cells sampled per Vanish
         inline constexpr std::uint32_t kSpotAttempts = 240;     // random cells tried for them
         inline constexpr std::uint32_t kImagesPerVanish = 2;
@@ -231,6 +234,7 @@ namespace Vyletongue
         static_assert(kBarrageLeadMs.heroic + kBarrageStayMs + 2 * kTickMs < kAmbushAfterMs,
             "heroic: a bot's stay inside stays under Ambush's threshold");
         static_assert(kBarrageSoakRadiusYd < kCloudRadiusYd, "the get-in soak sits inside its cloud");
+        static_assert(kSpotClearanceYd >= kCloudRadiusYd + 1.5f, "a reappear spot's bomb cloud keeps floor past it");
     }
 
     // ----------------------------------------------------------------------------------------------------------------
