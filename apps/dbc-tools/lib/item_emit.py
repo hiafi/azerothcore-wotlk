@@ -43,7 +43,8 @@ discount. On a stock entry the socket columns are owned only when declared or cl
 
 **Durability.** A minted tier gets `ResolvedTier.max_durability` (the median of live items of its class, subclass,
 slot and quality near its item level, else the donor's; `lib/item_variants.py`), unless it declares `MaxDurability`.
-Disenchanting follows lib/disenchant.py (below).
+Disenchanting follows lib/disenchant.py (below): every minted tier, and a stock base tier only when its stock row
+has no `DisenchantID` and no `ITEM_FLAG_NO_DISENCHANT` (0x8000).
 
 **Vendor price** (IV9). A tier with `ResolvedTier.vendor_price` (the median live price of its class, subclass, slot
 and quality near its item level, `lib/item_variants.py`) writes it as `SellPrice` / `BuyPrice`: every minted tier,
@@ -94,6 +95,9 @@ def _budget():
     from item_lib import budget  # noqa: PLC0415
 
     return budget
+
+
+ITEM_FLAG_NO_DISENCHANT = 0x8000  # ItemTemplate.h: a stock row carrying it stays undisenchantable
 
 
 def _int(value) -> int:
@@ -202,14 +206,17 @@ def _tier_row(item: item_variants.ResolvedItem, tier: item_variants.ResolvedTier
         row["SellPrice"], row["BuyPrice"] = tier.vendor_price  # IV9: priced like live items of its slot and level
         if tier.stock:
             set_columns += ["SellPrice", "BuyPrice"]
-    if not tier.stock:
+    if not tier.stock or not (_int(row.get("DisenchantID")) or _int(row.get("Flags")) & ITEM_FLAG_NO_DISENCHANT):
         # Crafting rework C6 squish (decision 13b): a minted tier disenchants by its own quality and level, not the
-        # like= item's (lib/disenchant.py). A column the declaration sets wins.
+        # like= item's (lib/disenchant.py); a stock base tier keeps its own entry unless it has none and is not flagged
+        # ITEM_FLAG_NO_DISENCHANT (a column-limited edit then). A column the declaration sets wins.
         squish = disenchant.disenchant_columns(_int(row.get("class")), _int(row["Quality"]), _int(row["ItemLevel"]),
                                                _int(row["RequiredLevel"]))
         for column, value in (squish or {}).items():
             if column not in declared:
                 row[column] = value
+                if tier.stock:
+                    set_columns.append(column)
     if decl.spells is not None:
         # IV10: a tier with `scale=` spells carries its own copies (lib/item_spell_copies.py).
         row.update(_spell_columns(tier.spells if tier.spells is not None else decl.spells))
