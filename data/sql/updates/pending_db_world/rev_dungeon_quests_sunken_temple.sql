@@ -7,8 +7,8 @@
 -- modules/mod-dungeon-bosses src/SunkenTemple/boss_avatar_of_hakkar_rework.cpp (FillEggs). The item_template,
 -- item_dbc and Item.dbc rows, the creature_template row and the item ids are the deploy's write run; this file is
 -- named so it sorts after every `rev_<digits>.sql`. Everything below is hand-written: the quests' changes, the new
--- quest 90126, the text, the entrance NPC's spawn and quest rows, the map-109 tablet chest 301630 (group loot) and its
--- 27 Atal'ai Tablets on the ring, and the Essence of Hakkar's loot row.
+-- quest 90126, the text, the entrance NPC's spawn and quest rows, the map-109 tablet chest 301630 (37099's copy) and
+-- its 27 Atal'ai Tablets on the ring, and the Essence of Hakkar's loot row.
 -- The reward items are set by id, never looked up by name (Ragefire Chasm R-Q-m1): the ids are the ones the write run
 -- mints for the `sunkq_*` keys of apps/dbc-tools/source/items/item_ids.lock (77468-77474 at the time of writing: the
 -- next seven after the Sunken Temple gear's last, 77467), and apps/dbc-tools/lib/test_sunk_dungeon_quests.py pins them
@@ -140,11 +140,9 @@ UPDATE `quest_offer_reward` SET `RewardText` = 'The Atal''ai Tablets! Whole, or 
 
 -- The dungeon's tablet chest: 301630 (Q's GameObject slice, ids.yaml `sunken_temple`; Q-BATCH #2 B), a map-109 copy
 -- of the stock chest 37099 (type 3, display 403, lock 43, loot 3626: the Atal'ai Tablet 100%, quest required,
--- consumable) that loots by group rules (chest.groupLootRules, Data15 1): Player::SendLoot fills a chest's loot for
--- the whole group only then, so mod-quest-loot-party's free-for-all tablet reaches every holder in the group and the
--- chest stays until each has looted his (WorldSession::DoLootRelease: a consumable chest despawns only once fully
--- looted). With the flag off, the opener alone gets a tablet and the chest is gone. The stock 37099 and its 14 tablets
--- on map 0 stay as they are. The loot table 3626 is shared (no loot rows here). Its addon and quest item are 37099's
+-- consumable). Not group-shared (Data15 0, user 2026-12-19): each tablet goes to the player who opens it, and 27
+-- tablets cover five players at five each. The stock 37099 and its 14 tablets on map 0 stay as they are. The loot
+-- table 3626 is shared (no loot rows here). Its addon and quest item are 37099's
 -- (live): faction 0 (neither side's object, check 1), flags 4 (GO_FLAG_INTERACT_COND: it lights up only for a holder
 -- of 1475, GameObject::ActivateToQuest through the quest item 6288).
 -- Upsert: gameobject_template rows are never deleted (codestyle-sql not_delete).
@@ -152,7 +150,7 @@ INSERT INTO `gameobject_template` (`entry`, `type`, `displayId`, `name`, `IconNa
     `Data0`, `Data1`, `Data2`, `Data3`, `Data4`, `Data5`, `Data6`, `Data7`, `Data8`, `Data9`, `Data10`, `Data11`,
     `Data12`, `Data13`, `Data14`, `Data15`, `Data16`, `Data17`, `Data18`, `Data19`, `Data20`, `Data21`, `Data22`,
     `Data23`, `AIName`, `ScriptName`, `VerifiedBuild`) VALUES
-(301630, 3, 403, 'Atal''ai Tablet', '', '', '', 1, 43, 3626, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
+(301630, 3, 403, 'Atal''ai Tablet', '', '', '', 1, 43, 3626, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, '', '', 0)
 ON DUPLICATE KEY UPDATE `type` = VALUES(`type`), `displayId` = VALUES(`displayId`), `name` = VALUES(`name`),
     `size` = VALUES(`size`), `Data0` = VALUES(`Data0`), `Data1` = VALUES(`Data1`), `Data2` = VALUES(`Data2`),

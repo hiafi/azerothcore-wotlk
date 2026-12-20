@@ -1516,7 +1516,7 @@ reservations:
   # 302195-302209, D8 302210-302219, Q 302220-302224, F-1a 302225-302229 (the lair's map-109 copies of 5263
   # and 5269: 302225 and 302226, R-1 ruling 3 C), spare 302230-302239. GOs: D5 301620-301622, D7 301623-301628
   # (seal lights), D6H 301629 (the Essence Font's fallback twin), Q 301630-301639 (301630 the map-109 tablet chest,
-  # a group-loot copy of the stock 37099, hand SQL rev_dungeon_quests_sunken_temple.sql, spawns 3016300-3016326;
+  # an unshared copy of the stock 37099, hand SQL rev_dungeon_quests_sunken_temple.sql, spawns 3016300-3016326;
   # F-Q, Q-BATCH #2 B; 301631-301639 spare), spare 301640-301649.
   # SpellVisual, Kit and EffectName 94210-94259 (VR part 2 94210-94226). Displays 90430-90439 (CDI and CMD; none
   # planned, VR 1: spare). Record-only picks (kinds ids.yaml has no table for): creature_immunities 1981-1982,

@@ -8,7 +8,7 @@ Checks:
     10 fetishes, 1475 neutral at 5 tablets with its green pair, 4143 neutral, filed under Sunken Temple and grouped
     with 4146 (4148 still opens from either); 1446's third blue; 3446 leading into 3447 at the altar; the chain
     lockouts cleared (1444, 1469, 4142); 90126 by upsert with its fail-closed clear and the four drakes as objectives;
-    the map-109 tablet chest 301630 (a copy of 37099 with group loot, Data15; the stock chest untouched) and its 27
+    the map-109 tablet chest 301630 (a copy of 37099, not group-shared; the stock chest untouched) and its 27
     tablets on the upper ring's floor, spread out, off every drake arena, pull, mechanic spot and stair top; the NPC's
     spawn (normal only) with its starters and enders; every stock UPDATE guarded on the stock values; no reward looked
     up by name; no faction city in the new text;
@@ -222,7 +222,7 @@ class TestSql(unittest.TestCase):
     def test_the_tablet_chest_is_a_map_109_copy(self):
         stmt = self._one("INSERT INTO `gameobject_template`", f"({TABLET_CHEST}, ")
         self.assertIn(f"({TABLET_CHEST}, 3, 403, 'Atal''ai Tablet', '', '', '', 1, 43, 3626, 0, 1, 0, 0, 0, 0, 0, 0, "
-                      "0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,\n    0, 0, 0, '', '', 0)", stmt, "37099's row with Data15 1")
+                      "0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,\n    0, 0, 0, '', '', 0)", stmt, "37099's row, unshared")
         self.assertIn("`Data15` = VALUES(`Data15`)", stmt)
         self.assertEqual(_rows(self._one("INSERT INTO `gameobject_template_addon`", f"({TABLET_CHEST}, ")),
                          [(TABLET_CHEST, 0, 4, 0, 0, 0, 0, 0, 0)], "faction 0, GO_FLAG_INTERACT_COND (as 37099)")
@@ -248,7 +248,7 @@ class TestSql(unittest.TestCase):
             self.assertAlmostEqual(float(r3), math.cos(float(o) / 2), places=4, msg=guid)
             self.assertAlmostEqual(float(z), -53.95, places=2, msg=f"{guid}: on the upper ring's floor")
             spots.append((float(x), float(y)))
-        self.assertGreaterEqual(len(spots) // 5, 5, "enough for five players without the group share")
+        self.assertGreaterEqual(len(spots) // 5, 5, "enough for five players at five each (no group share)")
         nearest = min(math.dist(a, b) for i, a in enumerate(spots) for b in spots[i + 1:])
         self.assertGreaterEqual(nearest, 6.5, "spread out")
 
