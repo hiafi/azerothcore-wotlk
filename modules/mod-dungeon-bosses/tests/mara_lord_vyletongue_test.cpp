@@ -114,7 +114,7 @@ namespace
         CHECK(Tune::kChokingClearMs == 5000);
         CHECK(Tune::kVanishFirstMs == 10000 && Tune::kVanishEveryMs == 15000 && Tune::kVanishHiddenMs == 2000);
         CHECK(Near(Tune::kSpotApartYd, 20.f) && Tune::kImagesPerVanish == 2 && Tune::kImageCap.normal == 6);
-        CHECK(Tune::kImageHealth.normal == 1500 && Tune::kImageHealth.heroic == 6000);
+        CHECK(Tune::kImageHealth.normal == 1500 && Tune::kImageHealth.heroic == 3000);
         CHECK(Tune::kImageShotEveryMs == 2000);
         CHECK(Near(Tune::kImageShotPct.normal, 2.f) && Near(Tune::kImageShotPct.heroic, 4.f));
         CHECK(Near(Tune::kPopRadiusYd, 5.f) && Tune::kPopStunMs == 2000);    // the limit (rule: 2 s loss of control)
@@ -267,9 +267,9 @@ namespace
     void TestBudget()
     {
         CHECK(Budget::kHeroicImages == 16);
-        CHECK(Budget::kHeroicImageHealth == 96000);
-        CHECK(Budget::kHeroicTotal == 471000);
-        CHECK(Budget::kHeroicSeconds >= 115 && Budget::kHeroicSeconds <= 125);
+        CHECK(Budget::kHeroicImageHealth == 48000);
+        CHECK(Budget::kHeroicTotal == 423000);
+        CHECK(Budget::kHeroicSeconds == 108);     // R-C7 A: images 3,000
         CHECK(VanishAt(Budget::kHeroicVanishesIn2Min - 1) < 120000);
         CHECK(VanishAt(Budget::kHeroicVanishesIn2Min) >= 120000);
     }

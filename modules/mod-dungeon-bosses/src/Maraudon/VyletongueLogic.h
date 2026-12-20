@@ -174,7 +174,9 @@ namespace Vyletongue
         inline constexpr NH<std::uint32_t> kImageCap{ 6, 20 };
 
         // VY4 Vyle Image
-        inline constexpr NH<std::uint32_t> kImageHealth{ 1500, 6000 };
+        // R-C7 A (user 2026-12-19, CLEAR5): heroic 6,000 -> 3,000. Two images a 15 s Vanish needed 800 DPS to hold
+        // level; CLEAR5's party put ~740 of its ~1,600 DPS into images and the boss barely moved.
+        inline constexpr NH<std::uint32_t> kImageHealth{ 1500, 3000 };
         inline constexpr std::uint32_t kImageShotEveryMs = 2000;
         inline constexpr NH<float> kImageShotPct{ 2.f, 4.f };
         inline constexpr float kPopRadiusYd = 5.f;
@@ -386,7 +388,7 @@ namespace Vyletongue
     }
 
     // Rule 20 (heroic budget): the spec's 3,930 effective group damage per second; 8 Vanishes in 2 min, two images
-    // each at 6,000; him 375,000. Total 471,000, about 120 s.
+    // each at 3,000 (R-C7 A); him 375,000. Total 423,000, about 108 s.
     namespace Budget
     {
         inline constexpr std::uint32_t kHeroicGroupDps = 3930;
@@ -395,7 +397,7 @@ namespace Vyletongue
         inline constexpr std::uint32_t kHeroicImageHealth = kHeroicImages * Tune::kImageHealth.heroic;
         inline constexpr std::uint32_t kHeroicTotal = Tune::kHealth.heroic + kHeroicImageHealth;
         inline constexpr std::uint32_t kHeroicSeconds = (kHeroicTotal + kHeroicGroupDps - 1) / kHeroicGroupDps;
-        static_assert(kHeroicTotal == 471000, "the spec's heroic budget");
+        static_assert(kHeroicTotal == 423000, "the heroic budget (R-C7 A)");
     }
 }
 
