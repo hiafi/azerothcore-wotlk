@@ -816,7 +816,9 @@ namespace MaraudonRework
 
     namespace Health
     {
-        NH<std::uint32_t> constexpr kNoxxion{ 176000, 225000 };     // 91.715 on warrior 46
+        // R-C3 B (user 2026-12-19, CLEAR3): normal 176,000 -> 132,000 (CLEAR3 normal kill 288 s at ~830 boss DPS
+        // against a ~152 s budget, once line of sight was fixed); heroic unchanged.
+        NH<std::uint32_t> constexpr kNoxxion{ 132000, 225000 };     // 68.786 on warrior 46
         NH<std::uint32_t> constexpr kRazorlash{ 200000, 400000 };   // 104.221 on warrior 46
         NH<std::uint32_t> constexpr kVyletongue{ 156000, 375000 };  // 87.543 on warrior 44
         NH<std::uint32_t> constexpr kMeshlok{ 130000, 240000 };     // 67.744 on warrior 46 (rare elite)
@@ -836,7 +838,7 @@ namespace MaraudonRework
     // The bosses' creature_template HealthModifier (the DT stubs; lib/test_mara_npcs.py reads these lines).
     namespace HealthModifier
     {
-        float constexpr kNoxxion = 91.715f;
+        float constexpr kNoxxion = 68.786f;   // R-C3 B
         float constexpr kRazorlash = 104.221f;
         float constexpr kVyletongue = 87.543f;
         float constexpr kMeshlok = 67.744f;

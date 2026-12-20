@@ -10,20 +10,20 @@ texts are the core SQL rev rev_lord_vyletongue_maraudon.sql).
   declare it twice). His heroic 375,000 is WP-H's.
 - 302046 Vyle Image: an illusion that wears his model (CDI 12334; Clone Me! 45204 copies the display only, so the
   image is its own template; the script copies his weapons). Rooted, never melees (its script); 1,500 health (warrior
-  44 base 1,782 x 0.8418; the script sets 1,500 / 6,000 itself), level 44, elite like him, a demon of his faction 90.
+  44 base 1,782 x 0.8418; the script sets 1,500 / 3,000 itself), level 44, elite like him, a demon of his faction 90.
   It carries his name: the glint is the only tell (designer question 3). No XP, no loot, both assist flags.
 - 302047 the smoke cloud's look carrier: a kit helper (the invisible stalker) that wears the burst and the 30 s cloud.
 - 302048 Smoke Stalker (heroic): a copy of Putridus Shadowstalker 11792's look (CDI 2021), unattackable and not
   selectable, stealthed by its script (stock 30831). The boss's Backstab is its strike. No heroic template (a helper).
 
-The images are combat adds: WP-H lists 302046 in `extra=` (heroic 6,000 at level 60, s3.6); until it mints the heroic
+The images are combat adds: WP-H lists 302046 in `extra=` (heroic 3,000 at level 60, R-C7 A); until it mints the heroic
 entry the script sets the heroic health itself and _heroic_column adds nothing.
 
 Spells. Every hit is cast triggered by the script, or is the registry's resolve copy; nothing is kickable (no
 interrupts, no dispels: spec Boss data).
 
   222440  Barrage           VY3 the 4 s bar (not kickable: InterruptFlags 0; rule 86)
-  222441  Barrage           VY3 75% (heroic 150%) on every visible player (resolve copy, Arcane, SV 10384)
+  222441  Barrage           VY3 75% (heroic 90%) on every visible player (resolve copy, Arcane, SV 10384)
   222442  Multi-Shot        VY5 8% (heroic 15%) on every visible player (script amount, Arcane, SV 567)
   222443  Shoot             VY4 an image's Shoot, 2% (heroic 4%) (script amount, Arcane, SV 567)
   222444  Choking           VY1 the stacking debuff (5 s, refreshed each second inside)
@@ -201,7 +201,7 @@ barrage_bar_222440 = cast_bar(
 
 barrage_222441 = resolve_copy(
     222441, 'Barrage', School.ARCANE, 'A hail of arrows.',
-    f'{_D3}, VY3: as the bar lands, 75% (heroic 150%) of the reference row (the tank row on the tank) on every player '
+    f'{_D3}, VY3: as the bar lands, 75% (heroic 90%) of the reference row (the tank row on the tank) on every player '
     'he can see: alive, not inside a smoke cloud, in his line of sight (RegistryHit, tag 1250). No Weakened (a large '
     'hit, spec). Copy of the resolve spell 205001 (Arcane). Volley 1510\'s SV 10384 (V VY_VOLLEY).',
     icon=_ICON_VOLLEY, visual=VY_VOLLEY,
@@ -292,8 +292,9 @@ ambush_222448 = resolve_copy(
 
 backstab_222449 = resolve_copy(
     222449, 'Backstab', School.NORMAL, 'A blade from the smoke.',
-    f'{_D3}, VY7 heroic: every 6 s each cloud\'s Smoke Stalker strikes the nearest visible player within 15 yd of '
-    'its cloud (21 yd of its center): 10% of the reference row (the tank row on the tank; RegistryHit, tag 1244). No '
+    f'{_D3}, VY7 heroic: every 6 s each cloud\'s Smoke Stalker strikes the nearest visible player within 6 yd of '
+    'its cloud (12 yd of its center, R-C8 B): 10% of the reference row (the tank row on the tank; RegistryHit, '
+    'tag 1244). No '
     'Weakened. Copy of the resolve spell 205001 (Physical).',
     icon=_ICON_BACKSTAB,
 )

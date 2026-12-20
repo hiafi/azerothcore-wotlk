@@ -25,6 +25,7 @@
 #include "MaraudonRework.h"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -153,20 +154,30 @@ namespace Vyletongue
 
         // VY2 Vanish
         inline constexpr std::uint32_t kVanishFirstMs = 10000;
-        inline constexpr std::uint32_t kVanishEveryMs = 15000;
+        // R-C9 A (user 2026-12-19, playtest): every 15 s -> 30 s. At 15 s he spent the fight teleporting and the
+        // group had no time on him.
+        inline constexpr std::uint32_t kVanishEveryMs = 30000;
         inline constexpr std::uint32_t kVanishHiddenMs = 2000;
-        inline constexpr float kSpotApartYd = 20.f;             // the three spots, pairwise
-        inline constexpr float kSpotClearanceYd = 3.f;          // four floor probes this far round a spot
+        // R-C9 B: 20 -> 12 yd, so three spots fit his alcove (the widest triple there is 20.2 yd, one layout).
+        // 12 yd = two cloud radii: the three spots' clouds never overlap.
+        inline constexpr float kSpotApartYd = 12.f;             // the three spots, pairwise
+        // Eight floor probes this far round a spot: a bomb cloud there keeps 1.5 yd of floor past its edge on every
+        // side (CLEAR6 DIAG-NOPATH: at 3 yd and four axis probes a cloud sat 3.0 yd from a diagonal rim and pinned a
+        // bot against it for 11 s).
+        inline constexpr float kSpotClearanceYd = 7.5f;
         inline constexpr std::uint32_t kSpotCandidates = 40;    // floor cells sampled per Vanish
         inline constexpr std::uint32_t kSpotAttempts = 240;     // random cells tried for them
         inline constexpr std::uint32_t kImagesPerVanish = 2;
-        // The cave's floor box (MaraudonRework.h VyletongueArena: x 680.8..752.8, y -272.8..-158.8) the cells are
-        // sampled in, and the floor band round his spawn z (-47.69): the cave runs z -57.4..-45.0 (NM 5.3) and the
-        // seven slimes' level starts 10.7 yd below him, so 9.8 keeps the whole cave and none of theirs.
-        inline constexpr float kSpotMinX = 680.8f;
+        // The box the cells are sampled in. R-C9 B (user 2026-12-19, playtest): his alcove at the cave's north end
+        // (navmesh: x 728..752 by y -202..-240, the neck to the main cave at x 716..728), not the whole cave
+        // (VyletongueArena x 680.8..752.8 by y -272.8..-158.8). Navmesh estimate: 306 cells keep the 7.5 yd
+        // clearance, x 726..745 by y -231..-208. The floor band round his spawn z (-47.69): the cave runs z
+        // -57.4..-45.0 (NM 5.3) and the seven slimes' level starts 10.7 yd below him, so 9.8 keeps the whole cave
+        // and none of theirs.
+        inline constexpr float kSpotMinX = 726.f;
         inline constexpr float kSpotMaxX = 752.8f;
-        inline constexpr float kSpotMinY = -272.8f;
-        inline constexpr float kSpotMaxY = -158.8f;
+        inline constexpr float kSpotMinY = -244.f;
+        inline constexpr float kSpotMaxY = -198.f;
         inline constexpr float kFloorZBandYd = 9.8f;
         inline constexpr float kSpotFlatYd = 1.5f;              // a clearance probe more than this off the cell fails
         // Normal: no new image while 6 stand (the design cap). Heroic is uncapped by design: 20 is the technical
@@ -174,7 +185,9 @@ namespace Vyletongue
         inline constexpr NH<std::uint32_t> kImageCap{ 6, 20 };
 
         // VY4 Vyle Image
-        inline constexpr NH<std::uint32_t> kImageHealth{ 1500, 6000 };
+        // R-C7 A (user 2026-12-19, CLEAR5): heroic 6,000 -> 3,000. Two images a 15 s Vanish needed 800 DPS to hold
+        // level; CLEAR5's party put ~740 of its ~1,600 DPS into images and the boss barely moved.
+        inline constexpr NH<std::uint32_t> kImageHealth{ 1500, 3000 };
         inline constexpr std::uint32_t kImageShotEveryMs = 2000;
         inline constexpr NH<float> kImageShotPct{ 2.f, 4.f };
         inline constexpr float kPopRadiusYd = 5.f;
@@ -191,7 +204,9 @@ namespace Vyletongue
         inline constexpr std::uint32_t kBarrageFirstMs = 20000;
         inline constexpr std::uint32_t kBarrageEveryMs = 30000;
         inline constexpr std::uint32_t kBarrageCastMs = 4000;
-        inline constexpr NH<float> kBarragePct{ 75.f, 150.f };
+        // R-C5 A (user 2026-12-19, CLEAR4): heroic 150% -> 90%. The retry chose the near cloud and still lost a bot
+        // to every Barrage (a late walk or a stalled claimer): 90% leaves the full-health ones standing.
+        inline constexpr NH<float> kBarragePct{ 75.f, 90.f };
         inline constexpr float kBarrageSoakRadiusYd = 5.f;      // inside the 6 yd cloud by a yard
         // BM-MA1's claim window (lead, stay). Heroic lead 1200: in at about resolve - 1.4 s, out at about + 0.25 s,
         // 1.65 s inside plus the 250 ms poll's credit: under Ambush's "more than 2 s" (BM-MA1 report Q1).
@@ -211,11 +226,13 @@ namespace Vyletongue
 
         // VY7 Backstab (heroic)
         inline constexpr std::uint32_t kBackstabEveryMs = 6000;
-        inline constexpr float kBackstabRangeYd = 15.f;         // from the cloud's edge
+        // R-C8 B (user 2026-12-20, CLEAR6): the keep-off ring 21 -> 12 yd, so the Backstab's reach goes 15 -> 6 yd with
+        // it (the ring is that reach). CLEAR6: 6-9 rings walled the ranged 62-67 yd off him; 75.6% for 60 s.
+        inline constexpr float kBackstabRangeYd = 6.f;          // from the cloud's edge
         inline constexpr float kBackstabPct = 10.f;
         inline constexpr float kStalkerRoamYd = 4.f;
         inline constexpr std::uint32_t kStalkerWeapon = 1897;   // Putridus Shadowstalker 11792's main hand (stock)
-        // Bots keep 15 yd off clouds outside the window (spec Bots): a 21 yd ring per cloud.
+        // Bots keep off clouds outside the window (spec Bots): a ring per cloud, the Backstab's reach.
         inline constexpr float kKeepOffYd = kCloudRadiusYd + kBackstabRangeYd;
 
         static_assert(kBarrageCastMs >= kWarnFloorMs, "rule 7: the Barrage warning is at least the floor");
@@ -224,6 +241,7 @@ namespace Vyletongue
         static_assert(kBarrageLeadMs.heroic + kBarrageStayMs + 2 * kTickMs < kAmbushAfterMs,
             "heroic: a bot's stay inside stays under Ambush's threshold");
         static_assert(kBarrageSoakRadiusYd < kCloudRadiusYd, "the get-in soak sits inside its cloud");
+        static_assert(kSpotClearanceYd >= kCloudRadiusYd + 1.5f, "a reappear spot's bomb cloud keeps floor past it");
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -231,7 +249,7 @@ namespace Vyletongue
     // ----------------------------------------------------------------------------------------------------------------
 
     // The k-th (0-based) Vanish and Barrage of a pull, in ms since the pull. By design they never overlap: a Barrage
-    // ends 1 s before the next Vanish (20-24 s, Vanish 25 s).
+    // ends 16 s before the next Vanish (20-24 s, Vanish 40 s).
     constexpr std::uint64_t VanishAt(std::uint32_t k)
     {
         return std::uint64_t(Tune::kVanishFirstMs) + std::uint64_t(k) * Tune::kVanishEveryMs;
@@ -261,13 +279,41 @@ namespace Vyletongue
         return heroic && ImagesToAdd(true, standing) < Tune::kImagesPerVanish;
     }
 
-    // Barrage's get-in: one Soak per cloud, ceil(players / clouds) claimers each (at least 1, at most 255).
-    constexpr std::uint32_t BarrageSoakCount(std::uint32_t players, std::uint32_t clouds)
+    // Barrage's get-in: each player shelters in its own nearest cloud (R-C8 A, user 2026-12-20, CLEAR6: with one cloud
+    // for the whole party, the melee and tank that follow him between reappear spots walked 35-61 yd and died).
+    // "Nearest" is 2D, with a cloud more than kShelterLevelYd above or below the player ranked behind every cloud on
+    // its level (the cave has a lower floor). One index into `clouds` per player; none when there is no cloud.
+    inline constexpr float kShelterLevelYd = 4.f;
+    struct ShelterPoint
     {
-        if (clouds == 0)
-            return 0;
-        std::uint32_t const n = (players + clouds - 1) / clouds;
-        return std::clamp<std::uint32_t>(n, 1, 255);
+        float x = 0.f;
+        float y = 0.f;
+        float z = 0.f;
+    };
+    inline std::vector<std::size_t> NearestShelters(std::vector<ShelterPoint> const& players,
+        std::vector<ShelterPoint> const& clouds)
+    {
+        std::vector<std::size_t> pick;
+        if (clouds.empty())
+            return pick;
+        for (ShelterPoint const& p : players)
+        {
+            std::size_t best = 0;
+            float bestKey = 0.f;
+            for (std::size_t i = 0; i < clouds.size(); ++i)
+            {
+                float const d = DungeonKit::Distance(MaraudonRework::Vec2{ p.x, p.y },
+                    MaraudonRework::Vec2{ clouds[i].x, clouds[i].y });
+                float const key = d + (std::fabs(clouds[i].z - p.z) > kShelterLevelYd ? 10000.f : 0.f);
+                if (i == 0 || key < bestKey)
+                {
+                    best = i;
+                    bestKey = key;
+                }
+            }
+            pick.push_back(best);
+        }
+        return pick;
     }
 
     // One player's stay inside the smoke union (the PuddleField's msInside: the time inside without a break).
@@ -361,17 +407,17 @@ namespace Vyletongue
         return best;
     }
 
-    // Rule 20 (heroic budget): the spec's 3,930 effective group damage per second; 8 Vanishes in 2 min, two images
-    // each at 6,000; him 375,000. Total 471,000, about 120 s.
+    // Rule 20 (heroic budget): the spec's 3,930 effective group damage per second; 4 Vanishes in 2 min (R-C9 A), two
+    // images each at 3,000 (R-C7 A); him 375,000. Total 399,000, about 102 s.
     namespace Budget
     {
         inline constexpr std::uint32_t kHeroicGroupDps = 3930;
-        inline constexpr std::uint32_t kHeroicVanishesIn2Min = 8;  // 10, 25, ... 115 s
+        inline constexpr std::uint32_t kHeroicVanishesIn2Min = 4;  // 10, 40, 70, 100 s
         inline constexpr std::uint32_t kHeroicImages = kHeroicVanishesIn2Min * Tune::kImagesPerVanish;
         inline constexpr std::uint32_t kHeroicImageHealth = kHeroicImages * Tune::kImageHealth.heroic;
         inline constexpr std::uint32_t kHeroicTotal = Tune::kHealth.heroic + kHeroicImageHealth;
         inline constexpr std::uint32_t kHeroicSeconds = (kHeroicTotal + kHeroicGroupDps - 1) / kHeroicGroupDps;
-        static_assert(kHeroicTotal == 471000, "the spec's heroic budget");
+        static_assert(kHeroicTotal == 399000, "the heroic budget (R-C7 A, R-C9 A)");
     }
 }
 

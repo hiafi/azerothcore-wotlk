@@ -112,20 +112,20 @@ namespace
         CHECK(Tune::kImageCloudMs.normal == 20000 && Tune::kImageCloudMs.heroic == 30000);
         CHECK(Near(Tune::kChokingPct.normal, 2.f) && Near(Tune::kChokingPct.heroic, 5.f));
         CHECK(Tune::kChokingClearMs == 5000);
-        CHECK(Tune::kVanishFirstMs == 10000 && Tune::kVanishEveryMs == 15000 && Tune::kVanishHiddenMs == 2000);
-        CHECK(Near(Tune::kSpotApartYd, 20.f) && Tune::kImagesPerVanish == 2 && Tune::kImageCap.normal == 6);
-        CHECK(Tune::kImageHealth.normal == 1500 && Tune::kImageHealth.heroic == 6000);
+        CHECK(Tune::kVanishFirstMs == 10000 && Tune::kVanishEveryMs == 30000 && Tune::kVanishHiddenMs == 2000);
+        CHECK(Near(Tune::kSpotApartYd, 12.f) && Tune::kImagesPerVanish == 2 && Tune::kImageCap.normal == 6);
+        CHECK(Tune::kImageHealth.normal == 1500 && Tune::kImageHealth.heroic == 3000);
         CHECK(Tune::kImageShotEveryMs == 2000);
         CHECK(Near(Tune::kImageShotPct.normal, 2.f) && Near(Tune::kImageShotPct.heroic, 4.f));
         CHECK(Near(Tune::kPopRadiusYd, 5.f) && Tune::kPopStunMs == 2000);    // the limit (rule: 2 s loss of control)
         CHECK(Tune::kMultiShotEveryMs == 8000);
         CHECK(Near(Tune::kMultiShotPct.normal, 8.f) && Near(Tune::kMultiShotPct.heroic, 15.f));
         CHECK(Tune::kBarrageFirstMs == 20000 && Tune::kBarrageEveryMs == 30000 && Tune::kBarrageCastMs == 4000);
-        CHECK(Near(Tune::kBarragePct.normal, 75.f) && Near(Tune::kBarragePct.heroic, 150.f));
+        CHECK(Near(Tune::kBarragePct.normal, 75.f) && Near(Tune::kBarragePct.heroic, 90.f));
         CHECK(Tune::kShootEveryMs == 2000);
         CHECK(Tune::kAmbushAfterMs == 2000 && Near(Tune::kAmbushPct, 80.f) && Near(Tune::kAmbushThrowYd, 10.f));
-        CHECK(Tune::kBackstabEveryMs == 6000 && Near(Tune::kBackstabPct, 10.f) && Near(Tune::kBackstabRangeYd, 15.f));
-        CHECK(Near(Tune::kKeepOffYd, 21.f));
+        CHECK(Tune::kBackstabEveryMs == 6000 && Near(Tune::kBackstabPct, 10.f) && Near(Tune::kBackstabRangeYd, 6.f));
+        CHECK(Near(Tune::kKeepOffYd, 12.f));            // R-C8 B
         // Chain to 100% (spec Checks): Barrage with a Multi-Shot stays under 100% on normal.
         CHECK(Tune::kBarragePct.normal + Tune::kMultiShotPct.normal < 100.f);
         // The floor band keeps the cave (z -57.4..-45.0) and none of the slimes' level (10.7 yd below his z).
@@ -134,12 +134,16 @@ namespace
         CHECK(Tune::kFloorZBandYd < 10.7f);
         CHECK(Tune::kSpotMinX >= 679.8f && Tune::kSpotMaxX <= 753.8f);
         CHECK(Tune::kSpotMinY >= -273.8f && Tune::kSpotMaxY <= -157.8f);
+        // R-C9 B: the box is his alcove; his spawn is inside it.
+        CHECK(Tune::kSpotMinX >= 726.f && Tune::kSpotMinY >= -244.f && Tune::kSpotMaxY <= -198.f);
+        CHECK(R::kVyletongueSpawn.x > Tune::kSpotMinX && R::kVyletongueSpawn.x < Tune::kSpotMaxX);
+        CHECK(R::kVyletongueSpawn.y > Tune::kSpotMinY && R::kVyletongueSpawn.y < Tune::kSpotMaxY);
     }
 
     // No Vanish ever falls inside a Barrage bar, and no Barrage starts while he is hidden (B12: the sequence).
     void TestTimeline()
     {
-        CHECK(VanishAt(0) == 10000 && VanishAt(1) == 25000 && VanishAt(7) == 115000);
+        CHECK(VanishAt(0) == 10000 && VanishAt(1) == 40000 && VanishAt(3) == 100000);
         CHECK(BarrageAt(0) == 20000 && BarrageAt(1) == 50000);
         for (std::uint32_t b = 0; b < 20; ++b)
         {
@@ -224,15 +228,21 @@ namespace
 
     void TestBarrageShelters()
     {
-        CHECK(BarrageSoakCount(5, 1) == 5 && BarrageSoakCount(5, 2) == 3 && BarrageSoakCount(5, 3) == 2);
-        CHECK(BarrageSoakCount(5, 6) == 1 && BarrageSoakCount(0, 2) == 1);
-        CHECK(BarrageSoakCount(5, 0) == 0);
-        for (std::uint32_t players = 1; players <= 10; ++players)
-            for (std::uint32_t clouds = 1; clouds <= 8; ++clouds)
-                CHECK(BarrageSoakCount(players, clouds) * clouds >= players);    // room for everyone
+        // R-C8 A: each player takes its own nearest cloud (CLEAR6: one cloud for the party sent melee 35-61 yd).
+        using SP = ShelterPoint;
+        std::vector<SP> const clouds{ { 733.f, -224.f, -47.f }, { 714.f, -200.f, -47.f }, { 700.f, -182.f, -47.f } };
+        std::vector<SP> const players{ { 735.f, -226.f, -47.f }, { 701.f, -184.f, -47.f }, { 712.f, -203.f, -47.f } };
+        CHECK(NearestShelters(players, clouds) == (std::vector<std::size_t>{ 0, 2, 1 }));
+        // A cloud on another level ranks behind every cloud on the player's own (the cave's lower floor).
+        std::vector<SP> const levels{ { 735.f, -226.f, -58.f }, { 700.f, -182.f, -47.f } };
+        CHECK(NearestShelters({ { 735.f, -226.f, -47.f } }, levels) == std::vector<std::size_t>{ 1 });
+        // Only clouds on another level: still the nearest of them.
+        CHECK(NearestShelters({ { 735.f, -226.f, -47.f } }, { levels[0] }) == std::vector<std::size_t>{ 0 });
+        CHECK(NearestShelters(players, {}).empty());
+        CHECK(NearestShelters({}, clouds).empty());
     }
 
-    // The Vanish triple: every valid triple keeps 20 yd pairwise; the pick is among them all (uniform); none valid:
+    // The Vanish triple: every valid triple keeps 12 yd pairwise; the pick is among them all (uniform); none valid:
     // the widest.
     void TestTriples()
     {
@@ -256,10 +266,10 @@ namespace
     // Rule 20: the heroic budget.
     void TestBudget()
     {
-        CHECK(Budget::kHeroicImages == 16);
-        CHECK(Budget::kHeroicImageHealth == 96000);
-        CHECK(Budget::kHeroicTotal == 471000);
-        CHECK(Budget::kHeroicSeconds >= 115 && Budget::kHeroicSeconds <= 125);
+        CHECK(Budget::kHeroicImages == 8);
+        CHECK(Budget::kHeroicImageHealth == 24000);  // R-C9 A: 4 Vanishes
+        CHECK(Budget::kHeroicTotal == 399000);
+        CHECK(Budget::kHeroicSeconds == 102);     // R-C7 A: images 3,000
         CHECK(VanishAt(Budget::kHeroicVanishesIn2Min - 1) < 120000);
         CHECK(VanishAt(Budget::kHeroicVanishesIn2Min) >= 120000);
     }

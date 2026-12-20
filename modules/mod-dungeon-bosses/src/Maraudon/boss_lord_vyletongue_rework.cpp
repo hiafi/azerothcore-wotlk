@@ -15,10 +15,11 @@
  *                 popped image (20 s, heroic 30 s). Inside: Unseen (nothing he or an image fires lands) and Choking (a
  *                 stack each second inside, stacks x 2% / heroic 5% each second; the debuff clears 5 s after
  *                 leaving). No Weakened.
- *   VY2 Vanish    10 s, then every 15 s: the bomb at his feet, 2 s hidden (threat kept), then him and up to two Vyle
- *                 Images at three floor cells 20+ yd apart (one triple picked uniformly among the valid ones). Only
- *                 he carries the glint. Images: normal no new one while 6 stand; heroic uncapped (ceiling 20, logged).
- *   VY3 Barrage   20 s, then every 30 s: a 4 s bar (not kickable) and the emote; then 75% (heroic 150%) to every
+ *   VY2 Vanish    10 s, then every 30 s (R-C9 A): the bomb at his feet, 2 s hidden (threat kept), then him and up to
+ *                 two Vyle Images at three floor cells of his alcove 12+ yd apart (R-C9 B; one triple picked uniformly
+ *                 among the valid ones). Only he carries the glint. Images: normal no new one while 6 stand; heroic
+ *                 uncapped (ceiling 20, logged).
+ *   VY3 Barrage   20 s, then every 30 s: a 4 s bar (not kickable) and the emote; then 75% (heroic 90%) to every
  *                 player he can see. The get-in: one Soak per cloud alive at the resolve (BM-MA1's claim window,
  *                 the cloud and its keep-off ring lifted for its claimer).
  *   VY4 Image     rooted, Shoots a random visible player every 2 s for 2% (heroic 4%); its death pops a cloud and
@@ -28,8 +29,8 @@
  *                 visible player on his threat list takes it. He melees a visible tank in reach; he does not chase
  *                 (he stands where he appears and the tank comes to him).
  *   Heroic        Ambush (inside more than 2 s: 80% and a 10 yd throw out, the first one emoted); Backstab (each
- *                 cloud's Smoke Stalker hits the nearest visible player within 15 yd of its cloud every 6 s for 10%);
- *                 bots keep a 21 yd ring off every cloud outside their claim window.
+ *                 cloud's Smoke Stalker hits the nearest visible player within 6 yd of its cloud every 6 s for 10%);
+ *                 bots keep a 12 yd ring off every cloud outside their claim window (R-C8 B).
  *   Bots          ranged list the images above him; melee and the tank ignore images and keep 5 yd off a live one
  *                 (F37, a bots-only circle); nobody kicks or dispels.
  */
@@ -302,7 +303,7 @@ private:
     {
         ObjectGuid look;                // 302047: the burst and the lasting cloud look
         ObjectGuid stalker;             // 302048: heroic only
-        MechanicHandle keepOff;         // heroic: the bots-only 21 yd ring
+        MechanicHandle keepOff;         // heroic: the bots-only 12 yd ring (R-C8 B)
         uint64 nextBackstabMs = 0;      // heroic, on the boss's clock
         bool bomb = false;
     };
@@ -473,7 +474,7 @@ private:
                 _helpers.Add(stalker);
                 cloud.stalker = stalker->GetGUID();
             }
-            // Bots keep 15 yd off the cloud outside their claim window (spec Bots): ranged and healers; the tank
+            // Bots keep 6 yd off the cloud outside their claim window (spec Bots): ranged and healers; the tank
             // and melee follow him wherever he stands (designer question 2).
             BossMechanics::Eligibility far;
             far.roles = BossMechanics::Role::Ranged | BossMechanics::Role::Healer;
@@ -488,6 +489,13 @@ private:
         _cloudInfo[added.id] = cloud;
         Log("cloud", Acore::StringFormat("why={} id={} at={:.1f},{:.1f} life={}ms clouds={} tag={}", why, added.id,
             at.GetPositionX(), at.GetPositionY(), life, _cloudInfo.size(), uint32(TAG_VY_SMOKE)));
+        // A cloud that forms while the bar casts is a shelter too (CLEAR4 run 3: an image popped 0.3 s into the
+        // cast and its cloud was never offered; the only shelter was 42 yd off). Register the set again.
+        if (_barrageLandMs && _clouds.ClockMs() < _barrageLandMs)
+        {
+            ClearShelters();
+            RegisterShelters();
+        }
     }
 
     bool Unseen(Unit const* u) const
@@ -536,7 +544,7 @@ private:
         me->SetVisible(true);
     }
 
-    // The 2 s are up: him at one of three floor cells 20+ yd apart, an image at each of the others (the cap allowing).
+    // The 2 s are up: him at one of three floor cells 12+ yd apart, an image at each of the others (the cap allowing).
     void Reappear()
     {
         std::vector<Position> spots = PickSpots();
@@ -581,14 +589,16 @@ private:
         return filter;
     }
 
-    // A floor cell with 3 yd of floor round it (four probes, each within 1.5 yd of its height).
+    // A floor cell with kSpotClearanceYd of floor round it (eight probes, each within 1.5 yd of its height).
     std::optional<Position> ClearCell(MaraudonRework::FloorFilter const& filter, Vec2 c) const
     {
         std::optional<Position> cell = FloorAt(me, filter, c);
         if (!cell)
             return std::nullopt;
         float const r = Tune::kSpotClearanceYd;
-        for (Vec2 const& d : { Vec2{ r, 0.f }, Vec2{ -r, 0.f }, Vec2{ 0.f, r }, Vec2{ 0.f, -r } })
+        float const k = r * 0.70710678f;
+        for (Vec2 const& d : { Vec2{ r, 0.f }, Vec2{ -r, 0.f }, Vec2{ 0.f, r }, Vec2{ 0.f, -r }, Vec2{ k, k },
+                 Vec2{ k, -k }, Vec2{ -k, k }, Vec2{ -k, -k } })
         {
             std::optional<Position> probe = FloorAt(me, filter, Vec2{ c.x + d.x, c.y + d.y });
             if (!probe || std::fabs(probe->GetPositionZ() - cell->GetPositionZ()) > Tune::kSpotFlatYd)
@@ -597,8 +607,8 @@ private:
         return cell;
     }
 
-    // Three spots: uniform floor cells of the cave (outside the clouds when there are enough), then one triple 20+ yd
-    // apart picked uniformly among the valid ones (rule 82); none valid: the widest triple (logged).
+    // Three spots: uniform floor cells of his alcove (outside the clouds when there are enough), then one triple
+    // 12+ yd apart picked uniformly among the valid ones (rule 82); none valid: the widest triple (logged).
     std::vector<Position> PickSpots()
     {
         MaraudonRework::FloorFilter const filter = SpotFilter();
@@ -720,30 +730,54 @@ private:
         _barrageDue = _fightMs + Tune::kBarrageEveryMs;
         ++_barrages;
         Talk(EMOTE_VY_BARRAGE);
+        _barrageLandMs = _clouds.ClockMs() + Tune::kBarrageCastMs;
         RegisterShelters();
     }
 
-    // One get-in Soak per cloud alive past the resolve, ceil(players / clouds) claimers each, one claim a bot. Bots
-    // step in for the last lead ms and out right after (BM-MA1); the cloud, the clouds it overlaps and the keep-off
+    // One get-in Soak per cloud alive past the resolve that is some player's nearest (NearestShelters, R-C8 A),
+    // eligible to those players only, room for all of them, one claim a bot. Bots step in for the last lead ms and out right after (BM-MA1); the cloud, the clouds it overlaps and the keep-off
     // rings round it are lifted for the claimer (rule 88: the shelter is a hazard by design, paid by the lift).
+    // Called at the bar's start and again for a cloud formed mid-cast (AddCloud): the soaks end when the bar lands.
     void RegisterShelters()
     {
         uint64 const now = _clouds.ClockMs();
-        uint64 const resolve = now + Tune::kBarrageCastMs + Tune::kCloudAliveMarginMs;
+        if (now >= _barrageLandMs)
+            return;
+        uint32 const untilLand = uint32(_barrageLandMs - now);
+        uint64 const resolve = _barrageLandMs + Tune::kCloudAliveMarginMs;
         std::vector<DungeonKit::Puddle> alive;
         for (DungeonKit::Puddle const& p : _clouds.All())
             if (p.Armed(now) && !p.Expired(resolve))
                 alive.push_back(p);
-        uint32 const players = uint32(FightPlayers().size());
-        uint32 const count = BarrageSoakCount(players, uint32(alive.size()));
+        std::vector<Player*> const fighters = FightPlayers();
+        uint32 const players = uint32(fighters.size());
         uint32 const lead = Tune::kBarrageLeadMs(_heroic);
+        std::vector<ShelterPoint> at;
+        for (Player* p : fighters)
+            at.push_back(ShelterPoint{ p->GetPositionX(), p->GetPositionY(), p->GetPositionZ() });
+        std::vector<ShelterPoint> clouds;
         for (DungeonKit::Puddle const& c : alive)
+            clouds.push_back(ShelterPoint{ c.center.x, c.center.y, c.z });
+        std::vector<std::size_t> const pick = NearestShelters(at, clouds);
+        std::vector<GuidSet> takers(alive.size());
+        for (std::size_t k = 0; k < pick.size(); ++k)
+            takers[pick[k]].insert(fighters[k]->GetGUID());
+        for (std::size_t i = 0; i < alive.size(); ++i)
         {
+            if (takers[i].empty())
+                continue;
+            DungeonKit::Puddle const& c = alive[i];
             MechanicRef soak = Mechanic::Soak(me, DungeonKit::ToPosition(c.center, c.z),
-                Tune::kBarrageSoakRadiusYd, uint8(count), Ms(Tune::kBarrageCastMs));
+                Tune::kBarrageSoakRadiusYd, uint8(std::min<std::size_t>(takers[i].size(), 255)), Ms(untilLand));
             if (!soak.IsValid())
                 continue;
-            soak.OneClaimPerBot().ClaimWindow(Ms(lead), Ms(Tune::kBarrageStayMs))
+            BossMechanics::Eligibility mine;
+            mine.carriers = takers[i];
+            soak.Eligible(mine);
+            // MustMeet: a spot short of the shelter ranks behind every spot in it, so a late claimer walks in
+            // instead of holding at 0 yd (CLEAR5 DIAG-FALLBACK, CP-8: the Fallback's 32 nearest scans never
+            // reached the shelter, and a path through an expiring, unlifted cloud ranked staying first).
+            soak.OneClaimPerBot().ClaimWindow(Ms(lead), Ms(Tune::kBarrageStayMs)).MustMeet()
                 .MissedSoak(BossMechanics::MissedSoakMode::Never).Color(BossMechanics::Color::Green)
                 .Within(FloorBounds(SLOT_VYLETONGUE)).Tag(TAG_VY_BARRAGE_SOAK);
             for (DungeonKit::Puddle const& d : alive)
@@ -762,8 +796,9 @@ private:
             }
             _soaks.push_back(soak.Handle());
         }
-        Log("barrage", Acore::StringFormat("n={} shelters={} per-shelter={} lead={}ms stay={}ms players={} tag={}",
-            _barrages, _soaks.size(), count, lead, Tune::kBarrageStayMs, players, uint32(TAG_VY_BARRAGE_SOAK)));
+        Log("barrage", Acore::StringFormat(
+            "n={} shelters={} clouds={} lead={}ms stay={}ms players={} land-in={}ms tag={}", _barrages,
+            _soaks.size(), alive.size(), lead, Tune::kBarrageStayMs, players, untilLand, uint32(TAG_VY_BARRAGE_SOAK)));
     }
 
     void ClearShelters()
@@ -784,15 +819,17 @@ private:
             return;
         }
         ClearShelters();
+        _barrageLandMs = 0;
         if (r.retryMs)
             _barrageDue = _fightMs + r.retryMs;
         Log("barrage-lost", Acore::StringFormat("end={} retry={}ms", uint32(r.end), r.retryMs));
     }
 
-    // The bar landed: 75% (heroic 150%) on every player he can see; no Weakened (a large hit).
+    // The bar landed: 75% (heroic 90%, R-C5 A) on every player he can see; no Weakened (a large hit).
     void LandBarrage()
     {
         _soaks.clear();     // the shelters resolve at their own timer
+        _barrageLandMs = 0;
         GuidSet seen;
         uint32 hidden = 0;
         for (Player* p : FightPlayers())
@@ -914,7 +951,7 @@ private:
             thrown ? "yes" : "no", uint32(TAG_VY_AMBUSH)));
     }
 
-    // VY7: the cloud's stalker hits the nearest visible player within 15 yd of the cloud (21 yd of its center).
+    // VY7: the cloud's stalker hits the nearest visible player within 6 yd of the cloud (12 yd of its center, R-C8 B).
     void Backstab(DungeonKit::Puddle const& puddle, Cloud const& cloud)
     {
         Creature* stalker = ObjectAccessor::GetCreature(*me, cloud.stalker);
@@ -1019,6 +1056,7 @@ private:
         EndVanish();
         _vanishDue = 0;
         _barrageDue = 0;
+        _barrageLandMs = 0;
         _multiShotDue = 0;
         _shootDue = 0;
         _reappearAt = 0;
@@ -1046,6 +1084,7 @@ private:
     uint64 _fightMs = 0;                    // ms since the pull: every timer of the fight
     uint64 _vanishDue = 0;
     uint64 _barrageDue = 0;
+    uint64 _barrageLandMs = 0;              // the clouds' clock when the casting bar lands; 0: no bar
     uint64 _multiShotDue = 0;
     uint64 _shootDue = 0;
     uint64 _reappearAt = 0;

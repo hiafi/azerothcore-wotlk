@@ -1,6 +1,6 @@
 /*
  * mod-dungeon-bosses, Maraudon D1: Noxxion (13282), slot SLOT_NOXXION (0), the slime in Foulspore Cavern's pond
- * (guid 54445, kNoxxionSpawn; a 0.6 yd wade). Normal at 46 (176,000), heroic (225,000, H's heroic copy). Build spec
+ * (guid 54445, kNoxxionSpawn; a 0.6 yd wade). Normal at 46 (132,000), heroic (225,000, H's heroic copy). Build spec
  * docs/dungeons/maraudon-rework.md "Noxxion" (S:232-404, Build spec 368-403); handoff section 3.5 D1 digest, 3.6, 3.8,
  * 3.11 (P2 floor filter, P3 KillOrderBook, P4 Feast, P5 PuddleField, P7 Chaser ramp), section 10 (#20 A). Bound by
  * apps/dbc-tools source/npcs/maraudon/noxxion.py (S0's binding, his spells 222300-222307, the Slime Puddle stalker
@@ -17,7 +17,7 @@
  *   Crawl       a Spawn runs at him at 2.5 yd/s, 15% faster a second alive (KT-MAR's Chaser ramp, compound, no
  *               design cap); slows, roots, stuns and knockbacks work on it (no immunity).
  *   Reabsorb    a Spawn within 3 yd is pulled in (the kit's Feast, FoodPulled, 0.5 s, still killable): he heals 4%
- *               (heroic 5%) and gains Engorged (+10% damage dealt a stack, larger; cap 5, heroic none: the spell's
+ *               (heroic 2.5%) and gains Engorged (+10% damage dealt a stack, larger; cap 5, heroic none: the spell's
  *               255 is the ceiling, logged; the size caps at x1.25). The first one's emote is line 1. One Spawn at a
  *               time: the others wait beside him (killable).
  *   Puddle      a Spawn that dies leaves a 4 yd Slime Puddle for 20 s (the PuddleField; 5% a second, heroic 20%, no
@@ -132,6 +132,7 @@ struct boss_noxxion_rework : public BossAI
         Mechanic::BeginEncounter(me, options);
         Describe();
         ConfigureOrder();
+        ParkTank();
         _arena.Engage(me);
         OnBossPull(me, kKey);
         Log("engage", Acore::StringFormat("heroic={} shed_step={} who={}", _heroic ? 1 : 0,
@@ -258,6 +259,8 @@ struct boss_noxxion_rework : public BossAI
         UpdateAbsorb(diff);
         UpdatePuddles(diff);
         _order.Update(me, diff);
+        if (_now >= _parkRenewAt)
+            ParkTank();
         if (_now >= _volleyAt)
             Volley(false);
         if (_now >= _uppercutAt)
@@ -286,6 +289,10 @@ struct boss_noxxion_rework : public BossAI
         if (!spawn)
             return;
         ObjectGuid const guid = spawn->GetGUID();
+        // Absorbed already (ForgetSpawn ran) but still attackable for its 200 ms despawn: no kill, no puddle under him
+        // (Maraudon CLEAR1 DIAG, twice in one run).
+        if (std::find(_spawnGuids.begin(), _spawnGuids.end(), guid) == _spawnGuids.end())
+            return;
         bool const reformed = IsReformed(guid);
         ForgetSpawn(guid);
         // Killed while it is the meal: the meal ends now. Its corpse stays kSpawnCorpseMs (3 s), longer than the
@@ -377,6 +384,30 @@ private:
         BossMechanics::Descriptor d;
         d.dispels.emplace_back(uint32(SPELL_TOXIC_VOLLEY), Tune::kVolleyDispelPriority);
         Mechanic::Describe(me, d);
+    }
+
+    // Maraudon CLEAR2 (fix 4): the bot tank holds him in a circle off the Corruption Spewer (Tune::kTankPark), so
+    // BM's escapes and fallbacks no longer leave him inside the hollow shell, out of the healer's and ranged's sight.
+    // Renewed on a timer like Lethtendris's; a spot that fails the floor filter posts nothing (logged).
+    void ParkTank()
+    {
+        if (_park)
+            Mechanic::Cancel(me, _park);
+        _park = MechanicHandle();
+        _parkRenewAt = _now + Tune::kTankParkRenewMs;
+        std::optional<Position> const at = FloorAt(me, Filter(), Tune::kTankPark);
+        if (!at)
+        {
+            Log("tank-park-off-floor", Acore::StringFormat("at=({:.1f}, {:.1f})", Tune::kTankPark.x,
+                Tune::kTankPark.y));
+            return;
+        }
+        BossMechanics::Eligibility tankOnly;
+        tankOnly.roles = BossMechanics::Role::Tank;
+        MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(*at), Tune::kTankParkRadiusYd,
+            Ms(Tune::kTankParkMs));
+        ref.Park(me).NoTelegraph().Eligible(tankOnly).Within(_bounds).Tag(TAG_TANK_PARK);
+        _park = ref.Handle();
     }
 
     void ConfigureOrder()
@@ -816,6 +847,10 @@ private:
             if (l.handle)
                 Mechanic::Cancel(me, l.handle);
         _landings.clear();
+        if (_park)
+            Mechanic::Cancel(me, _park);
+        _park = MechanicHandle();
+        _parkRenewAt = 0;
         _stalkers.DespawnAll(me);
         _puddleRecs.clear();
         _absorbQueue.clear();
@@ -858,7 +893,9 @@ private:
     std::deque<ObjectGuid> _absorbQueue;        // Spawns beside him, waiting for the meal
     std::vector<ObjectGuid> _spawnGuids;        // the living Spawns
     std::vector<ObjectGuid> _reformedGuids;     // ... those re-formed from a puddle (heroic; tag 1204)
+    MechanicHandle _park;                       // the bot tank's Park circle (CLEAR2, tag 1206)
     uint32 _now = 0;                            // ms since the pull: every timer of the fight
+    uint32 _parkRenewAt = 0;
     uint32 _nextShedAt = 0;
     uint32 _volleyAt = 0;
     uint32 _uppercutAt = 0;
@@ -911,7 +948,7 @@ struct npc_noxxion_spawn : public ScriptedAI
             if (boss_noxxion_rework* ai = boss_noxxion_rework::AIOf(target ? target->ToCreature() : nullptr))
                 ai->OnSpawnArrive(chaser);
         };
-        spec.ramp.pctPerSec = Tune::kCrawlRampPct;
+        spec.ramp.pctPerSec = Tune::kCrawlRampPct(DungeonKit::IsHeroicMap(me));
         spec.ramp.compound = true;
         spec.ramp.stepMs = Tune::kCrawlRampStepMs;
         _chase.Start(me, boss, spec);
