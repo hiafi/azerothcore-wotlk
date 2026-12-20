@@ -774,7 +774,10 @@ private:
                 Tune::kBarrageSoakRadiusYd, uint8(count), Ms(untilLand));
             if (!soak.IsValid())
                 continue;
-            soak.ClaimRank(ranks[i]).OneClaimPerBot().ClaimWindow(Ms(lead), Ms(Tune::kBarrageStayMs))
+            // MustMeet: a spot short of the shelter ranks behind every spot in it, so a late claimer walks in
+            // instead of holding at 0 yd (CLEAR5 DIAG-FALLBACK, CP-8: the Fallback's 32 nearest scans never
+            // reached the shelter, and a path through an expiring, unlifted cloud ranked staying first).
+            soak.ClaimRank(ranks[i]).OneClaimPerBot().ClaimWindow(Ms(lead), Ms(Tune::kBarrageStayMs)).MustMeet()
                 .MissedSoak(BossMechanics::MissedSoakMode::Never).Color(BossMechanics::Color::Green)
                 .Within(FloorBounds(SLOT_VYLETONGUE)).Tag(TAG_VY_BARRAGE_SOAK);
             for (DungeonKit::Puddle const& d : alive)
