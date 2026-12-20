@@ -72,9 +72,11 @@ DELETE FROM `conditions` WHERE `SourceTypeOrReferenceId` = 22 AND `SourceGroup` 
 -- 39840; Atal'ai Priest 5269: 39745) name the map-109 copies 302225 and 302226 (dbc-tools
 -- source/npcs/sunken_temple/heroic_clones.py: the stock rows plus a heroic body; their side rows are
 -- rev_heroic_clones_sunken_temple.sql), so heroic gets a level 60 body and normal the stock unit. The Priest's guid
--- SmartAI rows 0 and 1 follow the spawn. After the flag fix above (it names 5269).
-UPDATE `creature` SET `id` = 302225 WHERE `id` = 5263 AND `guid` IN (39828, 39833, 39840);
-UPDATE `creature` SET `id` = 302226 WHERE `id` = 5269 AND `guid` = 39745;
+-- SmartAI rows 0 and 1 follow the spawn. After the flag fix above (it names 5269). The heroic bit is set here: the
+-- generated heroic rev sorts before this file and only sees the stock entries (CHECK R1, rule 3).
+UPDATE `creature` SET `id` = 302225, `spawnMask` = `spawnMask` | 2 WHERE `id` = 5263
+    AND `guid` IN (39828, 39833, 39840);
+UPDATE `creature` SET `id` = 302226, `spawnMask` = `spawnMask` | 2 WHERE `id` = 5269 AND `guid` = 39745;
 
 -- The forcefield 149431 (guid 268932) is hidden (spawnMask 0, never deleted; s3.2: the forcefield goes). No SmartAI
 -- row or condition names it (SELECT 2026-12-19).

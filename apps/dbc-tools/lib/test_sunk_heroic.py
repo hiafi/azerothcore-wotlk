@@ -482,7 +482,11 @@ class DeclarationTest(unittest.TestCase):
         for clone, guids in CLONE_GUIDS.items():
             listed = guids[0] if len(guids) == 1 else f"IN ({', '.join(map(str, guids))})"
             where = f"= {listed}" if len(guids) == 1 else listed
-            line = f"UPDATE `creature` SET `id` = {clone} WHERE `id` = {CLONE_STOCK[clone]} AND `guid` {where};"
+            # The heroic bit rides on the repoint: the generated heroic rev sorts first and sees only the stock
+            # entries, so it never sets these four (CHECK R1).
+            sep = "\n    " if len(guids) > 1 else " "
+            line = (f"UPDATE `creature` SET `id` = {clone}, `spawnMask` = `spawnMask` | 2 WHERE `id` = "
+                    f"{CLONE_STOCK[clone]}{sep}AND `guid` {where};")
             self.assertIn(line, skeleton, clone)
             repoints.append(skeleton.index(line))
         # 39745's IMMUNE_TO_PC clear, its SmartAI row 2 and condition go first (they name the stock entry 5269)
