@@ -1458,10 +1458,12 @@ private:
     // Helpers
     // ----------------------------------------------------------------------------------------------------------------
     // The bots: kick the Roar, cure the poison (a reward), whelps first, then the Nightmares, then the Dreamwalker,
-    // then him; the cloud looks are never targets.
+    // then him; the cloud looks are never targets. R-ST2 B (CLEAR1): bots never break Deep Slumber (no racial, Tremor
+    // Totem or Lichborne), every mode, D6H's Lull included; a human's own breaker still may.
     void Describe()
     {
         BossMechanics::Descriptor d;
+        d.keepControls.push_back(SPELL_SH_SLEEP);
         d.interrupts.emplace_back(kEntry, SPELL_SH_ROAR_BAR, uint8(2), std::chrono::milliseconds(Tune::kCycleMs));
         d.dispels.emplace_back(SPELL_SH_POISON, uint8(1));
         d.targets.emplace_back(NPC_SH_WHELP, int8(4), BossMechanics::Who::Dps);

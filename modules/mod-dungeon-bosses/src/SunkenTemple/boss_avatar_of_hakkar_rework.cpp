@@ -562,6 +562,9 @@ private:
     }
 
     // The bots' Spread on every carrier (the aura keys the carriers, the Aggem pattern), re-registered each tick.
+    // Contagion (CLEAR2, STAGE-CLEAR2-DIAG-AVATAR-REPORT): the plague only jumps to clean players, so a carrier does
+    // not hold its spot while it carries (it chases and kills the Bloodkeepers) and carriers ignore each other's
+    // circles (they share the Drain cone).
     void RefreshSpread()
     {
         if (_spread)
@@ -572,7 +575,7 @@ private:
         MechanicRef ref = Mechanic::Spread(me, Tune::kJumpYd(_heroic), Ms(Tune::kSpreadWarnMs));
         if (!ref.IsValid())
             return;
-        ref.SelfTrigger(SPELL_AV_CORRUPTED_BLOOD, 1).NoTelegraph().Within(FloorBounds(SLOT_AVATAR))
+        ref.SelfTrigger(SPELL_AV_CORRUPTED_BLOOD, 1).Contagion().NoTelegraph().Within(FloorBounds(SLOT_AVATAR))
             .Tag(TAG_AV_PLAGUE);
         _spread = ref.Handle();
     }
@@ -674,7 +677,9 @@ private:
 
     void OnBarEnded(DungeonKit::BarResult const& r)
     {
-        if (r.tag != TAG_AV_DRAIN_BAR)
+        // A bar that ends on the killing tick never lands (CLEAR3: a heroic drink hit a player after the kill, spat a
+        // pool after Cleanup() and restarted the hp-trace on the corpse).
+        if (r.tag != TAG_AV_DRAIN_BAR || !me->IsAlive())
             return;
         if (r.Landed())
         {
@@ -1011,13 +1016,15 @@ private:
     // ----------------------------------------------------------------------------------------------------------------
     // Helpers
     // ----------------------------------------------------------------------------------------------------------------
-    // The bots: ranged kill the Bloodkeepers first; the pool looks are never targets; Tongues is dispelled (a reward;
-    // Cause Insanity is never listed: section 7 #1 A, PB-ST). The tank aims the cone at the carriers (F75) and, on
-    // heroic, off the pools (F77).
+    // The bots: ranged kill the Bloodkeepers first (heroic: every damage dealer, R-ST1 A, user 2026-12-20, CLEAR1:
+    // ranged alone killed 0 of 10 and every feed snowballed); the pool looks are never targets; Tongues is dispelled
+    // (a reward; Cause Insanity is never listed: section 7 #1 A, PB-ST). The tank aims the cone at the carriers (F75)
+    // and, on heroic, off the pools (F77).
     void Describe()
     {
         BossMechanics::Descriptor d;
-        d.targets.emplace_back(NPC_AV_BLOODKEEPER, int8(3), BossMechanics::Who::Ranged);
+        d.targets.emplace_back(NPC_AV_BLOODKEEPER, int8(3),
+            _heroic ? BossMechanics::Who::Dps : BossMechanics::Who::Ranged);
         d.ignores.emplace_back(NPC_AV_POOL);
         d.dispels.emplace_back(SPELL_AV_TONGUES, uint8(1));
         for (Player* p : RoomPlayers(me))

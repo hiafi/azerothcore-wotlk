@@ -233,6 +233,9 @@ namespace
         CHECK(Has(text, "d.interrupts.emplace_back(kEntry, SPELL_SH_ROAR_BAR"));
         CHECK(Has(text, "d.dispels.emplace_back(SPELL_SH_POISON"));
         CHECK(Has(text, "d.ignores.emplace_back(NPC_SH_CLOUD)"));
+        // R-ST2 B (CLEAR1): the bots never break Deep Slumber 224061, in the one Describe every mode shares.
+        CHECK(SPELL_SH_SLEEP == 224061);
+        CHECK(Has(text, "d.keepControls.push_back(SPELL_SH_SLEEP);"));
         CHECK(Has(text, "_package->DescribeExtra(*this, d)"));
         CHECK(Has(text, "JoinsHisFight(summon->GetEntry())"));
         CHECK(Has(text, "LogSummary(me, kKey, Summary())"));

@@ -19,9 +19,10 @@
  * The fight (normal / heroic; AtalalarionLogic.h has the numbers), a 20 s cycle from the pull:
  *   Chains        at 20 s of each cycle the chain falls into a lit seal (6 yd): normal the next round the ring (circle
  *                 and glow 8 s ahead), heroic the number order, each statue once (glow 20 s, circle 5 s ahead; six
- *                 chains, then none). The bots' tank Park is registered with the glow (tag 1540). In the circle he is
- *                 Bound 6 s (rooted, stunned 2 s, +30% taken) and roars (10% / 15%); outside it the chain lashes
- *                 everyone (25% / 50%, tag 1541) and he gains Unbound.
+ *                 chains, then none). The bots' tank Park is registered with the glow (tag 1540), held while a bar
+ *                 casts and armed again, a new mechanic, at the bar's end (ParkSegments: each piece under BM's hold
+ *                 cap). In the circle he is Bound 6 s (rooted, stunned 2 s, +30% taken) and roars (10% / 15%);
+ *                 outside it the chain lashes everyone (25% / 50%, tag 1541) and he gains Unbound.
  *   Fury (H)      +2% a whole second since the last bind; cleared by a bind; the aura's stacks show the percent.
  *   Ground Tremor at 6 s: the 3 s bar, the emote, a 20 yd RunOut from him (tag 1542) with a 2 s stun rider.
  *   Sweeping Slam at 12 s: the 2 s bar, a 10 yd Frontal (tag 1543, Weakened, a 20 yd throw next tick, RB-64); the
@@ -380,7 +381,7 @@ struct boss_atalalarion_rework : public BossAI, public AtalalarionRework::Atalal
         if (!ValidStatue(statue))
             return false;
         SealState const& s = _seals[statue - 1];
-        return s.lit || s.park;
+        return s.lit || s.park || s.parkUntil;
     }
 
     bool InSeal(uint32 statue) const override
@@ -505,6 +506,7 @@ private:
         ObjectGuid glow;                // the statue's glow (GO 148883 on the rim)
         ObjectGuid circle;              // the seal circle (GO 301623 on the floor)
         MechanicHandle park;            // the bots' Park (tag 1540)
+        uint64 parkUntil = 0;           // the Park's end (fight ms; 0: none): kept while a bar holds the Park
     };
 
     bool PackageBusy()
@@ -566,21 +568,73 @@ private:
             if (GameObject* go = SummonLook(GO_STATUE_GLOW, Position(st.x, st.y, st.z, st.o)))
                 s.glow = go->GetGUID();
         }
+        s.parkUntil = _fightMs + std::max<uint32>(parkMs, 500);
+        if (_parksHeld)
+            CancelPark(s);      // a bar holds it: its end arms it (ReleaseParks)
+        else
+            ArmPark(statue);
+        Log("glow", Acore::StringFormat("why={} statue={} park={}ms held={} tag={}", why, statue, parkMs,
+            _parksHeld ? 1 : 0, uint32(TAG_SEAL_PARK)));
+    }
+
+    void CancelPark(SealState& s)
+    {
         if (s.park)
             Mechanic::Cancel(me, s.park);
+        s.park = {};
+    }
+
+    // The seal's Park for the time left to parkUntil: a new BM mechanic each time (its own Park.HoldCapMs clock).
+    void ArmPark(uint32 statue)
+    {
+        SealState& s = _seals[statue - 1];
+        CancelPark(s);
+        if (s.parkUntil <= _fightMs)
+            return;
         Point3 const& seal = kSeals[statue - 1];
         Position const at(seal.x, seal.y, seal.z, 0.f);
         BossMechanics::Eligibility tankOnly;
         tankOnly.roles = BossMechanics::Role::Tank;
         MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(at), Tune::kSealRadiusYd,
-            Ms(std::max<uint32>(parkMs, 500)));
+            Ms(std::max<uint64>(s.parkUntil - _fightMs, 500)));
         if (ref.IsValid())
         {
             ref.Park(me).NoTelegraph().Eligible(tankOnly).Within(_bounds).Tag(TAG_SEAL_PARK);
             s.park = ref.Handle();
         }
-        Log("glow", Acore::StringFormat("why={} statue={} park={}ms tag={}", why, statue, parkMs,
-            uint32(TAG_SEAL_PARK)));
+    }
+
+    // CLEAR1 F-SEAL: a bar holds every seal's Park (the Slam's Spot wants the tank between him and the seal, the
+    // Park wants him past it: both live, the solve kept neither), and its end arms them again for the time left. The
+    // Tremor's bar holds them too, so no piece outlasts BM's Park.HoldCapMs (ParkSegments, kBmParkHoldCapMs).
+    void HoldParks(char const* bar)
+    {
+        _parksHeld = true;
+        uint32 held = 0;
+        for (SealState& s : _seals)
+        {
+            if (s.park)
+                ++held;
+            CancelPark(s);
+        }
+        if (held)
+            Log("park-held", Acore::StringFormat("bar={} parks={}", bar, held));
+    }
+
+    void ReleaseParks(char const* bar)
+    {
+        if (!_parksHeld)
+            return;
+        _parksHeld = false;
+        for (uint32 statue = 1; statue <= kStatueCount; ++statue)
+        {
+            SealState const& s = _seals[statue - 1];
+            if (s.parkUntil <= _fightMs)
+                continue;
+            ArmPark(statue);
+            Log("park-armed", Acore::StringFormat("bar={} statue={} park={}ms live={}", bar, statue,
+                s.parkUntil - _fightMs, s.park ? 1 : 0));
+        }
     }
 
     // The seal's circle lights on the floor and the boss emote calls it.
@@ -811,6 +865,8 @@ private:
             return false;
         if (started == DungeonKit::BarStart::Refused)
             Log("bar-refused", "bar=tremor (the RunOut still lands)");
+        else
+            HoldParks("tremor");
         GuidSet everyone;
         for (Player* p : FightPlayers())
             everyone.insert(p->GetGUID());
@@ -847,6 +903,8 @@ private:
             return false;
         if (started == DungeonKit::BarStart::Refused)
             Log("bar-refused", "bar=slam (the Frontal still lands)");
+        else
+            HoldParks("slam");
         float const pct = ScaledAvoidablePct(Tune::kSlamPct(_heroic), _heroic, FuryPct(), _unbound);
         _slamPct = pct;
         _slamTank = victim && victim->IsPlayer() ? victim->GetGUID() : ObjectGuid::Empty;
@@ -912,6 +970,8 @@ private:
     // A bar's end: the Slam's landing hits the tank; a bar that ended without landing takes its shapes (rule 13).
     void OnBarEnded(DungeonKit::BarResult const& r)
     {
+        if (r.end != DungeonKit::BarEnd::Died)
+            ReleaseParks(r.tag == TAG_BAR_SLAM ? "slam" : "tremor");
         if (r.Landed())
         {
             if (r.tag == TAG_BAR_SLAM)
@@ -1052,6 +1112,7 @@ private:
         _autoGlowDone = false;
         _autoCircleDone = false;
         _forceChain = false;
+        _parksHeld = false;
         _spent = 0;
         _nextSeal = 0;
         _unbound = 0;
@@ -1101,6 +1162,7 @@ private:
     bool _autoGlowDone = false;
     bool _autoCircleDone = false;
     bool _forceChain = false;
+    bool _parksHeld = false;                        // a bar holds the seals' Parks (HoldParks, ReleaseParks)
     bool _furyCeilingLogged = false;
     bool _heroic = false;
     bool _hardMode = false;

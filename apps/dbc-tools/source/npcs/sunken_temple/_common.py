@@ -71,7 +71,11 @@ from lib.dsl.dungeon_kit import (  # noqa: F401 - re-exported for the boss files
 # rows 1981 and 1982. lib/test_sunk_npcs.py pins the map against the header and the rev.
 IMMUNITY_STOCK_BOSS = -325                    # the four drakes and the Avatar (no kick): the stock set, kept
 IMMUNITY_KICKABLE = 1981                      # -325 minus INTERRUPT and SILENCE: Jammal'an, Ogom, the Shade
-IMMUNITY_DEFENDER = 1982                      # -93 plus STUN: Atal'alarion and the six statue Defenders
+IMMUNITY_DEFENDER = 1982                      # -93 plus STUN: the six statue Defenders
+# Atal'alarion: the Wailing Caverns row (1972 + HORROR; a superset of 1982 with SNARE, ROOT, FREEZE and DAZE, kicks
+# and silences open). CLEAR2 (2026-12-20, STAGE-CLEAR2-DIAG-ATAL-REPORT.md): a -60% Frostbolt chill held him at 3.2
+# yd/s, so he could not reach the next seal after a bind, and a player root's end cut Bound short.
+IMMUNITY_ATALALARION = 1977
 IMMUNITY_KICKABLE_MECHANICS = 1226210494      # 1293319870 (-325, SELECT 2026-12-19) less 1 << 9 and 1 << 26
 IMMUNITY_DEFENDER_MECHANICS = 16781344        # 16777248 (-93, SELECT 2026-12-19) plus 1 << 12
 
@@ -85,7 +89,7 @@ IMMUNITY = {
     5711: IMMUNITY_KICKABLE,     # Ogom the Wretched (stock -127)
     8443: IMMUNITY_STOCK_BOSS,   # Avatar of Hakkar
     5709: IMMUNITY_KICKABLE,     # Shade of Eranikus (stock -325)
-    8580: IMMUNITY_DEFENDER,     # Atal'alarion (stock -93)
+    8580: IMMUNITY_ATALALARION,  # Atal'alarion (stock -93)
     5713: IMMUNITY_DEFENDER,     # Gasher (stock -93)
     5716: IMMUNITY_DEFENDER,     # Zul'Lor
     5712: IMMUNITY_DEFENDER,     # Zolo
