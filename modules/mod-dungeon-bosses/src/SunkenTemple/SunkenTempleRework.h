@@ -371,7 +371,8 @@ namespace SunkenTempleRework
     std::int32_t constexpr kImmunityStockBoss = -325;       // the four drakes, the Avatar (no kick)
     std::int32_t constexpr kImmunityKickable = 1981;        // -325 minus INTERRUPT and SILENCE: Jammal'an, Ogom, the
                                                             // Shade, D6H's Wyrmkin
-    std::int32_t constexpr kImmunityDefender = 1982;        // -93 + STUN: Atal'alarion, the statue and pit Defenders
+    std::int32_t constexpr kImmunityDefender = 1982;        // -93 + STUN: the statue and pit Defenders
+    std::int32_t constexpr kImmunityAtalalarion = 1977;     // CLEAR2: 1972 + HORROR (Wailing Caverns): snare, root
     // creature_immunities.MechanicsMask (bit = 1 << Mechanics): -325 is 1293319870 (SELECT 2026-12-19); SILENCE 9,
     // INTERRUPT 26, STUN 12; -93 is FEAR | HORROR = 16777248.
     std::uint64_t constexpr kMechanicsStock325 = 1293319870ull;

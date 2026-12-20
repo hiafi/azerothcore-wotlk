@@ -55,6 +55,7 @@ TRASH_REV = PENDING / "rev_trash_sunken_temple.sql"
 IMMUNITY_STOCK_BOSS = -325
 IMMUNITY_KICKABLE = 1981
 IMMUNITY_DEFENDER = 1982
+IMMUNITY_ATALALARION = 1977   # CLEAR2: the Wailing Caverns row (1972 + HORROR), snare and root immune
 IMMUNITY_KICKABLE_MECHANICS = 1293319870 - (1 << 9) - (1 << 26)    # -325 (SELECT 2026-12-19) less SILENCE, INTERRUPT
 IMMUNITY_DEFENDER_MECHANICS = 16777248 + (1 << 12)                 # -93 (SELECT 2026-12-19) plus STUN
 BOSS_FLAGS_EXTRA = 0x1 | 0x02000000 | 0x04000000
@@ -74,7 +75,7 @@ BOSSES = {
     5711: ("boss_ogom_rework", "kJammalanOgomEach", "kOgom", (2, 49), IMMUNITY_KICKABLE),
     8443: ("boss_avatar_of_hakkar_rework", "kAvatar", "kAvatar", (1, 50), IMMUNITY_STOCK_BOSS),
     5709: ("boss_shade_of_eranikus_rework", "kShade", "kShade", (1, 50), IMMUNITY_KICKABLE),
-    8580: ("boss_atalalarion_rework", "kAtalalarion", "kAtalalarion", (1, 49), IMMUNITY_DEFENDER),
+    8580: ("boss_atalalarion_rework", "kAtalalarion", "kAtalalarion", (1, 49), IMMUNITY_ATALALARION),
     5713: (DEFENDER, "kStatueDefender", "kDefenderWarrior", (1, 49), IMMUNITY_DEFENDER),     # Gasher
     5716: (DEFENDER, "kStatueDefender", "kDefenderWarrior", (1, 49), IMMUNITY_DEFENDER),     # Zul'Lor
     5712: (DEFENDER, "kStatueDefender", "kDefenderPaladin", (2, 49), IMMUNITY_DEFENDER),     # Zolo

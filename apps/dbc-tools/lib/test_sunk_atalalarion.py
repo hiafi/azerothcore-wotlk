@@ -348,7 +348,7 @@ class AtalalarionDeclarationTest(unittest.TestCase):
         e = edits[0]
         self.assertEqual(e["ScriptName"], "boss_atalalarion_rework")
         self.assertEqual(e["AIName"], "")
-        self.assertEqual(int(e["CreatureImmunitiesId"]), 1982)
+        self.assertEqual(int(e["CreatureImmunitiesId"]), 1977)  # CLEAR2: snare and root immune
         self.assertNotIn(ENTRY, self.creatures)
         for column in ("faction", "DamageModifier", "minlevel", "maxlevel", "rank"):
             self.assertNotIn(column, e)

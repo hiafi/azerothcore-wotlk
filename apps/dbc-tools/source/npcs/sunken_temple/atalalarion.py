@@ -6,12 +6,12 @@ src/SunkenTemple/SunkenTempleRework.h). The C++ names the same ids at the same o
 lib/test_sunk_atalalarion.py checks both.
 
 - 8580 Atal'alarion: WP-S0's binding below (boss_binding: the boss script, SmartAI off, the s3.6 normal
-  HealthModifier, immunity 1982 (-93 plus STUN, the S0 rev's row), INSTANCE_BIND with both assist flags, detection
-  12): warrior 49 base 2,138 x 173.059 = 370,001; the stock DamageModifier, level, rank and faction stay. One
-  creature_template_columns call per entry (never declare it twice). The S0 rev keeps his spawn 34521 at
-  kAtalalarionSpawn and makes it phase 1, still, no path; the instance summons the Idol of Hakkar where he falls (rule
-  161). The D7 rev (rev_atalalarion_sunken_temple.sql) drops his stock SmartAI rows 1-7 and their condition, adds the
-  seal circle GameObject 301623 and his new texts (groups 2-8; 0 and 1 stay stock).
+  HealthModifier, immunity 1977 (CLEAR2: the Wailing Caverns row, 1982 plus SNARE and ROOT), INSTANCE_BIND with
+  both assist flags, detection 12): warrior 49 base 2,138 x 173.059 = 370,001; the stock DamageModifier, level, rank
+  and faction stay. One creature_template_columns call per entry (never declare it twice). The S0 rev keeps his spawn
+  34521 at kAtalalarionSpawn and makes it phase 1, still, no path; the instance summons the Idol of Hakkar where he
+  falls (rule 161). The D7 rev (rev_atalalarion_sunken_temple.sql) drops his stock SmartAI rows 1-7 and their
+  condition, adds the seal circle GameObject 301623 and his new texts (groups 2-8; 0 and 1 stay stock).
 - 302190 Chain Stalker: the chain's two ends (kit helper, the invisible stalker): one above the statue channels the
   chain at him (Bound) or at a second one in the empty seal (a missed chain).
 
@@ -193,7 +193,7 @@ bound_224241 = _self_buff(
     'A chain of the Atal\'ai holds him.', 'Held by a chain. Takes more damage.',
     f'{_D7}: a chain caught him in its seal: 6 s, 30% more damage taken from every school (the group\'s burst '
     'window). The hold (rooted 6 s) and the stun (the first 2 s: no melee, no cast) are the script\'s '
-    '(Unit::SetControlled): his immunity row 1982 refuses a stun aura, and rule 17 wants the bind to work. He puts it '
+    '(Unit::SetControlled): his immunity row 1977 refuses a stun aura, and rule 17 wants the bind to work. He puts it '
     'on himself (AddAura); NO_IMMUNITIES. V AT_BOUND = Shackle Undead\'s State SV 1507 (Chains of Kel\'Thuzad 28410 '
     'is V\'s WRONG pick).',
     icon=_ICON_CHAIN, visual=AT_BOUND, debuff=True,
