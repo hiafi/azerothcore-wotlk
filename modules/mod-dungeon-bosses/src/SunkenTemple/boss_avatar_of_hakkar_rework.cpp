@@ -562,6 +562,9 @@ private:
     }
 
     // The bots' Spread on every carrier (the aura keys the carriers, the Aggem pattern), re-registered each tick.
+    // Contagion (CLEAR2, STAGE-CLEAR2-DIAG-AVATAR-REPORT): the plague only jumps to clean players, so a carrier does
+    // not hold its spot while it carries (it chases and kills the Bloodkeepers) and carriers ignore each other's
+    // circles (they share the Drain cone).
     void RefreshSpread()
     {
         if (_spread)
@@ -572,7 +575,7 @@ private:
         MechanicRef ref = Mechanic::Spread(me, Tune::kJumpYd(_heroic), Ms(Tune::kSpreadWarnMs));
         if (!ref.IsValid())
             return;
-        ref.SelfTrigger(SPELL_AV_CORRUPTED_BLOOD, 1).NoTelegraph().Within(FloorBounds(SLOT_AVATAR))
+        ref.SelfTrigger(SPELL_AV_CORRUPTED_BLOOD, 1).Contagion().NoTelegraph().Within(FloorBounds(SLOT_AVATAR))
             .Tag(TAG_AV_PLAGUE);
         _spread = ref.Handle();
     }
