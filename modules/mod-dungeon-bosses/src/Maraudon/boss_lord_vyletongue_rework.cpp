@@ -28,8 +28,8 @@
  *                 visible player on his threat list takes it. He melees a visible tank in reach; he does not chase
  *                 (he stands where he appears and the tank comes to him).
  *   Heroic        Ambush (inside more than 2 s: 80% and a 10 yd throw out, the first one emoted); Backstab (each
- *                 cloud's Smoke Stalker hits the nearest visible player within 15 yd of its cloud every 6 s for 10%);
- *                 bots keep a 21 yd ring off every cloud outside their claim window.
+ *                 cloud's Smoke Stalker hits the nearest visible player within 6 yd of its cloud every 6 s for 10%);
+ *                 bots keep a 12 yd ring off every cloud outside their claim window (R-C8 B).
  *   Bots          ranged list the images above him; melee and the tank ignore images and keep 5 yd off a live one
  *                 (F37, a bots-only circle); nobody kicks or dispels.
  */
@@ -302,7 +302,7 @@ private:
     {
         ObjectGuid look;                // 302047: the burst and the lasting cloud look
         ObjectGuid stalker;             // 302048: heroic only
-        MechanicHandle keepOff;         // heroic: the bots-only 21 yd ring
+        MechanicHandle keepOff;         // heroic: the bots-only 12 yd ring (R-C8 B)
         uint64 nextBackstabMs = 0;      // heroic, on the boss's clock
         bool bomb = false;
     };
@@ -473,7 +473,7 @@ private:
                 _helpers.Add(stalker);
                 cloud.stalker = stalker->GetGUID();
             }
-            // Bots keep 15 yd off the cloud outside their claim window (spec Bots): ranged and healers; the tank
+            // Bots keep 6 yd off the cloud outside their claim window (spec Bots): ranged and healers; the tank
             // and melee follow him wherever he stands (designer question 2).
             BossMechanics::Eligibility far;
             far.roles = BossMechanics::Role::Ranged | BossMechanics::Role::Healer;
@@ -731,9 +731,8 @@ private:
         RegisterShelters();
     }
 
-    // One get-in Soak per cloud alive past the resolve, room for every player in each, one claim a bot, the cloud
-    // nearest the party's center ranked first (ShelterClaimRanks; CLEAR3: the party took the lowest id). Bots
-    // step in for the last lead ms and out right after (BM-MA1); the cloud, the clouds it overlaps and the keep-off
+    // One get-in Soak per cloud alive past the resolve that is some player's nearest (NearestShelters, R-C8 A),
+    // eligible to those players only, room for all of them, one claim a bot. Bots step in for the last lead ms and out right after (BM-MA1); the cloud, the clouds it overlaps and the keep-off
     // rings round it are lifted for the claimer (rule 88: the shelter is a hazard by design, paid by the lift).
     // Called at the bar's start and again for a cloud formed mid-cast (AddCloud): the soaks end when the bar lands.
     void RegisterShelters()
@@ -749,35 +748,33 @@ private:
                 alive.push_back(p);
         std::vector<Player*> const fighters = FightPlayers();
         uint32 const players = uint32(fighters.size());
-        uint32 const count = BarrageSoakCount(players, uint32(alive.size()));
         uint32 const lead = Tune::kBarrageLeadMs(_heroic);
-        Vec2 center{ me->GetPositionX(), me->GetPositionY() };
-        if (!fighters.empty())
-        {
-            center = Vec2{};
-            for (Player* p : fighters)
-            {
-                center.x += p->GetPositionX();
-                center.y += p->GetPositionY();
-            }
-            center.x /= float(fighters.size());
-            center.y /= float(fighters.size());
-        }
-        std::vector<Vec2> centers;
+        std::vector<ShelterPoint> at;
+        for (Player* p : fighters)
+            at.push_back(ShelterPoint{ p->GetPositionX(), p->GetPositionY(), p->GetPositionZ() });
+        std::vector<ShelterPoint> clouds;
         for (DungeonKit::Puddle const& c : alive)
-            centers.push_back(c.center);
-        std::vector<int32> const ranks = ShelterClaimRanks(centers, center);
+            clouds.push_back(ShelterPoint{ c.center.x, c.center.y, c.z });
+        std::vector<std::size_t> const pick = NearestShelters(at, clouds);
+        std::vector<GuidSet> takers(alive.size());
+        for (std::size_t k = 0; k < pick.size(); ++k)
+            takers[pick[k]].insert(fighters[k]->GetGUID());
         for (std::size_t i = 0; i < alive.size(); ++i)
         {
+            if (takers[i].empty())
+                continue;
             DungeonKit::Puddle const& c = alive[i];
             MechanicRef soak = Mechanic::Soak(me, DungeonKit::ToPosition(c.center, c.z),
-                Tune::kBarrageSoakRadiusYd, uint8(count), Ms(untilLand));
+                Tune::kBarrageSoakRadiusYd, uint8(std::min<std::size_t>(takers[i].size(), 255)), Ms(untilLand));
             if (!soak.IsValid())
                 continue;
+            BossMechanics::Eligibility mine;
+            mine.carriers = takers[i];
+            soak.Eligible(mine);
             // MustMeet: a spot short of the shelter ranks behind every spot in it, so a late claimer walks in
             // instead of holding at 0 yd (CLEAR5 DIAG-FALLBACK, CP-8: the Fallback's 32 nearest scans never
             // reached the shelter, and a path through an expiring, unlifted cloud ranked staying first).
-            soak.ClaimRank(ranks[i]).OneClaimPerBot().ClaimWindow(Ms(lead), Ms(Tune::kBarrageStayMs)).MustMeet()
+            soak.OneClaimPerBot().ClaimWindow(Ms(lead), Ms(Tune::kBarrageStayMs)).MustMeet()
                 .MissedSoak(BossMechanics::MissedSoakMode::Never).Color(BossMechanics::Color::Green)
                 .Within(FloorBounds(SLOT_VYLETONGUE)).Tag(TAG_VY_BARRAGE_SOAK);
             for (DungeonKit::Puddle const& d : alive)
@@ -797,8 +794,8 @@ private:
             _soaks.push_back(soak.Handle());
         }
         Log("barrage", Acore::StringFormat(
-            "n={} shelters={} per-shelter={} lead={}ms stay={}ms players={} land-in={}ms tag={}", _barrages,
-            _soaks.size(), count, lead, Tune::kBarrageStayMs, players, untilLand, uint32(TAG_VY_BARRAGE_SOAK)));
+            "n={} shelters={} clouds={} lead={}ms stay={}ms players={} land-in={}ms tag={}", _barrages,
+            _soaks.size(), alive.size(), lead, Tune::kBarrageStayMs, players, untilLand, uint32(TAG_VY_BARRAGE_SOAK)));
     }
 
     void ClearShelters()
@@ -951,7 +948,7 @@ private:
             thrown ? "yes" : "no", uint32(TAG_VY_AMBUSH)));
     }
 
-    // VY7: the cloud's stalker hits the nearest visible player within 15 yd of the cloud (21 yd of its center).
+    // VY7: the cloud's stalker hits the nearest visible player within 6 yd of the cloud (12 yd of its center, R-C8 B).
     void Backstab(DungeonKit::Puddle const& puddle, Cloud const& cloud)
     {
         Creature* stalker = ObjectAccessor::GetCreature(*me, cloud.stalker);

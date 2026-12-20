@@ -25,6 +25,7 @@
 #include "MaraudonRework.h"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -215,11 +216,13 @@ namespace Vyletongue
 
         // VY7 Backstab (heroic)
         inline constexpr std::uint32_t kBackstabEveryMs = 6000;
-        inline constexpr float kBackstabRangeYd = 15.f;         // from the cloud's edge
+        // R-C8 B (user 2026-12-20, CLEAR6): the keep-off ring 21 -> 12 yd, so the Backstab's reach goes 15 -> 6 yd with
+        // it (the ring is that reach). CLEAR6: 6-9 rings walled the ranged 62-67 yd off him; 75.6% for 60 s.
+        inline constexpr float kBackstabRangeYd = 6.f;          // from the cloud's edge
         inline constexpr float kBackstabPct = 10.f;
         inline constexpr float kStalkerRoamYd = 4.f;
         inline constexpr std::uint32_t kStalkerWeapon = 1897;   // Putridus Shadowstalker 11792's main hand (stock)
-        // Bots keep 15 yd off clouds outside the window (spec Bots): a 21 yd ring per cloud.
+        // Bots keep off clouds outside the window (spec Bots): a ring per cloud, the Backstab's reach.
         inline constexpr float kKeepOffYd = kCloudRadiusYd + kBackstabRangeYd;
 
         static_assert(kBarrageCastMs >= kWarnFloorMs, "rule 7: the Barrage warning is at least the floor");
@@ -265,35 +268,41 @@ namespace Vyletongue
         return heroic && ImagesToAdd(true, standing) < Tune::kImagesPerVanish;
     }
 
-    // Barrage's get-in: one Soak per cloud, each with room for the whole party (at least 1, at most 255).
-    // ceil(players / clouds) gave each bot its own cloud when clouds >= players and sent some 30-84 yd during a 4 s
-    // cast (Maraudon CLEAR2 Purple wipe). Which cloud the party takes is ShelterClaimRanks' (BM claims an exclusive
-    // group's Soaks best rank first, and the first one with room for everyone takes the whole party).
-    constexpr std::uint32_t BarrageSoakCount(std::uint32_t players, std::uint32_t clouds)
+    // Barrage's get-in: each player shelters in its own nearest cloud (R-C8 A, user 2026-12-20, CLEAR6: with one cloud
+    // for the whole party, the melee and tank that follow him between reappear spots walked 35-61 yd and died).
+    // "Nearest" is 2D, with a cloud more than kShelterLevelYd above or below the player ranked behind every cloud on
+    // its level (the cave has a lower floor). One index into `clouds` per player; none when there is no cloud.
+    inline constexpr float kShelterLevelYd = 4.f;
+    struct ShelterPoint
     {
-        if (clouds == 0)
-            return 0;
-        return std::clamp<std::uint32_t>(players, 1, 255);
-    }
-
-    // The claim rank of each Barrage cloud (BM ClaimRank: higher is claimed first, <= 0 closes): the cloud nearest the
-    // party's center ranks highest, so the whole party shelters in the nearest one (spec: "a get-in Zone on the
-    // nearest cloud"). Ranks run size..1 (never 0: no cloud is closed); ties keep the given order. CLEAR3: with equal
-    // ranks BM fell back to the lowest id and sent the party to a cloud 24-46 yd away while one sat 13 yd off.
-    inline std::vector<std::int32_t> ShelterClaimRanks(std::vector<MaraudonRework::Vec2> const& clouds,
-        MaraudonRework::Vec2 partyCenter)
+        float x = 0.f;
+        float y = 0.f;
+        float z = 0.f;
+    };
+    inline std::vector<std::size_t> NearestShelters(std::vector<ShelterPoint> const& players,
+        std::vector<ShelterPoint> const& clouds)
     {
-        std::vector<std::size_t> order(clouds.size());
-        for (std::size_t i = 0; i < order.size(); ++i)
-            order[i] = i;
-        std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b)
+        std::vector<std::size_t> pick;
+        if (clouds.empty())
+            return pick;
+        for (ShelterPoint const& p : players)
         {
-            return DungeonKit::Distance(clouds[a], partyCenter) < DungeonKit::Distance(clouds[b], partyCenter);
-        });
-        std::vector<std::int32_t> rank(clouds.size(), 1);
-        for (std::size_t i = 0; i < order.size(); ++i)
-            rank[order[i]] = std::int32_t(order.size() - i);
-        return rank;
+            std::size_t best = 0;
+            float bestKey = 0.f;
+            for (std::size_t i = 0; i < clouds.size(); ++i)
+            {
+                float const d = DungeonKit::Distance(MaraudonRework::Vec2{ p.x, p.y },
+                    MaraudonRework::Vec2{ clouds[i].x, clouds[i].y });
+                float const key = d + (std::fabs(clouds[i].z - p.z) > kShelterLevelYd ? 10000.f : 0.f);
+                if (i == 0 || key < bestKey)
+                {
+                    best = i;
+                    bestKey = key;
+                }
+            }
+            pick.push_back(best);
+        }
+        return pick;
     }
 
     // One player's stay inside the smoke union (the PuddleField's msInside: the time inside without a break).

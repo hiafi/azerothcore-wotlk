@@ -292,8 +292,9 @@ ambush_222448 = resolve_copy(
 
 backstab_222449 = resolve_copy(
     222449, 'Backstab', School.NORMAL, 'A blade from the smoke.',
-    f'{_D3}, VY7 heroic: every 6 s each cloud\'s Smoke Stalker strikes the nearest visible player within 15 yd of '
-    'its cloud (21 yd of its center): 10% of the reference row (the tank row on the tank; RegistryHit, tag 1244). No '
+    f'{_D3}, VY7 heroic: every 6 s each cloud\'s Smoke Stalker strikes the nearest visible player within 6 yd of '
+    'its cloud (12 yd of its center, R-C8 B): 10% of the reference row (the tank row on the tank; RegistryHit, '
+    'tag 1244). No '
     'Weakened. Copy of the resolve spell 205001 (Physical).',
     icon=_ICON_BACKSTAB,
 )

@@ -124,8 +124,8 @@ namespace
         CHECK(Near(Tune::kBarragePct.normal, 75.f) && Near(Tune::kBarragePct.heroic, 90.f));
         CHECK(Tune::kShootEveryMs == 2000);
         CHECK(Tune::kAmbushAfterMs == 2000 && Near(Tune::kAmbushPct, 80.f) && Near(Tune::kAmbushThrowYd, 10.f));
-        CHECK(Tune::kBackstabEveryMs == 6000 && Near(Tune::kBackstabPct, 10.f) && Near(Tune::kBackstabRangeYd, 15.f));
-        CHECK(Near(Tune::kKeepOffYd, 21.f));
+        CHECK(Tune::kBackstabEveryMs == 6000 && Near(Tune::kBackstabPct, 10.f) && Near(Tune::kBackstabRangeYd, 6.f));
+        CHECK(Near(Tune::kKeepOffYd, 12.f));            // R-C8 B
         // Chain to 100% (spec Checks): Barrage with a Multi-Shot stays under 100% on normal.
         CHECK(Tune::kBarragePct.normal + Tune::kMultiShotPct.normal < 100.f);
         // The floor band keeps the cave (z -57.4..-45.0) and none of the slimes' level (10.7 yd below his z).
@@ -224,22 +224,18 @@ namespace
 
     void TestBarrageShelters()
     {
-        // Every cloud has room for the whole party, so each bot takes its nearest (CLEAR2: never one cloud a bot).
-        CHECK(BarrageSoakCount(5, 1) == 5 && BarrageSoakCount(5, 2) == 5 && BarrageSoakCount(5, 3) == 5);
-        CHECK(BarrageSoakCount(5, 6) == 5 && BarrageSoakCount(0, 2) == 1);
-        CHECK(BarrageSoakCount(5, 0) == 0);
-        for (std::uint32_t players = 1; players <= 10; ++players)
-            for (std::uint32_t clouds = 1; clouds <= 8; ++clouds)
-                CHECK(BarrageSoakCount(players, clouds) * clouds >= players);    // room for everyone
-
-        // The nearest cloud to the party ranks first (CLEAR3: the lowest id took everyone, 24-46 yd off).
-        std::vector<R::Vec2> const clouds{ { 733.f, -224.f }, { 714.f, -200.f }, { 700.f, -182.f } };
-        std::vector<std::int32_t> const ranks = ShelterClaimRanks(clouds, R::Vec2{ 700.f, -195.f });
-        CHECK(ranks.size() == 3 && ranks[2] == 3 && ranks[1] == 2 && ranks[0] == 1);
-        for (std::int32_t r : ranks)
-            CHECK(r >= 1);                                                       // never closes a cloud
-        CHECK(ShelterClaimRanks({}, R::Vec2{}).empty());
-        CHECK(ShelterClaimRanks({ { 1.f, 1.f } }, R::Vec2{}) == std::vector<std::int32_t>{ 1 });
+        // R-C8 A: each player takes its own nearest cloud (CLEAR6: one cloud for the party sent melee 35-61 yd).
+        using SP = ShelterPoint;
+        std::vector<SP> const clouds{ { 733.f, -224.f, -47.f }, { 714.f, -200.f, -47.f }, { 700.f, -182.f, -47.f } };
+        std::vector<SP> const players{ { 735.f, -226.f, -47.f }, { 701.f, -184.f, -47.f }, { 712.f, -203.f, -47.f } };
+        CHECK(NearestShelters(players, clouds) == (std::vector<std::size_t>{ 0, 2, 1 }));
+        // A cloud on another level ranks behind every cloud on the player's own (the cave's lower floor).
+        std::vector<SP> const levels{ { 735.f, -226.f, -58.f }, { 700.f, -182.f, -47.f } };
+        CHECK(NearestShelters({ { 735.f, -226.f, -47.f } }, levels) == std::vector<std::size_t>{ 1 });
+        // Only clouds on another level: still the nearest of them.
+        CHECK(NearestShelters({ { 735.f, -226.f, -47.f } }, { levels[0] }) == std::vector<std::size_t>{ 0 });
+        CHECK(NearestShelters(players, {}).empty());
+        CHECK(NearestShelters({}, clouds).empty());
     }
 
     // The Vanish triple: every valid triple keeps 20 yd pairwise; the pick is among them all (uniform); none valid:
