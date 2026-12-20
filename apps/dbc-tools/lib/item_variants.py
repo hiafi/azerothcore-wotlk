@@ -72,6 +72,16 @@ raised multiplier must stay in the DSL's (0, 2]. `tier_extra_dps=` sets the DPS 
 InventoryType and Quality within 5 item levels (widened to 10, 20, then any level; at least
 `DURABILITY_MIN_SAMPLES`), else the donor's (`base=` / `like=` row). `ResolvedTier.max_durability`; an explicit
 `MaxDurability` column wins. A stock base tier keeps its own.
+
+**Vendor price** (IV9). A minted tier's `SellPrice` / `BuyPrice` come from live items of the same class, subclass,
+InventoryType and Quality with a `SellPrice` above 0 near its item level (at least `PRICE_MIN_SAMPLES`): the
+median-low sample by `SellPrice` gives both columns, so the buy/sell ratio stays a stock one. `PRICE_SEARCH` is the
+order the sample sets are tried in: a close level beats the exact subclass (no stock plate at item level 20, so a
+level 20 plate Rare is priced like the level 20 Rares of any armor type of its slot, not like level 60 plate), and
+any level is the last resort. With no sample at all a `base=` tier keeps the stock row's copied price and a `like=`
+item the donor's. A stock base tier keeps its own price unless it has none
+(`SellPrice` 0), then it gets one the same way. An explicit `SellPrice` or `BuyPrice` column wins (both columns).
+`ResolvedTier.vendor_price`.
 """
 
 from __future__ import annotations
@@ -115,6 +125,14 @@ SOLO_PRIMARY_SHARE = 8000
 TANK_STATS = frozenset((12, 13, 14, 15, 48))  # Defense, Dodge, Parry, Block rating, Block value
 DURABILITY_WINDOWS = (5, 10, 20, None)  # item level distance; None = any level
 DURABILITY_MIN_SAMPLES = 3
+# (key, item level distance) in the order tried. Keys: "slot" = class, subclass, InventoryType and Quality;
+# "type" drops the subclass (any armor type of the slot); "any" drops the quality too. None = any level.
+PRICE_SEARCH = (
+    ("slot", 3), ("slot", 5), ("type", 3), ("type", 5), ("slot", 10), ("type", 10), ("slot", 20), ("type", 20),
+    ("any", 5), ("any", 10), ("any", 20), ("slot", None), ("type", None), ("any", None),
+)
+PRICE_MIN_SAMPLES = 3
+PRICE_COLUMNS = ("SellPrice", "BuyPrice")
 CELLS_LOCK_PATH = item_ids.LOCK_PATH.parent / "item_role_cells.lock"
 # Stock columns a minted copy inherits unpriced or unscaled (R1 N12): a WARNING names them on a base= item.
 INHERITED_WARN_COLUMNS = (
@@ -177,6 +195,7 @@ class ResolvedTier:
     sockets: bool = True  # False: this tier drops the item's sockets and socket bonus (tier(sockets=False))
     number: int = 0  # item_budget_variant.tier: the tier's step= (0 Normal, 1 Heroic, 2.. empowered)
     max_durability: int | None = None  # MaxDurability of a minted tier (None: keep the row's); see the docstring
+    vendor_price: tuple[int, int] | None = None  # (SellPrice, BuyPrice) to write (None: keep the row's); IV9
     budget_source: str = ""  # where budget_mult / dps_delta came from (declared, a role cell, live, default)
     # IV10 (lib/item_spell_copies.py): this tier's own spells, the declaration's with each `scale=` spell swapped for
     # the tier's copy. None: the declaration's spells as they are.
@@ -520,6 +539,39 @@ def build_durability_index(live_rows: dict[int, dict], excluded) -> DurabilityIn
     return index
 
 
+@dataclass
+class PriceIndex:
+    """Live vendor prices by (class, subclass, InventoryType, Quality): `[(ilvl, SellPrice, BuyPrice), ...]`, only
+    rows that sell for something."""
+
+    rows: dict = field(default_factory=dict)
+
+    def lookup(self, item_class: int, subclass: int, inv_type: int, quality: int,
+               ilvl: int) -> tuple[int, int] | None:
+        keys = {"slot": (item_class, subclass, inv_type, quality), "type": (item_class, None, inv_type, quality),
+                "any": (item_class, None, inv_type, None)}
+        for key, window in PRICE_SEARCH:
+            near = sorted((sell, buy) for level, sell, buy in self.rows.get(keys[key], [])
+                          if window is None or abs(level - ilvl) <= window)
+            if len(near) >= PRICE_MIN_SAMPLES:
+                return near[(len(near) - 1) // 2]  # median_low by SellPrice, with that row's own BuyPrice
+        return None
+
+
+def build_price_index(live_rows: dict[int, dict], excluded) -> PriceIndex:
+    index = PriceIndex()
+    for entry, row in live_rows.items():
+        sell = _int(row.get("SellPrice"))
+        if excluded(int(entry)) or sell <= 0:
+            continue
+        item_class, inv_type, quality = _int(row.get("class")), _int(row.get("InventoryType")), _int(row.get("Quality"))
+        sample = (_int(row.get("ItemLevel")), sell, _int(row.get("BuyPrice")))
+        for key in ((item_class, _int(row.get("subclass")), inv_type, quality), (item_class, None, inv_type, quality),
+                    (item_class, None, inv_type, None)):
+            index.rows.setdefault(key, []).append(sample)
+    return index
+
+
 def _scaled(fraction: float, baseline) -> float:
     return fraction * baseline if baseline else 0.0
 
@@ -590,7 +642,7 @@ def _resolve_item(
     decl: items_dsl.ItemDecl, live_rows: dict[int, dict], tables: dict, catalog: dict, shape_index: dict,
     columns: tuple[str, ...], errors: list[str], warnings: list[str],
     role_cells: RoleCells | FrozenRoleCells | None = None, durability: DurabilityIndex | None = None,
-    spell_power_k: dict | None = None,
+    spell_power_k: dict | None = None, prices: PriceIndex | None = None,
 ) -> tuple[ResolvedItem, list[dict]] | None:
     """The item-level checks and the per-tier plan (entries are filled in later). Returns None when a check failed
     in a way that stops the tier plan (the errors say why)."""
@@ -923,11 +975,20 @@ def _resolve_item(
             if max_durability is None:
                 donor = source_row if decl.base is not None else live_rows.get(decl.like) if decl.like else None
                 max_durability = _int(donor.get("MaxDurability")) if donor else None
+        vendor_price = None
+        stock_tier = decl.base is not None and plan["first"]
+        if (prices is not None and not any(c in tier_columns for c in PRICE_COLUMNS)
+                and not (stock_tier and _int(source_row.get("SellPrice")) > 0)):
+            vendor_price = prices.lookup(item_class, subclass, inv_type, plan["quality"], plan["ilvl"])
+            if vendor_price is None and decl.base is None and decl.like:
+                donor = live_rows.get(decl.like) or {}
+                if _int(donor.get("SellPrice")) > 0:
+                    vendor_price = (_int(donor.get("SellPrice")), _int(donor.get("BuyPrice")))
         tier_plans.append({
             "spec": spec, "ilvl": plan["ilvl"], "quality": plan["quality"], "required": plan["required"],
             "first": plan["first"], "itemization": itemization, "columns": tier_columns, "baselines": base,
             "number": tier_number(decl.ladder, spec), "sockets": spec.sockets, "max_durability": max_durability,
-            "budget_source": source, "spell_power_mult": spell_power_mult,
+            "vendor_price": vendor_price, "budget_source": source, "spell_power_mult": spell_power_mult,
             # The materialized stat lines (stat type -> value, zero lines left out as the materializer does); the live
             # first tier of an itemization="live" item computes from its live row the same way.
             "stats": {a["stat_type"]: a["rounded"] for a in breakdown["allocations"] if a["rounded"]},
@@ -1037,9 +1098,10 @@ def expand(
         # LS4: the physical cells caster weapons take, read from a snapshot of the lock before this run freezes more.
         role_cells.physical = out.physical_cells = weapon_spell_power.PhysicalCells(dict(frozen_cells), role_cells.live)
         durability = build_durability_index(live_rows, excluded)
+        prices = build_price_index(live_rows, excluded)
         for decl in decls:
             result = _resolve_item(decl, live_rows, tables, catalog, shape_index, columns, out.errors, out.warnings,
-                                   role_cells, durability, spell_power_k)
+                                   role_cells, durability, spell_power_k, prices)
             if result is not None:
                 resolved_items.append(result)
 
@@ -1085,6 +1147,7 @@ def expand(
                 itemization=plan["itemization"], columns=plan["columns"], baselines=plan["baselines"],
                 number=plan["number"], sockets=plan["sockets"], max_durability=plan["max_durability"],
                 budget_source=plan["budget_source"], spell_power_mult=plan["spell_power_mult"],
+                vendor_price=plan.get("vendor_price"),
             ))
             if variant_base is None:
                 variant_base = entry

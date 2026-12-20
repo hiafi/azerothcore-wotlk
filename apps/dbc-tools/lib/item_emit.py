@@ -43,7 +43,11 @@ discount. On a stock entry the socket columns are owned only when declared or cl
 
 **Durability.** A minted tier gets `ResolvedTier.max_durability` (the median of live items of its class, subclass,
 slot and quality near its item level, else the donor's; `lib/item_variants.py`), unless it declares `MaxDurability`.
-Prices and disenchanting stay the copied / schema values for now (IV9).
+Disenchanting follows lib/disenchant.py (below).
+
+**Vendor price** (IV9). A tier with `ResolvedTier.vendor_price` (the median live price of its class, subclass, slot
+and quality near its item level, `lib/item_variants.py`) writes it as `SellPrice` / `BuyPrice`: every minted tier,
+and a stock base tier only when its stock row sells for nothing (a column-limited edit of those two columns).
 
 **Spells.** A minted tier of a `base=` item has the stock spell slots that `absorbed_spell_slots` folds into the
 budget cleared in its row (`budget.absorb_spell_fields`, what the server does in memory). The stock entry itself
@@ -194,6 +198,10 @@ def _tier_row(item: item_variants.ResolvedItem, tier: item_variants.ResolvedTier
         set_columns += SOCKET_COLUMNS
     if not tier.stock and tier.max_durability is not None:
         row["MaxDurability"] = tier.max_durability  # R1 S2: a minted tier's durability from live data
+    if tier.vendor_price is not None:
+        row["SellPrice"], row["BuyPrice"] = tier.vendor_price  # IV9: priced like live items of its slot and level
+        if tier.stock:
+            set_columns += ["SellPrice", "BuyPrice"]
     if not tier.stock:
         # Crafting rework C6 squish (decision 13b): a minted tier disenchants by its own quality and level, not the
         # like= item's (lib/disenchant.py). A column the declaration sets wins.
