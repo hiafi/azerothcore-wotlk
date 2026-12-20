@@ -15,9 +15,10 @@
  *                 popped image (20 s, heroic 30 s). Inside: Unseen (nothing he or an image fires lands) and Choking (a
  *                 stack each second inside, stacks x 2% / heroic 5% each second; the debuff clears 5 s after
  *                 leaving). No Weakened.
- *   VY2 Vanish    10 s, then every 15 s: the bomb at his feet, 2 s hidden (threat kept), then him and up to two Vyle
- *                 Images at three floor cells 20+ yd apart (one triple picked uniformly among the valid ones). Only
- *                 he carries the glint. Images: normal no new one while 6 stand; heroic uncapped (ceiling 20, logged).
+ *   VY2 Vanish    10 s, then every 30 s (R-C9 A): the bomb at his feet, 2 s hidden (threat kept), then him and up to
+ *                 two Vyle Images at three floor cells of his alcove 12+ yd apart (R-C9 B; one triple picked uniformly
+ *                 among the valid ones). Only he carries the glint. Images: normal no new one while 6 stand; heroic
+ *                 uncapped (ceiling 20, logged).
  *   VY3 Barrage   20 s, then every 30 s: a 4 s bar (not kickable) and the emote; then 75% (heroic 90%) to every
  *                 player he can see. The get-in: one Soak per cloud alive at the resolve (BM-MA1's claim window,
  *                 the cloud and its keep-off ring lifted for its claimer).
@@ -543,7 +544,7 @@ private:
         me->SetVisible(true);
     }
 
-    // The 2 s are up: him at one of three floor cells 20+ yd apart, an image at each of the others (the cap allowing).
+    // The 2 s are up: him at one of three floor cells 12+ yd apart, an image at each of the others (the cap allowing).
     void Reappear()
     {
         std::vector<Position> spots = PickSpots();
@@ -606,8 +607,8 @@ private:
         return cell;
     }
 
-    // Three spots: uniform floor cells of the cave (outside the clouds when there are enough), then one triple 20+ yd
-    // apart picked uniformly among the valid ones (rule 82); none valid: the widest triple (logged).
+    // Three spots: uniform floor cells of his alcove (outside the clouds when there are enough), then one triple
+    // 12+ yd apart picked uniformly among the valid ones (rule 82); none valid: the widest triple (logged).
     std::vector<Position> PickSpots()
     {
         MaraudonRework::FloorFilter const filter = SpotFilter();

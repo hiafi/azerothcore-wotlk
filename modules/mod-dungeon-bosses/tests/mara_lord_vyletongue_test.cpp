@@ -112,8 +112,8 @@ namespace
         CHECK(Tune::kImageCloudMs.normal == 20000 && Tune::kImageCloudMs.heroic == 30000);
         CHECK(Near(Tune::kChokingPct.normal, 2.f) && Near(Tune::kChokingPct.heroic, 5.f));
         CHECK(Tune::kChokingClearMs == 5000);
-        CHECK(Tune::kVanishFirstMs == 10000 && Tune::kVanishEveryMs == 15000 && Tune::kVanishHiddenMs == 2000);
-        CHECK(Near(Tune::kSpotApartYd, 20.f) && Tune::kImagesPerVanish == 2 && Tune::kImageCap.normal == 6);
+        CHECK(Tune::kVanishFirstMs == 10000 && Tune::kVanishEveryMs == 30000 && Tune::kVanishHiddenMs == 2000);
+        CHECK(Near(Tune::kSpotApartYd, 12.f) && Tune::kImagesPerVanish == 2 && Tune::kImageCap.normal == 6);
         CHECK(Tune::kImageHealth.normal == 1500 && Tune::kImageHealth.heroic == 3000);
         CHECK(Tune::kImageShotEveryMs == 2000);
         CHECK(Near(Tune::kImageShotPct.normal, 2.f) && Near(Tune::kImageShotPct.heroic, 4.f));
@@ -134,12 +134,16 @@ namespace
         CHECK(Tune::kFloorZBandYd < 10.7f);
         CHECK(Tune::kSpotMinX >= 679.8f && Tune::kSpotMaxX <= 753.8f);
         CHECK(Tune::kSpotMinY >= -273.8f && Tune::kSpotMaxY <= -157.8f);
+        // R-C9 B: the box is his alcove; his spawn is inside it.
+        CHECK(Tune::kSpotMinX >= 726.f && Tune::kSpotMinY >= -244.f && Tune::kSpotMaxY <= -198.f);
+        CHECK(R::kVyletongueSpawn.x > Tune::kSpotMinX && R::kVyletongueSpawn.x < Tune::kSpotMaxX);
+        CHECK(R::kVyletongueSpawn.y > Tune::kSpotMinY && R::kVyletongueSpawn.y < Tune::kSpotMaxY);
     }
 
     // No Vanish ever falls inside a Barrage bar, and no Barrage starts while he is hidden (B12: the sequence).
     void TestTimeline()
     {
-        CHECK(VanishAt(0) == 10000 && VanishAt(1) == 25000 && VanishAt(7) == 115000);
+        CHECK(VanishAt(0) == 10000 && VanishAt(1) == 40000 && VanishAt(3) == 100000);
         CHECK(BarrageAt(0) == 20000 && BarrageAt(1) == 50000);
         for (std::uint32_t b = 0; b < 20; ++b)
         {
@@ -238,7 +242,7 @@ namespace
         CHECK(NearestShelters({}, clouds).empty());
     }
 
-    // The Vanish triple: every valid triple keeps 20 yd pairwise; the pick is among them all (uniform); none valid:
+    // The Vanish triple: every valid triple keeps 12 yd pairwise; the pick is among them all (uniform); none valid:
     // the widest.
     void TestTriples()
     {
@@ -262,10 +266,10 @@ namespace
     // Rule 20: the heroic budget.
     void TestBudget()
     {
-        CHECK(Budget::kHeroicImages == 16);
-        CHECK(Budget::kHeroicImageHealth == 48000);
-        CHECK(Budget::kHeroicTotal == 423000);
-        CHECK(Budget::kHeroicSeconds == 108);     // R-C7 A: images 3,000
+        CHECK(Budget::kHeroicImages == 8);
+        CHECK(Budget::kHeroicImageHealth == 24000);  // R-C9 A: 4 Vanishes
+        CHECK(Budget::kHeroicTotal == 399000);
+        CHECK(Budget::kHeroicSeconds == 102);     // R-C7 A: images 3,000
         CHECK(VanishAt(Budget::kHeroicVanishesIn2Min - 1) < 120000);
         CHECK(VanishAt(Budget::kHeroicVanishesIn2Min) >= 120000);
     }
