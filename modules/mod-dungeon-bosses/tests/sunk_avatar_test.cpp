@@ -335,13 +335,43 @@ namespace
         CHECK(body != std::string::npos && end != std::string::npos);
         std::string const fillBody = text.substr(body, end - body);
         CHECK(Has(fillBody, "me->GetMap()->GetPlayers()"));
-        CHECK(Has(fillBody, "GetQuestStatus(Egg::QUEST_GOD_HAKKAR) == QUEST_STATUS_INCOMPLETE"));
-        CHECK(Has(fillBody, "HasItemCount(Egg::ITEM_EGG, 1, false)"));      // bags only: the slot it frees is used
-        CHECK(Has(fillBody, "DestroyItemCount(Egg::ITEM_EGG, 1, true)"));
-        CHECK(Has(fillBody, "AddItem(Egg::ITEM_FILLED_EGG, 1)"));
-        CHECK(Has(fillBody, "AddItem(Egg::ITEM_EGG, 1)"));                  // a failed store gives the egg back
-        CHECK(fillBody.find("DestroyItemCount") < fillBody.find("AddItem(Egg::ITEM_FILLED_EGG"));
+        CHECK(Has(fillBody, "FillEgg(ref.GetSource())"));
         CHECK(!Has(fillBody, "Heroic") && !Has(fillBody, "_heroic"));
+
+        // One player's fill (SunkenTempleShared FillEgg, shared by the death and the catch-up).
+        std::string const shared = ReadFile(SourceDir() / "SunkenTempleShared.cpp");
+        std::size_t const one = shared.find("bool FillEgg(Player* player)");
+        std::size_t const oneEnd = shared.find("\n    }\n", one);
+        CHECK(one != std::string::npos && oneEnd != std::string::npos);
+        std::string const oneBody = shared.substr(one, oneEnd - one);
+        CHECK(Has(oneBody, "GetQuestStatus(Egg::QUEST_GOD_HAKKAR) == QUEST_STATUS_INCOMPLETE"));
+        CHECK(Has(oneBody, "HasItemCount(Egg::ITEM_EGG, 1, false)"));      // bags only: the slot it frees is used
+        CHECK(Has(oneBody, "DestroyItemCount(Egg::ITEM_EGG, 1, true)"));
+        CHECK(Has(oneBody, "AddItem(Egg::ITEM_FILLED_EGG, 1)"));
+        CHECK(Has(oneBody, "AddItem(Egg::ITEM_EGG, 1)"));                  // a failed store gives the egg back
+        CHECK(oneBody.find("DestroyItemCount") < oneBody.find("AddItem(Egg::ITEM_FILLED_EGG"));
+        CHECK(!Has(oneBody, "Heroic") && !Has(oneBody, "GetPlayers"));
+    }
+
+    // F-Q (Q-BATCH #4 A): the catch-up. A holder who was off the map at the death (released, logged out) or took the
+    // quest later is filled as he enters, once slot 7 is DONE; only the entering player, only on this map.
+    void TestEggCatchUp()
+    {
+        CHECK(Egg::CatchUpFill(true, true));
+        CHECK(!Egg::CatchUpFill(false, true));      // the Avatar alive, unpulled or reset: never
+        CHECK(!Egg::CatchUpFill(true, false));      // a player off this map: never (another map's thread)
+        CHECK(!Egg::CatchUpFill(false, false));
+
+        std::string const text = ReadFile(SourceDir() / "instance_sunken_temple_rework.cpp");
+        std::size_t const body = text.find("void OnPlayerEnter(Player* player) override");
+        std::size_t const end = text.find("\n        }\n", body);
+        CHECK(body != std::string::npos && end != std::string::npos);
+        std::string const enter = text.substr(body, end - body);
+        CHECK(Has(enter, "InstanceScript::OnPlayerEnter(player)"));
+        CHECK(Has(enter, "Egg::CatchUpFill(Slot(SLOT_AVATAR) == DONE, player->FindMap() == instance)"));
+        CHECK(Has(enter, "FillEgg(player)"));
+        CHECK(enter.find("CatchUpFill") < enter.find("FillEgg(player)"));
+        CHECK(!Has(enter, "GetPlayers") && !Has(enter, "Heroic"));    // the entering player alone, both difficulties
     }
 }
 
@@ -362,5 +392,6 @@ int main()
     TestPoolsAndRule20();
     TestSourceRules();
     TestEggFill();
+    TestEggCatchUp();
     return Report("sunk_avatar_test");
 }

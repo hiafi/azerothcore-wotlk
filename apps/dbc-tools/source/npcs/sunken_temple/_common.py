@@ -26,8 +26,9 @@ src/SunkenTemple/SunkenTempleRework.h; ids.yaml reservation `sunken_temple`: spe
   atalalarion.py                 D7   spells 224240-224309, creatures 302190-302194, GOs 301623-301628; S0 bound 8580
   atalalarion_hard_mode.py       D7H  spells 224370-224449, creatures 302195-302209 (The Wardens Return)
   defenders.py                   D8   spells 224310-224369, creatures 302210-302219; S0 bound 5712-5717
-  dungeon_quests.py              Q    creatures 302220-302224 (302220 the entrance NPC), GOs 301630-301639 and spells
-                                      inside 224510-224559 unused (the tablets are the stock 37099)
+  dungeon_quests.py              Q    creatures 302220-302224 (302220 the entrance NPC), GO 301630 (the map-109
+                                      tablet chest, a group-loot copy of 37099: the quest SQL rev; F-Q), GOs
+                                      301631-301639 and spells inside 224510-224559 unused
   heroic_clones.py               F-1a creatures 302225-302229 (the lair's map-109 copies of 5263 and 5269, ruling 3 C)
   The shared slice 224450-224499 (S0 and KT), the spare 224560-224599, creatures 302120-302123 and 302230-302239 and
   GOs 301640-301649: ask the orchestrator. KT-ST's kit files are lib/dsl and MDB src/Kit (never this package). The

@@ -5,6 +5,7 @@
  */
 
 #include "SunkenTempleShared.h"
+#include "AvatarOfHakkarLogic.h"
 #include "Creature.h"
 #include "CreatureAIImpl.h"
 #include "GameTime.h"
@@ -128,6 +129,19 @@ namespace SunkenTempleRework
     {
         WorldSession* session = player ? player->GetSession() : nullptr;
         return !session || session->IsSocketClosed();
+    }
+
+    bool FillEgg(Player* player)
+    {
+        namespace Egg = AvatarOfHakkar::Egg;
+        if (!player || !Egg::FillsEgg(player->GetQuestStatus(Egg::QUEST_GOD_HAKKAR) == QUEST_STATUS_INCOMPLETE,
+            player->HasItemCount(Egg::ITEM_EGG, 1, false), player->HasItemCount(Egg::ITEM_FILLED_EGG, 1, true)))
+            return false;
+        player->DestroyItemCount(Egg::ITEM_EGG, 1, true);
+        if (player->AddItem(Egg::ITEM_FILLED_EGG, 1))
+            return true;
+        player->AddItem(Egg::ITEM_EGG, 1);
+        return false;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

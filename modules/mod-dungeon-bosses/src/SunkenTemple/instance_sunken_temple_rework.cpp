@@ -35,6 +35,8 @@
  *                  each boss's pull (IN_PROGRESS) the pull is the hard mode when armed on heroic; the loot bit is lit
  *                  then (rule 1). At a hard mode kill the instance writes the kill slot (15 / 16) and clears the flag.
  *                  A wipe keeps both flags.
+ *   the egg        F-Q: an entering holder of The God Hakkar gets his Egg of Hakkar filled once slot 7 is DONE (the
+ *                  catch-up for one off the map at the Avatar's death; OnPlayerEnter, SunkenTempleShared FillEgg).
  *   save           "S T R R" + the 17 states + 5 extras (the statue step, both flags and their armers). A stock "STR"
  *                  save is mapped (SunkenTempleRework.h ParseSunkSave); slots the completed-encounter mask marks are
  *                  seeded DONE (a fresh or legacy load).
@@ -43,6 +45,7 @@
  * instance <what> ...", "... atalhm ..." and "... shadehm ...".
  */
 
+#include "AvatarOfHakkarLogic.h"
 #include "Chat.h"
 #include "Creature.h"
 #include "CreatureAI.h"
@@ -183,6 +186,20 @@ public:
             if (unit && unit->IsCreature() && unit->GetEntry() == NPC_ATALALARION)
                 _atalFell = Position(unit->GetPositionX(), unit->GetPositionY(), unit->GetPositionZ(),
                     unit->GetOrientation());
+        }
+
+        // F-Q (Q-BATCH #4 A): the Egg of Hakkar catch-up. A holder of The God Hakkar who was off the map at the
+        // Avatar's death (released to the graveyard, logged out) or took the quest later is filled as he enters, once
+        // slot 7 is DONE (AvatarOfHakkarLogic.h Egg::CatchUpFill; SunkenTempleShared FillEgg decides per player). Only
+        // the entering player, on this map: never another map's player.
+        void OnPlayerEnter(Player* player) override
+        {
+            InstanceScript::OnPlayerEnter(player);
+            if (!player || !AvatarOfHakkar::Egg::CatchUpFill(Slot(SLOT_AVATAR) == DONE, player->FindMap() == instance))
+                return;
+            if (FillEgg(player))
+                DungeonKit::LogMechanic(kLogDungeon, kKeyInstance, "egg-filled", Acore::StringFormat(
+                    "catch-up player={}", player->GetName()));
         }
 
         void OnGameObjectCreate(GameObject* go) override

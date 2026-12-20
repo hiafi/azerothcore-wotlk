@@ -17,6 +17,7 @@
  *   Instance helpers      SunkInstance (the instance or nullptr off map 109 or under another script), SlotState.
  *   RandomPlayer          the "random player" of the specs: the tank included (rule 16); RandomPlayerRule().
  *   IsBotPlayer           a playerbot (no live socket): bots never use the Essence Font or light a statue (rule 160).
+ *   FillEgg               WP Q / F-Q: fills one holder's Egg of Hakkar (the Avatar's death and the entry catch-up).
  *   ThrowFrom (P3)        a throw of a set length straight away from a point, on the room's floor (PushAlong): Turn
  *                         Back, Gale, Wing Buffet, Tail Sweep, Sweeping Slam. GripTo: a pull to a point (JumpTo):
  *                         Divine Storm, D7H's grips. FloorPolygon: a slot room's outline for both.
@@ -81,6 +82,12 @@ namespace SunkenTempleRework
     Player* RandomPlayer(Creature* me, float maxRange = 100.f);
 
     bool IsBotPlayer(Player const* player);
+
+    // WP Q / F-Q: one player's Egg of Hakkar fill (AvatarOfHakkarLogic.h Egg::FillsEgg decides): the empty egg in the
+    // bags goes first, so the filled one takes its slot; a failed store (never expected) gives the empty egg back.
+    // True when filled. Called on the player's own map only: the Avatar's death (every player on the map) and the
+    // instance's OnPlayerEnter catch-up (Egg::CatchUpFill).
+    bool FillEgg(Player* player);
 
     // ----------------------------------------------------------------------------------------------------------------
     // P3: throws and grips

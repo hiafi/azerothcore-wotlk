@@ -341,7 +341,7 @@ namespace SunkenTempleRework
     IdSlice constexpr kGameObjectsAvatar{ 301620, 301622 };     // D5 (the start object)
     IdSlice constexpr kGameObjectsAtalalarion{ 301623, 301628 };    // D7 (six seal lights)
     IdSlice constexpr kGameObjectsShadeHardMode{ 301629, 301629 };  // D6H (the font's fallback twin)
-    IdSlice constexpr kGameObjectsQuests{ 301630, 301639 };     // Q (tablets)
+    IdSlice constexpr kGameObjectsQuests{ 301630, 301639 };     // Q: 301630 the map-109 tablet chest (F-Q)
     IdSlice constexpr kGameObjectsSpare{ 301640, 301649 };
     IdSlice constexpr kSpellVisualsReservation{ 94210, 94259 }; // WP V
     IdSlice constexpr kDisplaysReservation{ 90430, 90439 };     // none needed (VR 1)

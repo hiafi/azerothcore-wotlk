@@ -284,7 +284,7 @@ AT_SEAL_ALT_GODI = 7782
 # ===== QU Quest NPCs and objects =====
 
 QU_EXILE_CDI = 6590                         # Atal'ai Exile, reused (model info 0.306 / 1.5)
-QU_TABLET_GODI = 403                        # the stock tablet (GO 37099)
+QU_TABLET_GODI = 403                        # the stock tablet (GO 37099; its map-109 copy 301630)
 
 # Boss-code names (SpellVisual ids unless the name ends in _CDI or _GODI).
 BOSS_CODES = {

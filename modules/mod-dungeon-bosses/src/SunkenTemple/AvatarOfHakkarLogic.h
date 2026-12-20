@@ -555,7 +555,8 @@ namespace AvatarOfHakkar
     // Essence of Hakkar his corpse dropped, after the egg itself had started the event; D5's start object replaced
     // that start, so his death fills it: on either difficulty, every player on the map with 3528 in the log, not yet
     // complete, who carries the empty egg in the bags (never the bank) gets the filled egg in its place. The Essence
-    // of Hakkar no longer drops (the quest SQL rev drops its loot row: it would be a second, useless copy).
+    // of Hakkar no longer drops (the quest SQL rev drops its loot row: it would be a second, useless copy). The engine
+    // half of one player's fill is SunkenTempleShared FillEgg (the death and the catch-up below share it).
     namespace Egg
     {
         inline constexpr std::uint32_t QUEST_GOD_HAKKAR = 3528;
@@ -567,6 +568,15 @@ namespace AvatarOfHakkar
         constexpr bool FillsEgg(bool questIncomplete, bool carriesEgg, bool carriesFilledEgg)
         {
             return questIncomplete && carriesEgg && !carriesFilledEgg;
+        }
+
+        // The catch-up (F-Q, Q-BATCH #4 A): a holder who was not on the map at his death (released to the graveyard,
+        // logged out, or the quest taken later) is filled as he enters map 109 once the Avatar's slot is DONE (the
+        // instance's OnPlayerEnter; the slot stays DONE through a restart). Never a player off this map: his
+        // inventory belongs to another map's thread. FillsEgg still decides per player.
+        constexpr bool CatchUpFill(bool avatarDone, bool onThisMap)
+        {
+            return avatarDone && onThisMap;
         }
     }
 }

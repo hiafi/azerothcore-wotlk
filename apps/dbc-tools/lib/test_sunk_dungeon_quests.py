@@ -5,18 +5,21 @@ the capstone's three epic lock lines and the hand SQL rev_dungeon_quests_sunken_
 
 Checks:
   - the SQL: 3528 at XP difficulty 9 with the Essence of Hakkar drop gone (the Avatar's death fills the egg); 1445 at
-    10 fetishes, 1475 neutral at 6 tablets with its green pair, 4143 neutral and grouped with 4146 (4148 still opens
-    from either); 1446's third blue; 3446 leading into 3447 at the altar; the chain lockouts cleared (1444, 1469,
-    4142); 90126 by upsert with its fail-closed clear and the four drakes as objectives; the tablet chest shared
-    (Data15) and ten tablets on the upper ring; the NPC's spawn (normal only) with its starters and enders; every
-    stock UPDATE guarded on the stock values; no reward looked up by name; no faction city in the new text;
+    10 fetishes, 1475 neutral at 5 tablets with its green pair, 4143 neutral, filed under Sunken Temple and grouped
+    with 4146 (4148 still opens from either); 1446's third blue; 3446 leading into 3447 at the altar; the chain
+    lockouts cleared (1444, 1469, 4142); 90126 by upsert with its fail-closed clear and the four drakes as objectives;
+    the map-109 tablet chest 301630 (a copy of 37099 with group loot, Data15; the stock chest untouched) and its 27
+    tablets on the upper ring's floor, spread out, off every drake arena, pull, mechanic spot and stair top; the NPC's
+    spawn (normal only) with its starters and enders; every stock UPDATE guarded on the stock values; no reward looked
+    up by name; no faction city in the new text;
   - kill credit: 90126's four objectives are normal boss entries with heroic bodies (never skipped);
   - the NPC: a faction 35 civilian quest giver at level 45 in Q's slice, normal only, an `extra=` npc;
   - the items: `sunkq_` declarations in mint order; rings and necks without a primary; every stat at least 1; the
     capstone's stock blues at epic; the seven ids are the next mint ids after the gear's, and once the write run has
     minted them the SQL's literals are exactly the lock's;
   - live (read only, skipped without a DB client): the quest items carry no faction flag and no race mask, the stock
-    quest objects are friendly or neutral, no `conditions` row gates a quest drop.
+    quest objects are friendly or neutral, no `conditions` row gates a quest drop, the copy matches the stock chest
+    37099 and its ids hold nothing else (before and after the import).
 
 Run from apps/dbc-tools (as a script, lib/source.py would shadow the source package):
 
@@ -30,6 +33,7 @@ line):
 
 from __future__ import annotations
 
+import math
 import os
 import re
 import sys
@@ -55,7 +59,7 @@ JINZAKK, JINZAKK_GUID = 302220, 3022200
 FETISHES, JAMMALAN, TABLETS, ALTAR, IDOL, HAZE, HAZE_A, GOD_HAKKAR, WATCH = (1445, 1446, 1475, 3446, 3447, 4143, 4146,
                                                                              3528, 90126)
 DRAKES = (5721, 5720, 5719, 5722)   # Dreamscythe, Weaver, Morphaz, Hazzas
-TABLET_CHEST, TABLET_GUIDS = 37099, tuple(range(3016300, 3016310))
+TABLET_CHEST, STOCK_TABLET_CHEST, TABLET_GUIDS = 301630, 37099, tuple(range(3016300, 3016327))
 STARTS = {FETISHES, JAMMALAN, TABLETS, ALTAR, HAZE, WATCH}
 ENDS = {FETISHES, JAMMALAN, TABLETS, HAZE, WATCH}
 
@@ -149,10 +153,12 @@ class TestSql(unittest.TestCase):
         stmt = self._one("UPDATE `quest_template` SET `RequiredItemCount1` = 10", f"`ID` = {FETISHES}")
         self.assertIn("`RewardFactionID1` = 0", self._head(stmt))
         self.assertIn("`RequiredItemCount1` = 20", self._guard(stmt))
-        stmt = self._one("UPDATE `quest_template` SET `AllowableRaces` = 0, `RequiredItemCount1` = 6",
+        stmt = self._one("UPDATE `quest_template` SET `AllowableRaces` = 0, `RequiredItemCount1` = 5",
                          f"`ID` = {TABLETS}")
         self.assertIn("`AllowableRaces` = 1101", self._guard(stmt))
         self.assertIn("`RequiredItemCount1` = 10", self._guard(stmt))
+        self.assertIn("'Gather 5 Atal''ai Tablets along the walls", self._head(stmt), "the log names the count")
+        self.assertNotRegex(self.code, r"\b6 Atal''ai Tablets", "no text still asks for 6")
 
     def test_the_reward_slots(self):
         stmt = self._one("UPDATE `quest_template` SET `RewardChoiceItemID3`", f"`ID` = {JAMMALAN}")
@@ -187,6 +193,8 @@ class TestSql(unittest.TestCase):
                       "`NextQuestID` = 0", self.stmts, "the Bloodpetal Zapper opens from either half")
         stmt = self._one("UPDATE `quest_template` SET `AllowableRaces` = 0,", f"`ID` = {HAZE}")
         self.assertIn("`AllowableRaces` = 1101", self._guard(stmt))
+        self.assertIn("`QuestSortID` = 1417", self._head(stmt), "the log files it under Sunken Temple")
+        self.assertIn("`QuestSortID` = 490", self._guard(stmt))
 
     def test_the_altar_leads_into_the_idol(self):
         stmt = self._one("UPDATE `quest_template` SET `RewardNextQuest` = 3447", f"`ID` = {ALTAR}")
@@ -211,19 +219,66 @@ class TestSql(unittest.TestCase):
         self.assertNotIn("\u2014", self.text, "no em dash")
         self.assertNotIn("colour", self.text.lower())
 
+    def test_the_tablet_chest_is_a_map_109_copy(self):
+        stmt = self._one("INSERT INTO `gameobject_template`", f"({TABLET_CHEST}, ")
+        self.assertIn(f"({TABLET_CHEST}, 3, 403, 'Atal''ai Tablet', '', '', '', 1, 43, 3626, 0, 1, 0, 0, 0, 0, 0, 0, "
+                      "0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,\n    0, 0, 0, '', '', 0)", stmt, "37099's row with Data15 1")
+        self.assertIn("`Data15` = VALUES(`Data15`)", stmt)
+        self.assertEqual(_rows(self._one("INSERT INTO `gameobject_template_addon`", f"({TABLET_CHEST}, ")),
+                         [(TABLET_CHEST, 0, 4, 0, 0, 0, 0, 0, 0)], "faction 0, GO_FLAG_INTERACT_COND (as 37099)")
+        self.assertEqual(_rows(self._one("INSERT INTO `gameobject_questitem`", f"({TABLET_CHEST}, ")),
+                         [(TABLET_CHEST, 0, 6288, 0)])
+        for table, key in (("gameobject_template_addon", "entry"), ("gameobject_questitem", "GameObjectEntry")):
+            self.assertIn(f"DELETE FROM `{table}` WHERE `{key}` = {TABLET_CHEST}", self.stmts)
+        self.assertNotRegex(self.code, rf"\b{STOCK_TABLET_CHEST}\b", "the stock chest and its map-0 tablets stay stock")
+        self.assertIn(f"IdSlice constexpr kGameObjectsQuests{{ {TABLET_CHEST}, 301639 }};",
+                      HEADER.read_text(encoding="utf-8"))
+
     def test_the_tablets(self):
-        self.assertIn(f"UPDATE `gameobject_template` SET `Data15` = 1\n    WHERE `entry` = {TABLET_CHEST} "
-                      "AND `type` = 3 AND `Data1` = 3626 AND `Data3` = 1 AND `Data15` = 0", self.stmts)
         self.assertIn(f"DELETE FROM `gameobject` WHERE `guid` BETWEEN {TABLET_GUIDS[0]} AND {TABLET_GUIDS[-1]} AND "
                       f"`id` = {TABLET_CHEST}", self.stmts)
         stmt = self._one("INSERT INTO `gameobject`", f"({TABLET_GUIDS[0]}, ")
-        rows = re.findall(r"\((\d{7}), (\d+), (\d+), 0, 0, (\d), 1, ([-\d.]+), ([-\d.]+), ([-\d.]+), [-\d.]+, 0, 0, "
-                          r"([-\d.]+), ([-\d.]+), (\d+), 100, 1, '', 0,", stmt)
+        rows = re.findall(r"\((\d{7}), (\d+), (\d+), 0, 0, (\d), 1, ([-\d.]+), ([-\d.]+), ([-\d.]+), ([-\d.]+), "
+                          r"0, 0, ([-\d.]+), ([-\d.]+), (\d+), 100, 1, '', 0,", stmt)
         self.assertEqual([int(r[0]) for r in rows], list(TABLET_GUIDS))
-        for guid, entry, map_id, mask, x, y, z, r2, r3, respawn in rows:
+        spots = []
+        for guid, entry, map_id, mask, x, y, z, o, r2, r3, respawn in rows:
             self.assertEqual((int(entry), int(map_id), int(mask), int(respawn)), (TABLET_CHEST, 109, 3, 86400), guid)
-            self.assertAlmostEqual(float(r2) ** 2 + float(r3) ** 2, 1.0, places=4, msg=guid)
-            self.assertLess(abs(float(z) + 53.5), 1.0, f"{guid}: on the upper ring")
+            self.assertAlmostEqual(float(r2), math.sin(float(o) / 2), places=4, msg=guid)
+            self.assertAlmostEqual(float(r3), math.cos(float(o) / 2), places=4, msg=guid)
+            self.assertAlmostEqual(float(z), -53.95, places=2, msg=f"{guid}: on the upper ring's floor")
+            spots.append((float(x), float(y)))
+        self.assertGreaterEqual(len(spots) // 5, 5, "enough for five players without the group share")
+        nearest = min(math.dist(a, b) for i, a in enumerate(spots) for b in spots[i + 1:])
+        self.assertGreaterEqual(nearest, 6.5, "spread out")
+
+        # Clear of the ring's fights, read from SunkenTempleRework.h: outside each drake arena (the capped box) by
+        # 5 yd, 20 yd from the re-homed pulls and the mist line, 15 yd from the stair tops (the checkpoints).
+        header = HEADER.read_text(encoding="utf-8")
+
+        def point(name):
+            m = re.search(rf"Point3 constexpr {name}{{ ([-\d.]+)f, ([-\d.]+)f,", header)
+            return float(m.group(1)), float(m.group(2))
+
+        cap = float(re.search(r"float constexpr kRingCapYd = ([\d.]+)f;", header).group(1))
+        arenas = []
+        for spot, x0, x1, y0, y1 in re.findall(r"CappedBox\((k\w+Spot)\.XY\(\), kRingCapYd, ([-\d.]+)f, ([-\d.]+)f, "
+                                               r"([-\d.]+)f, ([-\d.]+)f,", header):
+            arenas.append((point(spot), float(x0), float(x1), float(y0), float(y1)))
+        self.assertEqual(len(arenas), 3, "the three drake arenas")
+        rehomes = [(float(a), float(b)) for a, b in
+                   re.findall(r"\{ ([-\d.]+)f, ([-\d.]+)f, -5[34]\.\d+f, [\d.]+f \},\s+// R\d", header)]
+        self.assertEqual(len(rehomes), 4)
+        stairs = [point("kStairATop"), point("kStairBTop")]
+        for x, y in spots:
+            for (cx, cy), x0, x1, y0, y1 in arenas:
+                # the capped box grown by 5 yd: a point outside it is 5 yd or more outside the arena
+                inside = math.dist((x, y), (cx, cy)) < cap + 5 and x0 - 5 < x < x1 + 5 and y0 - 5 < y < y1 + 5
+                self.assertFalse(inside, f"({x}, {y}) within 5 yd of the arena round ({cx}, {cy})")
+            for p in rehomes + [point("kMistLine")]:
+                self.assertGreaterEqual(math.dist((x, y), p), 20.0, f"({x}, {y}) near {p}")
+            for p in stairs:
+                self.assertGreaterEqual(math.dist((x, y), p), 15.0, f"({x}, {y}) near the stair top {p}")
 
     def test_the_npc_spawn_and_its_quests(self):
         stmt = self._one("INSERT INTO `creature`", f"({JINZAKK_GUID}, ")
@@ -254,7 +309,8 @@ class TestSql(unittest.TestCase):
     def test_inserts_follow_their_delete(self):
         lines = self.text.splitlines()
         for n, line in enumerate(lines):
-            if line.startswith("INSERT INTO") and not line.startswith("INSERT INTO `quest_template` "):
+            if line.startswith("INSERT INTO") and not line.startswith(("INSERT INTO `quest_template` ",
+                                                                       "INSERT INTO `gameobject_template` ")):
                 self.assertTrue(any(lines[k].startswith("DELETE FROM") for k in range(max(0, n - 3), n)), line)
 
 
@@ -373,9 +429,24 @@ class TestLive(unittest.TestCase):
 
     def test_the_quest_objects_are_usable_by_both(self):
         rows = self.query("SELECT entry, faction FROM gameobject_template_addon WHERE entry IN (148836, 148838, "
-                          f"148512, {TABLET_CHEST})")
+                          f"148512, {STOCK_TABLET_CHEST})")
         for entry, faction in rows:
             self.assertIn(int(faction), (0, 35), entry)
+
+    def test_the_copy_matches_the_stock_chest(self):
+        rows = self.query("SELECT t.type, t.displayId, t.size, t.Data0, t.Data1, t.Data2, t.Data3, a.faction, a.flags, "
+                          "q.ItemId FROM gameobject_template t JOIN gameobject_template_addon a ON a.entry = t.entry "
+                          "JOIN gameobject_questitem q ON q.GameObjectEntry = t.entry "
+                          f"WHERE t.entry = {STOCK_TABLET_CHEST}")
+        self.assertEqual(rows, [["3", "403", "1", "43", "3626", "0", "1", "0", "4", "6288"]])
+
+    def test_the_copys_ids_hold_nothing_else(self):
+        rows = self.query(f"SELECT COUNT(*) FROM gameobject_template WHERE entry = {TABLET_CHEST} AND "
+                          "name <> 'Atal''ai Tablet'")
+        self.assertEqual(rows, [["0"]])
+        rows = self.query(f"SELECT COUNT(*) FROM gameobject WHERE guid BETWEEN {TABLET_GUIDS[0]} AND "
+                          f"{TABLET_GUIDS[-1]} AND id <> {TABLET_CHEST}")
+        self.assertEqual(rows, [["0"]])
 
     def test_no_condition_gates_a_quest_drop(self):
         rows = self.query("SELECT COUNT(*) FROM conditions WHERE SourceTypeOrReferenceId IN (1, 4) "

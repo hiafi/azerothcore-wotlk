@@ -272,23 +272,14 @@ struct boss_avatar_of_hakkar_rework : public BossAI
     }
 
     // WP Q: his death fills the Egg of Hakkar of every holder of The God Hakkar on the map (AvatarOfHakkarLogic.h
-    // Egg; normal and heroic). The empty egg goes first, so the filled one takes its bag slot; a failed store (never
-    // expected: the slot was just freed) gives the empty egg back.
+    // Egg; normal and heroic; SunkenTempleShared FillEgg). A holder off the map now (released to the graveyard) is
+    // filled when he comes back in (the instance's OnPlayerEnter catch-up, F-Q).
     void FillEggs()
     {
         uint32 filled = 0;
         for (MapReference const& ref : me->GetMap()->GetPlayers())
-        {
-            Player* p = ref.GetSource();
-            if (!p || !Egg::FillsEgg(p->GetQuestStatus(Egg::QUEST_GOD_HAKKAR) == QUEST_STATUS_INCOMPLETE,
-                p->HasItemCount(Egg::ITEM_EGG, 1, false), p->HasItemCount(Egg::ITEM_FILLED_EGG, 1, true)))
-                continue;
-            p->DestroyItemCount(Egg::ITEM_EGG, 1, true);
-            if (p->AddItem(Egg::ITEM_FILLED_EGG, 1))
+            if (FillEgg(ref.GetSource()))
                 ++filled;
-            else
-                p->AddItem(Egg::ITEM_EGG, 1);
-        }
         if (filled)
             LogFiring(me, kKey, "egg-filled", uint32(_fightMs), Acore::StringFormat("players={}", filled));
     }

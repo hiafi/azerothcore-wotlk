@@ -7,8 +7,8 @@
 -- modules/mod-dungeon-bosses src/SunkenTemple/boss_avatar_of_hakkar_rework.cpp (FillEggs). The item_template,
 -- item_dbc and Item.dbc rows, the creature_template row and the item ids are the deploy's write run; this file is
 -- named so it sorts after every `rev_<digits>.sql`. Everything below is hand-written: the quests' changes, the new
--- quest 90126, the text, the entrance NPC's spawn and quest rows, the ten Atal'ai Tablets on the ring, the tablet
--- chest's group loot flag and the Essence of Hakkar's loot row.
+-- quest 90126, the text, the entrance NPC's spawn and quest rows, the map-109 tablet chest 301630 (group loot) and its
+-- 27 Atal'ai Tablets on the ring, and the Essence of Hakkar's loot row.
 -- The reward items are set by id, never looked up by name (Ragefire Chasm R-Q-m1): the ids are the ones the write run
 -- mints for the `sunkq_*` keys of apps/dbc-tools/source/items/item_ids.lock (77468-77474 at the time of writing: the
 -- next seven after the Sunken Temple gear's last, 77467), and apps/dbc-tools/lib/test_sunk_dungeon_quests.py pins them
@@ -107,12 +107,13 @@ UPDATE `quest_template` SET `RewardChoiceItemID3` = 77468, `RewardChoiceItemQuan
 -- 1475 Into The Temple of Atal'Hakkar: moved in and made neutral (the ring; decision 70)
 -- ---------------------------------------------------------------------------------------------------------------------
 
--- Neutral (AllowableRaces 1101, the Alliance races, -> 0), its Ironforge reputation (47, 7) goes, 10 tablets -> 6 (the
--- ten new tablets on the ring, below; check 4), neutral text. Brohann Caskbelly 5384 stays its Stormwind giver and
--- ender. The stock tablets outside the portal (map 0, 14 spawns) stay and count too.
-UPDATE `quest_template` SET `AllowableRaces` = 0, `RequiredItemCount1` = 6,
+-- Neutral (AllowableRaces 1101, the Alliance races, -> 0), its Ironforge reputation (47, 7) goes, 10 tablets -> 5 (the
+-- 27 new tablets on the ring, below; check 4; the user's count, Q-BATCH), neutral text. Brohann Caskbelly 5384 stays
+-- its Stormwind giver and ender. The stock tablets outside the portal (map 0, 14 spawns of 37099) stay as they are
+-- (opener only) and count too.
+UPDATE `quest_template` SET `AllowableRaces` = 0, `RequiredItemCount1` = 5,
     `RewardFactionID1` = 0, `RewardFactionValue1` = 0, `RewardFactionOverride1` = 0,
-    `LogDescription` = 'Gather 6 Atal''ai Tablets along the walls of the Sunken Temple''s upper ring.',
+    `LogDescription` = 'Gather 5 Atal''ai Tablets along the walls of the Sunken Temple''s upper ring.',
     `QuestDescription` = 'The Atal''ai carved their rites into stone tablets. The ones that survived the flood lie along the walls of the temple''s upper ring, where the green dragons keep their watch.$B$BThe tablets tell what the priests mean to do. Gather what you can, $N, and bring them out.',
     `QuestCompletionLog` = 'Return to Jin''zakk at the entrance of the Sunken Temple.'
     WHERE `ID` = 1475 AND `AllowableRaces` = 1101 AND `RequiredItemId1` = 6288 AND `RequiredItemCount1` = 10
@@ -137,48 +138,103 @@ UPDATE `quest_request_items` SET `CompletionText` = 'Did you find the tablets on
 UPDATE `quest_offer_reward` SET `RewardText` = 'The Atal''ai Tablets! Whole, or near enough.$B$BThese will tell us what the priests are trying to do. Take one of these for your trouble, $N.'
     WHERE `ID` = 1475 AND `RewardText` LIKE 'The Atal''ai Tablets! Thank you, $N!%';
 
--- The tablet chest (37099, type 3, loot 3626: the Atal'ai Tablet 100%, quest required) loots by group rules
--- (chest.groupLootRules, Data15 0 -> 1): Player::SendLoot fills a chest's loot for the whole group only then, so
--- mod-quest-loot-party's free-for-all tablet reaches every holder in the group and the chest stays until each has
--- looted his (WorldSession::DoLootRelease: a consumable chest despawns only once fully looted). With the flag off, the
--- opener alone gets a tablet and the chest is gone. The 14 stock tablets on map 0 share it (a group shares them there
--- too). Faction 0 (gameobject_template_addon, live): neither side's object (check 1).
-UPDATE `gameobject_template` SET `Data15` = 1
-    WHERE `entry` = 37099 AND `type` = 3 AND `Data1` = 3626 AND `Data3` = 1 AND `Data15` = 0;
+-- The dungeon's tablet chest: 301630 (Q's GameObject slice, ids.yaml `sunken_temple`; Q-BATCH #2 B), a map-109 copy
+-- of the stock chest 37099 (type 3, display 403, lock 43, loot 3626: the Atal'ai Tablet 100%, quest required,
+-- consumable) that loots by group rules (chest.groupLootRules, Data15 1): Player::SendLoot fills a chest's loot for
+-- the whole group only then, so mod-quest-loot-party's free-for-all tablet reaches every holder in the group and the
+-- chest stays until each has looted his (WorldSession::DoLootRelease: a consumable chest despawns only once fully
+-- looted). With the flag off, the opener alone gets a tablet and the chest is gone. The stock 37099 and its 14 tablets
+-- on map 0 stay as they are. The loot table 3626 is shared (no loot rows here). Its addon and quest item are 37099's
+-- (live): faction 0 (neither side's object, check 1), flags 4 (GO_FLAG_INTERACT_COND: it lights up only for a holder
+-- of 1475, GameObject::ActivateToQuest through the quest item 6288).
+-- Upsert: gameobject_template rows are never deleted (codestyle-sql not_delete).
+INSERT INTO `gameobject_template` (`entry`, `type`, `displayId`, `name`, `IconName`, `castBarCaption`, `unk1`, `size`,
+    `Data0`, `Data1`, `Data2`, `Data3`, `Data4`, `Data5`, `Data6`, `Data7`, `Data8`, `Data9`, `Data10`, `Data11`,
+    `Data12`, `Data13`, `Data14`, `Data15`, `Data16`, `Data17`, `Data18`, `Data19`, `Data20`, `Data21`, `Data22`,
+    `Data23`, `AIName`, `ScriptName`, `VerifiedBuild`) VALUES
+(301630, 3, 403, 'Atal''ai Tablet', '', '', '', 1, 43, 3626, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
+    0, 0, 0, '', '', 0)
+ON DUPLICATE KEY UPDATE `type` = VALUES(`type`), `displayId` = VALUES(`displayId`), `name` = VALUES(`name`),
+    `size` = VALUES(`size`), `Data0` = VALUES(`Data0`), `Data1` = VALUES(`Data1`), `Data2` = VALUES(`Data2`),
+    `Data3` = VALUES(`Data3`), `Data15` = VALUES(`Data15`), `AIName` = VALUES(`AIName`),
+    `ScriptName` = VALUES(`ScriptName`);
+DELETE FROM `gameobject_template_addon` WHERE `entry` = 301630;
+INSERT INTO `gameobject_template_addon` (`entry`, `faction`, `flags`, `mingold`, `maxgold`, `artkit0`, `artkit1`,
+    `artkit2`, `artkit3`) VALUES
+(301630, 0, 4, 0, 0, 0, 0, 0, 0);
+DELETE FROM `gameobject_questitem` WHERE `GameObjectEntry` = 301630;
+INSERT INTO `gameobject_questitem` (`GameObjectEntry`, `Idx`, `ItemId`, `VerifiedBuild`) VALUES
+(301630, 0, 6288, 0);
 
--- The ten tablets along the outer walls of the upper ring (decision 70, Build spec gap 17; the user's GM check,
--- GM-CHECKS 6: "anywhere along the walls"). Spots: the navigation mesh's outer edge (about 1 yd inside the wall) beside
--- the ring's walking path, facing into the hall (the STAGE-Q report lists them for a GM check). All outside the three
--- drake arenas (SunkenTempleRework.h: capped 60 yd round each drake) (61 yd or more from each drake) and the lair,
--- about 12 yd or more from every unit of the four ring pulls, 15 yd or more from the stair tops (the checkpoints) and
--- 19 yd or more from Dreamscythe's mist line: 4 between stair B and Dreamscythe, 2 between Dreamscythe and the pair, 1
--- between the pair and Weaver, 2 between Weaver and stair A and 1 on the east hall between the stairs. A B-first group
--- passes 7 before Weaver, an A-first group 9. spawnMask 3: a heroic run may do the quest too (rule 9). Respawn 86400:
--- once per lockout.
-DELETE FROM `gameobject` WHERE `guid` BETWEEN 3016300 AND 3016309 AND `id` = 37099;
+-- The 27 tablets along the walls of the upper ring (decision 70, Build spec gap 17; the user's GM check, GM-CHECKS 6:
+-- "anywhere along the walls"; Q-BATCH: 27, spread out). Spots (F-Q, the STAGE-F-Q report lists them for a GM check):
+-- the collision model's floor (z -53.95, flat for 0.5 yd round) 0.4 to 0.8 yd off a solid wall (solid 2 yd either
+-- side: no doorway, opening or stair mouth beside one), facing into the hall. At least 6.9 yd apart; outside the
+-- three drake arenas (SunkenTempleRework.h: capped 60 yd round each drake) by 8.7 yd or more (68.5 yd or more from
+-- each drake) and off the lair; 20.6 yd or more from every unit of the four ring pulls and the bosses, 20.6 yd or
+-- more from every mechanic spot (the mist line, the south line, the bend, Weaver's exit, the re-homes), 15.5 yd or
+-- more from the stair tops (the checkpoints); no patrol path on the ring (the skeleton rev deletes 2390200; the
+-- nearest path is the Spawn of Hakkar's on the statue level, about 95 yd away). 5 between stair B and Dreamscythe, 7
+-- between Weaver and stair A, 15 on the east hall between the stairs. spawnMask 3: a heroic run may do the quest too
+-- (rule 9). Respawn 86400: once per lockout.
+DELETE FROM `gameobject` WHERE `guid` BETWEEN 3016300 AND 3016326 AND `id` = 301630;
 INSERT INTO `gameobject` (`guid`, `id`, `map`, `zoneId`, `areaId`, `spawnMask`, `phaseMask`, `position_x`,
     `position_y`, `position_z`, `orientation`, `rotation0`, `rotation1`, `rotation2`, `rotation3`, `spawntimesecs`,
     `animprogress`, `state`, `ScriptName`, `VerifiedBuild`, `Comment`) VALUES
-(3016300, 37099, 109, 0, 0, 3, 1, -414.09, 5.03, -53.73, 1.799, 0, 0, 0.783095, 0.621902, 86400, 100, 1, '', 0,
+(3016300, 301630, 109, 0, 0, 3, 1, -418.89, 1.11, -53.95, 1.833, 0, 0, 0.793476, 0.608601, 86400, 100, 1, '', 0,
     'Sunken Temple Q: Atal''ai Tablet 1, stair B to Dreamscythe'),
-(3016301, 37099, 109, 0, 0, 3, 1, -422.22, 0.56, -53.63, 2.014, 0, 0, 0.845321, 0.534258, 86400, 100, 1, '', 0,
+(3016301, 301630, 109, 0, 0, 3, 1, -426.79, 14.67, -53.95, -1.309, 0, 0, -0.608763, 0.793352, 86400, 100, 1, '', 0,
     'Sunken Temple Q: Atal''ai Tablet 2, stair B to Dreamscythe'),
-(3016302, 37099, 109, 0, 0, 3, 1, -436.69, -3.40, -52.98, 1.725, 0, 0, 0.759597, 0.650394, 86400, 100, 1, '', 0,
+(3016302, 301630, 109, 0, 0, 3, 1, -426.62, -1.05, -53.95, 1.833, 0, 0, 0.793476, 0.608601, 86400, 100, 1, '', 0,
     'Sunken Temple Q: Atal''ai Tablet 3, stair B to Dreamscythe'),
-(3016303, 37099, 109, 0, 0, 3, 1, -446.16, -6.00, -53.40, 1.571, 0, 0, 0.707107, 0.707107, 86400, 100, 1, '', 0,
+(3016303, 301630, 109, 0, 0, 3, 1, -437.26, 12.00, -53.95, -1.309, 0, 0, -0.608763, 0.793352, 86400, 100, 1, '', 0,
     'Sunken Temple Q: Atal''ai Tablet 4, stair B to Dreamscythe'),
-(3016304, 37099, 109, 0, 0, 3, 1, -557.42, 43.95, -53.28, 0.464, 0, 0, 0.229753, 0.973249, 86400, 100, 1, '', 0,
-    'Sunken Temple Q: Atal''ai Tablet 5, Dreamscythe to the pair'),
-(3016305, 37099, 109, 0, 0, 3, 1, -562.78, 58.44, -53.73, 0.464, 0, 0, 0.229753, 0.973249, 86400, 100, 1, '', 0,
-    'Sunken Temple Q: Atal''ai Tablet 6, Dreamscythe to the pair'),
-(3016306, 37099, 109, 0, 0, 3, 1, -534.52, 183.48, -53.93, -0.785, 0, 0, -0.382683, 0.923880, 86400, 100, 1, '', 0,
-    'Sunken Temple Q: Atal''ai Tablet 7, the pair to Weaver'),
-(3016307, 37099, 109, 0, 0, 3, 1, -396.59, 170.33, -53.50, -2.356, 0, 0, -0.923880, 0.382683, 86400, 100, 1, '', 0,
+(3016304, 301630, 109, 0, 0, 3, 1, -434.88, -2.96, -53.95, 1.833, 0, 0, 0.793476, 0.608601, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 5, stair B to Dreamscythe'),
+(3016305, 301630, 109, 0, 0, 3, 1, -387.97, 162.00, -53.95, -2.356, 0, 0, -0.923842, 0.382773, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 6, Weaver to stair A'),
+(3016306, 301630, 109, 0, 0, 3, 1, -378.83, 153.07, -53.95, -2.356, 0, 0, -0.923842, 0.382773, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 7, Weaver to stair A'),
+(3016307, 301630, 109, 0, 0, 3, 1, -372.68, 142.62, -53.95, -2.880, 0, 0, -0.991458, 0.130424, 86400, 100, 1, '', 0,
     'Sunken Temple Q: Atal''ai Tablet 8, Weaver to stair A'),
-(3016308, 37099, 109, 0, 0, 3, 1, -382.64, 156.02, -53.56, -2.356, 0, 0, -0.923880, 0.382683, 86400, 100, 1, '', 0,
+(3016308, 301630, 109, 0, 0, 3, 1, -386.46, 134.63, -53.95, 0.262, 0, 0, 0.130626, 0.991432, 86400, 100, 1, '', 0,
     'Sunken Temple Q: Atal''ai Tablet 9, Weaver to stair A'),
-(3016309, 37099, 109, 0, 0, 3, 1, -370.58, 56.70, -53.56, 2.155, 0, 0, 0.880705, 0.473665, 86400, 100, 1, '', 0,
-    'Sunken Temple Q: Atal''ai Tablet 10, the east hall');
+(3016309, 301630, 109, 0, 0, 3, 1, -370.84, 134.62, -53.95, -2.880, 0, 0, -0.991458, 0.130424, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 10, Weaver to stair A'),
+(3016310, 301630, 109, 0, 0, 3, 1, -383.17, 122.91, -53.95, 0.262, 0, 0, 0.130626, 0.991432, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 11, Weaver to stair A'),
+(3016311, 301630, 109, 0, 0, 3, 1, -368.52, 126.90, -53.95, -2.880, 0, 0, -0.991458, 0.130424, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 12, Weaver to stair A'),
+(3016312, 301630, 109, 0, 0, 3, 1, -361.54, 100.41, -53.95, -2.880, 0, 0, -0.991458, 0.130424, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 13, the east hall'),
+(3016313, 301630, 109, 0, 0, 3, 1, -361.22, 89.90, -53.95, 2.880, 0, 0, 0.991458, 0.130424, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 14, the east hall'),
+(3016314, 301630, 109, 0, 0, 3, 1, -377.01, 89.90, -53.95, -0.262, 0, 0, -0.130626, 0.991432, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 15, the east hall'),
+(3016315, 301630, 109, 0, 0, 3, 1, -363.43, 81.68, -53.95, 2.880, 0, 0, 0.991458, 0.130424, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 16, the east hall'),
+(3016316, 301630, 109, 0, 0, 3, 1, -380.49, 77.44, -53.95, -0.262, 0, 0, -0.130626, 0.991432, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 17, the east hall'),
+(3016317, 301630, 109, 0, 0, 3, 1, -365.50, 74.36, -53.95, 2.880, 0, 0, 0.991458, 0.130424, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 18, the east hall'),
+(3016318, 301630, 109, 0, 0, 3, 1, -383.44, 66.50, -53.95, -0.262, 0, 0, -0.130626, 0.991432, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 19, the east hall'),
+(3016319, 301630, 109, 0, 0, 3, 1, -369.03, 61.79, -53.95, 2.880, 0, 0, 0.991458, 0.130424, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 20, the east hall'),
+(3016320, 301630, 109, 0, 0, 3, 1, -386.43, 54.98, -53.95, -0.262, 0, 0, -0.130626, 0.991432, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 21, the east hall'),
+(3016321, 301630, 109, 0, 0, 3, 1, -372.47, 48.73, -53.95, 2.880, 0, 0, 0.991458, 0.130424, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 22, the east hall'),
+(3016322, 301630, 109, 0, 0, 3, 1, -392.17, 45.61, -53.95, -0.785, 0, 0, -0.382499, 0.923956, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 23, the east hall'),
+(3016323, 301630, 109, 0, 0, 3, 1, -378.26, 37.54, -53.95, 2.356, 0, 0, 0.923842, 0.382773, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 24, the east hall'),
+(3016324, 301630, 109, 0, 0, 3, 1, -383.19, 32.68, -53.95, 2.356, 0, 0, 0.923842, 0.382773, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 25, the east hall'),
+(3016325, 301630, 109, 0, 0, 3, 1, -400.15, 37.63, -53.95, -0.785, 0, 0, -0.382499, 0.923956, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 26, the east hall'),
+(3016326, 301630, 109, 0, 0, 3, 1, -388.61, 27.39, -53.95, 2.356, 0, 0, 0.923842, 0.382773, 86400, 100, 1, '', 0,
+    'Sunken Temple Q: Atal''ai Tablet 27, the east hall');
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 3446 Into the Depths and 3447 Secret of the Circle: moved in (the main level, the pit; decision 70)
@@ -216,15 +272,16 @@ INSERT INTO `gameobject_queststarter` (`id`, `quest`) VALUES
 -- ---------------------------------------------------------------------------------------------------------------------
 
 -- Neutral (1101 -> 0; no reputation reward), its prerequisite A Visit to Gregan (4142) goes and 4142 no longer names it
--- as its RewardNextQuest; neutral text without the Un'Goro directions. Gregan Brewspewer 7775 and Muigin 9119 stay its
--- giver and ender; its money stays. The haze: 100% (quest required, free-for-all) from the 11 kept Murk Worms,
--- Saturated Oozes and Deep Lurkers (5 needed).
-UPDATE `quest_template` SET `AllowableRaces` = 0,
+-- as its RewardNextQuest; neutral text without the Un'Goro directions; the quest log files it under Sunken Temple
+-- (QuestSortID 490 Un'Goro Crater -> 1417, the zone sort of the dungeon's other quests and of 4146). Gregan
+-- Brewspewer 7775 and Muigin 9119 stay its giver and ender; its money stays. The haze: 100% (quest required,
+-- free-for-all) from the 11 kept Murk Worms, Saturated Oozes and Deep Lurkers (5 needed).
+UPDATE `quest_template` SET `AllowableRaces` = 0, `QuestSortID` = 1417,
     `LogDescription` = 'Collect 5 samples of Atal''ai Haze from the deep lurkers, murk worms and oozes of the Sunken Temple.',
     `QuestDescription` = 'The deep lurkers, murk worms and oozes of this temple carry a foul haze, left behind by the Atal''ai rites. It is horrid stuff and hard to collect, but the gardeners of Un''Goro Crater pay well for it: a little of it keeps their wild plants in check.$B$BBring me five samples, $N.',
     `QuestCompletionLog` = 'Return to Jin''zakk at the entrance of the Sunken Temple.'
-    WHERE `ID` = 4143 AND `AllowableRaces` = 1101 AND `RequiredItemId1` = 11318 AND `RequiredItemCount1` = 5
-    AND `RewardFactionID1` = 0;
+    WHERE `ID` = 4143 AND `AllowableRaces` = 1101 AND `QuestSortID` = 490 AND `RequiredItemId1` = 11318
+    AND `RequiredItemCount1` = 5 AND `RewardFactionID1` = 0;
 UPDATE `quest_template_addon` SET `PrevQuestID` = 0 WHERE `ID` = 4143 AND `PrevQuestID` = 4142;
 UPDATE `quest_template` SET `RewardNextQuest` = 0 WHERE `ID` = 4142 AND `RewardNextQuest` = 4143;
 
