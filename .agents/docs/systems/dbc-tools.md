@@ -255,7 +255,8 @@ wired in `generate._loot_blocks` after the item expansion, so a full run and `--
   Shipped vanilla ladders step at most 1.35x (caster one-hand into 101-200).
 - **Durability.** A minted tier's `MaxDurability` is the median of live items with the same class, subclass, slot and
   quality within 5 item levels (widening to 10, 20, any), else the donor's (`base=` / `like=`). Disenchanting follows
-  `lib/disenchant.py`.
+  `lib/disenchant.py` on every minted tier, and on a stock `base=` tier only when it has no `DisenchantID` and no
+  `ITEM_FLAG_NO_DISENCHANT`.
 - **Vendor price** (IV9). A minted tier's `SellPrice` / `BuyPrice` are the median-low live item (selling for more
   than 0) of the same class, subclass, slot and quality near its item level, both columns from that one row; a close
   level beats the exact armor type, then the quality is dropped, any level last (`item_variants.PRICE_SEARCH`). No

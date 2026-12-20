@@ -376,6 +376,24 @@ class VendorPriceTest(unittest.TestCase):
         self.assertIsNone(next(t for t in em.tiers if t.tier.tier == "normal").tier.vendor_price)
         self.assertNotIn("SellPrice", em.by_entry()[5187].owned)
 
+class StockDisenchantTest(unittest.TestCase):
+    """A stock base tier with no DisenchantID gets the C6 band of its quality and level; one with an entry keeps it."""
+
+    def test_only_a_stock_base_without_an_entry_is_given_one(self):
+        rows = F.live_rows()  # 5187: a Rare (3) two-hander, item level 20, required level 15
+        rows[5187].update(DisenchantID=0, RequiredDisenchantSkill=-1)
+        stock = item_emit.build(run([F.hammer()], rows=rows)).by_entry()[5187]
+        self.assertEqual((stock.row["DisenchantID"], stock.row["RequiredDisenchantSkill"]), (41, 25))
+        self.assertIn("DisenchantID", stock.owned)
+        rows[5187].update(DisenchantID=99, RequiredDisenchantSkill=1)
+        stock = item_emit.build(run([F.hammer()], rows=rows)).by_entry()[5187]
+        self.assertEqual(stock.row["DisenchantID"], 99)
+        self.assertNotIn("DisenchantID", stock.owned)
+        rows[5187].update(DisenchantID=0, Flags=0x8000)  # ITEM_FLAG_NO_DISENCHANT
+        stock = item_emit.build(run([F.hammer()], rows=rows)).by_entry()[5187]
+        self.assertEqual(stock.row["DisenchantID"], 0)
+        self.assertNotIn("DisenchantID", stock.owned)
+
 class DurabilityTest(unittest.TestCase):
     def test_minted_tiers_take_the_live_median(self):
         plate_waist = {"class": 4, "subclass": 4, "InventoryType": 6}
