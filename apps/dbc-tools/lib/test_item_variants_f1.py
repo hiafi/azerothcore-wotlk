@@ -301,6 +301,81 @@ class BucketStepTest(unittest.TestCase):
         self.assertEqual(tier(exp, "dm_hammer", "normal").itemization["budget_mult"], 0.8)
 
 
+class VendorPriceTest(unittest.TestCase):
+    """IV9: a minted tier is priced like live items of its class, subclass, slot and quality near its item level."""
+
+    PLATE_WAIST = {"class": 4, "subclass": 4, "InventoryType": 6}
+
+    def rows(self):
+        rows = F.live_rows()
+        for n, (sell, buy) in enumerate(((9000, 45000), (10000, 50000), (11000, 55000))):
+            rows[9001 + n] = F._row(9001 + n, Quality=4, ItemLevel=66 + n, SellPrice=sell, BuyPrice=buy,
+                                    **self.PLATE_WAIST)
+        rows[9004] = F._row(9004, Quality=4, ItemLevel=66, **self.PLATE_WAIST)  # sells for nothing: no sample
+        rows[9005] = F._row(9005, Quality=4, ItemLevel=90, SellPrice=99999, BuyPrice=1, **self.PLATE_WAIST)  # far
+        rows[6087].update(SellPrice=7, BuyPrice=35)  # the like= donor
+        return rows
+
+    def test_index_median_low_and_windows(self):
+        index = item_variants.build_price_index(self.rows(), lambda entry: False)
+        self.assertEqual(index.lookup(4, 4, 6, 4, 66), (10000, 50000))
+        # Nothing within 10 levels of 85 but 9005; within 20 all four (66-68 and 90): median-low of 4 is the second.
+        self.assertEqual(index.lookup(4, 4, 6, 4, 85), (10000, 50000))
+        self.assertEqual(index.lookup(4, 4, 6, 3, 66), (10000, 50000))  # no Rare sample: any quality of the slot
+        self.assertEqual(index.lookup(4, 2, 6, 4, 66), (10000, 50000))  # no leather sample: any armor type
+        self.assertIsNone(index.lookup(4, 4, 5, 4, 66))  # no chest at all
+        excluded = item_variants.build_price_index(self.rows(), lambda entry: entry in (9001, 9002))
+        self.assertIsNone(excluded.lookup(4, 4, 7, 4, 66))
+
+    def test_a_close_level_beats_the_exact_armor_type(self):
+        rows = self.rows()
+        for n in range(3):  # plate Rares only at 60, leather Rares at 20
+            rows[9201 + n] = F._row(9201 + n, Quality=3, ItemLevel=60, SellPrice=20000 + n, BuyPrice=1,
+                                    **self.PLATE_WAIST)
+            rows[9301 + n] = F._row(9301 + n, Quality=3, ItemLevel=20 + n, SellPrice=600 + n, BuyPrice=3000,
+                                    **{**self.PLATE_WAIST, "subclass": 2})
+        index = item_variants.build_price_index(rows, lambda entry: False)
+        # 6087 (plate, 20, sells for 7) joins the three leather rows: (7, 600, 601, 602), median-low 600.
+        self.assertEqual(index.lookup(4, 4, 6, 3, 20), (600, 3000))
+        self.assertEqual(index.lookup(4, 4, 6, 3, 59), (20001, 1))
+
+    def test_minted_tiers_take_the_live_median_else_the_donor(self):
+        exp = run([F.girdle()], rows=self.rows())
+        self.assertEqual(exp.errors, [])
+        heroic = tier(exp, "dm_girdle", "heroic")
+        self.assertEqual(heroic.vendor_price, (10000, 50000))
+        self.assertEqual(tier(exp, "dm_girdle", "normal").vendor_price, (10000, 50000))  # Rare 20: any quality
+        by = item_emit.build(exp).by_entry()
+        self.assertEqual((by[heroic.entry].row["SellPrice"], by[heroic.entry].row["BuyPrice"]), (10000, 50000))
+
+    def test_a_like_item_with_no_sample_takes_the_donor_price(self):
+        rows = {e: r for e, r in self.rows().items() if e < 9000}
+        exp = run([F.girdle()], rows=rows)
+        self.assertEqual(exp.errors, [])
+        by = item_emit.build(exp).by_entry()
+        for name in ("normal", "heroic"):
+            entry = tier(exp, "dm_girdle", name).entry
+            self.assertEqual((by[entry].row["SellPrice"], by[entry].row["BuyPrice"]), (7, 35))
+
+    def test_explicit_price_wins(self):
+        exp = run([F.girdle(SellPrice=123)], rows=self.rows())
+        self.assertIsNone(tier(exp, "dm_girdle", "heroic").vendor_price)
+        self.assertEqual(item_emit.build(exp).by_entry()[tier(exp, "dm_girdle", "heroic").entry].row["SellPrice"], 123)
+
+    def test_stock_base_is_priced_only_when_it_sells_for_nothing(self):
+        rows = self.rows()
+        for n in range(3):
+            rows[9101 + n] = F._row(9101 + n, Quality=3, ItemLevel=20, SellPrice=500, BuyPrice=2500, **PHYSICAL_2H)
+        rows[5187].update(SellPrice=0, BuyPrice=0)
+        em = item_emit.build(run([F.hammer()], rows=rows))
+        stock = em.by_entry()[5187]
+        self.assertEqual((stock.row["SellPrice"], stock.row["BuyPrice"]), (500, 2500))
+        self.assertIn("SellPrice", stock.owned)
+        rows[5187].update(SellPrice=42, BuyPrice=210)
+        em = item_emit.build(run([F.hammer()], rows=rows))
+        self.assertIsNone(next(t for t in em.tiers if t.tier.tier == "normal").tier.vendor_price)
+        self.assertNotIn("SellPrice", em.by_entry()[5187].owned)
+
 class DurabilityTest(unittest.TestCase):
     def test_minted_tiers_take_the_live_median(self):
         plate_waist = {"class": 4, "subclass": 4, "InventoryType": 6}
