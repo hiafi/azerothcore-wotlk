@@ -238,7 +238,7 @@ def _boss(entry: int, health: int, **more) -> dict:
 # Melee: none (`_NO_MELEE`): none of the four swings.
 _KIT_ADD_HEROIC = {
     302038: dict(health=9_000, melee=_NO_MELEE),    # Hedgeroot (D2; normal 3,000)
-    302046: dict(health=6_000, melee=_NO_MELEE),    # Vyle Image (D3; normal 1,500)
+    302046: dict(health=3_000, melee=_NO_MELEE),    # Vyle Image (D3; normal 1,500; R-C7 A)
     302054: dict(health=6_000, melee=_NO_MELEE),    # Bog Pod (D4; normal 2,500)
     302076: dict(health=3_000, melee=_NO_MELEE),    # Theradrim Shardling (D7; normal 1,000)
 }

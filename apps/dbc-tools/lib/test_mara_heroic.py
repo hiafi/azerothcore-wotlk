@@ -121,7 +121,7 @@ TIER_MELEE = {"normal": 200, "elite": 550, "rare": 900}
 # swings (their scripts never melee), so they keep a heroic copy that does not hit.
 KIT_ADDS = {
     302038: (9_000, NO_MELEE, "RazorlashLogic.h", "kRootHealth"),      # Hedgeroot
-    302046: (6_000, NO_MELEE, "VyletongueLogic.h", "kImageHealth"),    # Lord Vyletongue's image
+    302046: (3_000, NO_MELEE, "VyletongueLogic.h", "kImageHealth"),    # Lord Vyletongue's image
     302054: (6_000, NO_MELEE, "MeshlokLogic.h", "kPodHealth"),         # Bog Pod
     302076: (3_000, NO_MELEE, "LandslideLogic.h", "kShardHealth"),     # Theradrim Shardling
 }
