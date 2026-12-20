@@ -1011,13 +1011,15 @@ private:
     // ----------------------------------------------------------------------------------------------------------------
     // Helpers
     // ----------------------------------------------------------------------------------------------------------------
-    // The bots: ranged kill the Bloodkeepers first; the pool looks are never targets; Tongues is dispelled (a reward;
-    // Cause Insanity is never listed: section 7 #1 A, PB-ST). The tank aims the cone at the carriers (F75) and, on
-    // heroic, off the pools (F77).
+    // The bots: ranged kill the Bloodkeepers first (heroic: every damage dealer, R-ST1 A, user 2026-12-20, CLEAR1:
+    // ranged alone killed 0 of 10 and every feed snowballed); the pool looks are never targets; Tongues is dispelled
+    // (a reward; Cause Insanity is never listed: section 7 #1 A, PB-ST). The tank aims the cone at the carriers (F75)
+    // and, on heroic, off the pools (F77).
     void Describe()
     {
         BossMechanics::Descriptor d;
-        d.targets.emplace_back(NPC_AV_BLOODKEEPER, int8(3), BossMechanics::Who::Ranged);
+        d.targets.emplace_back(NPC_AV_BLOODKEEPER, int8(3),
+            _heroic ? BossMechanics::Who::Dps : BossMechanics::Who::Ranged);
         d.ignores.emplace_back(NPC_AV_POOL);
         d.dispels.emplace_back(SPELL_AV_TONGUES, uint8(1));
         for (Player* p : RoomPlayers(me))
