@@ -486,10 +486,12 @@ dungeon_access:
 # Dungeon difficulties E2 (WP-T2), read by lib/dsl/dungeon.py's heroic(encounter_ids=...): DungeonEncounter.dbc /
 # dungeonencounter_dbc row ids (the heroic copies of each normal boss row; instance_encounters.entry is the same id).
 # The stock file has 612 rows with a maximum id of 894 and the live overlay is empty, so 1000-1199 is clear of both;
-# the 19 vanilla dungeon maps hold 167 normal encounters. The client rows ship in patch-Z.
+# the 19 vanilla dungeon maps hold 167 normal encounters. The client rows ship in patch-Z. Widened from 1199 to 1299
+# by the Sunken Temple build (WP-0 2026-12-19, HANDOFF s7 #4 A): its eight heroic copies 1193-1200 cross 1199;
+# 1200-1299 checked free (no live dungeonencounter_dbc or instance_encounters row, stock tops out at 894).
 dungeonencounter:
   start: 1000
-  end: 1199
+  end: 1299
 
 # Dungeon finder entries (lfg-classic-heroic, .agents/plans/lfg-classic-heroic/; lib/dsl/lfg.py). Checked free
 # 2026-11-10 (stock files, live DB, base dump, merged and pending SQL):
@@ -1502,3 +1504,32 @@ reservations:
   sunken_temple_items:
     spell: {start: 223100, end: 223199}
     creature: {start: 301385, end: 301389}
+  # Sunken Temple build (WP-0, 2026-12-19; .agents/plans/sunken-temple-build/sunken-temple-build.HANDOFF.md s3.3),
+  # scope [sunken_temple_items, sunken_temple]. Past the gear's `sunken_temple_items` (223100-223199 / 301385-301389)
+  # and its `item_copies_3` pool (223200-223599), and the Maraudon build (222300-223099 / 302020-302119 /
+  # 301600-301619 / 94170-94209 / 90420-90423). Spells in per-WP slices: Dreamscythe 223600-223679, Weaver
+  # 223680-223759, Morphaz and Hazzas 223760-223859, Jammal'an and Ogom 223860-223959, the Avatar 223960-224059, the
+  # Shade 224060-224159, Shade hard mode (D6H) 224160-224239, Atal'alarion 224240-224309, the Defenders 224310-224369,
+  # Atal'alarion hard mode (D7H) 224370-224449, shared (S0, KT) 224450-224499, instance and quests 224500-224559,
+  # spare 224560-224599. Creatures: S0 / KT stand-ins 302120-302124, D1 302125-302129, D2 302130-302134, D3
+  # 302135-302144, D4 302145-302149, D5 302150-302159, D6 302160-302174, D6H 302175-302189, D7 302190-302194, D7H
+  # 302195-302209, D8 302210-302219, Q 302220-302224, F-1a 302225-302229 (the lair's map-109 copies of 5263
+  # and 5269: 302225 and 302226, R-1 ruling 3 C), spare 302230-302239. GOs: D5 301620-301622, D7 301623-301628
+  # (seal lights), D6H 301629 (the Essence Font's fallback twin), Q 301630-301639 (301630 the map-109 tablet chest,
+  # an unshared copy of the stock 37099, hand SQL rev_dungeon_quests_sunken_temple.sql, spawns 3016300-3016326;
+  # F-Q, Q-BATCH #2 B; 301631-301639 spare), spare 301640-301649.
+  # SpellVisual, Kit and EffectName 94210-94259 (VR part 2 94210-94226). Displays 90430-90439 (CDI and CMD; none
+  # planned, VR 1: spare). Record-only picks (kinds ids.yaml has no table for): creature_immunities 1981-1982,
+  # MapDifficulty 1019, dungeon_access 141, DungeonEncounter 1193-1200 (heroic copies of 485-488, 490-493; the block
+  # widened to 1299 for them, HANDOFF s7 #4 A), LFGDungeons 341 (ring normal), 342 (main heroic), 343 (ring heroic),
+  # quest 90126+ (Q), gossip_menu above 5300070 and npc_text above 900194 (D6H, Q), `creature_heroic` locks from
+  # 310927 (H predicts), drill tags 1400-1599 (HANDOFF s3.9; Maraudon's end at 1399), reference_loot_template from
+  # 1702002 (L uses 1702002-1702009) and items from 77468 (L, Q; 78000+ is taken). Checked free 2026-12-19, WP-0:
+  # live SELECTs, every worktree's ids.yaml and source/, pending SQL (see sunken-temple-build.ORCH-NOTES.md).
+  sunken_temple:
+    spell: {start: 223600, end: 224599}
+    creature: {start: 302120, end: 302239}
+    gameobject: {start: 301620, end: 301649}
+    spellvisual: {start: 94210, end: 94259}  # SpellVisual, Kit and EffectName
+    creaturedisplayinfo: {start: 90430, end: 90439}
+    creaturemodeldata: {start: 90430, end: 90439}

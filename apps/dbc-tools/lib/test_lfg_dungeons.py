@@ -853,6 +853,45 @@ def _mara_heroic_credits() -> list[dict]:
     return rows
 
 
+# Sunken Temple (map 109, the Sunken Temple build WP-H): the stock entry 28 (levels 45-55, ended by the Shade of
+# Eranikus, 493) and the new ring entry 341 (`lfg_dungeon(341, like=28, last_encounter=487)`, ended by Weaver); both
+# start at the zone-in (S0's `lfg_override(28, position=...)` and 341's own position). The heroic entries 342 and 343
+# complete on the heroic Shade (1199) and the heroic Weaver (1196). The eight heroic copies 1193-1200 are in
+# (OrderIndex, Bit, ID) order after the four re-points (Dreamscythe 1000, Morphaz 1250, Hazzas 1500, Weaver 2000,
+# Jammal'an 3000, the Avatar 7000, the Shade 8000, Atal'alarion 9000); the re-points are not in this test's
+# declarations, the heroic copies are fixtures.
+ST_ENCOUNTERS = {
+    485: "Atal'alarion", 486: "Dreamscythe", 487: "Weaver", 488: "Jammal'an the Prophet", 490: "Morphaz", 491: "Hazzas",
+    492: "Avatar of Hakkar", 493: "Shade of Eranikus",
+}
+ST_CREDITS = {  # normal id -> (credit creature, stock lastEncounterDungeon)
+    485: (8580, 0), 486: (5721, 0), 487: (5720, 0), 488: (5710, 0), 490: (5719, 0), 491: (5722, 0), 492: (8443, 0),
+    493: (5709, 28),
+}
+ST_HEROIC = {1193: (486, 0), 1194: (490, 0), 1195: (491, 0), 1196: (487, 0), 1197: (488, 0), 1198: (492, 0),
+             1199: (493, 28), 1200: (485, 0)}
+ST_HEROIC_ENDS = {1196: 343, 1199: 342}
+SUNK_START = (-319.24, 99.9, -131.85, 3.19)
+
+
+def _st_encounters() -> dict:
+    return {e: {"ID": e, "MapID": 109, "Difficulty": 0, "Name_Lang_enUS": n} for e, n in ST_ENCOUNTERS.items()}
+
+
+def _st_normal_credits() -> dict:
+    return {e: {"entry": e, "creditType": 0, "creditEntry": c, "lastEncounterDungeon": lfg,
+                "comment": ST_ENCOUNTERS[e]} for e, (c, lfg) in ST_CREDITS.items()}
+
+
+def _st_heroic_credits() -> list[dict]:
+    rows = []
+    for heroic_id, (normal, lfg) in ST_HEROIC.items():
+        row = _credit(heroic_id, lfg, ST_CREDITS[normal][0])
+        row[lfg_dungeons.NORMAL_ENTRY_KEY] = normal
+        rows.append(row)
+    return rows
+
+
 def _gn_normal_credits() -> dict:
     return {e: {"entry": e, "creditType": 0, "creditEntry": c, "lastEncounterDungeon": lfg,
                 "comment": GN_ENCOUNTERS[e]} for e, (c, lfg) in GN_CREDITS.items()}
@@ -1526,6 +1565,8 @@ class RealSourceTest(unittest.TestCase):
             # Maraudon: entry 272 now ends at Celebras the Cursed, then the three heroic entries (338-340) of the stock
             # entries 26, 272 and 273
             (272, "override", None), (338, "heroic", 26), (339, "heroic", 272), (340, "heroic", 273),
+            # Sunken Temple: the two heroic entries (342 of the stock entry 28, 343 of the new 341)
+            (342, "heroic", 28), (343, "heroic", 341),
             (30, "override", None), (308, "dungeon", None), (309, "dungeon", None), (276, "override", None),
             # Gnomeregan: entry 14 now ends at Electrocutioner, the new entry 320 at Thermaplugg
             (14, "override", None), (320, "dungeon", None),
@@ -1535,6 +1576,8 @@ class RealSourceTest(unittest.TestCase):
             (36, "override", None),
             # Wailing Caverns: entry 1 now ends at Lord Cobrahn, the new 332 (The Winding Chasm) at Verdan
             (1, "override", None), (332, "dungeon", None),
+            # Sunken Temple: the stock entry 28 starts at the zone-in, the new ring entry 341 ends at Weaver
+            (28, "override", None), (341, "dungeon", None),
         ])
         random = self.dsl["lfg_dungeon_declarations"][0]
         self.assertEqual((random["min_level"], random["max_level"], random["group"]), (60, 62, 12))
@@ -1560,14 +1603,16 @@ class RealSourceTest(unittest.TestCase):
                                                                (47, "Razorfen Kraul"),
                                                                (48, "Blackfathom Deeps"),
                                                                (129, "Razorfen Downs"),
-                                                               (349, "Maraudon"))]
+                                                               (349, "Maraudon"),
+                                                               (109, "Sunken Temple"))]
         dsl["instance_encounters"] = [_credit(1006, 6), _credit(1014, 8), _credit(1027, 2), _credit(1033, 40),
                                       _credit(1040, 274), _credit(1049, 32, 9568), _credit(1054, 44, 10363),
                                       *_brd_heroic_credits(), *_sm_heroic_credits(), *_rfc_heroic_credits(),
                                       *_zf_heroic_credits(), *_gn_heroic_credits(), *_ul_heroic_credits(),
                                       *_ss_heroic_credits(), *_dm_heroic_credits(),
                                       *_wc_heroic_credits(), *_rk_heroic_credits(),
-                                      *_bfd_heroic_credits(), *_rfd_heroic_credits(), *_mara_heroic_credits()]
+                                      *_bfd_heroic_credits(), *_rfd_heroic_credits(), *_mara_heroic_credits(),
+                                      *_st_heroic_credits()]
         out = lfg_dungeons.expand(dsl, lambda: lfg_dungeons.LfgInputs(
             stock_dungeons={int(r["ID"]): r for r in dbcfile.read_dbc(dungeons_file, dbcfmt.LFGDUNGEONS)},
             stock_groups={int(r["ID"]): r for r in dbcfile.read_dbc(groups_file, dbcfmt.LFGDUNGEONGROUP)},
@@ -1593,16 +1638,18 @@ class RealSourceTest(unittest.TestCase):
                         **{e: {"ID": e, "MapID": 34, "Difficulty": 0, "Name_Lang_enUS": n}
                            for e, n in SS_ENCOUNTERS.items()},
                         **_dm_encounters(), **_wc_encounters(), **_rk_encounters(),
-                        **_bfd_encounters(), **_rfd_encounters(), **_mara_encounters()},
+                        **_bfd_encounters(), **_rfd_encounters(), **_mara_encounters(),
+                        **_st_encounters()},
             credits={**_brd_credits(), **_sm_normal_credits(), **_rfc_normal_credits(), **_zf_normal_credits(),
                      **_gn_normal_credits(), **_ul_normal_credits(), **_ss_normal_credits(),
                      **_dm_normal_credits(), **_wc_normal_credits(), **_rk_normal_credits(),
-                     **_bfd_normal_credits(), **_rfd_normal_credits(), **_mara_normal_credits()},
+                     **_bfd_normal_credits(), **_rfd_normal_credits(), **_mara_normal_credits(),
+                     **_st_normal_credits()},
             base_credits={**_brd_credits(), **_sm_normal_credits(), **_rfc_normal_credits(),
                           **_zf_normal_credits(), **_gn_normal_credits(), **_ul_normal_credits(),
                           **_ss_normal_credits(), **_dm_normal_credits(), **_wc_normal_credits(),
                           **_rk_normal_credits(), **_bfd_normal_credits(), **_rfd_normal_credits(),
-                          **_mara_normal_credits()},
+                          **_mara_normal_credits(), **_st_normal_credits()},
         ))
         self.assertEqual(out.errors, [])
         self.assertEqual(out.warnings, [])
@@ -1663,6 +1710,11 @@ class RealSourceTest(unittest.TestCase):
             338: ("Maraudon - Orange Crystals", 349, 5, 1, 12),
             339: ("Maraudon - Purple Crystals", 349, 5, 1, 12),
             340: ("Maraudon - Pristine Waters", 349, 5, 1, 12),
+            # Sunken Temple: the new ring section and the two heroic entries (the Sunken Temple build); the ring
+            # copies the stock texture and expansion of entry 28
+            341: ("Sunken Temple - The Ring", 109, 1, 0, 1),
+            342: ("Sunken Temple", 109, 5, 1, 12),
+            343: ("Sunken Temple - The Ring", 109, 5, 1, 12),
         })
         self.assertEqual([c["lastEncounterDungeon"] for c in dsl["instance_encounters"][:7]],
                          [301, 302, 303, 304, 305, 306, 307])
@@ -1675,8 +1727,10 @@ class RealSourceTest(unittest.TestCase):
         # Dire Maul: entry 36 now ends at Immol'thar (349), the Prince (361) gives the link up
         # Wailing Caverns: entry 1 now ends at Cobrahn (586), the new 332 at Verdan (591), Mutanus (592) gives 1 up
         # Maraudon: entry 272 now ends at Celebras the Cursed (425), Lord Vyletongue (424) gives the link up
+        # Sunken Temple: the new ring entry 341 ends at Weaver (487); entry 28 keeps the Shade (493, stock)
         self.assertEqual(_links(dsl), {227: 0, 230: 30, 235: 308, 237: 309, 349: 36, 361: 0, 380: 14, 382: 320,
-                                       424: 0, 425: 272, 549: 22, 553: 323, 554: 324, 586: 1, 591: 332, 592: 0})
+                                       424: 0, 425: 272, 487: 341, 549: 22, 553: 323, 554: 324, 586: 1, 591: 332,
+                                       592: 0})
         # Scarlet Monastery: each heroic section completes on the heroic copy of its stock last boss (Thalnos 1084 ends
         # 314, Doan 1088 ends 315, Herod 1091 ends 316, Whitemane 1094 ends 317); the four normal rows are untouched
         self.assertEqual(_sm_heroic_links(dsl), {1084: 314, 1088: 315, 1091: 316, 1094: 317})
@@ -1740,6 +1794,16 @@ class RealSourceTest(unittest.TestCase):
         for heroic_id, normal_id in ((338, 26), (339, 272), (340, 273)):
             self.assertEqual(mara_starts[heroic_id], MARA_STARTS[normal_id], heroic_id)
         self.assertTrue({26, 272, 273}.isdisjoint(mara_starts))
+        # Sunken Temple: the heroic Weaver (1196) completes 343, the heroic Shade (1199) 342; the other six (the wing's
+        # Atal'alarion 1200 included) end nothing. Both normal entries and both heroic entries start at the zone-in
+        # (entry 28 gets a start row from `lfg_override(28, position=...)`, 341 declares its own).
+        self.assertEqual({r["entry"]: r["lastEncounterDungeon"] for r in dsl["instance_encounters"]
+                          if lfg_dungeons.NORMAL_ENTRY_KEY in r and r["entry"] in ST_HEROIC},
+                         {h: ST_HEROIC_ENDS.get(h, 0) for h in ST_HEROIC})
+        sunk_starts = {t["dungeonId"]: (t["position_x"], t["position_y"], t["position_z"], t["orientation"])
+                     for t in dsl["lfg_dungeon_templates"]}
+        for dungeon_id in (28, 341, 342, 343):
+            self.assertEqual(sunk_starts[dungeon_id], SUNK_START, dungeon_id)
         dm_starts = {t["dungeonId"]: (t["position_x"], t["position_y"], t["position_z"], t["orientation"])
                      for t in dsl["lfg_dungeon_templates"]}
         for heroic_id, normal_id in ((329, 34), (330, 36), (331, 38)):
@@ -1814,9 +1878,9 @@ class RealSourceTest(unittest.TestCase):
         back = {r["ID"]: r for r in scope.read_dbc_bytes(blob, dbcfmt.LFGDUNGEONS)}
         self.assertEqual(back[301]["TextureFilename"], back[6]["TextureFilename"])
         self.assertEqual(back[300]["Name_Lang_enUS"], "Random Classic Heroic")
-        # forty-one new ids (300-340); the edited stock rows 44 and 12 replace theirs (272's
-        # `last_encounter` edit writes no LFGDungeons row)
-        self.assertEqual(len(back), len(base) + 41)
+        # forty-four new ids (300-343); the edited stock rows 44 and 12 replace theirs (272's
+        # `last_encounter` edit and 28's start edit write no LFGDungeons row)
+        self.assertEqual(len(back), len(base) + 44)
         self.assertEqual(int(back[12]["Faction"]), -1)
         self.assertEqual((back[44]["TypeID"], back[44]["Group_Id"], back[44]["Flags"]), (1, 1, 3))
 

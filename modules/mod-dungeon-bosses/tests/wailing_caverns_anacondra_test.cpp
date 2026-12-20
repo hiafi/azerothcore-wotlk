@@ -314,7 +314,8 @@ namespace
         CHECK(volley != std::string::npos);
         CHECK(text.find("FightPlayers()", volley) < text.find("HitBothWorlds(", volley));
         CHECK(text.find("AwakePlayers()", volley) > text.find("MechanicHandle HitBothWorlds(", volley));
-        CHECK(Has(text, "ApplyDreamSide(ref, DungeonKit::DreamSide::Both, who);"));
+        // KT-ST F49: the both-world hit is the kit's, through the re-export (kit_dream_worlds_test pins its shape)
+        CHECK(Has(text, "return WailingCavernsRework::HitBothWorlds(me, targets, pct, spellId, school, tag);"));
         // R1-Q2 B: the near-her seeds are picked as near-her (the awake radius on heroic)
         CHECK(Has(text, "taken, \"seed-her\",\n                true, keepOff));"));
         CHECK(Has(text, "SeedAvoidRadius(_heroic, nearHer, p.radius)"));

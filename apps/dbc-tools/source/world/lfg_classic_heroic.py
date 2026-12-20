@@ -168,3 +168,12 @@ lfg_override(272, last_encounter=425)
 lfg_heroic(338, normal=26, group=CLASSIC_HEROIC)  # Maraudon - Orange Crystals
 lfg_heroic(339, normal=272, group=CLASSIC_HEROIC)  # Maraudon - Purple Crystals
 lfg_heroic(340, normal=273, group=CLASSIC_HEROIC)  # Maraudon - Pristine Waters
+
+# Sunken Temple (map 109, the Sunken Temple build, WP-H): two sections of one 5-player heroic map, each a heroic entry
+# of its normal row (28 is stock, 341 is declared in source/world/lfg_classic_sections.py; both start at the zone-in)
+# that copies the normal row's start and completes on the heroic copy of the section's last boss: 1199 the Shade of
+# Eranikus (the main level end, entry 28, the stock final boss 493) and 1196 Weaver (the ring end, entry 341, handoff 7
+# #6 A). The other six heroic rows end nothing (the optional wing's Atal'alarion 1200 included). One map, one instance,
+# one heroic lock for both (a player who ran the ring heroic today is bound to the same instance for the main level).
+lfg_heroic(342, normal=28, group=CLASSIC_HEROIC)  # Sunken Temple
+lfg_heroic(343, normal=341, group=CLASSIC_HEROIC)  # Sunken Temple - The Ring

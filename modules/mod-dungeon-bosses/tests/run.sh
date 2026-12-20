@@ -72,11 +72,12 @@ declare -A aliases=(
   [zul_gurub]='^(zul_gurub|zg)_|^kit_raid_test$'
   [stockade]='^stockade_|^kit_stockade_test$'
   [dire_maul]='^dire_maul_'
-  [wailing_caverns]='^wailing_caverns_|^kit_dream_test$'
+  [wailing_caverns]='^wailing_caverns_|^kit_dream(_worlds)?_test$'
   [razorfen_downs]='^razorfen_downs_|^kit_(roamers|arena_pause|lanes)_test$'
   [maraudon]='^maraudon_'
   [sunken_temple]='^sunken_temple_'
   [mara]='^mara_|^kit_(feast|kill_order|chase_ramp)_test$'
+  [sunk]='^sunk_|^kit_(dream|dream_worlds|touch|bar_latch)_test$'
   [razorfen_kraul]='^razorfen_kraul_|^kit_(fields|bar_latch|lanes)_test$'
   [blackfathom_deeps]='^blackfathom_deeps_|^kit_(lanes|touch|lights|fronts)_test$'
   [kit]='^(dungeon_)?kit_'
@@ -428,6 +429,20 @@ tests=(
   mara_gizlock_test
   mara_theradras_test
   mara_mother_of_the_centaur_test
+  sunk_test
+  sunk_shared_test
+  sunk_dreamscythe_test
+  sunk_weaver_test
+  sunk_morphaz_hazzas_test
+  sunk_jammalan_ogom_test
+  sunk_avatar_test
+  sunk_shade_test
+  sunk_wake_the_dreamer_test
+  sunk_atalalarion_test
+  sunk_wardens_return_test
+  sunk_defenders_test
+  sunk_kit_test
+  kit_dream_worlds_test
 )
 
 # ---- job list: one entry per (compiler, test), in the order the output prints ----
@@ -516,6 +531,17 @@ if [[ -f "$bm_src/MechanicDrill.h" ]]; then
   done
 else
   add_skip kit_dream_test "skip kit_dream_test drill parity (no mod-boss-mechanics source: set BM_SRC)"
+fi
+# Sunken Temple RF-1B n1: the drill's claim windows and Gale timing (BM MechanicDrill.h, read as text) against the
+# bosses' constants.
+if [[ -f "$bm_src/MechanicDrill.h" ]]; then
+  for cxx in "${compilers[@]}"; do
+    add_job sunk_drill_parity_test "$cxx" "$cxx sunk_drill_parity_test" "sunk_drill_parity_test-$cxx" \
+      "${base_flags[@]}" "-DSUNK_BM_DRILL_H=\"$bm_src/MechanicDrill.h\"" -I "$root/src/Kit" \
+      -I "$root/src/SunkenTemple" -I "$here" "$here/sunk_drill_parity_test.cpp"
+  done
+else
+  add_skip sunk_drill_parity_test "skip sunk_drill_parity_test (no mod-boss-mechanics source: set BM_SRC)"
 fi
 # Razorfen Kraul KT-RFK H1: the kit's patch network against BM's MechanicGeometry.h, when BM's source is on hand.
 if [[ -f "$bm_src/MechanicGeometry.h" ]]; then

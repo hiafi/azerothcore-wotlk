@@ -36,6 +36,13 @@
  *                  stood down (reported, despawned) when its dream is over (the portal shut, nobody dreaming)
  *   ApplySide      rule 78: a registry shape's world (awake only, dream only, both) as eligibility plus
  *                  MechanicRef::PhaseMask (BM-W1, F18)
+ *   SideOf, IsPresent, CountSides   Sunken Temple KT-ST (rule 146, WC LESSONS 7.1): "side" and "present" defined
+ *                  once (the pure rules in DungeonKitDreamLogic.h); every two-world count reads these, never the phase
+ *   HitBothWorlds  Sunken Temple KT-ST F49, promoted from Wailing Caverns (Cobrahn's Shudder, Anacondra's Volley; WC
+ *                  re-exports it as WailingCavernsRework::HitBothWorlds): a registry hit on exact players in either
+ *                  world (a RunOut from the owner, NoTelegraph, warn 0, its resolve caster in both phases)
+ *
+ * The dreamers' phase-1 stand-ins (waking by touch, F50) are DungeonKitDreamWake.h.
  *
  * Load: DungeonKit::AddSC_dungeon_kit_dream() once (the login, logout, map change and death sweeps and the carried
  * unit's AI kCarriedUnitScript). The objects (portals, doors, rods) are any clickable GO whose ScriptName is a
@@ -121,6 +128,44 @@ namespace DungeonKit
     // awake 1, dream `dreamPhase`, both 1 | dreamPhase). Call it in the registering statement, in place of Eligible.
     void ApplySide(BossMechanics::MechanicRef& ref, DreamSide side, uint32 dreamingAura,
         uint32 dreamPhase = kDreamPhase, BossMechanics::Eligibility base = {});
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // "Side" and "present" (Sunken Temple KT-ST, rule 146; pure rules SideOf / Present / SideTakes / HealCrosses /
+    // NobodyAwake in DungeonKitDreamLogic.h)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // The unit's world: Dream while it (or, for a pet or guardian, its owner) carries a registered Dreaming aura.
+    DreamSide SideOf(Unit const* unit);
+    // Present in `owner`'s fight on either side: a player in the world on the owner's map, alive, no GM (a dreamer is
+    // present). Null either way: false.
+    bool IsPresent(Creature const* owner, Player const* player);
+    // The present players on the owner's map by side (withinYd > 0: only those within it of the owner, 2D).
+    SideCount CountSides(Creature const* owner, float withinYd = 0.f);
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // F49: a hit in both worlds (Sunken Temple KT-ST; from Wailing Caverns Cobrahn and Anacondra)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    struct BothWorldsHitSpec
+    {
+        float pct = 0.f;                    // % of the reference non-tank row
+        float tankPct = -1.f;               // < 0: the tank takes `pct` of the tank row (WC's TankDamage(pct))
+        uint8 school = 0;
+        uint32 spellId = 0;                 // the dungeon's copy of the resolve spell
+        uint32 tag = 0;
+        uint32 dreamingAura = 0;            // the world's Dreaming aura (Both adds no aura rule; kept for ApplySide)
+        uint32 dreamPhase = kDreamPhase;
+        bool weakened = false;              // WC's hits are unavoidable (no Weakened)
+    };
+
+    // Hits exactly the present players of `targets` (either world: IsPresent) now: a RunOut measured from the owner
+    // with the reach of BothWorldsReach (the farthest target plus 10 yd, 2D and in height), NoTelegraph, warn 0,
+    // carriers = the players found, and ApplySide(Both) so its hidden resolve caster sees the dreamers too (BM-W1
+    // phase mask 1 | dreamPhase). Returns the mechanic (invalid: no present target, no owner).
+    BossMechanics::MechanicHandle HitBothWorlds(Unit* owner, GuidSet const& targets, BothWorldsHitSpec const& spec);
+    // The Wailing Caverns form: Damage(pct).TankDamage(pct), no Weakened.
+    BossMechanics::MechanicHandle HitBothWorlds(Unit* owner, GuidSet const& targets, float pct, uint32 spellId,
+        uint8 school, uint32 tag, uint32 dreamingAura, uint32 dreamPhase = kDreamPhase);
 
     // ----------------------------------------------------------------------------------------------------------------
     // DreamWorld

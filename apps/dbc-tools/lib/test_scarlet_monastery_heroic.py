@@ -174,6 +174,10 @@ RFD_ENCOUNTERS = frozenset({1179})
 # Maraudon's re-point of Rotgrip's stock row (source/world/dungeons/maraudon.py: 428 moves ahead of Landslide; lib/
 # test_mara_heroic.py owns it) and its eight heroic copies 1185-1192 (Difficulty 1 rows, never counted here)
 MARA_ENCOUNTERS = frozenset({428})
+# Sunken Temple's four re-points of its stock rows (source/world/dungeons/sunken_temple.py: Morphaz 490, Hazzas 491,
+# Jammal'an and Ogom 488 and Atal'alarion 485; lib/test_sunk_heroic.py owns them) and their eight heroic copies
+# 1193-1200 (Difficulty 1 rows, never counted here)
+SUNK_ENCOUNTERS = frozenset({485, 488, 490, 491})
 ZF_CREDIT_SPELLS = frozenset({213840, 213841})
 
 
@@ -230,7 +234,7 @@ class DeclarationTest(unittest.TestCase):
         # the dungeons package also holds Zul'Farrak's repoints of its stock rows 593-600 (no map on a repoint)
         decls = {d["id"]: d for d in self.reg.encounter_declarations
                  if d["id"] not in ZF_STOCK_ENCOUNTERS | GN_ENCOUNTERS | UL_ENCOUNTERS | ZG_ENCOUNTERS
-                 | BFD_ENCOUNTERS | RFD_ENCOUNTERS | MARA_ENCOUNTERS}
+                 | BFD_ENCOUNTERS | RFD_ENCOUNTERS | MARA_ENCOUNTERS | SUNK_ENCOUNTERS}
         self.assertEqual(sorted(decls), [449, *range(1074, 1081)])
         self.assertEqual({i: (decls[i]["order_index"], decls[i]["bit"], decls[i]["name"]) for i in range(1074, 1081)}, {
             1074: (250, 7, "Ironspine"), 1075: (500, 8, "Azshir the Sleepless and the Fallen Champion"),
@@ -542,7 +546,7 @@ class ExpansionTest(unittest.TestCase):
             # belong to their own heroic tests
             cls.dsl["encounter_declarations"] = [d for d in cls.dsl["encounter_declarations"] if d["id"] not in
                                                  GN_ENCOUNTERS | UL_ENCOUNTERS | ZG_ENCOUNTERS | BFD_ENCOUNTERS
-                                                 | RFD_ENCOUNTERS | MARA_ENCOUNTERS]
+                                                 | RFD_ENCOUNTERS | MARA_ENCOUNTERS | SUNK_ENCOUNTERS]
             cls.index = spell_tables.load_spell_table_index()
             cls.encounters = dungeon_encounters.expand(cls.dsl, lambda: dungeon_encounters.load_inputs(
                 cls.index, {*existing, *(int(r["entry"]) for r in cls.dsl.get("creature_templates", []))},

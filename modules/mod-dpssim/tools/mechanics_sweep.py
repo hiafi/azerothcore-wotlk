@@ -686,14 +686,15 @@ DRILL_BARS: dict[str, dict] = {
         # 981 and the casts 982, 983: group); cycle 6 Kelris: 1000 the Dream (its light), 1003 the Waking Nightmare
         # (Cast/1004 Mind Blast and Soak/1005 the awake seat: group); cycle 7 Serra'kis on flat ground: 1010 the
         # rush, 1011 Thrash (ticks: 2); cycle 8 Aku'mai: 1030 the Blast cone, 1032 Spit (Soak/1031 the pools: group);
-        # cycle 9 The Void: Zone/1043 Void Spit (ticks: 2; the Voidspawn 1041 and Cast/1042: group). Reported: 921 and
+        # cycle 9 The Void: Zone/1043 Void Spit (ticks: 2; the Voidspawn 1041 and Cast/1042: group). Reported: Zone/645
+        # and Zone/648, the dream step's fixed judges Kelris's rows post on open ground (as WC's row 1), 921 and
         # 928 the Spouts' floors, 924 and 929 the orb carriers (pct=0), 941 the rods (pct=0), 963 the net (a root),
         # 965 the Muckdwellers, 1001 the dream job, 1002 the nightmares (a touch), 1033 the park, 1034 the dark pool,
         # 1040 the Voidspawn's walk. Every tag is G1's proposal until the boss WPs register the same numbers (LESSONS
         # rule 29). To be set on the first sweep.
         "gated": {920: 1, 922: 2, 923: 1, 925: 2, 927: 1, 930: 2, 940: 1, 942: 1, 943: 1, 944: 1, 945: 2, 960: 1,
                   961: 1, 962: 1, 968: 1, 980: 1, 1000: 1, 1003: 1, 1010: 1, 1011: 2, 1030: 1, 1032: 1, 1043: 2},
-        "reported": {921, 924, 928, 929, 941, 963, 965, 1001, 1002, 1033, 1034, 1040},
+        "reported": {645, 648, 921, 924, 928, 929, 941, 963, 965, 1001, 1002, 1033, 1034, 1040},
         "cross_specs": 3,
         "references": {920: 1, 922: 2, 923: 1, 925: 2, 927: 1, 930: 2, 940: 1, 942: 1, 943: 1, 944: 1, 945: 2,
                        960: 1, 961: 1, 962: 1, 968: 1, 980: 1, 1000: 1, 1003: 1, 1010: 1, 1011: 2, 1030: 1, 1032: 1,
@@ -762,6 +763,44 @@ DRILL_BARS: dict[str, dict] = {
         "group": {1203: 1, 1204: 1, 1223: 1, 1241: 1, 1245: 1, 1263: 1, 1281: 1, 1282: 1, 1283: 1, 1302: 1,
                   1322: 1},
         "cycle_ms": 60000, "default_cycles": 9,
+    },
+    "sunken-temple-shapes": {
+        # Sunken Temple G1 (HANDOFF §3.9 rows 1-7; tags in mod-boss-mechanics src/MechanicDrill.h kSunkTag*, 1400-1599
+        # by §3.3's slices; row 8, The Wardens Return 1560-1569, is the GM drill `sunken-temple-wardens`: no bar, bots
+        # never fight the hard mode): seven 60 s cycles (`--programs sunken-temple-shapes:7 --duration 420`), one row a
+        # cycle, on flat ground (the sweep cannot stand on map 109: one instance a member), normal shapes first and the
+        # heroic ones from 30 s at the heroic numbers (sign-off at 60). One tag per mechanic on both difficulties. Cycle
+        # 0 Dreamscythe: Zone/1410 the Acid Bath strip (ticks: 2), 1411 Acid Breath, Zone/1412 its lane (ticks: 2), 1413
+        # Turn Back's Stack, 1414 its throw on a member alone (knock), 1415 Gale's Stack, 1416 the gusts' far judge,
+        # 1417 the heroic pools (one ZoneSet; ticks: 2); cycle 1 Weaver: 1430 Acid Spit, Zone/1431 its pool (ticks: 2),
+        # 1433 Wing Buffet (the Lance Soak 1432 and the heroic Crossed Threads 1434: group); cycle 2 Morphaz and Hazzas:
+        # 1450 the breath, Zone/1451 Animate Flame's fire (ticks: 2), 1453 Falling Rocks, 1402 a both-world circle (the
+        # awake fire Soak 1452 and a dreamer not through 1458: group); cycle 3 Jammal'an and Ogom: Zone/1470 Holy Nova
+        # (ticks: 2), 1472 Psychic Scream, Zone/1473 Consecration (ticks: 2; Smite 1471: group); cycle 4 the Avatar:
+        # Zone/1490 Corrupted Blood (ticks: 2), 1491 Drain Blood, Zone/1494 the heroic spat pools (ticks: 2; the drink
+        # Soak 1492 and the Bloodkeepers 1493: group); cycle 5 the Shade: Zone/1510 a cloud (ticks: 2), 1513 Corrosive
+        # Breath, 1514 Tail Sweep, 1517 a personal Nightmare, the hard mode's 1532 Cleave (Waking Nightmare 1511, Roar
+        # 1512, the Dreamwalker 1515, a whelp 1516 and the hard mode's 1530 bed, 1531 Lull, 1533 Wanderer and 1534 brood
+        # add: group); cycle 6 Atal'alarion: 1542 Ground Tremor, 1543 Sweeping Slam, 1575 the heroic Shield Wall front
+        # judge. Gated at 0: 1400 and 1401 the wrong-side checks (a hit is the rule 146 leak) and the dream step's fixed
+        # judges Zone/646 (a helpful cast check across the worlds), 647 (combat lost on a dungeon map) and 649 (a wrong
+        # taker). Reported: Zone/645 (a harmful cast check at a unit in another phase) and Zone/648 (the combat lost on
+        # an open-world map), which the dream step posts on open ground every run (as WC's row 1), 1475 the kill order,
+        # 1540 the seals' Park circles, 1544 the tank's Spot. Every tag is G1's proposal until the boss WPs register the
+        # same numbers (LESSONS rule 29). To be set on the first sweep.
+        "gated": {646: 0, 647: 0, 649: 0, 1400: 0, 1401: 0,
+                  1402: 1, 1410: 2, 1411: 1, 1412: 2, 1413: 1, 1414: 1, 1415: 1, 1416: 1, 1417: 2, 1430: 1, 1431: 2,
+                  1433: 1, 1450: 1, 1451: 2, 1453: 1, 1470: 2, 1472: 1, 1473: 2, 1490: 2, 1491: 1, 1494: 2, 1510: 2,
+                  1513: 1, 1514: 1, 1517: 1, 1532: 1, 1542: 1, 1543: 1, 1575: 1},
+        "reported": {645, 648, 1475, 1540, 1544},
+        "cross_specs": 3,
+        "references": {646: 0, 647: 0, 649: 0, 1400: 0, 1401: 0,
+                       1402: 1, 1410: 2, 1411: 1, 1412: 2, 1413: 1, 1414: 1, 1415: 1, 1416: 1, 1417: 2, 1430: 1,
+                       1431: 2, 1433: 1, 1450: 1, 1451: 2, 1453: 1, 1470: 2, 1472: 1, 1473: 2, 1490: 2, 1491: 1,
+                       1494: 2, 1510: 2, 1513: 1, 1514: 1, 1517: 1, 1532: 1, 1542: 1, 1543: 1, 1575: 1},
+        "group": {1432: 1, 1434: 1, 1452: 1, 1458: 1, 1471: 1, 1492: 1, 1493: 1, 1511: 1, 1512: 1, 1515: 1, 1516: 1,
+                  1530: 1, 1531: 1, 1533: 1, 1534: 1},
+        "cycle_ms": 60000, "default_cycles": 7,
     },
     "blackfathom-deeps-static": {
         # Blackfathom Deeps G1, §3.9 row 7 (Lorgus Jett's Static hold, BM-B1 F47): a descriptor program drill: one

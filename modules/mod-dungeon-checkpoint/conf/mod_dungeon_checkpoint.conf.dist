@@ -15,3 +15,28 @@
 #
 
 DungeonCheckpoint.Enable = 1
+
+#
+#    DungeonCheckpoint.SameFloorMaps
+#        Description: Comma-separated map ids whose death respawn prefers the dying player's own floor. Among
+#                     the reached spots of the instance's active checkpoint, the nearest one within
+#                     DungeonCheckpoint.SameFloorHeight of the death point's height wins over a nearer spot
+#                     on another floor; when no spot is within that height, the plain nearest spot is used, as
+#                     on every map not listed. A token that is not a map id is skipped with an error. Empty:
+#                     every map uses the plain nearest spot.
+#        Default:     "109" - Sunken Temple (the ring, the main level and the statue level stack above
+#                              each other)
+#
+
+DungeonCheckpoint.SameFloorMaps = "109"
+
+#
+#    DungeonCheckpoint.SameFloorHeight
+#        Description: The height difference (yards) within which a spot counts as on the death point's floor,
+#                     for the maps in DungeonCheckpoint.SameFloorMaps. A value outside the range is rejected
+#                     and the default is used.
+#        Range:       1 - 100
+#        Default:     18
+#
+
+DungeonCheckpoint.SameFloorHeight = 18

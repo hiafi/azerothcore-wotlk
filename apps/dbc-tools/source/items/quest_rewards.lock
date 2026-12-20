@@ -1000,10 +1000,12 @@
 10746 50 2 55 22 25 8000 -  # Runesteel Vambraces -- Str / Crit; green; ilvl 50->55
 10747 41 2 46 24 26 8000 -  # Teacher's Sash -- Int / Haste; green; ilvl 41->46
 10748 41 2 46 15 27 8000 -  # Wanderlust Boots -- Agi+AP / Mastery; green; ilvl 41->46
-10749 53 3 58 6 32 6000 -  # Avenguard Helm -- Spi+SP / Crit+Vers; blue; ilvl 54->58
-10750 53 3 58 23 33 6000 -  # Lifeforce Dirk -- Agi / Haste+Mastery; blue; ilvl 54->58; FB no stock primary: type Agi
-#   (dagger)
-10751 53 3 58 9 34 6000 -  # Gemburst Circlet -- Spi+Int+SP / Haste+Mastery; blue; ilvl 54->58
+10749 53 4 58 6 32 6000 -  # Avenguard Helm -- Spi+SP / Crit+Vers; blue->epic (Sunken Temple dungeon quests Q: quest
+#   3528 The God Hakkar, the open-world capstone, decision 66 A); ilvl 58 kept
+10750 53 4 58 23 33 6000 -  # Lifeforce Dirk -- Agi / Haste+Mastery; blue->epic (Sunken Temple dungeon quests Q: quest
+#   3528, decision 66 A); ilvl 58 kept; FB no stock primary: type Agi (dagger)
+10751 53 4 58 9 34 6000 -  # Gemburst Circlet -- Spi+Int+SP / Haste+Mastery; blue->epic (Sunken Temple dungeon quests
+#   Q: quest 3528, decision 66 A); ilvl 58 kept
 10778 60 2 60 0 27 0 -  # Necklace of Sanctuary -- - / Mastery; green; ilvl 60 kept (target 55); no primary
 #   (jewelry/cloak)
 10779 60 2 60 0 28 0 all  # Demon's Blood -- - / Vers; green; ilvl 60 kept (target 55); no primary (trinket, ruling 22);
