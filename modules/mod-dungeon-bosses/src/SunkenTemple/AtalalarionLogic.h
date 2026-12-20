@@ -17,9 +17,10 @@
  *                 next statue round the ring (kStatueOrder) from the seal nearest him at the pull, the circle and the
  *                 statue's glow 8 s ahead. Heroic: the number order (kChainOrder), each statue once (chains at 20 to
  *                 120 s, then none), the glow 20 s ahead (the pull or the last chain), the circle 5 s ahead. The bots'
- *                 Park is registered with the glow (section 7 #18 A). In the circle: Bound 6 s (held, stunned 2 s,
- *                 30% more damage taken), his roar 10% / 15% to everyone. Outside it: the lash 25% / 50% to everyone
- *                 and Unbound (+10% damage a stack; normal 5 at most, heroic no cap).
+ *                 Park is registered with the glow (section 7 #18 A), held for each bar and armed again at its end
+ *                 (ParkSegments). In the circle: Bound 6 s (held, stunned 2 s, 30% more damage taken), his roar 10% /
+ *                 15% to everyone. Outside it: the lash 25% / 50% to everyone and Unbound (+10% damage a stack; normal
+ *                 5 at most, heroic no cap).
  *   Fury (heroic) +2% damage for every whole second since the last bind (or the pull); a bind clears it. No cap by
  *                 design; a technical ceiling (RB-121) with a log line.
  *   Ground Tremor a 3 s bar at 6 s of each cycle: a 20 yd RunOut from him, 50% / 75% and a 2 s stun.
@@ -36,6 +37,7 @@
 
 #include "SunkenTempleRework.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <optional>
@@ -162,6 +164,9 @@ namespace Atalalarion
         inline constexpr float kUnboundPerStackPct = 10.f;
         inline constexpr NH<std::uint32_t> kUnboundCap{ 5, 0 };             // 0: no cap (heroic)
         inline constexpr std::uint32_t kAuraStackCap = 255;                 // a stack count's display ceiling
+        // mod-boss-mechanics drops a Park this long after the tank first takes it (BossMechanicsConfig.h's default of
+        // the conf key BossMechanics.Bots.Park.HoldCapMs); ParkSegments keeps every Park under it.
+        inline constexpr std::uint32_t kBmParkHoldCapMs = 8000;
         inline constexpr std::uint32_t kChainMissBeamMs = 2000;             // the chain's look into an empty seal
         inline constexpr float kChainStalkerLiftYd = 4.f;                   // the chain starts above the statue's base
 
@@ -368,6 +373,50 @@ namespace Atalalarion
         float const yd = clearYd - Tune::kThrowWallMarginYd;
         return yd < Tune::kThrowMinYd ? 0.f : yd;
     }
+
+    // The seal's Park over one cycle (cycle ms): live from the glow to the chain, but held for each bar (the Slam's
+    // Spot and the Tremor's run-out never share the tank with it) and armed again, a new mechanic, at the bar's end.
+    // Each piece gets its own BM hold cap clock, so none may outlast kBmParkHoldCapMs (CLEAR1 F-SEAL).
+    struct ParkSegment
+    {
+        std::uint32_t fromMs = 0;
+        std::uint32_t toMs = 0;
+    };
+
+    struct ParkTimeline
+    {
+        std::array<ParkSegment, 3> segments{};
+        std::uint32_t count = 0;
+    };
+
+    inline constexpr ParkTimeline ParkSegments(bool heroic)
+    {
+        ParkTimeline t;
+        std::uint32_t from = Tune::kCycleMs - std::min(Tune::kGlowLeadMs(heroic), Tune::kCycleMs);
+        std::array<ParkSegment, 2> const bars{ { { Tune::kTremorAtMs, Tune::kTremorAtMs + Tune::kTremorCastMs },
+            { Tune::kSlamAtMs, Tune::kSlamAtMs + Tune::kSlamCastMs } } };
+        for (ParkSegment const& bar : bars)
+        {
+            if (from < bar.fromMs)
+                t.segments[t.count++] = ParkSegment{ from, bar.fromMs };
+            from = std::max(from, bar.toMs);
+        }
+        if (from < Tune::kCycleMs)
+            t.segments[t.count++] = ParkSegment{ from, Tune::kCycleMs };
+        return t;
+    }
+
+    inline constexpr std::uint32_t LongestParkSegmentMs(bool heroic)
+    {
+        ParkTimeline const t = ParkSegments(heroic);
+        std::uint32_t longest = 0;
+        for (std::uint32_t i = 0; i < t.count; ++i)
+            longest = std::max(longest, t.segments[i].toMs - t.segments[i].fromMs);
+        return longest;
+    }
+
+    static_assert(LongestParkSegmentMs(false) <= Tune::kBmParkHoldCapMs
+        && LongestParkSegmentMs(true) <= Tune::kBmParkHoldCapMs);
 
     // The amount of a stack count shown on an aura (Fury's percent, Unbound's stacks), at most the display cap.
     inline constexpr std::uint32_t ShownStacks(std::uint32_t n)

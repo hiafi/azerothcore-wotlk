@@ -2,7 +2,8 @@
 // handoff section 3.2): the spell slice, the tag block and the creature slice, the entry and the key, the health, and
 // the stub's source rules (NoAssist before UpdateVictim, the arena guard, the registration); D7's pure rules (the
 // chain order, the seal judge, Fury and Unbound, the scaled hits, the throw, the tank's Spot, the cycle, the summary
-// line) and the engine's wiring (the texts it says, the package hooks, the death path).
+// line, the Park's pieces round the bars) and the engine's wiring (the texts it says, the package hooks, the death
+// path).
 #include "../src/SunkenTemple/AtalalarionLogic.h"
 #include "check.h"
 #include <cmath>
@@ -118,6 +119,43 @@ namespace
         for (std::uint32_t s = 1; s <= kStatueCount; ++s)
             CHECK(NearestSeal(SealOf(s)) == s);
         CHECK(StatueBit(1) == 1u && StatueBit(6) == 32u && StatueBit(0) == 0u && StatueBit(7) == 0u);
+    }
+
+    // CLEAR1 F-SEAL: the seal's Park is held for each bar and armed again at its end, every piece under BM's Park
+    // hold cap (BossMechanics.Bots.Park.HoldCapMs, 8000 by default); the engine wires the hold and the re-arm.
+    void TestParkSegments()
+    {
+        CHECK(Tune::kBmParkHoldCapMs == 8000);
+        // Normal: the glow comes with the Slam's bar (12 s): one piece, from the bar's end to the chain.
+        ParkTimeline const n = ParkSegments(false);
+        CHECK(n.count == 1);
+        CHECK(n.segments[0].fromMs == 14000 && n.segments[0].toMs == 20000);
+        CHECK(LongestParkSegmentMs(false) == 6000);
+        // Heroic: the glow at the cycle's start: 0-6, 9-12 and 14-20 s.
+        ParkTimeline const h = ParkSegments(true);
+        CHECK(h.count == 3);
+        CHECK(h.segments[0].fromMs == 0 && h.segments[0].toMs == 6000);
+        CHECK(h.segments[1].fromMs == 9000 && h.segments[1].toMs == 12000);
+        CHECK(h.segments[2].fromMs == 14000 && h.segments[2].toMs == 20000);
+        CHECK(LongestParkSegmentMs(true) == 6000);
+        // No piece overlaps a bar.
+        for (bool heroic : { false, true })
+        {
+            ParkTimeline const t = ParkSegments(heroic);
+            for (std::uint32_t i = 0; i < t.count; ++i)
+            {
+                ParkSegment const& seg = t.segments[i];
+                CHECK(seg.fromMs < seg.toMs && seg.toMs <= Tune::kCycleMs);
+                CHECK(seg.toMs <= Tune::kTremorAtMs || seg.fromMs >= Tune::kTremorAtMs + Tune::kTremorCastMs);
+                CHECK(seg.toMs <= Tune::kSlamAtMs || seg.fromMs >= Tune::kSlamAtMs + Tune::kSlamCastMs);
+                CHECK(seg.toMs - seg.fromMs <= Tune::kBmParkHoldCapMs);
+            }
+        }
+
+        std::string const src = ReadFile(SourceDir() / "boss_atalalarion_rework.cpp");
+        CHECK(Has(src, "HoldParks(\"tremor\")") && Has(src, "HoldParks(\"slam\")"));
+        CHECK(Has(src, "ReleaseParks(r.tag == TAG_BAR_SLAM ? \"slam\" : \"tremor\")"));
+        CHECK(Has(src, "void ArmPark(uint32 statue)"));
     }
 
     void TestSeal()
@@ -285,6 +323,7 @@ int main()
     TestTune();
     TestCycleAndChains();
     TestSeal();
+    TestParkSegments();
     TestFuryAndUnbound();
     TestScaledHits();
     TestThrowAndSpot();

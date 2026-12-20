@@ -19,10 +19,10 @@
  * The fight (normal / heroic; AtalalarionLogic.h has the numbers), a 20 s cycle from the pull:
  *   Chains        at 20 s of each cycle the chain falls into a lit seal (6 yd): normal the next round the ring (circle
  *                 and glow 8 s ahead), heroic the number order, each statue once (glow 20 s, circle 5 s ahead; six
- *                 chains, then none). The bots' tank Park is registered with the glow (tag 1540), held while the
- *                 Slam's bar casts (the tank's Spot is his job then) and armed again at the bar's end. In the
- *                 circle he is Bound 6 s (rooted, stunned 2 s, +30% taken) and roars (10% / 15%); outside it the chain
- *                 lashes everyone (25% / 50%, tag 1541) and he gains Unbound.
+ *                 chains, then none). The bots' tank Park is registered with the glow (tag 1540), held while a bar
+ *                 casts and armed again, a new mechanic, at the bar's end (ParkSegments: each piece under BM's hold
+ *                 cap). In the circle he is Bound 6 s (rooted, stunned 2 s, +30% taken) and roars (10% / 15%);
+ *                 outside it the chain lashes everyone (25% / 50%, tag 1541) and he gains Unbound.
  *   Fury (H)      +2% a whole second since the last bind; cleared by a bind; the aura's stacks show the percent.
  *   Ground Tremor at 6 s: the 3 s bar, the emote, a 20 yd RunOut from him (tag 1542) with a 2 s stun rider.
  *   Sweeping Slam at 12 s: the 2 s bar, a 10 yd Frontal (tag 1543, Weakened, a 20 yd throw next tick, RB-64); the
@@ -605,7 +605,8 @@ private:
     }
 
     // CLEAR1 F-SEAL: a bar holds every seal's Park (the Slam's Spot wants the tank between him and the seal, the
-    // Park wants him past it: both live, the solve kept neither), and its end arms them again for the time left.
+    // Park wants him past it: both live, the solve kept neither), and its end arms them again for the time left. The
+    // Tremor's bar holds them too, so no piece outlasts BM's Park.HoldCapMs (ParkSegments, kBmParkHoldCapMs).
     void HoldParks(char const* bar)
     {
         _parksHeld = true;
@@ -864,6 +865,8 @@ private:
             return false;
         if (started == DungeonKit::BarStart::Refused)
             Log("bar-refused", "bar=tremor (the RunOut still lands)");
+        else
+            HoldParks("tremor");
         GuidSet everyone;
         for (Player* p : FightPlayers())
             everyone.insert(p->GetGUID());
@@ -967,8 +970,8 @@ private:
     // A bar's end: the Slam's landing hits the tank; a bar that ended without landing takes its shapes (rule 13).
     void OnBarEnded(DungeonKit::BarResult const& r)
     {
-        if (r.end != DungeonKit::BarEnd::Died && r.tag == TAG_BAR_SLAM)
-            ReleaseParks("slam");
+        if (r.end != DungeonKit::BarEnd::Died)
+            ReleaseParks(r.tag == TAG_BAR_SLAM ? "slam" : "tremor");
         if (r.Landed())
         {
             if (r.tag == TAG_BAR_SLAM)
