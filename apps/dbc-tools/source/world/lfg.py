@@ -15,4 +15,4 @@ emits the DELETE). Applies on worldserver start or `.reload disables`.
 
 from lib.dsl.registry import lfg_exclude
 
-lfg_exclude(109, "Sunken Temple")
+# Empty since 2026-12-20: every classic dungeon is reworked and open in the finder (Sunken Temple was the last).
