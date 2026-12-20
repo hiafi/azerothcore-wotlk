@@ -127,6 +127,10 @@ namespace ZfAltar
         // (Sezz'ziz's stock CallAssistance, the whole Altar as one pull).
         std::uint32_t constexpr kLinkPollMs = 500;
         float constexpr kLinkRangeYd = 80.f;
+
+        // A lost Altar comes back this long after the wipe, never in the wipe's own call: a player (or a stuck bot)
+        // still on the plaza would pull the fresh Altar at once, and an evade there wiped it again every tick.
+        std::uint32_t constexpr kWipeRespawnMs = 15000;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

@@ -1193,22 +1193,33 @@ public:
 
     // In play and idle (stage 2 won, a wipe, a reload): the Altar gathers on the plaza, out of the crew's reach
     // (immune to NPCs: the crew at the stair's foot never start it), until the stage starts.
+    // After a wipe the Altar waits kWipeRespawnMs first (OnUpdate brings it back).
     void OnWait() override
     {
         if (_running)
             return;
-        Spawn("wait");
-        for (ObjectGuid const& guid : _units)
-            if (Creature* unit = GetMap()->GetCreature(guid))
-                if (unit->IsAlive() && !unit->IsInCombat())
-                    unit->SetImmuneToNPC(true);
+
+        if (_respawnMs)
+        {
+            AltarLog("spawn-deferred", Acore::StringFormat("ms={}", _respawnMs));
+            return;
+        }
+        Gather("wait");
     }
 
     // The descent (5 s after stage 2, the instance) or a pull of the idle Altar: the Altar fights, carrying every stack
-    // of Offerings or Blood Price collected so far.
+    // of Offerings or Blood Price collected so far. A pull while Spawn still summons (a player in reach of the first
+    // unit made) starts the stage once the whole Altar stands, so every unit is tracked and none has its chase reset.
     void OnStart(bool restart) override
     {
+        if (_spawning)
+        {
+            _startAfterSpawn = true;
+            _startRestart = restart;
+            return;
+        }
         ZfPyramid::PyramidStage::OnStart(restart);
+        _respawnMs = 0;
         Spawn("start");
         _running = true;
         _linkMs = 0;
@@ -1229,6 +1240,12 @@ public:
     void OnUpdate(uint32 diff) override
     {
         ZfPyramid::PyramidStage::OnUpdate(diff);
+        if (_respawnMs && !_running)
+        {
+            _respawnMs = _respawnMs > diff ? _respawnMs - diff : 0;
+            if (!_respawnMs)
+                Gather("wipe");
+        }
         _linkMs += diff;
         if (_linkMs < ZfAltar::Tune::kLinkPollMs)
             return;
@@ -1257,6 +1274,7 @@ public:
         else
         {
             uint32 const removed = DespawnAll();
+            _respawnMs = ZfAltar::Tune::kWipeRespawnMs;
             AltarLog("stage-end", Acore::StringFormat("lost removed={}", removed));
         }
         _units.clear();
@@ -1300,6 +1318,19 @@ public:
 private:
     Map* GetMap() const { return Instance()->instance; }
 
+    // The idle Altar on the plaza: immune to NPCs (the crew at the stair's foot never start it) until a pull.
+    void Gather(char const* why)
+    {
+        Spawn(why);
+        if (_running)
+            return;
+
+        for (ObjectGuid const& guid : _units)
+            if (Creature* unit = GetMap()->GetCreature(guid))
+                if (unit->IsAlive() && !unit->IsInCombat())
+                    unit->SetImmuneToNPC(true);
+    }
+
     std::vector<ObjectGuid> AllUnits() const
     {
         std::vector<ObjectGuid> all(_units.begin(), _units.end());
@@ -1341,8 +1372,11 @@ private:
             if (!unit)
                 continue;
             unit->SetHomePosition(at);
-            unit->GetMotionMaster()->Clear();
-            unit->GetMotionMaster()->MoveIdle();
+            if (!unit->IsInCombat())        // pulled while summoned: keep its chase
+            {
+                unit->GetMotionMaster()->Clear();
+                unit->GetMotionMaster()->MoveIdle();
+            }
             unit->SetReactState(REACT_AGGRESSIVE);
             if (stalker)
                 Mechanic::TrackUnit(stalker, unit);
@@ -1350,6 +1384,11 @@ private:
         }
         _spawning = false;
         AltarLog("spawn", Acore::StringFormat("why={} units={}", why, _units.size()));
+        if (_startAfterSpawn)
+        {
+            _startAfterSpawn = false;
+            OnStart(_startRestart);
+        }
     }
 
     // R-1-B mn-1: the Altar's boss data on the director's stalker for the whole stage (the descent, the idle wait,
@@ -1425,8 +1464,11 @@ private:
     GuidVector _units;
     GuidVector _adds;
     uint32 _linkMs = 0;
+    uint32 _respawnMs = 0;              // a lost Altar's countdown to its return (OnUpdate)
     bool _running = false;
     bool _spawning = false;
+    bool _startAfterSpawn = false;      // pulled while Spawn summoned: OnStart runs when it finishes
+    bool _startRestart = false;
     bool _linkedLogged = false;
 };
 
