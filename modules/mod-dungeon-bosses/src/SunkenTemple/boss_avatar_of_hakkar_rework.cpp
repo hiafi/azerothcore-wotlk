@@ -677,7 +677,9 @@ private:
 
     void OnBarEnded(DungeonKit::BarResult const& r)
     {
-        if (r.tag != TAG_AV_DRAIN_BAR)
+        // A bar that ends on the killing tick never lands (CLEAR3: a heroic drink hit a player after the kill, spat a
+        // pool after Cleanup() and restarted the hp-trace on the corpse).
+        if (r.tag != TAG_AV_DRAIN_BAR || !me->IsAlive())
             return;
         if (r.Landed())
         {
