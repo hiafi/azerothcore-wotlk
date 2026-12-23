@@ -143,7 +143,7 @@ class MoltenCoreBrandsTest(unittest.TestCase):
         shown = {entry: int(row["CreatureDisplayID"]) for entry, row in self.models.items()}
         self.assertEqual(shown, {
             dt.NPC_KIT_STALKER: visuals.CDI_INVISIBLE_STALKER, dt.NPC_PACK_OWNER: visuals.CDI_INVISIBLE_STALKER,
-            dt.NPC_BRAND_FIRESWORN: visuals.GAR_CDI_FIRESWORN, dt.NPC_BRAND_STANDARD: visuals.BRAND_CDI_KORO_SPEAR,
+            dt.NPC_BRAND_FIRESWORN: visuals.GAR_CDI_FIRESWORN, dt.NPC_BRAND_STANDARD: visuals.BRAND_CDI_KORO_STANDARD,
             dt.NPC_BRAND_PORTAL: visuals.BRAND_CDI_MAZJ_PORTAL_BLUE,
         })
         self.assertEqual(self._number("kDisplayPortalBlue", self.ids_h), visuals.BRAND_CDI_MAZJ_PORTAL_BLUE)

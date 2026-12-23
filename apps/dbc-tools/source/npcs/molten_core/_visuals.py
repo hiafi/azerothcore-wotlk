@@ -56,9 +56,11 @@ it by the display row's own CreatureModelScale. `creature_model_info` radius and
 and include the display row's scale; the core multiplies them by the object scale. The minted displays have row scale
 1.0, so their object scale is the size: a portal about 3.5 yd tall at 0.35, the buried hammer 1.7 yd long at 1.0 (4 to 6
 in play). `creature_model_info` rows the patch script's SQL writes: 90500 (0.5 / 1.0), 90501-90505 (3.0 / 5.0), 29538
-(2.0 / 3.0), and UPDATEs of 12391 (2.5 / 3.75) and 22814 (1.5 / 2.0). The Sulfuron spear display 24931 keeps its stock 0
-/ 0 row (stock creature 27924 wears it; a spear needs no hit box). Every boss body below already has a row except the
-ones just listed.
+(2.0 / 3.0), 90506 (0.5 / 1.5) and UPDATEs of 12391 (2.5 / 3.75) and 22814 (1.5 / 2.0). The harpoon spear display
+24931 keeps its stock 0 / 0 row (stock creature 27924 wears it; nothing built wears it). The STANDARD a player clicks
+wears 90506 (`BRAND_CDI_KORO_STANDARD`, `SUL_CDI_STANDARD`): the stock skull spear doodad, standing up, 5 yd tall at
+creature scale 1.0 (the display row's own scale is 1.64), with a collision box. Every boss
+body below already has a row except the ones just listed.
 
 Deferred to the playtest (only the client can say): see the report's eye list.
 """
@@ -92,15 +94,18 @@ MINTED_SPELL_VISUALS = (
     SV_LAVA_FLOOR_12, SV_WALL_NEAR, SV_WALL_MIDDLE, SV_WALL_FAR, SV_METEOR_TRAIL, SV_HAMMER_GLOW,
 )
 
-# Creature displays (CreatureModelData the same number): the buried Sulfuras and the five portals (row scale 1.0).
+# Creature displays (CreatureModelData the same number): the buried Sulfuras, the five portals and the standard (row
+# scale 1.0).
 CDI_BURIED_SULFURAS = 90500     # the mined Ascension hammer model as a creature (a stalker that wears it)
 CDI_PORTAL_BLUE = 90501         # Creature_SpellPortalLarge_Blue (about 10 yd tall at scale 1)
 CDI_PORTAL_GOLD = 90502         # ..._Yellow
 CDI_PORTAL_RED = 90503          # ..._Red
 CDI_PORTAL_GREEN = 90504        # ..._Green
 CDI_PORTAL_PURPLE = 90505       # ..._Purple
+CDI_STANDARD_SPEAR = 90506      # skull-and-feather spear standing in the ground, 5 yd tall (display scale 1.64)
 MINTED_CREATURE_DISPLAYS = (
     CDI_BURIED_SULFURAS, CDI_PORTAL_BLUE, CDI_PORTAL_GOLD, CDI_PORTAL_RED, CDI_PORTAL_GREEN, CDI_PORTAL_PURPLE,
+    CDI_STANDARD_SPEAR,
 )
 PORTAL_PAIR_ORDER = ("blue", "gold", "red", "green", "purple")      # the SetDisplayId deal order of the heroic re-deal
 
@@ -278,7 +283,8 @@ GED_CDI_BODY = 12129                # FireElemental x4
 
 # ===== SUL Sulfuron Harbinger, his flamewakers and the Flame Spears =====
 
-SUL_CDI_SPEAR = 24931               # Harpoon_Fire_Missile as a standing spear (model info stays 0 / 0)
+SUL_CDI_SPEAR = 24931               # Harpoon_Fire_Missile as a creature display (unused: the flight is SV 5421)
+SUL_CDI_STANDARD = CDI_STANDARD_SPEAR   # the standing spear with a hit box: the Standard a player clicks to pull out
 SUL_SV_SPEAR = 5421                 # Flame Spear flight: FireBolt_Missile_Low and a FireNova impact
 SUL_SV_SPEAR_ALT = 12968            # the stock harpoon missile (a bigger spear)
 # the spear returns: the same missile aimed at the flamewaker (15860 is a blood puff)
@@ -435,7 +441,8 @@ BRAND_CDI_MAZJ_PORTAL_BLUE = CDI_PORTAL_BLUE    # Mazj: a portal pair at two pla
 BRAND_CDI_MAZJ_PORTAL_GOLD = CDI_PORTAL_GOLD
 BRAND_SV_ZETH_BOMB = 11840                  # Zeth: Living Bomb (its own spell id, never the Geddon bomb's, rule 12)
 BRAND_SV_KORO_SPEAR = 5421                  # Koro: spear and standard
-BRAND_CDI_KORO_SPEAR = 24931
+BRAND_CDI_KORO_SPEAR = 24931               # the harpoon display (0 / 0 info, 20 yd long: not the standard)
+BRAND_CDI_KORO_STANDARD = CDI_STANDARD_SPEAR    # the planted standard: 5 yd tall, clickable (collision, info 0.5 / 1.5)
 BRAND_SV_KORO_STANDARD = SV_FLAME_ZONE_6
 BRAND_SV_THERI_CHAIN = SV_CHAIN_HEAT        # Theri: the burning chain between two players (alt Flamethrower 11556)
 BRAND_SV_THERI_CHAIN_ALT = 11556

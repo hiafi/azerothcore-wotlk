@@ -46,6 +46,12 @@ What it mints (every look unconfirmed until seen in game; scales are first guess
 - 94272 Buried hammer glow: the Ascension ground crack at 0.3 as the kit's BASE effect plus the embers as a model attach
   on the base attachment (the pattern of the earlier fog-cloud attach).
 - CDI / CMD 90500 Buried Sulfuras as a creature (the same model as the game object), CDI / CMD 90501-90505 the portals.
+- CDI / CMD 90506 the burning standard (Koro's brand, Sulfuron's standard): the stock skull-and-feather spear doodad
+  `World\\Generic\\PassiveDoodads\\Weapons\\skullspear01` (the model of GameObjectDisplayInfo 2067; common-2.MPQ, so
+  nothing to ship). It stands by itself: Z is its long axis (3.05 yd, base at 0), one bone, one Stand animation, three
+  type-0 textures (no item or skin texture to resolve). The display's own scale is 1.64 (5.0 yd tall) so the
+  creature's scale stays 1.0. The model row is the stock doodad template 3345 (as the Uldaman conduit and kegs) with
+  the model's vertex bounds as GeoBox and CollisionWidth 0.6 / CollisionHeight 3.05. Runner-up: ORCSPEAR03 (GODI 8490).
 - GODI 90002 Buried Sulfuras on `SPELLS\\mace_2h_sulfuras_d_01.M2`; GODI 90003 the stock `hammer_2h_standard_e_01` item
   model (the fallback, a stock path with no asset, like the stock rows 9022 and 9229).
 
@@ -53,8 +59,11 @@ creature_model_info (server only), in the same SQL right after the display rows 
 spawns, and a 0 radius is unhittable): INSERT rows for 90500 (0.5 / 1.0) and 90501-90505 (3.0 / 5.0, at object scale 1),
 INSERT for 29538 (Shadow Weaver, no row today: 2.0 / 3.0), and plain UPDATEs of radius and reach for the two stock
 displays whose rows are 0 / 0 and that no live creature wears: 12391 (Flame Caster, 2.5 / 3.75) and 22814 (the meteor,
-1.5 / 2.0). The salamander rows follow the stock ratio (radius = display scale, reach = 1.5 x scale). 24931 (the spear)
-keeps its stock 0 / 0: stock creature 27924 wears it, and a spear needs no hit box (the VR "checked" row).
+1.5 / 2.0), and an INSERT for 90506 (the standard, 0.5 / 1.5 including its display scale). The salamander rows
+follow the stock ratio (radius = display scale, reach = 1.5 x scale). 24931 (the harpoon spear display) keeps its
+stock 0 / 0: stock creature 27924 wears it and the built content never wears it. The world table stores the model
+row's GeoBox and other 'x' columns as FLOAT, while a row copied from a stock row holds their bit patterns, so the SQL
+turns those back into floats (`_float_columns`).
 
 THE MARKERS PATCH LEAVES THESE ROWS ALONE (patch_bossmechanics_markers.py). It clears its old slice 90500-90699 only for
 rows that are its own by name: a CreatureModelData row whose model starts with `SPELLS\\bm_`, a CreatureDisplayInfo row
@@ -147,11 +156,26 @@ CDI_PORTAL_GOLD = 90502
 CDI_PORTAL_RED = 90503
 CDI_PORTAL_GREEN = 90504
 CDI_PORTAL_PURPLE = 90505
+CDI_STANDARD_SPEAR = 90506              # the burning standard: a stock skull-and-feather spear standing in the ground
+# The stock doodad model GameObjectDisplayInfo 2067 uses (World\Generic\PassiveDoodads\Weapons\skullspear01.m2, in
+# common-2.MPQ): vertical (Z is the long axis, 3.05 yd, base at 0), one bone, one Stand animation, three type-0 textures
+# (no item or skin texture to resolve). Runner-up: ORCSPEAR03 (GODI 8490, 2.78 yd, base 0.08, a plain orc spear).
+MODEL_STANDARD = "World\\Generic\\PassiveDoodads\\Weapons\\skullspear01.mdx"
+STANDARD_TEMPLATE_CMD = 3345            # the stock doodad model row the Uldaman conduit and kegs copy the settings of
+STANDARD_DISPLAY_SCALE = 1.64           # CreatureDisplayInfo CreatureModelScale: 3.05 yd x 1.64 = 5.0 yd tall
+STANDARD_COLLISION_WIDTH = 0.6          # CreatureModelData collision at model scale 1 (the model is 0.3 x 0.35 yd wide)
+STANDARD_COLLISION_HEIGHT = 3.05
+# Vertex bounds of the M2 (min, max), the GeoBox of the model row (read from the archive; a test pins them).
+STANDARD_BOX = ((-0.1603187620639801, -0.1617763787508011, -0.013841060921549797),
+                (0.14005741477012634, 0.18862417340278625, 3.039111614227295))
+STANDARD_ARCHIVE = "common-2"
+STANDARD_ARCHIVE_FILES = ("World/GENERIC/PASSIVEDOODADS/WEAPONS/skullspear01.m2",
+                          "World/GENERIC/PASSIVEDOODADS/WEAPONS/skullspear0100.skin")
 PORTAL_DISPLAYS = (
     (CDI_PORTAL_BLUE, "Blue"), (CDI_PORTAL_GOLD, "Yellow"), (CDI_PORTAL_RED, "Red"), (CDI_PORTAL_GREEN, "Green"),
     (CDI_PORTAL_PURPLE, "Purple"),
 )
-DISPLAY_IDS = (CDI_BURIED_SULFURAS, *(d for d, _ in PORTAL_DISPLAYS))
+DISPLAY_IDS = (CDI_BURIED_SULFURAS, *(d for d, _ in PORTAL_DISPLAYS), CDI_STANDARD_SPEAR)
 
 # --- GameObjectDisplayInfo ids ---
 GODI_BURIED_SULFURAS = 90002
@@ -203,6 +227,7 @@ NEW_MODEL_INFO = (
     (CDI_PORTAL_RED, 3.0, 5.0, 2, 0),
     (CDI_PORTAL_GREEN, 3.0, 5.0, 2, 0),
     (CDI_PORTAL_PURPLE, 3.0, 5.0, 2, 0),
+    (CDI_STANDARD_SPEAR, 0.5, 1.5, 2, 0),   # the standard (display scale included)
     (29538, 2.0, 3.0, 0, 0),            # Shadow Weaver: the Salamander x2.0 black display, no row today
 )
 # Stock displays whose live rows are 0 / 0 and that no live creature wears (creature_template_model, 2026-12-23): a
@@ -212,7 +237,7 @@ STOCK_MODEL_INFO = (
     (12391, 2.5, 3.75),                 # Flame Caster: Salamander red x2.5 (radius = scale, reach = 1.5 x scale)
     (22814, 1.5, 2.0),                  # the rolling meteor: Meteor_Ball_Missile x2.0
 )
-MODEL_INFO_LEFT_STOCK = (24931,)        # the Sulfuron spear: stock creature 27924 wears it with a 0 / 0 row
+MODEL_INFO_LEFT_STOCK = (24931,)        # the harpoon spear display: stock creature 27924 wears it with a 0 / 0 row
 
 # GameObjectDisplayInfo boxes (the vertex bounds of the M2s, measured from the archives; the model is x1)
 BURIED_SULFURAS_BOX = ((-0.66, -0.32, -0.45), (1.06, 0.33, 0.45))   # mace_2h_sulfuras_d_01, 1,156 vertices
@@ -302,16 +327,28 @@ def build_model_attach_rows() -> list[dict]:
 
 def build_creature_model_rows() -> list[dict]:
     """CreatureModelData: the buried Sulfuras and the five portals, each on its own model (Flags / SizeClass / BloodID
-    as the proven-live marker rows, no collision box)."""
+    as the proven-live marker rows, no collision box), and the standard: the stock doodad template row (as the Uldaman
+    conduit) on the skull spear model with its real vertex bounds as GeoBox and a collision box."""
     rows = [_flat_model_row(CDI_BURIED_SULFURAS, MODEL_SULFURAS)]
     rows += [_flat_model_row(cmd, f"Creature_SpellPortalLarge_{color}") for cmd, color in PORTAL_DISPLAYS]
+    standard = dict(_stock("CreatureModelData.dbc", dbcfmt.CREATUREMODELDATA,
+                           {STANDARD_TEMPLATE_CMD})[STANDARD_TEMPLATE_CMD])
+    (min_x, min_y, min_z), (max_x, max_y, max_z) = STANDARD_BOX
+    standard.update(ID=CDI_STANDARD_SPEAR, ModelName=MODEL_STANDARD, CollisionWidth=STANDARD_COLLISION_WIDTH,
+                    CollisionHeight=STANDARD_COLLISION_HEIGHT, GeoBoxMinX=float_to_bits(min_x),
+                    GeoBoxMinY=float_to_bits(min_y), GeoBoxMinZ=float_to_bits(min_z),
+                    GeoBoxMaxX=float_to_bits(max_x), GeoBoxMaxY=float_to_bits(max_y),
+                    GeoBoxMaxZ=float_to_bits(max_z))
+    rows.append(standard)
     return rows
 
 
 def build_creature_display_rows() -> list[dict]:
-    """The six displays (model scale 1.0: the creature's own scale carries the size, e.g. 0.35 for a portal)."""
-    return [_row(dbcfmt.CREATUREDISPLAYINFO, cdi, ModelID=cdi, CreatureModelScale=1.0, CreatureModelAlpha=255,
-                 BloodLevel=1) for cdi in DISPLAY_IDS]
+    """The seven displays (model scale 1.0: the creature's own scale carries the size, e.g. 0.35 for a portal); the
+    standard is the exception, its 5 yd height is the display's own scale (the creature's scale stays 1.0)."""
+    return [_row(dbcfmt.CREATUREDISPLAYINFO, cdi, ModelID=cdi,
+                 CreatureModelScale=STANDARD_DISPLAY_SCALE if cdi == CDI_STANDARD_SPEAR else 1.0,
+                 CreatureModelAlpha=255, BloodLevel=1) for cdi in DISPLAY_IDS]
 
 
 def build_gameobject_display_rows() -> list[dict]:
@@ -463,6 +500,32 @@ def check_no_collisions() -> None:
                 raise SystemExit(f"{filename}: foreign row {row['ID']} inside the molten_core block")
 
 
+# CreatureModelData columns the DBC format reads as raw words ('x') but the world DB stores as FLOAT: a row copied from
+# a stock row carries the float's bit pattern as an integer, which the SQL must turn back into the number.
+MODEL_FLOAT_COLUMNS = ("FootprintTextureLength", "FootprintTextureWidth", "FootprintParticleScale", "GeoBoxMinX",
+                       "GeoBoxMinY", "GeoBoxMinZ", "GeoBoxMaxX", "GeoBoxMaxY", "GeoBoxMaxZ", "WorldEffectScale",
+                       "AttachedEffectScale", "MissileCollisionRadius", "MissileCollisionPush",
+                       "MissileCollisionRaise")
+
+
+def float_to_bits(value: float) -> int:
+    return struct.unpack("<I", struct.pack("<f", value))[0]
+
+
+def bits_to_float(word: int) -> float:
+    return round(struct.unpack("<f", struct.pack("<I", int(word) & 0xFFFFFFFF))[0], 6)
+
+
+def _float_columns(row: dict) -> dict:
+    """The row with every integer in a FLOAT column of the world table read as that float's bits (0 stays 0)."""
+    out = dict(row)
+    for column in MODEL_FLOAT_COLUMNS:
+        value = out.get(column)
+        if isinstance(value, int) and value:
+            out[column] = bits_to_float(value)
+    return out
+
+
 def build_pending_sql() -> str:
     """Server-side overlay: SpellVisual, CreatureModelData, CreatureDisplayInfo and GameObjectDisplayInfo (the kit,
     effect
@@ -475,6 +538,8 @@ def build_pending_sql() -> str:
                            (dbcfmt.CREATUREDISPLAYINFO, build_creature_display_rows),
                            (dbcfmt.GAMEOBJECTDISPLAYINFO, build_gameobject_display_rows)):
         built = _signed(builder())
+        if table is dbcfmt.CREATUREMODELDATA:
+            built = [_float_columns(row) for row in built]
         built_ids = [r["ID"] for r in built]
         blocks.append(_table_block(table, {"start": min(built_ids), "end": max(built_ids)}, built, []))
         if table is dbcfmt.CREATUREDISPLAYINFO:

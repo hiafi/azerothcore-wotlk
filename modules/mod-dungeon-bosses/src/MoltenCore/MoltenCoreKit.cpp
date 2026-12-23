@@ -35,8 +35,6 @@ namespace MoltenCoreKit
     namespace
     {
         constexpr uint8 kSchoolFire = 2;
-        constexpr float kStandardReachYd = 1.5f;        // the spear display's model info is 0 / 0
-        constexpr float kStandardBoundingYd = 0.5f;
         constexpr float kPullerHealthPct = 60.f;
         constexpr uint32 kBurstSlackMs = 500;           // past the clock, when the registry gave no answer
         constexpr float kNoRangePick = 1.0e6f;          // a pick rule nobody satisfies
@@ -851,12 +849,6 @@ namespace MoltenCoreKit
         if (!unit)
             return nullptr;
         unit->SetReactState(REACT_PASSIVE);
-        // The display's model info has no reach: without one the click and the pull's range are measured to a point.
-        if (unit->GetCombatReach() < kStandardReachYd)
-        {
-            unit->SetFloatValue(UNIT_FIELD_COMBATREACH, kStandardReachYd);
-            unit->SetFloatValue(UNIT_FIELD_BOUNDINGRADIUS, kStandardBoundingYd);
-        }
         if (_spec.lookSpell)
             unit->CastSpell(unit, _spec.lookSpell, true);
 

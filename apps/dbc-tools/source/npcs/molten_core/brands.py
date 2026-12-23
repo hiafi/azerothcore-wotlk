@@ -64,7 +64,7 @@ from ._common import (
     self_visual,
 )
 from ._visuals import (
-    BRAND_CDI_KORO_SPEAR,
+    BRAND_CDI_KORO_STANDARD,
     BRAND_CDI_MAZJ_PORTAL_BLUE,
     BRAND_SV_BLAZ_SPAWN,
     BRAND_SV_KORO_SPEAR,
@@ -196,7 +196,7 @@ brand_standard_302256 = creature_template(
        'pickpocketloot': 0, 'skinloot': 0, 'mingold': 0, 'maxgold': 0, 'detection_range': 0.0, 'RegenHealth': 0,
        'flags_extra': _FLAGS_EXTRA_NO_XP | _FLAGS_EXTRA_NO_ASSIST, 'ScriptName': ''},
 )
-creature_model(NPC_BRAND_STANDARD, display_id=BRAND_CDI_KORO_SPEAR)
+creature_model(NPC_BRAND_STANDARD, display_id=BRAND_CDI_KORO_STANDARD)
 
 pack_owner_302257 = _stalker(NPC_PACK_OWNER, 'Molten Core Pack Owner', SCRIPT_PACK_OWNER)
 

@@ -183,15 +183,15 @@ class IdBlockTest(unittest.TestCase):
         self.assertEqual([r["ID"] for r in patch.build_kit_rows()], list(range(94260, 94273)))
         self.assertEqual([r["ID"] for r in patch.build_effect_name_rows()], list(range(94260, 94274)))
         self.assertEqual([r["ID"] for r in patch.build_model_attach_rows()], [94272])
-        self.assertEqual([r["ID"] for r in patch.build_creature_model_rows()], list(range(90500, 90506)))
-        self.assertEqual([r["ID"] for r in patch.build_creature_display_rows()], list(range(90500, 90506)))
+        self.assertEqual([r["ID"] for r in patch.build_creature_model_rows()], list(range(90500, 90507)))
+        self.assertEqual([r["ID"] for r in patch.build_creature_display_rows()], list(range(90500, 90507)))
         self.assertEqual([r["ID"] for r in patch.build_gameobject_display_rows()], [90002, 90003])
 
     @NEEDS_DBC
     def test_the_spare_ids_stay_free_and_no_sound_row_is_minted(self):
         minted = {(f, r["ID"]) for f, _t, builder, _b in patch._BUILDERS for r in builder()}
         self.assertFalse({i for f, i in minted if f.startswith("SpellVisual") and i >= 94274})
-        self.assertFalse({i for f, i in minted if f.startswith("Creature") and i >= 90506})
+        self.assertFalse({i for f, i in minted if f.startswith("Creature") and i >= 90507})
         self.assertFalse({i for f, i in minted if f.startswith("GameObject") and i >= 90004})
         self.assertNotIn("SoundEntries.dbc", {b[0] for b in patch._BUILDERS})
 
@@ -275,7 +275,8 @@ class RowTest(unittest.TestCase):
             self.assertEqual(self.cmd[cmd]["ModelName"].lower(), f"spells\\creature_spellportallarge_{color}.mdx")
         for cdi, row in self.cdi.items():
             self.assertEqual(row["ModelID"], cdi)
-            self.assertEqual((row["CreatureModelScale"], row["CreatureModelAlpha"]), (1.0, 255))
+            scale = patch.STANDARD_DISPLAY_SCALE if cdi == 90506 else 1.0                 # the standard's own height
+            self.assertEqual((row["CreatureModelScale"], row["CreatureModelAlpha"]), (scale, 255))
             self.assertEqual((row["TextureVariation_1"], row["TextureVariation_2"], row["TextureVariation_3"]),
                              ("", "", ""))
 
@@ -305,8 +306,9 @@ class ModelInfoTest(unittest.TestCase):
             by_display[d] = (radius, reach)
             self.assertGreater(radius, 0)                                             # RB-10
             self.assertGreater(reach, 0)
-        for cdi in range(90500, 90506):
+        for cdi in range(90500, 90507):
             self.assertIn(cdi, by_display)
+        self.assertEqual(by_display[90506], (0.5, 1.5))
         self.assertEqual(by_display[90500], (0.5, 1.0))
         self.assertEqual(by_display[29538], (2.0, 3.0))
 
@@ -335,7 +337,7 @@ class ModelInfoTest(unittest.TestCase):
                                         "creature_model_info", "gameobjectdisplayinfo_dbc")]
         self.assertEqual(order, sorted(order))
         self.assertIn("DELETE FROM `creature_model_info` WHERE `DisplayID` IN (29538, 90500, 90501, 90502, 90503, "
-                      "90504, 90505);", sql)
+                      "90504, 90505, 90506);", sql)
         self.assertIn("UPDATE `creature_model_info` SET `BoundingRadius` = 2.5, `CombatReach` = 3.75 "
                       "WHERE `DisplayID` = 12391;", sql)
         self.assertIn("UPDATE `creature_model_info` SET `BoundingRadius` = 1.5, `CombatReach` = 2.0 "
@@ -351,8 +353,8 @@ class SqlTest(unittest.TestCase):
 
     def test_the_sql_is_a_range_delete_of_exactly_the_minted_ids(self):
         sql = patch.build_pending_sql()
-        for table, first, last in (("spellvisual_dbc", 94260, 94272), ("creaturemodeldata_dbc", 90500, 90505),
-                                   ("creaturedisplayinfo_dbc", 90500, 90505),
+        for table, first, last in (("spellvisual_dbc", 94260, 94272), ("creaturemodeldata_dbc", 90500, 90506),
+                                   ("creaturedisplayinfo_dbc", 90500, 90506),
                                    ("gameobjectdisplayinfo_dbc", 90002, 90003)):
             self.assertIn(f"DELETE FROM `{table}` WHERE `ID` BETWEEN {first} AND {last};", sql)
         self.assertFalse([line for line in sql.split("\n") if len(line) > 120])
@@ -471,6 +473,93 @@ class MarkersCoexistTest(unittest.TestCase):
             # a second markers run after both still leaves ours
             self._theirs(theirs_first, displays)
             self._assert_mine_intact(theirs_first)
+
+
+@NEEDS_DBC
+class StandardDisplayTest(unittest.TestCase):
+    """90506: the burning standard, a skull-and-feather spear standing in the ground (KT-MC asked for it)."""
+
+    def setUp(self):
+        self.cmd = _by_id(patch.build_creature_model_rows())[90506]
+        self.cdi = _by_id(patch.build_creature_display_rows())[90506]
+        self.template = _dbc("CreatureModelData.dbc", dbcfmt.CREATUREMODELDATA)[patch.STANDARD_TEMPLATE_CMD]
+
+    def test_it_is_a_stock_doodad_model_on_its_own_rows(self):
+        self.assertEqual(self.cmd["ModelName"], patch.MODEL_STANDARD)
+        self.assertTrue(self.cmd["ModelName"].lower().endswith("weapons\\skullspear01.mdx"))
+        self.assertEqual(self.cdi["ModelID"], 90506)
+        for column in ("Flags", "SizeClass", "BloodID", "SoundID", "ModelScale"):
+            self.assertEqual(self.cmd[column], self.template[column], column)           # the Uldaman doodad settings
+        # the same model the stock game object display 2067 draws
+        godi = _dbc("GameObjectDisplayInfo.dbc", dbcfmt.GAMEOBJECTDISPLAYINFO)[2067]
+        self.assertEqual(godi["ModelName"].lower(), patch.MODEL_STANDARD.lower())
+
+    def test_the_size_is_the_displays_scale_and_the_creatures_scale_stays_one(self):
+        (_, _, min_z), (_, _, max_z) = patch.STANDARD_BOX
+        self.assertAlmostEqual((max_z - min_z) * self.cdi["CreatureModelScale"], 5.0, delta=0.05)
+        self.assertEqual(self.cmd["ModelScale"], 1.0)
+        for cdi in range(90500, 90506):
+            self.assertEqual(_by_id(patch.build_creature_display_rows())[cdi]["CreatureModelScale"], 1.0)
+
+    def test_the_box_stands_up_with_its_base_near_zero_and_has_a_hit_box(self):
+        low = [patch.bits_to_float(self.cmd[f"GeoBoxMin{a}"]) for a in "XYZ"]
+        high = [patch.bits_to_float(self.cmd[f"GeoBoxMax{a}"]) for a in "XYZ"]
+        sizes = [h - l for l, h in zip(low, high)]
+        self.assertEqual(sizes.index(max(sizes)), 2)                                  # Z is the long axis
+        self.assertGreater(sizes[2], 5 * max(sizes[0], sizes[1]))                       # a pole, not a plank
+        self.assertAlmostEqual(low[2], 0.0, delta=0.05)                                 # the base sits at the ground
+        self.assertGreaterEqual(self.cmd["CollisionWidth"], 0.5)
+        self.assertGreaterEqual(self.cmd["CollisionWidth"] * self.cdi["CreatureModelScale"], 0.5)
+        self.assertAlmostEqual(self.cmd["CollisionHeight"], sizes[2], delta=0.05)
+        self.assertEqual((self.template["CollisionWidth"], self.template["CollisionHeight"]), (0.0, 0.0))
+
+    @unittest.skipIf(_backup_listing("common-2") is None, "Ascension backup not readable here")
+    def test_the_models_vertex_bounds_are_the_box_and_it_is_static_and_texture_safe(self):
+        listing = _backup_listing("common-2")
+        for name in patch.STANDARD_ARCHIVE_FILES:
+            self.assertIn(name.lower(), listing, name)
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "model.m2"
+            patch._extract_one(patch.STANDARD_ARCHIVE, patch.STANDARD_ARCHIVE_FILES[0], dest, Path(tmp))
+            data = dest.read_bytes()
+        count, offset = struct.unpack_from("<II", data, 0x3C)
+        vertices = [struct.unpack_from("<3f", data, offset + 48 * i) for i in range(count)]
+        low = tuple(min(v[k] for v in vertices) for k in range(3))
+        high = tuple(max(v[k] for v in vertices) for k in range(3))
+        for got, want in zip(low + high, patch.STANDARD_BOX[0] + patch.STANDARD_BOX[1]):
+            self.assertAlmostEqual(got, want, places=5)
+        self.assertEqual(struct.unpack_from("<I", data, 0x2C)[0], 1)                    # one bone: static
+        self.assertEqual(struct.unpack_from("<I", data, 0x1C)[0], 1)                    # one animation (Stand)
+        self.assertEqual(struct.unpack_from("<I", data, 0x12C)[0], 0)                   # no particle emitters
+        self.assertEqual({kind for kind, _ in patch.texture_names(data)}, {0})          # no type-2 object skin
+
+    def test_the_model_info_and_the_sql(self):
+        self.assertIn((90506, 0.5, 1.5, 2, 0), patch.NEW_MODEL_INFO)
+        sql = patch.build_pending_sql()
+        start = sql.index("(90506, 0, 'World")
+        row = sql[start:sql.index(");", start) + 2].replace("\n    ", " ")
+        self.assertIn("-0.160319, -0.161776, -0.013841, 0.140057, 0.188624, 3.039112", row)   # floats, not bit patterns
+        self.assertIn("0.6, 3.05, 0.0", row)
+        self.assertNotRegex(row, r"\b\d{9,}\b")
+        self.assertIn("(90506, 90506, 0, 0, 1.64, 255,", sql)
+
+    def test_the_harpoon_display_and_its_model_info_are_untouched(self):
+        self.assertNotIn(24931, {d for d, *_ in patch.NEW_MODEL_INFO} | {d for d, *_ in patch.STOCK_MODEL_INFO})
+        self.assertEqual(patch.MODEL_INFO_LEFT_STOCK, (24931,))
+        self.assertNotIn("24931", patch.build_pending_sql())
+        self.assertEqual([r for r in patch.build_creature_model_rows() if r["ID"] == 2785], [])
+
+    def test_the_constants_split_the_harpoon_from_the_standard(self):
+        v = _visuals()
+        self.assertEqual((v.CDI_STANDARD_SPEAR, v.BRAND_CDI_KORO_STANDARD, v.SUL_CDI_STANDARD), (90506,) * 3)
+        self.assertEqual((v.BRAND_CDI_KORO_SPEAR, v.SUL_CDI_SPEAR), (24931, 24931))
+        self.assertEqual(v.CDI_STANDARD_SPEAR, patch.CDI_STANDARD_SPEAR)
+        self.assertIn(90506, v.MINTED_CREATURE_DISPLAYS)
+
+    def test_the_brands_file_dresses_the_standard_in_it(self):
+        text = (VISUALS_FILE.parent / "brands.py").read_text(encoding="utf-8")
+        self.assertIn("creature_model(NPC_BRAND_STANDARD, display_id=BRAND_CDI_KORO_STANDARD)", text)
+        self.assertNotIn("BRAND_CDI_KORO_SPEAR", text)
 
 
 class ModelEditTest(unittest.TestCase):
