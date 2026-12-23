@@ -249,6 +249,11 @@ wired in `generate._loot_blocks` after the item expansion, so a full run and `--
   commit it with the SQL) records the cell's `budget_mult` and DPS fraction (or `none`, the plain default), and later
   runs read the line instead of the live median. So declaring a new `base=` weapon (which leaves the sample) never
   retunes an earlier item of the same cell; retune one item through its declaration, never by editing a line.
+- **Solo secondary (level 60 stat curve LS2).** A Rare or Epic tier whose row would carry `primary_share` 10000 (a
+  primary with `secondary=None`, a declared 10000, a live row) takes 8000 plus the Solo shape of its secondary's lead
+  stat (`item_variants.apply_solo_secondary`). `primary_only=True` on `item()` (needs a primary and `secondary=None`,
+  no `suffix_pool=` or `itemization="live"`; default off) opts one item out: every tier keeps 10000, the whole budget
+  on the primary (first use: Molten Core's Eskhandar's Right Claw, Agility only).
 - **Bucket steps.** A tier whose cell `budget_mult` is more than 1.5x the tier below it (both from cells) is an ERROR:
   the buckets were fit separately, so a ladder that crosses one (a hard mode 101 tier in 101-200, a Normal tier below
   60 under a 60-100 Heroic) can jump 2-3x in stats. Declare `budget_mult=` (the lower cell, times 0.7 with an effect).

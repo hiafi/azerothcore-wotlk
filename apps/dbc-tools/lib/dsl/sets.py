@@ -3,7 +3,7 @@ Dungeon set declarations (item variants, Haunted set track, 2026-11-06): item se
 tokens a set family drops, and the vendors that trade a token for a set piece. `lib/item_sets.py` resolves them
 against the item declarations (`lib/dsl/items.py`) and emits the rows.
 
-    from lib.dsl.sets import item_set, set_token, set_vendor
+    from lib.dsl.sets import item_cost, item_set, item_vendor, set_token, set_vendor
 
     item_set(181, items=("haunted_magisters_crown", ...), bonuses=((3, wraith_volley), (5, soul_rend)))
     item_set(1000, name="Protector's Armor", items=(...), bonuses=(...))          # a new set, from ids.yaml item_set
@@ -11,6 +11,8 @@ against the item declarations (`lib/dsl/items.py`) and emits the rows.
               ilvl=60, quality=Quality.RARE, required_level=0,
               entries={"normal": 70500, "heroic": 70501, ...}, costs={"normal": 3000, "heroic": 3001, ...})
     set_vendor(300480, sets=(181, 182), tokens=("haunted_helmet", ...))
+    item_cost(3119, item=70660, count=20)                                          # 20 of a currency item
+    item_vendor(13278, items=(("mc_band_of_accuria", "normal", 3119), (17223, 3119)))
 
 **Item sets** (`ItemSet.dbc`, server overlay `itemset_dbc`). A set is its pieces (`item()` keys) and its bonuses,
 `(pieces worn, spell)` pairs. The server counts worn pieces by `item_template.itemset` (`AddItemsSetItem`,
@@ -36,8 +38,17 @@ every piece of `sets` on the vendor's list (`npc_vendor`), priced by the token o
 `creature_template()` declaration (npcflag 128). A list holds at most 150 items the client is sent
 (`MAX_VENDOR_ITEMS`) and 255 rows the server keeps (`VendorItemData::GetItemCount` is a uint8): checked.
 
-Registered into `Registry.item_set_declarations` (`id` = ("set", id) / ("token", key) / ("vendor", entry)), so a
-duplicate is a `DuplicateIdError` like any other declared table.
+**Item costs and item vendors** (Molten Core gear stage WP-0, GF F-13: Duke Hydraxis sells the Hydraxian pieces for
+Hydraxian Embers, a currency item that is no set token). `item_cost(cost_id, *, item, count)` is one `ItemExtendedCost`
+row (`ItemID_1` = `item`, `ItemCount_1` = `count`, no honor, arena or rating) with its id from the `item_extended_cost`
+block, priced like a token's. `item_vendor(entry, *, items)` puts the listed items on vendor `entry` (`npc_vendor`),
+each a `(item() key, tier name, cost id)` triple (the entry is the key's tier entry from the run's assignment, a `base=`
+item's first tier being its stock entry) or an `(item_template entry, cost id)` pair, in the order given; the cost
+id must be a declared token cost or `item_cost`. The creature itself is a `creature_template()` declaration or, for a
+stock creature, a `creature_template_columns(entry, npcflag=...)` edit that sets the vendor flag.
+
+Registered into `Registry.item_set_declarations` (`id` = ("set", id) / ("token", key) / ("vendor", entry) / ("cost",
+cost id) / ("item_vendor", entry)), so a duplicate is a `DuplicateIdError` like any other declared table.
 """
 
 from __future__ import annotations
@@ -51,6 +62,7 @@ from .items import LABEL_FORBIDDEN, Ladder, Quality
 MAX_SET_ITEMS_SERVER = 10  # MAX_ITEM_SET_ITEMS, DBCStructure.h (the client file holds 17)
 MAX_SET_ITEMS_CLIENT = 17
 MAX_SET_SPELLS = 8  # MAX_ITEM_SET_SPELLS
+MAX_COST_COUNT = 1000  # a currency count: ItemExtendedCost.dbc holds an int32, no stack goes anywhere near it
 MAX_SET_PIECES_WORN = 19  # EQUIPMENT_SLOT_END: a threshold above it can never be reached
 TOKEN_ITEM_CLASS = 15  # ITEM_CLASS_MISCELLANEOUS
 # InventoryType values a set token can buy (ItemTemplate.h InventoryType): the armor slots, and the neck (Zul'Gurub
@@ -269,3 +281,79 @@ def set_vendor(entry: int, *, sets, tokens, tiers=None) -> SetVendorDecl:
                 tiers):
             raise SetDeclarationError(f"{where}: tiers= must be None or a non-empty tuple of distinct tier names")
     return _register("vendor", entry, SetVendorDecl(entry=entry, sets=sets, tokens=tokens, tiers=tiers))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Item costs and item vendors
+
+
+@dataclass(frozen=True)
+class ItemCostDecl:
+    cost_id: int
+    item: int  # the currency item_template entry
+    count: int
+
+    @property
+    def where(self) -> str:
+        return f"item_cost({self.cost_id})"
+
+
+def item_cost(cost_id: int, *, item: int, count: int) -> ItemCostDecl:
+    """One `ItemExtendedCost` row asking `count` of the item `item` (see the module docstring)."""
+    where = f"item_cost({cost_id!r})"
+    if not _plain_int(cost_id) or cost_id <= 0:
+        raise SetDeclarationError(f"{where}: the cost id must be a positive int (an ItemExtendedCost.dbc id)")
+    if not _plain_int(item) or item <= 0:
+        raise SetDeclarationError(f"{where}: item= must be an item_template entry")
+    if not _plain_int(count) or not 1 <= count <= MAX_COST_COUNT:
+        raise SetDeclarationError(f"{where}: count= must be an int from 1 to {MAX_COST_COUNT}")
+    return _register("cost", cost_id, ItemCostDecl(cost_id=cost_id, item=item, count=count))
+
+
+@dataclass(frozen=True)
+class ItemVendorLine:
+    cost: int
+    key: str | None = None  # an item() key and its ladder tier, or
+    tier: str | None = None
+    entry: int | None = None  # a bare item_template entry
+
+
+@dataclass(frozen=True)
+class ItemVendorDecl:
+    entry: int
+    items: tuple[ItemVendorLine, ...]
+
+    @property
+    def where(self) -> str:
+        return f"item_vendor({self.entry})"
+
+
+def item_vendor(entry: int, *, items) -> ItemVendorDecl:
+    """Vendor `entry` sells `items`, each `(item() key, tier name, cost id)` or `(item_template entry, cost id)`, in
+    this order (see the module docstring)."""
+    where = f"item_vendor({entry!r})"
+    if not _plain_int(entry) or entry <= 0:
+        raise SetDeclarationError(f"{where}: entry must be a creature_template entry")
+    if isinstance(items, (str, bytes)) or not isinstance(items, (tuple, list)) or not items:
+        raise SetDeclarationError(f"{where}: items= must be a non-empty tuple of (key, tier, cost) or (entry, cost)")
+    lines = []
+    for line in items:
+        if not isinstance(line, (tuple, list)):
+            raise SetDeclarationError(f"{where}: {line!r} must be (key, tier, cost id) or (entry, cost id)")
+        if len(line) == 3 and isinstance(line[0], str) and isinstance(line[1], str):
+            key, tier, cost = line
+            if not _KEY_RE.match(key) or not _KEY_RE.match(tier):
+                raise SetDeclarationError(f"{where}: {line!r}: the key and the tier must be snake_case names")
+            lines.append(ItemVendorLine(cost=cost, key=key, tier=tier))
+        elif len(line) == 2 and _plain_int(line[0]):
+            lines.append(ItemVendorLine(cost=line[1], entry=line[0]))
+        else:
+            raise SetDeclarationError(f"{where}: {line!r} must be (key, tier, cost id) or (entry, cost id)")
+        if not _plain_int(lines[-1].cost) or lines[-1].cost <= 0:
+            raise SetDeclarationError(f"{where}: {line!r}: the cost id must be a positive int")
+        if lines[-1].entry is not None and lines[-1].entry <= 0:
+            raise SetDeclarationError(f"{where}: {line!r}: the entry must be an item_template entry")
+    identity = [(line.key, line.tier) if line.key is not None else line.entry for line in lines]
+    if len(set(identity)) != len(identity):
+        raise SetDeclarationError(f"{where}: an item is listed twice")
+    return _register("item_vendor", entry, ItemVendorDecl(entry=entry, items=tuple(lines)))

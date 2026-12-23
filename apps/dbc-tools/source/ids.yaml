@@ -228,6 +228,10 @@ item_enchantment_pool:
 #     wrist 70630-70632, waist 70633-70635, shoulders 70636-70638, legs 70639-70641, neck 70642-70644). The nine
 #     non-token rows inside the block are 70600-70603, 70610 and 70620-70623 (above). 70700 (the Satchel) stays
 #     outside. Checked free 2026-12-03: no item_template row in 70630-70699 live or in items.csv.
+#     Molten Core gear stage (WP-0, 2026-12-22): the raid tokens 70645-70656 (4 slots x 3 tiers: head 70645-70647,
+#     chest 70648-70650, hands 70651-70653, feet 70654-70656) and 70660, the Hydraxian Ember: a bag item, not a token
+#     (the tenth non-token row inside the block; 70660 is hand-picked in source/items.csv and its item_template row is
+#     hand SQL). Checked free 2026-12-22: no item_template row in 70645-70699 live (SELECT only).
 #   item_set: new ItemSet.dbc ids (stock ends at 901, itemset_dbc is empty): Haunted Protector's 1000, Shadowguard
 #     1001; Molten Guardian's 1002, Impenetrable 1003; Zealot's 1004-1013 (ten new 3 piece archetype sets); Dire
 #     Maul's 2 piece jewelry sets 1014-1017 (gear stage 2026-12-07: Eye of the Demon 1014, Emerald Tempest 1015,
@@ -236,7 +240,9 @@ item_enchantment_pool:
 #     bonuses, source/items/wailing_caverns_sets.py); live itemset_dbc ends at 1017, so the next new set is 1018.
 #   item_extended_cost: ItemExtendedCost.dbc ids, one per token tier (stock ends at 2997, itemextendedcost_dbc is
 #     empty): Haunted 3000-3039, Molten 3040-3079, Zealot's 3080-3091, Zul'Gurub 3092-3106 (15 tokens, gear stage
-#     2026-12-03; live ends at 3091).
+#     2026-12-03; live ends at 3091). Molten Core gear stage (WP-0, 2026-12-22): 3107-3118 the twelve token piece
+#     prices (same slot-major order as the tokens) and 3119 and 3120 the ember prices (20 and 30 Hydraxian Embers);
+#     live ends at 3106.
 #   Zealot's checked free 2026-11-19: no item_template row in 70580-70599, itemset_dbc ends at 1003,
 #     itemextendedcost_dbc ends at 3079 (live), no declaration or pending SQL.
 item_set_token:
@@ -1533,3 +1539,21 @@ reservations:
     spellvisual: {start: 94210, end: 94259}  # SpellVisual, Kit and EffectName
     creaturedisplayinfo: {start: 90430, end: 90439}
     creaturemodeldata: {start: 90430, end: 90439}
+  # Molten Core gear stage (WP-0, 2026-12-22; .agents/plans/molten-core-gear/ HANDOFF s13): its own core PR off
+  # origin/Playerbot, merged before the raid build branches (the Sunken Temple way). The effects of the 18 list items
+  # (source/items/molten_core_effects.py: Lucifron's Lifted Doom, Frenzied Hound's Fang, Earthshaker, Eskhandar's Right
+  # Claw, Ring of Spell Power, Gutgore Ripper, Drillborer Disk, Shazzrah's Gate Shard, Shard of the Flame, Talisman of
+  # Ephemeral Power, Shadowstrike, Thunderstrike, Link of the Burning Chain, Cauterizing Band, Essence of the Pure
+  # Flame, Perdition's Blade, Spinal Reaper, Bonereaver's Edge) and of the 15 hard mode items
+  # (source/items/molten_core_hard_mode_effects.py). Past the Sunken Temple build (223600-224599); their per-tier
+  # copies mint from the `item_copies_3` pool (223200-223599, about 35-40 needed), never from this slice. Creatures:
+  # optional look-only helpers (source/npcs/molten_core/), after the Sunken Temple build's 302120-302239. Slices:
+  # spells 224600-224679 list effects (FX), 224680-224759 hard mode (HM), 224760-224799 spare (orchestrator only);
+  # creatures 302240-302241 (FX), 302242-302246 (HM), 302247-302249 spare. The raid build reserves `molten_core` after
+  # it (planned, HANDOFF s5): spells from 224800, creatures from 302250. Items are minted by the item pipeline (from
+  # 77475, limit categories from 1248), not reserved here. Checked free 2026-12-22 (HANDOFF s5, GEAR-FACTS): no live
+  # spell_dbc, spell_proc, spell_script_names, spell_group or spell_linked_spell row in 224600-224799, no live
+  # creature_template row in 302240-302249, and no source, module, lock or pending SQL file names them.
+  molten_core_items:
+    spell: {start: 224600, end: 224799}
+    creature: {start: 302240, end: 302249}

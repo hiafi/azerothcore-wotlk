@@ -499,6 +499,13 @@ void AddSC_sunken_temple_items();  // Sunken Temple gear: spell_sunk_item_* (lis
 void AddSC_sunken_temple_hard_mode_items();  // spell_sunk_item_* (Sunken Temple hard mode: the Lid, Waking
                                              // Nightmare, the Shroud, the Seal, the Band, the Torc, the Fetish)
 
+// Molten Core list items (molten core gear): the 18 list effects (Lifted Doom, Earthshaker and Thunderstrike scripts)
+void AddSC_molten_core_list_items();  // Molten Core gear: spell_mc_item_* (list effects)
+
+// Molten Core hard mode items (molten core gear): Ragnaros's five trinkets and the Hydraxian ten
+void AddSC_molten_core_hard_mode_items();  // spell_mc_item_* (Molten Core hard mode: Ragnaros's trinkets, the
+                                           // Hydraxian ten)
+
 // Healer trinkets (healer trinket effects): Shard of the Blood Filled Orb, Undying Ember, Whitemane's Vigil Candle,
 // Martyr's Reliquary
 void AddSC_healer_trinkets();               // spell_rfc_item_*, spell_brd_item_*, spell_sm_item_*, spell_zf_item_*
@@ -827,6 +834,8 @@ void Addmod_dungeon_bossesScripts()
     AddSC_maraudon_hard_mode_items();
     AddSC_sunken_temple_items();
     AddSC_sunken_temple_hard_mode_items();
+    AddSC_molten_core_list_items();
+    AddSC_molten_core_hard_mode_items();
     AddSC_healer_trinkets();
     AddSC_tank_trinkets();
     AddSC_dps_trinkets();

@@ -13,6 +13,10 @@ Checks:
     entry and one ItemExtendedCost row (one token of that tier) each, ids inside their blocks and never taken twice;
   - vendors: every tier of every piece of its sets at the token of the piece's slot and tier, ordered tier, slot,
     set; the 150 / 255 row limits; a slot no token buys is an error;
+  - item costs and item vendors (Molten Core gear stage WP-0): `item_cost()` is one ItemExtendedCost row (the currency
+    item and its count, no honor or arena), inside the block and never a token's id; `item_vendor()` lists keys at a
+    tier or bare entries at a declared cost, in order, refuses an unknown cost, key, tier or item and a double listing,
+    and accepts a stock vendor whose flag a `creature_template_columns()` edit sets (set vendors too);
   - rendering: the three tables are emitted as DELETE + INSERT of the rows that differ from live, silent on a rerun,
     and the ItemSet / ItemExtendedCost rows pack into their client files.
 
@@ -91,16 +95,17 @@ def token(key: str = "tok_waist", slots=(6,), base: int = 70500, cost: int = 300
     return S.set_token(key, **args)
 
 
-def run(items, set_decls, rows=None, stock=None, creatures=()):
+def run(items, set_decls, rows=None, stock=None, creatures=(), edits=(), csv_ids=()):
     rows = rows if rows is not None else live_rows()
     tbl = E.tables()
     tbl["item_slot_mult"][(2,)] = {"mult": 0.5625}  # the neck slot, like the ring's (the fixture table has no neck)
     exp, em = E.run(items, rows=rows, tbl=tbl)
     assert not exp.errors and not em.errors, (exp.errors, em.errors)
     dsl = {"item_set_declarations": [{"id": ("x", n), "_decl": d} for n, d in enumerate(set_decls)],
-           "spells": [{"id": 205700}, {"id": 205701}], "creature_templates": list(creatures)}
+           "spells": [{"id": 205700}, {"id": 205701}], "creature_templates": list(creatures),
+           "creature_template_edits": list(edits)}
     out = item_sets.expand(dsl, exp, em, ids_cfg=IDS_CFG, live_item_rows=rows, base_dir=Path("/nonexistent"),
-                           stock_sets={161: stock_set()} if stock is None else stock)
+                           stock_sets={161: stock_set()} if stock is None else stock, items_csv_ids=csv_ids)
     return exp, em, out, dsl
 
 
@@ -380,6 +385,203 @@ class VendorTest(unittest.TestCase):
         _, em, out, dsl = run([belt()], [])
         self.assertFalse(out.declared)
         self.assertNotIn("item_set_rows", dsl)
+
+
+EMBER = 70560  # a hand-picked bag item (source/items.csv), the currency of the item costs below
+STOCK_VENDOR = 13278  # a stock creature: its vendor flag comes from a creature_template_columns() edit
+
+
+def flag_edit(entry: int = STOCK_VENDOR, npcflag: int = 131) -> dict:
+    return {"entry": entry, "id": entry, "npcflag": npcflag, "_update_columns": ("npcflag",)}
+
+
+class ItemCostTest(unittest.TestCase):
+    def test_rules(self):
+        S.item_cost(3150, item=EMBER, count=20)
+        for kwargs, message in (({"item": 0, "count": 1}, "item="), ({"item": EMBER, "count": 0}, "count="),
+                                ({"item": EMBER, "count": 1001}, "count="), ({"item": EMBER, "count": True}, "count="),
+                                ({"item": "ember", "count": 1}, "item=")):
+            with self.assertRaisesRegex(S.SetDeclarationError, message):
+                S.item_cost(3150, **kwargs)
+        with self.assertRaisesRegex(S.SetDeclarationError, "cost id"):
+            S.item_cost(0, item=EMBER, count=1)
+
+    def test_the_row_asks_only_for_the_currency(self):
+        _, _, out, dsl = run([belt()], [S.item_cost(3150, item=EMBER, count=20)], csv_ids=[EMBER])
+        self.assertFalse(out.errors, out.errors)
+        (row,) = out.cost_rows
+        self.assertEqual({k: v for k, v in row.items() if v}, {"ID": 3150, "ItemID_1": EMBER, "ItemCount_1": 20})
+        self.assertEqual(sorted(row), sorted(item_sets.ITEMEXTENDEDCOST.columns))
+        self.assertEqual(dsl["item_extended_cost_rows"], out.cost_rows)
+        self.assertEqual(out.client_rows()[item_sets.ITEMEXTENDEDCOST][3150]["ItemCount_1"], 20)
+        self.assertTrue(out.declared)
+
+    def test_alongside_a_token_cost_sorted_and_never_the_same_id(self):
+        _, _, out, _ = run([belt()], [S.item_cost(3050, item=EMBER, count=30), token()], csv_ids=[EMBER])
+        self.assertFalse(out.errors, out.errors)
+        self.assertEqual([r["ID"] for r in out.cost_rows], [3000, 3001, 3002, 3050])
+        _, _, out, _ = run([belt()], [token(), S.item_cost(3001, item=EMBER, count=30)], csv_ids=[EMBER])
+        self.assertIn("already taken", " ".join(out.errors))
+
+    def test_block_and_currency_checks(self):
+        _, _, out, _ = run([belt()], [S.item_cost(2990, item=EMBER, count=1)], csv_ids=[EMBER])
+        self.assertIn("item_extended_cost block", " ".join(out.errors))
+        _, _, out, _ = run([belt()], [S.item_cost(3150, item=EMBER, count=1)])  # no csv row, no live row
+        self.assertIn(f"item {EMBER} is no live", " ".join(out.errors))
+        _, _, out, _ = run([belt()], [S.item_cost(3150, item=TOKEN_LOOK, count=1)])  # a live entry is a currency too
+        self.assertFalse(out.errors, out.errors)
+        _, _, out, _ = run([belt()], [S.item_cost(3150, item=10403, count=1)])
+        self.assertFalse(out.errors, out.errors)  # a base entry of this run's items is known
+
+    def test_a_token_entry_is_a_currency(self):
+        _, _, out, _ = run([belt()], [token(), S.item_cost(3150, item=70501, count=2)])
+        self.assertFalse(out.errors, out.errors)
+
+
+class ItemVendorTest(unittest.TestCase):
+    def decls(self, lines=None, **cost):
+        costs = [S.item_cost(3150, item=EMBER, count=20), S.item_cost(3151, item=EMBER, count=30)]
+        lines = lines if lines is not None else (("set_belt", "normal", 3150), ("set_belt", "heroic", 3151),
+                                                 (TOKEN_LOOK, 3150))
+        return [*costs, S.item_vendor(STOCK_VENDOR, items=lines)]
+
+    def go(self, lines=None, edits=(flag_edit(),), **kwargs):
+        return run([belt()], self.decls(lines), edits=edits, csv_ids=[EMBER], **kwargs)
+
+    def test_rules(self):
+        S.item_vendor(STOCK_VENDOR, items=(("a", "normal", 3150), (10403, 3150)))
+        for items, message in ((None, "items="), ((), "items="), ("abc", "items="), ((5,), "must be"),
+                               ((("a", "normal"),), "must be"), ((("a", "Normal", 3150),), "snake_case"),
+                               (((10403, 0),), "cost id"), ((("a", "normal", True),), "cost id"),
+                               (((0, 3150),), "item_template entry"),
+                               ((("a", "normal", 3150), ("a", "normal", 3151)), "twice"),
+                               (((10403, 3150), (10403, 3151)), "twice")):
+            with self.subTest(items=items), self.assertRaisesRegex(S.SetDeclarationError, message):
+                S.item_vendor(STOCK_VENDOR, items=items)
+        with self.assertRaisesRegex(S.SetDeclarationError, "entry"):
+            S.item_vendor(0, items=((10403, 3150),))
+
+    def test_registers_under_own_ids(self):
+        reg = registry.Registry()
+        previous = registry._active
+        registry._active = reg
+        try:
+            S.item_cost(3150, item=EMBER, count=20)
+            S.item_vendor(STOCK_VENDOR, items=((10403, 3150),))
+            S.set_vendor(STOCK_VENDOR, sets=(1000,), tokens=("tok_waist",))  # the same creature may have both
+            with self.assertRaises(registry.DuplicateIdError):
+                S.item_cost(3150, item=EMBER, count=21)
+            with self.assertRaises(registry.DuplicateIdError):
+                S.item_vendor(STOCK_VENDOR, items=((10399, 3150),))
+        finally:
+            registry._active = previous
+        self.assertEqual([e["id"] for e in reg.item_set_declarations],
+                         [("cost", 3150), ("item_vendor", STOCK_VENDOR), ("vendor", STOCK_VENDOR)])
+
+    def test_rows_in_the_order_given_at_the_declared_cost(self):
+        exp, _, out, dsl = self.go()
+        self.assertFalse(out.errors, out.errors)
+        tiers = {t.tier: t.entry for t in exp.items[0].tiers}
+        self.assertEqual(tiers["normal"], 10403)  # a base= item's first tier is its stock entry
+        self.assertEqual([(r["slot"], r["item"], r["ExtendedCost"]) for r in out.vendor_rows],
+                         [(0, tiers["normal"], 3150), (1, tiers["heroic"], 3151), (2, TOKEN_LOOK, 3150)])
+        for row in out.vendor_rows:
+            self.assertEqual((row["entry"], row["maxcount"], row["incrtime"], row["VerifiedBuild"]),
+                             (STOCK_VENDOR, 0, 0, None))
+        self.assertEqual(dsl["npc_vendor_rows"], out.vendor_rows)
+        self.assertEqual(out.warnings, [])
+
+    def test_a_token_cost_is_a_valid_price(self):
+        _, _, out, _ = run([belt()], [token(), S.item_vendor(STOCK_VENDOR, items=(("set_belt", "normal", 3000),))],
+                           edits=[flag_edit()])
+        self.assertFalse(out.errors, out.errors)
+
+    def test_refusals(self):
+        _, _, out, _ = self.go((("set_belt", "normal", 3199),))
+        self.assertIn("cost 3199 is no token cost or item_cost()", " ".join(out.errors))
+        _, _, out, _ = self.go((("no_such_key", "normal", 3150),))
+        self.assertIn("'no_such_key' is not a resolved item() key", " ".join(out.errors))
+        _, _, out, _ = self.go((("set_belt", "mythic", 3150),))
+        self.assertIn("no minted tier 'mythic'", " ".join(out.errors))
+        _, _, out, _ = self.go(((99999, 3150),))
+        self.assertIn("item 99999 is no live", " ".join(out.errors))
+        _, _, out, _ = self.go((("set_belt", "normal", 3150), (10403, 3151)))  # the same entry by two spellings
+        self.assertIn("item 10403 is listed twice", " ".join(out.errors))
+
+    def test_the_vendor_flag_comes_from_a_declared_column_edit(self):
+        _, _, out, _ = self.go(edits=())
+        self.assertFalse(out.errors, out.errors)
+        self.assertIn("nothing in source/ names creature 13278's vendor flag", " ".join(out.warnings))
+        _, _, out, _ = self.go(edits=[flag_edit(npcflag=1)])
+        self.assertIn("no vendor flag", " ".join(out.errors))
+        _, _, out, _ = self.go(edits=[flag_edit()])
+        self.assertEqual((out.errors, out.warnings), ([], []))
+        # an edit that names other columns says nothing about the flag
+        other = {"entry": STOCK_VENDOR, "id": STOCK_VENDOR, "npcflag": 1, "_update_columns": ("minlevel",)}
+        _, _, out, _ = self.go(edits=[other])
+        self.assertEqual(out.errors, [])
+        # a declared row without the flag, with an edit that sets it: the edit applies on top
+        _, _, out, _ = self.go(edits=[flag_edit()], creatures=[{"entry": STOCK_VENDOR, "npcflag": 1}])
+        self.assertEqual(out.errors, [])
+
+    def test_a_set_vendor_accepts_the_same_edit(self):
+        decls = VendorTest().decls()
+        decls[3] = S.set_vendor(STOCK_VENDOR, sets=(1000, 161), tokens=("tok_waist",))
+        _, _, out, _ = run([belt(), girdle()], decls, edits=[flag_edit()])
+        self.assertEqual((out.errors, out.warnings), ([], []))
+        _, _, out, _ = run([belt(), girdle()], decls, edits=[flag_edit(npcflag=1)])
+        self.assertIn("no vendor flag", " ".join(out.errors))
+        _, _, out, _ = run([belt(), girdle()], decls)
+        self.assertIn("no creature_template() declares", " ".join(out.warnings))
+
+    def test_slots_continue_after_a_set_vendor_on_the_same_creature(self):
+        decls = [*VendorTest().decls(), S.item_cost(3150, item=EMBER, count=20),
+                 S.item_vendor(300480, items=((TOKEN_LOOK, 3150),))]
+        _, _, out, _ = run([belt(), girdle()], decls, creatures=[VENDOR], csv_ids=[EMBER])
+        self.assertFalse(out.errors, out.errors)
+        self.assertEqual([r["slot"] for r in out.vendor_rows], list(range(7)))
+
+    def test_row_limits(self):
+        old = item_sets.MAX_VENDOR_ITEMS, item_sets.MAX_VENDOR_ROWS
+        try:
+            item_sets.MAX_VENDOR_ITEMS, item_sets.MAX_VENDOR_ROWS = 2, 5
+            _, _, out, _ = self.go()
+            self.assertIn("first 2", " ".join(out.warnings))
+            item_sets.MAX_VENDOR_ITEMS, item_sets.MAX_VENDOR_ROWS = 1, 2
+            _, _, out, _ = self.go()
+            self.assertIn("keeps 2", " ".join(out.errors))
+        finally:
+            item_sets.MAX_VENDOR_ITEMS, item_sets.MAX_VENDOR_ROWS = old
+
+    def test_render_silent_on_a_rerun_and_prunes_a_dropped_row(self):
+        _, _, out, dsl = self.go()
+        empty = spell_tables.SpellTableIndex({}, tables=item_sets.SET_TABLES)
+        blocks, report = item_sets.render_blocks(empty, dsl)
+        text = "\n".join(blocks)
+        self.assertEqual(report, [])
+        self.assertIn("INSERT INTO `itemextendedcost_dbc`", text)
+        self.assertIn("INSERT INTO `npc_vendor`", text)
+        live = {spec.name: [dict(r) for r in dsl[spec.registry_key]] for spec in item_sets.SET_TABLES}
+        rerun = spell_tables.SpellTableIndex(live, emitted=live, tables=item_sets.SET_TABLES)
+        self.assertEqual(item_sets.render_blocks(rerun, dsl), ([], []))
+        dsl["npc_vendor_rows"] = dsl["npc_vendor_rows"][1:]
+        dsl["item_extended_cost_rows"] = dsl["item_extended_cost_rows"][:1]
+        blocks, report = item_sets.render_blocks(rerun, dsl)
+        self.assertEqual(len(report), 2, report)
+        self.assertTrue(any("removing npc_vendor" in line for line in report))
+        self.assertTrue(any("removing itemextendedcost_dbc" in line for line in report))
+
+    def test_only_items_ships_no_cost_or_vendor_row(self):
+        _, _, out, dsl = self.go()
+        empty = spell_tables.SpellTableIndex({}, tables=item_sets.SET_TABLES)
+        self.assertIn("itemextendedcost_dbc / npc_vendor row(s) are not live", item_sets.not_live_warning(empty, dsl))
+        self.assertIn("2 itemextendedcost_dbc", item_sets.differ_notes(empty, dsl)[0])
+        self.assertEqual(out.token_rows, [])  # costs and vendors add no item row, so `--only items` ships none
+
+    def test_no_declarations_no_rows_with_only_a_cost(self):
+        _, _, out, dsl = run([belt()], [S.item_cost(3150, item=EMBER, count=20)], csv_ids=[EMBER])
+        self.assertEqual((out.set_rows, out.vendor_rows, out.token_rows), ([], [], []))
+        self.assertEqual(len(dsl["item_extended_cost_rows"]), 1)
 
 
 class MembersTableTest(unittest.TestCase):

@@ -31,7 +31,8 @@ row would carry `primary_share` 10000 (the default of a primary with no secondar
 secondary's lead stat instead (`solo_secondary`: the one-stat shape of that stat whose rules pass against the primary,
 the lowest id when two do). It is decided per tier, so a ladder that rises from Uncommon keeps 10000 on its Uncommon
 tier. A lead stat with no Solo shape that goes with the primary is a WARNING and the row keeps 10000 (reported, not
-forced). Uncommon and lower are untouched; a row with no secondary shape (jewelry-style, suffix pool) is too.
+forced). Uncommon and lower are untouched; a row with no secondary shape (jewelry-style, suffix pool) is too, and so
+is every tier of a `primary_only=True` declaration (the whole budget stays on the primary).
 
 **Weapon-tier defaults** (R1 S1). On a weapon-tier slot (`WEAPON_TIER_INV_TYPES`: weapons, shields, held in off-hand)
 the stock budget is corrected per (role, slot): the stock conversion set every such item's `budget_mult` to its
@@ -934,8 +935,9 @@ def _resolve_item(
             }
             if plan["first"] and stock_armor_delta is not None:
                 itemization["armor_delta"] = stock_armor_delta
-        # Level 60 stat curve LS2: a Rare / Epic tier that would carry no secondary budget gets one Solo secondary.
-        if problem := apply_solo_secondary(itemization, plan["quality"], catalog):
+        # Level 60 stat curve LS2: a Rare / Epic tier that would carry no secondary budget gets one Solo secondary,
+        # unless the declaration opts out (`primary_only=True`: primary_share 10000 on every tier).
+        if not decl.primary_only and (problem := apply_solo_secondary(itemization, plan["quality"], catalog)):
             warnings.append(f"{where} tier {spec.name!r}: primary_share 10000 kept, {problem}")
         # Weapon scaling WS0b/WS0c: the generator owns the column on every tier, the live first tier included, at any
         # item level (user ruling 2026-11-20: no item level limit).

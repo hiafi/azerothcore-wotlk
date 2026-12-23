@@ -1022,8 +1022,40 @@ namespace ItemSpellCopies
         { 223205, 223116, 223205 },  // sunk_shed_scale_of_the_dreamer empowered_1
         { 223206, 223116, 223206 },  // sunk_shed_scale_of_the_dreamer empowered_2
         { 223207, 223116, 223207 },  // sunk_shed_scale_of_the_dreamer empowered_3
+        { 223208, 224600, 223208 },  // mc_lucifrons_lifted_doom normal
+        { 223209, 224601, 223208 },  // mc_lucifrons_lifted_doom normal
+        { 223210, 224602, 223210 },  // mc_frenzied_hounds_fang normal
+        { 223211, 224603, 223210 },  // mc_frenzied_hounds_fang normal
+        { 223212, 224606, 223212 },  // mc_eskhandars_right_claw normal
+        { 223213, 224607, 223212 },  // mc_eskhandars_right_claw normal
+        { 223214, 224608, 223214 },  // mc_ring_of_spell_power normal
+        { 223215, 224609, 223214 },  // mc_ring_of_spell_power normal
+        { 223216, 224610, 223216 },  // mc_gutgore_ripper normal
+        { 223217, 224611, 223216 },  // mc_gutgore_ripper normal
+        { 223218, 224612, 223218 },  // mc_drillborer_disk normal
+        { 223219, 224613, 223218 },  // mc_drillborer_disk normal
+        { 223220, 224614, 223220 },  // mc_shazzrahs_gate_shard normal
+        { 223221, 224615, 223220 },  // mc_shazzrahs_gate_shard normal
+        { 223222, 224616, 223222 },  // mc_shard_of_the_flame normal
+        { 223223, 224617, 223222 },  // mc_shard_of_the_flame normal
+        { 223224, 224618, 223224 },  // mc_talisman_of_ephemeral_power normal
+        { 223225, 224619, 223225 },  // mc_shadowstrike normal
+        { 223226, 224620, 223225 },  // mc_shadowstrike normal
+        { 223227, 224621, 223225 },  // mc_shadowstrike normal
+        { 223228, 224622, 223228 },  // mc_thunderstrike normal
+        { 223229, 224623, 223228 },  // mc_thunderstrike normal
+        { 223230, 224624, 223228 },  // mc_thunderstrike normal
+        { 223231, 224625, 223231 },  // mc_link_of_the_burning_chain normal
+        { 223232, 224626, 223232 },  // mc_cauterizing_band normal
+        { 223233, 224627, 223232 },  // mc_cauterizing_band normal
+        { 223234, 224628, 223234 },  // mc_essence_of_the_pure_flame normal
+        { 223235, 224629, 223234 },  // mc_essence_of_the_pure_flame normal
+        { 223236, 224630, 223236 },  // mc_perditions_blade normal
+        { 223237, 224631, 223236 },  // mc_perditions_blade normal
+        { 223238, 224634, 223238 },  // mc_bonereavers_edge normal
+        { 223239, 224635, 223238 },  // mc_bonereavers_edge normal
     };
-    inline constexpr std::size_t kCopyCount = 998;
+    inline constexpr std::size_t kCopyCount = 1030;
 
     // The group of `spellId` when it is a copy, else 0.
     constexpr std::uint32_t GroupOf(std::uint32_t spellId)

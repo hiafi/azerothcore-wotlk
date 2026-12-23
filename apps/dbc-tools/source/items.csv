@@ -45,6 +45,7 @@ id,class_id,subclass_id,sound_override_subclass_id,material,display_info_id,inve
 70621,15,4,-1,-1,12736,0,0,"blackrock-depths-build IT: Cinder of the Firelord (Lord of the Lake hard mode trigger); Glowing Ember 6655's look; use spell 211260 (source/npcs/blackrock_depths/event_items.py)"
 70622,15,4,-1,-1,10301,0,0,"blackrock-depths-build IT: Guzzler Rope (Fineous's climbing rope, ruling 67); Logging Rope 16743's look; use spell 211261 (source/npcs/blackrock_depths/event_items.py)"
 70623,15,0,-1,3,4056,0,0,"blackrock-depths-build IT: Vault Treasure Bag (heroic Vault; 20-60 gold + 2 cut rare gems); Sack of Gems 11938's look; item_template + loot in rev_event_items_blackrock_depths.sql"
+70660,15,4,-1,-1,22639,0,0,"molten-core-gear WP-0: Hydraxian Ember (Duke Hydraxis currency, bag item, Bind on Pickup, stack 200; G2); Juju Ember 12455's look; item_template in the LIST-C pending SQL rev (section 19.4), not a token (source/ids.yaml item_set_token)"
 70700,15,0,-1,4,56915,0,0,"lfg-classic-heroic: Satchel of Helpful Goods, heroic copy (Random Classic Heroic reward; TBC gets a Burning and Wrath a Frozen one later); Satchel of Helpful Goods 52003's look; item_template and loot in pending rev_lfg_classic_heroic_rewards.sql"
 70710,0,4,-1,7,3018,0,0,Missive of Critical Strike (crafting rework C4); class/subclass/material match the stock scrolls (1180 Scroll of Stamina), display 3018 = INV_Letter_05
 70711,0,4,-1,7,3018,0,0,Missive of Haste (crafting rework C4); class/subclass/material match the stock scrolls (1180 Scroll of Stamina), display 3018 = INV_Letter_05
