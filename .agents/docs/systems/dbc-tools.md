@@ -15,8 +15,10 @@ matching row in `item_dbc` just for the server to load it fully, but that alone 
 *client* can see — the client has its own separate local `Item.dbc`, and only a real client patch
 (this pipeline's normal output) teaches it about a new entry. `source/items.csv` is a flat file (no
 per-class split like `spells/`, since nothing here is class-specific); the reserved ID block is
-`item` in `source/ids.yaml` (70000–79999, chosen to include the one item that pre-dated this
-table's use, entry 70001). If you're touching `var/extractors/dbc/Item.dbc`: it must come from
+`item` in `source/ids.yaml` (70000–89999, chosen to include the one item that pre-dated this
+table's use, entry 70001; widened from 79999 on 2026-12-23 for `item_minted`'s second range
+80000–89999, which `lib/item_ids.py` mints from once 71000–77999 is full). If you're touching
+`var/extractors/dbc/Item.dbc`: it must come from
 `patch-enUS-3.MPQ` specifically (the highest-numbered, most-patched locale MPQ under
 `client/MPQs/enUS/`) — earlier patches (`patch-enUS.MPQ`, `patch-enUS-2.MPQ`) also contain an
 `Item.dbc` but it's shadowed/stale, smaller, and not what the client actually ends up using.
@@ -276,7 +278,7 @@ wired in `generate._loot_blocks` after the item expansion, so a full run and `--
   its not-yet-imported `rev_*.sql` that carries them, then re-run generate on the merged tree to re-mint. If both sides
   were imported, stop: a human retires one set. One item branch at a time.
 - **Deployed Item.dbc guard** (`--allow-item-drop`). Before writing anything, a full run and `--only items` read the
-  deployed `patch-Z.mpq`'s `Item.dbc` and stop when it holds ids in the custom item block (70000-79999) that this run's
+  deployed `patch-Z.mpq`'s `Item.dbc` and stop when it holds ids in the custom item block (70000-89999) that this run's
   build lacks: shipping it would blank-icon those items on every client and the `item_dbc` block would drop their
   server rows. This is the cross-checkout trap: once minted items are deployed, a full run from a checkout without
   `source/items/` would remove them. Merge the item branch into every dbc-tools checkout first; `--allow-item-drop`

@@ -61,7 +61,7 @@ Usage: python3 apps/dbc-tools/generate.py [--no-prune] [--check [--class NAME]] 
                    --only items repack) instead of DEPLOY_ROOT/Data/patch-Z.mpq; a run given this deploys nothing.
                    $DBC_TOOLS_DEPLOYED_PATCH does the same (the worktree way).
   --allow-item-drop
-                   write anyway when the deployed patch-Z's Item.dbc holds custom item ids (70000-79999) that this
+                   write anyway when the deployed patch-Z's Item.dbc holds custom item ids (70000-89999) that this
                    run's Item.dbc lacks. Without it such a run (full or --only items) stops before writing anything:
                    shipping it blank-icons those items on every client (typically a checkout without newer item
                    declarations, e.g. the minted item variants; merge that branch first). --check only warns.

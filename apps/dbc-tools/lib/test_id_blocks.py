@@ -154,14 +154,15 @@ class BlockShapeTest(unittest.TestCase):
             with self.subTest(block=name):
                 # `foreign` (lib/source.py foreign_ids): the spell block's hole for mod-transmog's 200100, pinned in
                 # lib/test_foreign_ids.py. No other block has one.
-                # `more`: the item_spell_copy and loot_reference blocks' further ranges (lib/source.py block_ranges),
-                # each an ordered pair above the one before it.
-                extra = {"spell": {"foreign"}, "item_spell_copy": {"more"}, "loot_reference": {"more"}}.get(name, set())
+                # `more`: the item_spell_copy, loot_reference and item_minted blocks' further ranges (lib/source.py
+                # block_ranges), each an ordered pair above the one before it.
+                extra = {"spell": {"foreign"}, "item_spell_copy": {"more"}, "loot_reference": {"more"},
+                         "item_minted": {"more"}}.get(name, set())
                 self.assertEqual(set(cfg), {"start", "end"} | extra)
                 self.assertIsInstance(cfg["start"], int)
                 self.assertIsInstance(cfg["end"], int)
                 self.assertLessEqual(cfg["start"], cfg["end"])
-                if name in ("item_spell_copy", "loot_reference"):
+                if name in ("item_spell_copy", "loot_reference", "item_minted"):
                     last = cfg["end"]
                     for more in cfg["more"]:
                         self.assertEqual(set(more), {"start", "end"})
@@ -1081,10 +1082,15 @@ class ItemVariantsIdsTest(unittest.TestCase):
     def test_minted_item_block_sits_inside_item_and_above_the_hand_picked_rows(self):
         # Ends at 78999 since crafting rework C6: 79000-79199 are hand-picked enchant items (write_enchant_items.py);
         # at 77999 since C7: 78000-78999 are the raid recipe items (write_crafting_set_items.py).
-        self.assertEqual(BLOCKS["item_minted"], {"start": 71000, "end": 77999})
-        self.assertGreaterEqual(BLOCKS["item_minted"]["start"], BLOCKS["item"]["start"])
-        self.assertLessEqual(BLOCKS["item_minted"]["end"], BLOCKS["item"]["end"])
-        self.assertEqual(BLOCKS["item"], {"start": 70000, "end": 79999})  # 70000-70999 stays for items.csv rows
+        # `more:` 80000-89999 since 2026-12-23, with `item` widened to 89999 to hold it (the item_dbc block DELETE).
+        self.assertEqual(BLOCKS["item_minted"], {"start": 71000, "end": 77999,
+                                                 "more": [{"start": 80000, "end": 89999}]})
+        for low, high in source.block_ranges(BLOCKS["item_minted"]):
+            self.assertGreaterEqual(low, BLOCKS["item"]["start"])
+            self.assertLessEqual(high, BLOCKS["item"]["end"])
+            # never over the hand-picked crafting items (C7 78000-78999, C6 79000-79199)
+            self.assertTrue(high < 78000 or low > 79199, (low, high))
+        self.assertEqual(BLOCKS["item"], {"start": 70000, "end": 89999})  # 70000-70999 stays for items.csv rows
 
     def test_minted_item_block_holds_no_items_csv_row(self):
         import csv
@@ -1092,7 +1098,7 @@ class ItemVariantsIdsTest(unittest.TestCase):
         with (TOOL_ROOT / "source" / "items.csv").open(newline="", encoding="utf-8") as fh:
             ids = [int(r["id"]) for r in csv.DictReader(fh) if r.get("id")]
         self.assertTrue(ids)
-        self.assertFalse([i for i in ids if BLOCKS["item_minted"]["start"] <= i <= BLOCKS["item_minted"]["end"]])
+        self.assertFalse([i for i in ids if source.in_block(i, BLOCKS["item_minted"])])
 
     def test_loot_reference_block(self):
         block = BLOCKS["loot_reference"]

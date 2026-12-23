@@ -20,7 +20,7 @@ Per tier (`ResolvedTier`):
 - **`item_dbc` / client `Item.dbc`**: `source/items.csv`-shaped entries (`build.build_item_row`'s input) for every
   minted entry, every retired lock line (from the 7 fields on the line) and a stock entry whose declared columns
   change one of the 7 Item.dbc fields. `generate.py` merges them into the items.csv entries, so the existing item
-  block (`DELETE ... BETWEEN 70000 AND 79999` + INSERT, and the patch-Z merge) carries them. A duplicate id is an
+  block (`DELETE ... BETWEEN 70000 AND 89999` + INSERT, and the patch-Z merge) carries them. A duplicate id is an
   ERROR.
 - **Tier labels** (`ItemEmission.labels`, entry -> label) for IV4's `ItemTierLabels.lua`: every tier except a
   `heroic_flag` one (the client prints "Heroic" from flag 0x8 itself), plus every retired lock line that carries a
