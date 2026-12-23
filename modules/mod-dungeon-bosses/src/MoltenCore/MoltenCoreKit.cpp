@@ -857,7 +857,11 @@ namespace MoltenCoreKit
         s.at = spot;
         s.leftMs = _spec.lifeMs;
         if (_burn)
-            s.circle = Mechanic::ZoneSetAdd(owner, _burn, spot, _spec.burnRadius, 0ms, Ms(_spec.lifeMs));
+        {
+            // The warning is part of its life.
+            uint32 const burnMs = _spec.lifeMs > _spec.burnWarnMs ? _spec.lifeMs - _spec.burnWarnMs : _spec.lifeMs;
+            s.circle = Mechanic::ZoneSetAdd(owner, _burn, spot, _spec.burnRadius, Ms(_spec.burnWarnMs), Ms(burnMs));
+        }
         if (_spec.pullSpell)
         {
             DungeonKit::ClickJobSpec job;

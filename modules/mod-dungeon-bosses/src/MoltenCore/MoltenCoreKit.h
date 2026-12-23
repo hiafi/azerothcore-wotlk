@@ -397,6 +397,7 @@ namespace MoltenCoreKit
         float burnRadius = 10.f;
         float burnPct = 10.f;
         uint32 burnTickMs = 2000;
+        uint32 burnWarnMs = 2000;               // its ring stands this long before the first burn
         uint32 burnSpell = 0;
         uint32 burnTag = 0;
         uint32 inspireSpell = 0;                // on every enemy within inspireYd; 0: none
