@@ -2741,5 +2741,110 @@ class SunkenTempleGearIdsTest(unittest.TestCase):
         self.assertGreaterEqual(room, 400)
 
 
+class MoltenCoreGearIdsTest(unittest.TestCase):
+    """Molten Core gear stage WP-0 (2026-12-22): the `molten_core_items` reservation, the token, ember and cost ids and
+    the minted-id room, pinned exactly (molten-core-gear.HANDOFF.md s5, s13). The gear is its own PR, merged before the
+    raid build branches; the build reserves `molten_core` after it, past this slice (planned here as constants,
+    224800 and 302250) and pins it in its own class. The effect copies mint from the `item_copies_3` pool
+    (223200-223599, pinned by SunkenTempleGearIdsTest), never from this reservation. Reads ids.yaml and scopes.yaml
+    only (no lock, no live row), so it passes before and after the write run (RB-109)."""
+
+    SLICE = {"spell": (224600, 224799), "creature": (302240, 302249)}
+    # the work package slices (HANDOFF s13): FX, HM and the spares only the orchestrator hands out
+    SPELL_SLICES = {"fx": (224600, 224679), "hm": (224680, 224759), "spare": (224760, 224799)}
+    CREATURE_SLICES = {"fx": (302240, 302241), "hm": (302242, 302246), "spare": (302247, 302249)}
+    # the raid build's planned starts (HANDOFF s5), not reserved here
+    BUILD_PLAN = {"spell": 224800, "creature": 302250}
+    # the Sunken Temple build's reservation this slice follows
+    ST_BUILD = {"spell": (223600, 224599), "creature": (302120, 302239)}
+    TOKENS = (70645, 70656)
+    EMBER = 70660
+    COSTS = (3107, 3120)
+    MINTED = 131  # the write run mints 77475-77605 (HANDOFF s13)
+
+    def test_the_reservation_is_exact(self):
+        got = {table: (cfg["start"], cfg["end"]) for table, cfg in RESERVATIONS["molten_core_items"].items()}
+        self.assertEqual(got, self.SLICE)
+
+    def test_no_overlap_with_any_reservation_or_copy_pool(self):
+        for table, cfg in RESERVATIONS["molten_core_items"].items():
+            for owner, tables in RESERVATIONS.items():
+                if owner != "molten_core_items" and table in tables:
+                    self.assertFalse(_overlap(cfg, tables[table]), f"{table} vs {owner}")
+        block = BLOCKS["item_spell_copy"]
+        spell = RESERVATIONS["molten_core_items"]["spell"]
+        for low, high in [(block["start"], block["end"])] + [(r["start"], r["end"]) for r in block["more"]]:
+            self.assertFalse(_overlap(spell, {"start": low, "end": high}), (low, high))
+
+    def test_the_reservation_sits_inside_the_blocks(self):
+        for table, cfg in RESERVATIONS["molten_core_items"].items():
+            self.assertTrue(BLOCKS[table]["start"] <= cfg["start"] and cfg["end"] <= BLOCKS[table]["end"], table)
+
+    def test_the_slices_tile_the_reservation(self):
+        # FX, HM and the spares follow each other with no gap and no overlap, and cover the reservation exactly
+        for table, slices in (("spell", self.SPELL_SLICES), ("creature", self.CREATURE_SLICES)):
+            cfg = RESERVATIONS["molten_core_items"][table]
+            order = [slices["fx"], slices["hm"], slices["spare"]]
+            self.assertEqual(order[0][0], cfg["start"], table)
+            self.assertEqual(order[-1][1], cfg["end"], table)
+            for (_low, high), (low, _next_high) in zip(order, order[1:]):
+                self.assertEqual(low, high + 1, table)
+
+    def test_the_gear_follows_the_sunken_temple_build(self):
+        cfg = RESERVATIONS["molten_core_items"]
+        build = RESERVATIONS["sunken_temple"]
+        for table, (low, high) in self.ST_BUILD.items():
+            self.assertEqual((build[table]["start"], build[table]["end"]), (low, high), table)
+            self.assertEqual(cfg[table]["start"], high + 1, table)
+
+    def test_the_build_plan_lies_past_the_reservation(self):
+        # the raid build reserves `molten_core` from 224800 (spells) and 302250 (creatures): right after this slice,
+        # inside the blocks, overlapping no reservation; after the build's WP-0 they equal `molten_core`'s starts
+        for table, low in self.BUILD_PLAN.items():
+            self.assertEqual(low, RESERVATIONS["molten_core_items"][table]["end"] + 1, table)
+            self.assertLessEqual(low, BLOCKS[table]["end"], table)
+            for owner, tables in RESERVATIONS.items():
+                if owner != "molten_core" and table in tables:
+                    self.assertFalse(tables[table]["start"] <= low <= tables[table]["end"], (table, owner))
+        build = RESERVATIONS.get("molten_core")
+        if build is not None:  # after the build's WP-0
+            for table, low in self.BUILD_PLAN.items():
+                self.assertEqual(build[table]["start"], low, table)
+
+    def test_tokens_ember_and_costs_sit_inside_their_blocks(self):
+        tokens = BLOCKS["item_set_token"]
+        self.assertTrue(tokens["start"] <= self.TOKENS[0] and self.TOKENS[1] < self.EMBER <= tokens["end"])
+        self.assertEqual(self.TOKENS[1] - self.TOKENS[0] + 1, 12)  # 4 slots x 3 tiers
+        # the ember is a bag item inside the hand-picked `item` block, not in the minted range
+        item = BLOCKS["item"]
+        minted = BLOCKS["item_minted"]
+        self.assertTrue(item["start"] <= self.EMBER <= item["end"])
+        self.assertFalse(minted["start"] <= self.EMBER <= minted["end"])
+        costs = BLOCKS["item_extended_cost"]
+        self.assertTrue(costs["start"] <= self.COSTS[0] and self.COSTS[1] <= costs["end"])
+        self.assertEqual(self.COSTS[1] - self.COSTS[0] + 1, 14)  # 12 token prices plus 20 and 30 embers
+
+    def test_the_scope_owns_the_reservation(self):
+        from lib import scope
+
+        scopes = scope.load_scopes(TOOL_ROOT / "source" / "scopes.yaml", IDS)
+        self.assertIn("molten_core_items", scopes.defs["molten_core"].reservations)
+        for rel in ("items/molten_core_effects.py", "items/molten_core_hard_mode.py", "items/molten_core_list_a.py",
+                    "npcs/molten_core/items.py"):
+            self.assertEqual(scopes.source_scope(rel), "molten_core", rel)
+        # the Blackrock Molten set keeps its own files
+        self.assertEqual(scopes.source_scope("items/molten_set.py"), "molten_set")
+        self.assertEqual(scopes.source_scope("npcs/molten_set/vendors.py"), "molten_set")
+
+    def test_minted_blocks_have_room(self):
+        # predicted (HANDOFF s13): 131 items (77475-77605), 18 limit categories (1248-1265), about 35-40 copies; checked
+        # against the blocks' ends as constants (the lock tails at WP-0 were 77474, 1247 and the third pool), never
+        # against a lock or a live row (both move with the write run, RB-109)
+        self.assertGreaterEqual(BLOCKS["item_minted"]["end"] - 77474, self.MINTED)
+        self.assertGreaterEqual(BLOCKS["item_limit_category"]["end"] - 1247, 18)
+        room = BLOCKS["item_spell_copy"]["more"][-1]["end"] - 223208 + 1
+        self.assertGreaterEqual(room, 40)
+
+
 if __name__ == "__main__":
     unittest.main()

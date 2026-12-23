@@ -10,6 +10,10 @@ expanded after source/world is loaded). The spell carries a placeholder string i
 entry: from the run's assignment, else from the lock file (`source/items/item_ids.lock`; a scoped run loads no
 source/items). A placeholder nothing resolves is an ERROR naming the spell, so a spell never reaches a DBC row or SQL
 with a string in an integer column.
+
+A recipe or Use spell in an item effect family that names a partner item (Molten Core gear stage WP-0, G6: Shadowstrike
+turns into Thunderstrike, and back) is copied per item tier by `lib/item_spell_copies.py`; there a placeholder naming
+the partner's reference tier is rewritten in each copy to the copy's own tier, before this module resolves it.
 """
 
 from __future__ import annotations

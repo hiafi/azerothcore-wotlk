@@ -86,6 +86,11 @@ class ScopeFileTest(unittest.TestCase):
             "items/sunken_temple_hard_mode_effects.py": "sunken_temple",
             "items/sunken_temple_list_c.py": "sunken_temple",
             "npcs/sunken_temple/hard_mode_items.py": "sunken_temple",
+            "items/molten_core_list_a.py": "molten_core",  # gear stage WP-0, 2026-12-22
+            "items/molten_core_hard_mode_effects.py": "molten_core",
+            "items/molten_core_tokens.py": "molten_core",
+            "npcs/molten_core/hydraxis_vendor.py": "molten_core",
+            "items/molten_set.py": "molten_set",  # the Blackrock dungeon set stays apart
             "items/stormwind_stockade_effects.py": "stormwind_stockade",  # the "st" prefixes stay apart
             "items/stratholme_effects.py": "stratholme",
         }
@@ -217,6 +222,36 @@ class OwnershipTest(unittest.TestCase):
         ):
             with self.subTest(space=space, id=entry_id):
                 self.assertEqual(own.owners(space, entry_id), {want})
+
+    def test_item_costs_and_item_vendors_are_owned_without_claiming_the_creature(self):
+        """Molten Core gear WP-0: an item_cost() id belongs to the declaring scope and an item_vendor()'s npc_vendor rows
+        to it by their key (the rows carry their declaring file); the stock vendor creature is not claimed."""
+        from lib import item_sets  # noqa: PLC0415
+        from lib.dsl import sets  # noqa: PLC0415
+
+        scopes = scope.Scopes({n: scope.ScopeDef(n, (), ()) for n in ("molten_core", "deadmines")}, ())
+        cost = {"id": ("cost", 3119), "_decl": sets.item_cost(3119, item=70660, count=20)}
+        vendor = {"id": ("item_vendor", 13278),
+                  "_decl": sets.item_vendor(13278, items=((17223, 3119), (17074, 3119)))}
+        mine = {"entry": 13278, "slot": 0, "item": 17223, "maxcount": 0, "incrtime": 0, "ExtendedCost": 3119}
+        other = {**mine, "slot": 1, "item": 5000}  # a row some other file declared for the same creature
+        unowned = {**mine, "slot": 2, "item": 5001}
+        registry.record_provenance()
+        self.addCleanup(registry.stop_provenance)
+        for entry in (cost, vendor, mine):
+            registry.set_declared_in(entry, SOURCE_DIR / "items" / "molten_core_tokens.py")
+        registry.set_declared_in(other, SOURCE_DIR / "items" / "deadmines.py")
+        dsl = {"item_set_declarations": [cost, vendor], "npc_vendor_rows": [mine, other, unowned]}
+        own = scope.build_ownership(
+            scopes, {}, ["molten_core"], dsl_classes=dsl, spell_entries=[], talents={},
+            table_specs=item_sets.SET_TABLES,
+        )
+        self.assertEqual(own.owners("item_extended_cost", 3119), {"molten_core"})
+        self.assertEqual(own.owners("creature", 13278), frozenset())
+        self.assertEqual(own.row_owners("npc_vendor", mine), {"molten_core"})
+        self.assertEqual(own.row_owners("npc_vendor", other), {"deadmines"})
+        self.assertEqual(own.row_owners("npc_vendor", unowned), frozenset())
+        self.assertEqual(own.row_owners("itemextendedcost_dbc", {"ID": 3119}), {"molten_core"})
 
 
 class StatementTest(unittest.TestCase):

@@ -511,7 +511,9 @@ def build_ownership(
             own.declare("item", item_entry, scope)
         for _tier, cost in getattr(decl, "costs", ()):
             own.declare("item_extended_cost", cost, scope)
-        if hasattr(decl, "sets") and hasattr(decl, "entry"):
+        if hasattr(decl, "cost_id"):  # item_cost(): a currency price (Molten Core gear WP-0)
+            own.declare("item_extended_cost", decl.cost_id, scope)
+        if hasattr(decl, "sets") and hasattr(decl, "entry"):  # set_vendor(); an item_vendor() claims no creature (stock)
             own.declare("creature", decl.entry, scope)
     for family, aura_id in (gcd_aura_ids or {}).items():
         scope = FAMILY_CLASSES.get(family)

@@ -45,6 +45,13 @@ the step-1 base of `item_lib.budget.compute_breakdown` / `ItemBudget::ResolveBud
 factors (`budget_mult`, the set discount: the same on every tier, so they cancel, as the slot multiplier does) and
 without the socket cost (an effect does not shrink because the tier has a socket).
 
+**Item references follow the tier** (Molten Core gear stage WP-0, G6): a raw `EffectItemType_N` that holds an
+`item_key_refs` placeholder (a Use that summons a partner item, `ref("mc_thunderstrike", "heroic")`) and names the
+partner's *reference* tier is rewritten in each tier's copy to the partner's same tier (`ref("mc_thunderstrike",
+"normal")`), so Shadowstrike's Normal copy turns into the Normal Thunderstrike and the Heroic one into the Heroic one.
+A ref to any other tier is left alone. The placeholders resolve in generate.py after the expansion
+(`lib/item_key_refs.py`), from the run's assignment, which holds a `base=` item's stock entry.
+
 **Refused** (ERROR): a family effect that deals damage or heals without potency (it could not scale), a
 `weapon_potency` effect, a hand `bonus_coefficients()` row on a family spell, and a scaled spell that is not declared
 in source/items.
@@ -72,6 +79,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import item_key_refs as _item_key_refs
 from . import potency as _potency
 
 TOOL_ROOT = Path(__file__).resolve().parents[1]
@@ -549,11 +557,21 @@ def _remap_text(text: str, remap: dict[int, int], expressions: dict[str, str]) -
     return text
 
 
+def _retarget_item_ref(value, reference: str | None, tier: str | None):
+    """`value` with its item placeholder moved to `tier`: a raw `EffectItemType_N` ref to the reference tier becomes the
+    same key's `tier` ref; any other value (another tier, a plain entry, a text) is returned as it is."""
+    if reference is None or tier is None or not _item_key_refs.is_ref(value):
+        return value
+    key, ref_tier = _item_key_refs.parse(value)
+    return _item_key_refs.ref(key, tier) if ref_tier == reference else value
+
+
 def build_copies(index: SpellIndex, family: list[int], remap: dict[int, int], ratio: float, note: str,
-                 rating_ratio: float | None = None, tier: str | None = None) -> dict:
+                 rating_ratio: float | None = None, tier: str | None = None, reference: str | None = None) -> dict:
     """The copies of `family` (base id -> copy Spell), `remap` base id -> copy id. Two passes: the scaled effects
     first (their tooltip expressions are what the texts point at), then the texts. `rating_ratio` (default `ratio`)
-    scales the secondary-curve rating auras; `tier` (the tier's name) picks each effect's `copy_floor`."""
+    scales the secondary-curve rating auras; `tier` (the tier's name) picks each effect's `copy_floor`; `reference`
+    (the item's reference tier name) makes a raw `EffectItemType_N` item ref to that tier follow `tier`."""
     copies = {}
     for base in family:
         spell = index.spells[base]
@@ -576,6 +594,9 @@ def build_copies(index: SpellIndex, family: list[int], remap: dict[int, int], ra
             trigger = raw.get(f"EffectTriggerSpell_{n}")
             if trigger and int(trigger) in remap:
                 raw[f"EffectTriggerSpell_{n}"] = remap[int(trigger)]
+            item_column = f"EffectItemType_{n}"
+            if item_column in raw:
+                raw[item_column] = _retarget_item_ref(raw[item_column], reference, tier)
         notes = f"{note}: copy of {base} ({copy.name}), damage and healing potency and stat aura amounts x {ratio:g}"
         if rating_ratio is not None and rating_ratio != ratio and any(
                 e is not None and is_secondary_curve_rating(e) for e in index.spells[base].effects):
@@ -772,7 +793,7 @@ def expand(
         decl = item.decl
         remap = {base: ids[(decl.key, tier.tier, base)] for base in members}
         note = f"Item variants IV10, {decl.key} tier {tier.tier} (ilvl {tier.ilvl})"
-        copies = build_copies(index, members, remap, ratio, note, rating_ratio, tier.tier)
+        copies = build_copies(index, members, remap, ratio, note, rating_ratio, tier.tier, reference.tier)
         for base, copy in copies.items():
             try:
                 entry = copy.to_entry()

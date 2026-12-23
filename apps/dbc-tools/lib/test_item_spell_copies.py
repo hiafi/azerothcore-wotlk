@@ -16,6 +16,9 @@ Checks:
     the refusals (including two equal-potency family effects with different floors, and a floor outside any scaled
     family); on the real source only the four Blackfathom Deeps Normal payouts declare one, and every other
     item's copies are byte-identical with and without the tier name that selects floors;
+  - item references follow the tier (Molten Core gear stage WP-0, G6): a raw `EffectItemType_N` placeholder naming the
+    partner item's reference tier is rewritten in each copy to the copy's own tier, a ref to another tier or a plain
+    entry is left alone, and the resolved entries name the partner's matching tier;
   - the real source: the three VanCleef hard mode items get 21 copies at 205410-205430 with the expected families,
     and the committed ItemSpellCopies.h matches what those copies render.
 
@@ -36,6 +39,7 @@ TOOL_ROOT = Path(__file__).resolve().parents[1]
 sys.path[:] = [p for p in sys.path if Path(p or ".").resolve() != Path(__file__).resolve().parent]
 sys.path.insert(0, str(TOOL_ROOT))
 
+from lib import item_key_refs  # noqa: E402
 from lib import item_spell_copies as C  # noqa: E402
 from lib import item_variants  # noqa: E402
 from lib.dsl import items as D  # noqa: E402
@@ -469,6 +473,90 @@ class ReferenceTierTest(unittest.TestCase):
 
         self.assertEqual(ladders.VANILLA_DUNGEON.effect_reference, "heroic")
         self.assertEqual(ladders.VANILLA_HARD_MODE.effect_reference, "heroic_hm")
+
+
+class ItemRefFollowsTierTest(unittest.TestCase):
+    """Molten Core gear stage WP-0 (G6): Shadowstrike's Use turns the weapon into Thunderstrike and the other way round,
+    so each tier's copy of the Use must name the partner's same tier. A raw `EffectItemType_N` placeholder of the
+    partner's reference tier follows the copy's tier; any other value stays."""
+
+    CREATE_ITEM = 24
+    LADDER = D.ladder(
+        "pair", effect_reference="heroic",
+        normal=D.tier(step=0, ilvl=71, quality=EPIC, required_level=60, label="Normal"),
+        heroic=D.tier(step=1, ilvl=101, quality=EPIC, required_level=60, label="Heroic"),
+    )
+
+    def _use(self, spell_id: int, name: str, item_type) -> Spell:
+        effect = Effect(type=self.CREATE_ITEM, implicit_target_a=1)
+        return Spell(id=spell_id, name=name, cooldown_ms=0, effects=[effect],
+                     raw_overrides=_raw(EffectItemType_1=item_type))
+
+    def _pair(self, shadow_ref, thunder_ref):
+        family = Family()
+        shadow_use, thunder_use = self._use(110, "To Thunder", shadow_ref), self._use(111, "To Shadow", thunder_ref)
+        family.spells = [shadow_use, thunder_use]
+        items = []
+        for n, (key, use) in enumerate((("shadow", shadow_use), ("thunder", thunder_use))):
+            decl = D.item(key, name=key, like=10587, ladder=self.LADDER, primary=None, secondary="Crit (Solo)",
+                          spells=(D.use_spell(use, scale="budget"),))
+            items.append(resolved_item(decl, TRINKET, 72500 + 10 * n))
+        return run(items, family=family)
+
+    def _column(self, out, key: str, tier: str, base: int):
+        remap = next(t.remap for t in out.tiers if (t.key, t.tier) == (key, tier))
+        return by_id(out)[remap[base]]["_spell"].raw_overrides["EffectItemType_1"]
+
+    def test_a_copy_names_the_partner_in_its_own_tier(self):
+        out, _ = self._pair(item_key_refs.ref("thunder", "heroic"), item_key_refs.ref("shadow", "heroic"))
+        self.assertFalse(out.errors, out.errors)
+        self.assertEqual([(t.key, t.tier) for t in out.tiers], [("shadow", "normal"), ("thunder", "normal")])
+        self.assertEqual(self._column(out, "shadow", "normal", 110), item_key_refs.ref("thunder", "normal"))
+        self.assertEqual(self._column(out, "thunder", "normal", 111), item_key_refs.ref("shadow", "normal"))
+
+    def test_the_reference_tiers_declared_spell_is_untouched(self):
+        _, dsl = self._pair(item_key_refs.ref("thunder", "heroic"), item_key_refs.ref("shadow", "heroic"))
+        declared = next(e for e in dsl["spells"] if e["id"] == 110)
+        self.assertEqual(declared["_spell"].raw_overrides["EffectItemType_1"], item_key_refs.ref("thunder", "heroic"))
+
+    def test_a_ref_to_another_tier_or_a_plain_entry_stays(self):
+        out, _ = self._pair(item_key_refs.ref("thunder", "normal"), 17223)
+        self.assertFalse(out.errors, out.errors)
+        self.assertEqual(self._column(out, "shadow", "normal", 110), item_key_refs.ref("thunder", "normal"))
+        self.assertEqual(self._column(out, "thunder", "normal", 111), 17223)
+
+    def test_build_copies_directly(self):
+        family = Family()
+        family.spells = [self._use(110, "A", item_key_refs.ref("p", "heroic"))]
+        index = C.SpellIndex.build(family.dsl_classes())
+        retargeted = C.build_copies(index, [110], {110: 205500}, 1.0, "t", None, "normal", "heroic")[110]
+        self.assertEqual(retargeted.raw_overrides["EffectItemType_1"], item_key_refs.ref("p", "normal"))
+        for tier, reference in ((None, "heroic"), ("normal", None), (None, None)):  # no tier or no reference: as before
+            kept = C.build_copies(index, [110], {110: 205500}, 1.0, "t", None, tier, reference)[110]
+            self.assertEqual(kept.raw_overrides["EffectItemType_1"], item_key_refs.ref("p", "heroic"))
+
+    def test_the_resolved_entries_name_the_partners_matching_tier(self):
+        out, dsl = self._pair(item_key_refs.ref("thunder", "heroic"), item_key_refs.ref("shadow", "heroic"))
+        out.apply(dsl)
+        # the run's assignment: a base= item's first tier is its stock entry (Shadowstrike 17074, Thunderstrike 17223),
+        # its Heroic tier a minted one
+        entries = {("shadow", "normal"): 17074, ("shadow", "heroic"): 77534,
+                   ("thunder", "normal"): 17223, ("thunder", "heroic"): 77535}
+        spells = [e for e in dsl["spells"] if e["id"] in {110, 111} | set(out.copy_ids)]
+        self.assertEqual(item_key_refs.resolve(spells, entries), [])
+        by = {e["id"]: e["raw_overrides"]["EffectItemType_1"] for e in spells if e.get("raw_overrides")}
+        self.assertEqual(by[110], 77535)  # Heroic Shadowstrike's Use -> Heroic Thunderstrike
+        self.assertEqual(by[111], 77534)
+        shadow_normal = next(t.remap[110] for t in out.tiers if (t.key, t.tier) == ("shadow", "normal"))
+        thunder_normal = next(t.remap[111] for t in out.tiers if (t.key, t.tier) == ("thunder", "normal"))
+        self.assertEqual(by[shadow_normal], 17223)  # Normal Shadowstrike's Use -> the stock Thunderstrike
+        self.assertEqual(by[thunder_normal], 17074)
+
+    def test_a_non_potency_use_in_a_scaled_family_passes(self):
+        family = Family()
+        family.spells = [self._use(110, "A", item_key_refs.ref("p", "heroic"))]
+        index = C.SpellIndex.build(family.dsl_classes())
+        self.assertEqual(C.family_problems(index, [110], family.dsl_classes(), "x"), [])
 
 
 class StatAuraTest(unittest.TestCase):
