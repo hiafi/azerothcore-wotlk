@@ -998,6 +998,14 @@ namespace DungeonKit
         soak.tag = job.spec.tag;
         if (uint32 const mask = job.spec.phaseMask)
             soak.configure = [mask](BossMechanics::MechanicRef& ref) { ref.PhaseMask(mask); };     // BM-W1 (F18)
+        if (job.spec.configureSoak)
+            soak.configure = [phase = std::move(soak.configure), more = job.spec.configureSoak](
+                BossMechanics::MechanicRef& ref)
+            {
+                if (phase)
+                    phase(ref);
+                more(ref);
+            };
         soak.dungeon = job.spec.dungeon;
         soak.boss = job.spec.boss;
         soak.name = job.spec.name;

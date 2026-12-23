@@ -64,6 +64,8 @@ namespace DungeonKit
 
     void RaidBossAI::Reset()
     {
+        if (_won)
+            return;     // the slot is DONE: BossAI::_Reset would set it back to NOT_STARTED
         if (_inFight)
             EndFight(Raid::FightEnd::Reset);
         BossAI::_Reset();
@@ -72,6 +74,11 @@ namespace DungeonKit
 
     void RaidBossAI::JustEngagedWith(Unit* who)
     {
+        if (_won)
+        {
+            me->CombatStop(true);
+            return;
+        }
         BossAI::_JustEngagedWith(who);
         if (!me->IsEngaged() || me->IsInEvadeMode() || !me->IsAlive())
             return;     // BossAI evaded (a required boss is not done)
@@ -80,6 +87,12 @@ namespace DungeonKit
 
     void RaidBossAI::EnterEvadeMode(EvadeReason why)
     {
+        if (_won)
+        {
+            EngagementOver();
+            me->CombatStop(true);
+            return;     // no walk home, no reset
+        }
         if (_inFight && me->IsAlive() && !me->IsInEvadeMode())
         {
             Raid::FightEnd const reason = Raid::EvadeReasonFor(_gmEnd, AnyLivingPlayer());
@@ -95,21 +108,47 @@ namespace DungeonKit
     void RaidBossAI::JustDied(Unit* killer)
     {
         if (_inFight)
-        {
-            _lootAdded = 0;
-            _chests = 0;
-            OnKill(killer);
-            std::string const detail = KillDetail();
-            Log("kill", Acore::StringFormat("time={} count={} loot={} added={} chests={} killer={}{}{}",
-                FightMs() / 1000, _count.Held(), _count.Loot(), _lootAdded, _chests,
-                killer ? killer->GetName() : "-", detail.empty() ? "" : " ", detail));
-            EndFight(Raid::FightEnd::Kill);
-        }
+            FinishKill(killer, false);
         BossAI::_JustDied();       // events, scheduler, summons; the boss state DONE and saved
+    }
+
+    void RaidBossAI::FinishKill(Unit* killer, bool win)
+    {
+        _lootAdded = 0;
+        _chests = 0;
+        OnKill(killer);
+        FrameKilled(killer);
+        std::string const detail = KillDetail();
+        Log("kill", Acore::StringFormat("time={} count={} loot={} added={} chests={} killer={}{}{}{}",
+            FightMs() / 1000, _count.Held(), _count.Loot(), _lootAdded, _chests,
+            killer ? killer->GetName() : "-", win ? " win=1" : "", detail.empty() ? "" : " ", detail));
+        EndFight(Raid::FightEnd::Kill);
+    }
+
+    bool RaidBossAI::Win(Unit* credit)
+    {
+        if (!_inFight || _won || !me->IsAlive())
+            return false;
+        FinishKill(credit, true);
+        _won = true;            // before the combat stop: nothing it triggers may evade or reset the slot
+        if (me->IsEngaged())
+            EngagementOver();
+        me->CombatStop(true);
+        me->GetThreatMgr().ClearAllThreat();
+        BossAI::_JustDied();    // the same end as a death: events, scheduler, summons; the slot DONE and saved
+        OnWon();
+        return true;
     }
 
     void RaidBossAI::UpdateAI(uint32 diff)
     {
+        FrameTick(diff);
+        if (_won)
+        {
+            UpdateIdle(diff);
+            return;
+        }
+
         if (!UpdateVictim())
         {
             UpdateIdle(diff);
@@ -131,6 +170,8 @@ namespace DungeonKit
             OnBeat();
         }
 
+        if (_inFight && me->IsAlive())
+            FrameUpdate(diff);
         if (_inFight && me->IsAlive())
             UpdateFight(diff);
     }
@@ -340,6 +381,8 @@ namespace DungeonKit
             _count.Loot(), who ? who->GetName() : "-", detail.empty() ? "" : " ", detail));
 
         OnPull(who);
+        if (_inFight)
+            FramePulled(who);
     }
 
     void RaidBossAI::EndFight(Raid::FightEnd reason)
@@ -349,6 +392,7 @@ namespace DungeonKit
         _inFight = false;
         _lastEnd = reason;
 
+        FrameEnding(reason);
         OnFightEnd(reason);
         StripFightAuras();
         summons.DespawnAll();
