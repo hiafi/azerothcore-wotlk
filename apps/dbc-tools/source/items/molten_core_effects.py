@@ -36,10 +36,10 @@ Every scaled effect is declared at the Heroic tier (76 Epic, RAID_T1's effect re
 `scale="budget"`: the Normal tier (66 Epic) gets a copy at budget(66) / budget(76) = 0.9123 (potency, primary stat
 auras), 0.7429 for the secondary-curve ratings (lib/item_spell_copies.py). Two Equips carry no number a copy could scale
 and are declared without `scale=` (the same spells on both tiers): Earthshaker's stun and Spinal Reaper's restore (a
-plain ENERGIZE: the copy builder scales aura amounts only; designer question in the STAGE-FX report). Damage is a flat
-number per item level (G7 A: base potency only, rebase exempt, no spell power or attack power coefficient); the two
-heals are spell power potency, heal kinds (G7 A); percents and durations stay. No Normal floor binds (section 14.6:
-every rebuilt payout reads several times its stock number on Normal; the STAGE-FX report prints the comparison).
+plain ENERGIZE: the copy builder scales aura amounts only; flat on both tiers by user ruling D6 A, 2026-12-22). Damage
+is a flat number per item level (G7 A: base potency only, rebase exempt, no spell power or attack power coefficient);
+the two heals are spell power potency, heal kinds (G7 A); percents and durations stay. No Normal floor binds (section
+14.6: every rebuilt payout reads several times its stock number on Normal; the STAGE-FX report prints the comparison).
 
 Ids: the `molten_core_items` reservation (source/ids.yaml), FX slice 224600-224679: this file 224600-224635,
 224636-224679 spare. No creature (302240-302241 unused).
@@ -865,8 +865,8 @@ spinal_reaper_restore_224633 = spell(
           'stock\'s), 20 rage (200, the engine stores rage x10) and 20 runic power (200, x10); the engine gives each '
           'unit only the powers it has (a warrior has no mana, a Death Knight no rage), as the stock spell did. No '
           'number scales: a plain ENERGIZE is not an aura, so the copy builder would keep it (scale_amount acts on '
-          'aura effects only); the item declares it without scale= and both tiers restore the same (designer '
-          'question, STAGE-FX report). SUPPRESS_CASTER_PROCS. Look: stock 21186 (SV 32, icon 70).',
+          'aura effects only); the item declares it without scale= and both tiers restore the same (user '
+          'ruling D6 A). SUPPRESS_CASTER_PROCS. Look: stock 21186 (SV 32, icon 70).',
     raw_overrides=kit.raw('Restores $s1 mana, $/10;s2 rage or $/10;s3 runic power.', spell_level=1,
                           SpellVisualID_1=_SV_SPINAL_REAPER, AttributesEx3=kit.ATTR3_SUPPRESS_CASTER_PROCS),
 )

@@ -3,8 +3,9 @@
 // pools and the raid build's planned `molten_core` block; the once-per-cast roll taken after the filters; the payout
 // rule (engaged with the wearer or its group, no breakable crowd control, never a player-side unit); the item-cast
 // check; the ally and helpful-spell rules; Lifted Doom's charge (one per cast, its heal rule) and its dispel pick (a
-// curse first, else the first magic effect); the area pick Earthshaker and Thunderstrike use (the enemy hit first, the
-// nearest that hold, the cap); the per-wearer cap; the deferred payout's place check.
+// curse first, else the first magic effect); the area pick Earthshaker and Thunderstrike use (the enemy hit first when
+// the list holds it, as Earthshaker's area does; Thunderstrike's chain list holds only the jumps; then the nearest that
+// hold, the cap); the per-wearer cap; the deferred payout's place check.
 #include "../src/MoltenCore/MoltenCoreListItemsLogic.h"
 #include "check.h"
 #include <array>

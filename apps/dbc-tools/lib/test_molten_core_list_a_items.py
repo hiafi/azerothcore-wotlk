@@ -7,11 +7,11 @@ Checks:
     this test selects its own keys, never a prefix), one declaration per stock entry (20 `base=` items, 12 new), the
     bosses' counts (8 / 8 / 8 / 8), declared boss by boss in route order and in the HANDOFF table's order;
   - the doc's stats: each item's primary and secondaries are exactly the stats docs/dungeons/molten-core-rework.md
-    ## Loot names for it (Stamina is everywhere, so it is left out) plus the one ruled gain (G5: the Right Claw takes
-    Crit); when the nested docs repo is present (set MOLTEN_CORE_GEAR_DOCS_DIR to the docs root, the test appends
-    `dungeons/` itself) the hub's table and the loot copy docs/dungeons/raid-loot-t1.md "### Molten Core" are parsed:
-    the two agree row for row (86 rows) and this file's table equals the rows of its four bosses (names, boss, call,
-    type, slot, stats);
+    ## Loot names for it (Stamina is everywhere, so it is left out); the Right Claw is Agility alone, as the doc says
+    (D1 A replaced G5's Crit: `primary_only=True`, the LS2 opt-out, pinned by its own test); when the nested docs repo
+    is present (set MOLTEN_CORE_GEAR_DOCS_DIR to the docs root, the test appends `dungeons/` itself) the hub's table
+    and the loot copy docs/dungeons/raid-loot-t1.md "### Molten Core" are parsed: the two agree row for row (86 rows)
+    and this file's table equals the rows of its four bosses (names, boss, call, type, slot, stats);
   - the doc's type and slot: the look donor (`like=`) or the stock entry (`base=`) has the class, subclass and
     InventoryType the doc names, and no declaration overrides one; no alter changes its slot;
   - levels: every Normal tier is 66 Epic and every Heroic tier 76 Epic with the Heroic flag, required level 60 on every
@@ -101,9 +101,12 @@ LIST = {
     "mc_brutality_blade": (GARR, 18832, "Agi Crit Vers"),
     "mc_drillborer_disk": (GARR, 17066, "Str Block"),
 }
-# The one ruled gain over the doc's stat cell: G5 A gives the Right Claw Crit (Solo), the doc says "Agility; keeps its
-# haste proc" (a doc correction in the report).
-RULED_GAINS = {"mc_eskhandars_right_claw": {"Crit"}}
+# Ruled gains over the doc's stat cell: none. G5 A gave the Right Claw Crit (Solo); the user's ruling after wave 1
+# (D1 A, 2026-12-22) took it back, so the Claw reads as the doc says, "Agility; keeps its haste proc".
+RULED_GAINS: dict[str, set[str]] = {}
+# The Right Claw's materialized item_template stat lines with the opt-out, (stat type, value): Agility 3 takes the whole
+# budget, Stamina 7 is the tier's baseline.
+CLAW_STAT_LINES = {"normal": [(3, 8), (7, 11)], "heroic": [(3, 9), (7, 14)]}
 NAMES = {
     "mc_cuffs_of_the_unwoven_curse": "Cuffs of the Unwoven Curse",
     "mc_manastorm_leggings": "Manastorm Leggings",
@@ -309,7 +312,7 @@ DONORS = {
     "mc_cuffs_of_the_unwoven_curse": 22667, "mc_lucifrons_lifted_doom": 833, "mc_doomspitter": 20599,
     "mc_libram_of_lifted_curses": 29388, "mc_belt_of_the_unfrenzied_hound": 21675,
     "mc_bracers_of_the_quenched_rune": 19578, "mc_frenzied_hounds_fang": 17904, "mc_idol_of_the_frenzied_pack": 29390,
-    "mc_wraps_of_the_burned_off_curse": 19595, "mc_cord_of_the_doused_rune": 16458, "mc_cloak_of_rained_ash": 13007,
+    "mc_wraps_of_the_burned_off_curse": 19595, "mc_cord_of_the_doused_rune": 16458, "mc_cloak_of_rained_ash": 19526,
     "mc_rubble_bound_bracers": 16546,
 }
 # Columns a declaration sets beyond the look (key -> columns), besides `bonding` on a new item: the three resistance
@@ -573,9 +576,8 @@ class MoltenCoreListAItemsTest(unittest.TestCase):
                 self.assertEqual(len(stat_names(decl) & PRIMARIES), 1, key)
             else:
                 self.assertEqual(len(stat_names(decl) & PRIMARIES), 0, key)
-            self.assertFalse(
-                set(decl.secondary.split(",")[0].replace(" (Solo)", "").replace(" (Any)", "").split("/")) & PRIMARIES,
-                key)
+            secondary = (decl.secondary or "").split(",")[0]
+            self.assertFalse(set(secondary.replace(" (Solo)", "").replace(" (Any)", "").split("/")) & PRIMARIES, key)
 
     def test_the_doc_tables_when_present(self):
         """The hub doc's list and the raid-loot tracker's copy, parsed: the two agree row for row (all 86 rows), and
@@ -730,20 +732,21 @@ class MoltenCoreListAItemsTest(unittest.TestCase):
         # the shape that carries a ring's two stats: Quick Strike Ring is shape 38
         self.assertEqual(self.decls["mc_quick_strike_ring"].secondary, "Haste/CDH")
         # no three-secondary shape on this list (the doc names at most two)
-        self.assertEqual({k for k, d in self.decls.items() if d.secondary.count("/") == 2}, set())
+        self.assertEqual({k for k, d in self.decls.items() if (d.secondary or "").count("/") == 2}, set())
 
     def test_secondary_counts(self):
-        """The list's secondary split: ten items with one secondary (the Solo secondaries, the Right Claw's Crit
-        counted) and twenty-two with two."""
+        """The list's secondary split: the Right Claw with none (D1 A), nine items with one secondary (the Solo
+        secondaries) and twenty-two with two."""
         by_count = {}
         for key, (_, _, stats) in LIST.items():
             secondaries = [s for s in stats.split() if s not in ("Str", "Agi", "Int", "Spi")]
             secondaries += sorted(RULED_GAINS.get(key, set()))
             by_count.setdefault(len(secondaries), []).append(key)
-        self.assertEqual({n: len(v) for n, v in by_count.items()}, {1: 10, 2: 22})
+        self.assertEqual({n: len(v) for n, v in by_count.items()}, {0: 1, 1: 9, 2: 22})
+        self.assertEqual(by_count[0], ["mc_eskhandars_right_claw"])
         self.assertEqual(set(by_count[1]), {
             "mc_heavy_dark_iron_ring", "mc_lucifrons_lifted_doom", "mc_libram_of_lifted_curses",
-            "mc_frenzied_hounds_fang", "mc_eskhandars_right_claw", "mc_earthshaker", "mc_idol_of_the_frenzied_pack",
+            "mc_frenzied_hounds_fang", "mc_earthshaker", "mc_idol_of_the_frenzied_pack",
             "mc_ring_of_spell_power", "mc_gutgore_ripper", "mc_drillborer_disk",
         })
 
@@ -764,21 +767,29 @@ class MoltenCoreListAItemsTest(unittest.TestCase):
                     "mc_idol_of_the_frenzied_pack"):
             self.assertIsNotNone(self.decls[key].primary, key)
 
-    def test_the_primary_led_claw(self):
-        """The Right Claw is primary-led (G5 A): the live 8000 share, Agility with Crit (Solo); nobody else sets a
-        share but the five jewelry rows (0)."""
-        from lib.item_variants import SOLO_PRIMARY_SHARE  # noqa: PLC0415
-
-        self.assertEqual(SOLO_PRIMARY_SHARE, 8000)
+    def test_the_primary_only_claw(self):
+        """The Right Claw is primary only (D1 A, user 2026-12-22): Agility and no secondary, `primary_only=True` (the
+        opt-out of the level 60 LS2 Solo secondary), so both tiers keep primary_share 10000 and the freed budget is
+        Agility (Normal 8, Heroic 9; Crit (Solo) at 8000 read 6 / Crit 2 and 7 / Crit 3). Nobody else in the list opts
+        out or sets a share but the five jewelry rows (0). Set 261 and the rebuilt haste proc stay (other tests)."""
         shares = {k: d.primary_share for k, d in self.decls.items() if d.primary_share is not None}
-        self.assertEqual(shares, {k: 0 for k in NO_PRIMARY} | {"mc_eskhandars_right_claw": 8000})
+        self.assertEqual(shares, {k: 0 for k in NO_PRIMARY})
+        self.assertEqual({k for k, d in self.decls.items() if d.primary_only}, {"mc_eskhandars_right_claw"})
         claw = self.decls["mc_eskhandars_right_claw"]
-        self.assertEqual((claw.primary, claw.secondary), ("Agility (Solo)", "Crit (Solo)"))
+        self.assertEqual((claw.primary, claw.secondary), ("Agility (Solo)", None))
+        for tier in TIERS:
+            built = self.built["mc_eskhandars_right_claw"][tier]
+            self.assertEqual(int(built.plan["itemization"]["primary_share"]), 10000, tier)
+            self.assertEqual(built.stats, {"Agi": CLAW_STAT_LINES[tier][0][1]}, tier)
+            lines = sorted((int(built.row[f"stat_type{n}"]), int(built.row[f"stat_value{n}"])) for n in range(1, 11)
+                           if int(built.row[f"stat_value{n}"]))
+            self.assertEqual(lines, CLAW_STAT_LINES[tier], tier)
+            self.assertEqual(int(built.row["itemset"]), 261, tier)
 
     def test_tank_stats(self):
         """Dodge and Block go on the four tank pieces the doc names and nowhere else in this list; each is a Strength
         piece except the Agility belt."""
-        tank = {k for k, d in self.decls.items() if re.search(r"Dodge|Parry|Block", d.secondary)}
+        tank = {k for k, d in self.decls.items() if re.search(r"Dodge|Parry|Block", d.secondary or "")}
         self.assertEqual(tank, TANK_STAT_KEYS)
         for key in TANK_STAT_KEYS - {"mc_belt_of_the_unfrenzied_hound"}:
             self.assertEqual(self.decls[key].primary, "Strength (Solo)", key)

@@ -686,6 +686,32 @@ class SoloSecondaryTest(unittest.TestCase):
         got = [(t.itemization["secondary_shape_id"], t.itemization["primary_share"]) for t in exp.items[0].tiers]
         self.assertEqual(got, [(47, 10000), (47, 8000), (47, 8000)])
 
+    def test_primary_only_keeps_ten_thousand_on_every_tier(self):
+        # the opt-out: the Rare and Epic tiers keep the whole budget on the primary, no Solo secondary, no warning
+        exp, rows = self.solo(secondary=None, primary_only=True)
+        self.assertEqual([share for _, share in rows], [10000] * 3)
+        self.assertEqual(exp.warnings, [])
+        self.assertTrue(exp.items[0].decl.primary_only)
+        # the default is off: the same declaration without the flag converts (test_default_secondary_goes_solo...)
+        self.assertFalse(girdle(secondary=None).primary_only)
+        _, rows = self.solo(secondary=None, primary_share=10000, primary_only=True)  # an explicit 10000 is the same
+        self.assertEqual([share for _, share in rows], [10000] * 3)
+
+    def test_primary_only_declaration_rules(self):
+        for kw, pattern in (
+            (dict(secondary="Haste (Solo)"), "primary= and secondary=None"),  # girdle() declares a secondary
+            (dict(primary=None, secondary=None), "give primary= and/or secondary="),
+            (dict(primary=None, secondary="Haste (Solo)"), "primary= and secondary=None"),
+            (dict(secondary=None, primary_share=8000), "no secondary shape means primary_share 10000"),
+            (dict(secondary=None, suffix_pool=5), "drop itemization=\"live\" / suffix_pool="),
+            (dict(secondary=None, primary_only=1), "primary_only= is True or False"),
+        ):
+            kw.setdefault("primary_only", True)
+            with self.subTest(kw=kw), self.assertRaisesRegex(D.ItemDeclarationError, pattern):
+                girdle(**kw)
+        with self.assertRaisesRegex(D.ItemDeclarationError, "drop itemization"):
+            D.item("dm_live", base=5192, itemization="live", primary_only=True, ladder=ladder_dungeon())
+
     def test_apply_solo_secondary_directly(self):
         _, shapes = item_variants._item_lib()
         catalog = shapes.catalog(self.tables())

@@ -38,9 +38,10 @@ copies `LIKE_COLUMNS` from a stock item (or they are passed as columns). Stats a
 `stat_value*`, `dmg_*`, `block`; `armor` on a slot with an armor curve): they come from the budget. Shapes are
 `item_shape.name` strings, or `item_shape.shape_id` ints for a declaration read from a lock file
 (source/items/quest_rewards.py); `primary=None` is the Null shape, 100% secondary; `secondary=None` gives the primary
-the whole budget; checked at resolve time. `itemization="live"` adopts a stock item's live `item_itemization` row on
-its first tier. Deltas are fractions of the tier's own baseline (`extra_stamina=0.25` is +25% of the tier's Stamina),
-so they scale with the item level.
+the whole budget, but a Rare or Epic tier then takes one Solo secondary at primary_share 8000 (level 60 stat curve LS2,
+`lib/item_variants.py`) unless `primary_only=True` keeps the whole budget on the primary; checked at resolve time.
+`itemization="live"` adopts a stock item's live `item_itemization` row on its first tier. Deltas are fractions of the
+tier's own baseline (`extra_stamina=0.25` is +25% of the tier's Stamina), so they scale with the item level.
 
 **Effects.** `spells=(use_spell(...), equip_spell(...), hit_spell(...))` puts the same effect on every tier, unless it
 is declared with `scale="budget"` (IV10): then every tier but the ladder's effect reference tier (`ladder(...,
@@ -422,6 +423,9 @@ class ItemDecl:
     columns: tuple[tuple[str, object], ...] = ()
     unique_equip: bool | None = None  # None: True when the item has an effect (IV10 follow-up 1, lib/item_limits.py)
     suffix_pool: int | None = None  # item_enchantment_template entry: the random suffix carries the secondaries
+    # True: every tier keeps primary_share 10000 (no secondary stat); the level 60 LS2 Solo secondary is skipped. Needs
+    # a primary and secondary=None (Molten Core's Eskhandar's Right Claw, user ruling 2026-12-22).
+    primary_only: bool = False
 
     @property
     def where(self) -> str:
@@ -444,7 +448,8 @@ def item(
     free_dps: bool = False, tier_extra_dps: dict | None = None, weapon_role: str | None = None, spells=None,
     keep_spells: bool = False, sockets=None,
     socket_bonus: int | None = None, overrides: dict | None = None, unique_equip: bool | None = None,
-    suffix_pool: int | None = None, weapon_spell_power_mult: float | None = None, **columns,
+    suffix_pool: int | None = None, weapon_spell_power_mult: float | None = None, primary_only: bool = False,
+    **columns,
 ) -> ItemDecl:
     """Declares an item on `ladder` (see the module docstring). `key` names it in the lock file forever: the ids of
     its tiers stay with the key whatever its name, level or shapes later become. `columns` are other `item_template`
@@ -462,10 +467,12 @@ def item(
     random suffix carry the secondaries: no secondary shape (`secondary_shape_id` 0, leave `secondary=` out),
     `RandomSuffix` = the pool on every tier, and the suffix is sized from the unspent secondary budget (C4 A1;
     `primary_share` defaults to 6000, or 0 without a primary). `weapon_spell_power_mult=` (weapon scaling WS0b, a
-    number in [0, 2]) is the weapon's spell power multiplier m: the weapon carries `round(k_sp(slot) x DPS x m)`
-    Spell Power off budget and no budgeted Spell Power (lib/weapon_spell_power.py); undeclared it is 1.0 on a caster
-    role weapon and 0 otherwise, and every tier carries the item's m. Checks here are the ones that need no live data;
-    `lib/item_variants.py` checks the rest when generate.py resolves the item."""
+    number in [0, 2]) is the weapon's spell power multiplier m: the weapon carries `round(k_sp(slot) x DPS x m)` Spell
+    Power off budget and no budgeted Spell Power (lib/weapon_spell_power.py); undeclared it is 1.0 on a caster role
+    weapon and 0 otherwise, and every tier carries the item's m. `primary_only=True` (needs a primary and
+    `secondary=None`, no `suffix_pool=` or `itemization="live"`) opts the item out of the level 60 LS2 Solo secondary:
+    every tier keeps primary_share 10000, the primary the whole budget, no secondary line. Checks here are the ones that
+    need no live data; `lib/item_variants.py` checks the rest when generate.py resolves the item."""
     where = f"item({key!r})"
     if not isinstance(key, str) or not _KEY_RE.match(key):
         raise ItemDeclarationError(f"{where}: the key must match {_KEY_RE.pattern}")
@@ -540,6 +547,15 @@ def item(
             raise ItemDeclarationError(f"{where}: no secondary shape means primary_share 10000, not {primary_share}")
         if budget_mult is not None and (not _number(budget_mult) or not 0 < budget_mult <= 2):
             raise ItemDeclarationError(f"{where}: budget_mult={budget_mult!r} must be a number in (0, 2]")
+    if not isinstance(primary_only, bool):
+        raise ItemDeclarationError(f"{where}: primary_only= is True or False")
+    if primary_only:
+        if itemization is not None or suffix_pool is not None:
+            raise ItemDeclarationError(
+                f"{where}: primary_only=True sets the declared shares; drop itemization=\"live\" / suffix_pool="
+            )
+        if primary is None or secondary is not None:
+            raise ItemDeclarationError(f"{where}: primary_only=True needs primary= and secondary=None")
     if unique_equip is not None and not isinstance(unique_equip, bool):
         raise ItemDeclarationError(f"{where}: unique_equip= is True, False or None (None: True for an effect item)")
     if not isinstance(free_dps, bool):
@@ -622,6 +638,7 @@ def item(
         socket_bonus=socket_bonus, overrides=override_tuple, columns=tuple(sorted(columns.items())),
         unique_equip=unique_equip, suffix_pool=suffix_pool,
         weapon_spell_power_mult=None if weapon_spell_power_mult is None else float(weapon_spell_power_mult),
+        primary_only=primary_only,
     )
     active = _registry._active
     if active is not None:

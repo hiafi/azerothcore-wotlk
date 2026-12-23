@@ -493,11 +493,13 @@ class HydraxisVendorTest(unittest.TestCase):
     def test_the_expansion_accepts_the_vendor(self):
         """`item_sets._expand_item_vendors` (the code generate.py runs) turns the declaration into ten npc_vendor rows:
         slots 0-9, the entry's own item, ExtendedCost 3119, maxcount 0, incrtime 0, and no error or warning, with fake
-        resolved entries (the real ones come from the write run)."""
+        resolved entries (the real ones come from the write run): in-memory stand-ins 1-10, outside every ids.yaml
+        block and the item_minted block, so they never read as a probe."""
+        fake = range(1, 11)
         decls = list(self.costs.values())
         out = item_sets.SetExpansion()
         item_sets._expand_item_costs(out, decls, id_blocks.IDS, set(self.csv))
-        items = {key: SimpleNamespace(tiers=[SimpleNamespace(tier="heroic_hm", entry=77475 + n)])
+        items = {key: SimpleNamespace(tiers=[SimpleNamespace(tier="heroic_hm", entry=fake[n])])
                  for n, key in enumerate(HYDRAXIAN_KEYS)}
         dsl = {"creature_template_edits": self.npc.creature_template_edits}
         vendor = [(self.vendors[0], {"id": ("item_vendor", HYDRAXIS), "_decl": self.vendors[0]})]
@@ -506,7 +508,7 @@ class HydraxisVendorTest(unittest.TestCase):
         self.assertEqual(out.warnings, [])  # the flag edit is declared, so the run is quiet
         self.assertEqual([(r["entry"], r["slot"], r["item"], r["ExtendedCost"], r["maxcount"], r["incrtime"])
                           for r in out.vendor_rows],
-                         [(HYDRAXIS, n, 77475 + n, PIECE_COST, 0, 0) for n in range(10)])
+                         [(HYDRAXIS, n, fake[n], PIECE_COST, 0, 0) for n in range(10)])
 
     def test_a_token_is_never_sold_yet(self):
         """No npc_vendor row of the run names one of the four hard mode tokens (Q3 A)."""

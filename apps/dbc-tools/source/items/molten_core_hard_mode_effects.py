@@ -768,7 +768,10 @@ rising_tide_224703 = spell(
     id=224703, name='Rising Tide', school=School.FROST, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0,
     mana_cost=0, mana_cost_pct=0, range_yards=kit.PAYOUT_RANGE, duration_ms=0,
     effects=[Effect(type=EffectType.HEAL, sp_potency=_RISING_TIDE_POTENCY, potency_kind='heal',
-                    time_basis_ms=kit.PAYOUT_MS, implicit_target_a=_TARGET_UNIT_TARGET_ALLY)],
+                    time_basis_ms=kit.PAYOUT_MS, implicit_target_a=_TARGET_UNIT_TARGET_ALLY,
+                    # the second heal's reach, for the Mantle's $224703a1 token only: a single-target ally effect never
+                    # reads its radius; the script searches with kRisingTideRadius, the same 10 yd (the test pins both)
+                    radius_yards=_RISING_TIDE_RADIUS)],
     spell_icon_id=_ICON_RIPTIDE,
     notes='Molten Core hard mode, Mantle of the Rising Tide: the tide\'s heal, cast by the wearer (triggered) on the '
           'ally healed (the data\'s PROC_TRIGGER_SPELL) and, from spell_mc_item_mantle_of_the_rising_tide, on the '
@@ -782,7 +785,7 @@ rising_tide_224703 = spell(
 mantle_of_the_rising_tide_224702 = kit.equip_aura(
     224702, 'Mantle of the Rising Tide', School.FROST, [_proc_trigger(rising_tide_224703.id)],
     'Your heals have a chance to wash over the target, healing it for ' + pot_text(rising_tide_224703) + ' and the '
-    f'lowest injured ally within {int(_RISING_TIDE_RADIUS)} yd of it for as much.',
+    'lowest injured ally within $224703a1 yd of it for as much.',
     _ICON_RIPTIDE,
     'Molten Core hard mode, Mantle of the Rising Tide (Hydraxian Waterlords; cloak, Intellect, Mastery, Cooldown '
     'Haste; healer), the Equip: a passive PROC_TRIGGER_SPELL aura that heals the ally healed with 224703. spell_proc: '

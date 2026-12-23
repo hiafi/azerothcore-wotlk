@@ -11,7 +11,9 @@ Duke Hydraxis's stock (molten_core_list_c.py and the tokens file).
 Rulings applied (user 2026-12-22, HANDOFF section 11, G1 to G27; Q15 to Q19 "all as recommended"):
   G1  Epic on both tiers: every declaration passes `ilvl=66` and `quality=EPIC` (a stock row below 66 rises, one above
       falls); Heroic is the ladder's 76 Epic copy with the stock 0x8 flag (`RAID_T1`, G15)
-  G5  Eskhandar's Right Claw takes Crit (Solo), primary-led (the live 8000 share); its haste proc is rebuilt on potency
+  G5  Eskhandar's Right Claw: its haste proc is rebuilt on potency. The Crit (Solo) of Q5 A is replaced by the user's
+      ruling after wave 1 (2026-12-22, D1 A): no secondary stat, Agility plus the effect (`primary_only=True`, the
+      opt-out of the level 60 LS2 Solo secondary; primary_share 10000 on both tiers)
   G6  the Right Claw's own set 261 (Spirit of Eskhandar) stays on both tiers (G8): no `itemset` column
   G7  every damage payout is flat per item level on base potency; heals on spell power potency; tank absorbs on base
       potency (the spells are FX's, molten_core_effects.py)
@@ -45,8 +47,9 @@ necks and the four rings) carries secondaries only (`primary=None`, `primary_sha
   - Medallion of Steadfast Might 17065 (Neck 68 / 60, Strength 8, Dodge 11, Defense 11, Stamina 12): now Haste,
     Versatility; Strength, Dodge and Defense go (no primary)
   - Eskhandar's Right Claw 18203 (Fist, main-hand 66 / 60, Agility 15, Stamina 11, 1.5 s, 48.0 DPS, set 261, maxcount 1,
-    Chance on hit Eskhandar's Rage 22640 at 2.4 procs a minute): now Agility, Crit (Solo), primary-led; set 261 and
-    maxcount 1 stay; the stock proc slot goes and FX's rebuilt Eskhandar's Rage takes it (+100 Haste rating for 5 sec)
+    Chance on hit Eskhandar's Rage 22640 at 2.4 procs a minute): now Agility alone (no secondary, D1 A); set 261
+    and maxcount 1 stay; the stock proc slot goes and FX's rebuilt Eskhandar's Rage takes it (+100 Haste rating for 5
+    sec)
   - Earthshaker 17073 (Mace, two-hand 66 / 60, 3.5 s, 62.6 DPS, no stats, Chance on hit 21152 at 1 proc a minute and the
     Equip 9332): now Strength, Versatility (Solo); the knockdown proc is rebuilt (FX), 9332 is absorbed
   - Striker's Mark 17069 (Bow 69 / 60, Hit 15, Stamina 12, Equip 9332): now Agility, Crit, Versatility; no ammo
@@ -106,15 +109,17 @@ gear; the bonus is a stock +4 rating by the first secondary:
 **The 12 new items** copy a stock look (`like=`, look only: class, subclass, display, material, sheath, inventory type,
 delay) and are Bind on Pickup Epic at 66 with required level 60. The donors are GEAR-FACTS 5's picks rechecked at launch
 (HANDOFF 14.8) with two changes: Cord of the Doused Rune takes Marshal's Leather Cinch 16458 and Cloak of Rained Ash
-takes Mageflame Cloak 13007, because the proposed Sash of Mercy 14553 and Cloak of Flames 3475 are rows of Molten
-Core's own stock old-world pool (live creature_loot_template and references, 2026-12-22: the pool the raid build
-removes, but "never a stock Molten Core drop" binds this stage). Doomspitter takes Polished Ironwood Crossbow 20599,
-a stock Emeriss drop (map 409 is not Emeriss; the T2 dragons design names no crossbow). The visuals are unverified
-offline. Relics show an icon only. The crossbow and the bow need no ammo (`ammo_type=NO_AMMO`).
+takes Battle Healer's Cloak 19526 (a Warsong Gulch quartermaster cloak, display 32066, which no other item wears),
+because the proposed Sash of Mercy 14553 and Cloak of Flames 3475 are rows of Molten Core's own stock old-world pool
+(live creature_loot_template and references, 2026-12-22: the pool the raid build removes, but "never a stock Molten Core
+drop" binds this stage). The first swap pick, Mageflame Cloak 13007, is a Ragnaros drop (his reference 30171, review
+MAJOR 2), so the fix pass rescanned with Ragnaros, Majordomo's cache and every reference included. Doomspitter takes
+Polished Ironwood Crossbow 20599, a stock Emeriss drop (map 409 is not Emeriss; the T2 dragons design names no
+crossbow). The visuals are unverified offline. Relics show an icon only. The crossbow and the bow need no ammo
+(`ammo_type=NO_AMMO`).
 """
 
 from lib.dsl.items import Quality, Socket, equip_spell, item, use_spell
-from lib.item_variants import SOLO_PRIMARY_SHARE
 
 from .ladders import RAID_T1
 from .molten_core_effects import (
@@ -138,10 +143,6 @@ ILVL = 66  # T1 raid Normal; stock levels run 61 to 71
 REQUIRED_LEVEL = 60  # a new item would default to ilvl - 5 = 61, above the level 60 cap
 NO_AMMO = 0  # a bow, gun or crossbow needs no ammo (hunter rework Q3); ranged_weapons.py skips owned entries
 EXTRA_STAMINA = 0.25  # "extra Stamina" on the Heavy Dark Iron Ring: a quarter more than the tier's baseline
-
-# Eskhandar's Right Claw keeps the primary-led share the live conversion carries (8000: the level 60 curve's share for
-# a primary-only Epic, `SOLO_PRIMARY_SHARE`, HANDOFF 17).
-PRIMARY_LED = SOLO_PRIMARY_SHARE
 
 R, B = Socket.RED, Socket.BLUE
 
@@ -196,10 +197,11 @@ item("mc_medallion_of_steadfast_might", base=17065, ilvl=ILVL, quality=EPIC, lad
 item("mc_frenzied_hounds_fang", name="Frenzied Hound's Fang", like=17904, ilvl=ILVL, quality=EPIC,
      required_level=REQUIRED_LEVEL, bonding=BOP, ladder=RAID_T1, primary="Agility (Solo)", secondary="Proc (Solo)",
      spells=(equip_spell(frenzied_hounds_fang_224602, scale="budget"),))
-# Fist weapon, main-hand: Agility, Crit (Solo, G5 A), primary-led; keeps set 261 (G8: the 0.9 set discount) and its
-# stock maxcount 1. The Chance on hit Eskhandar's Rage 22640 is rebuilt on potency (FX 4).
+# Fist weapon, main-hand: Agility only (D1 A: no secondary stat; `primary_only=True` skips the LS2 Solo secondary, so
+# the whole stat budget is Agility); keeps set 261 (G8: the 0.9 set discount) and its stock maxcount 1. The Chance on
+# hit Eskhandar's Rage 22640 is rebuilt on potency (FX 4).
 item("mc_eskhandars_right_claw", base=18203, ilvl=ILVL, quality=EPIC, ladder=RAID_T1, primary="Agility (Solo)",
-     secondary="Crit (Solo)", primary_share=PRIMARY_LED,
+     primary_only=True,
      spells=(equip_spell(eskhandars_right_claw_224606, scale="budget"),))
 # Mace, two-hand: Strength, Versatility. The knockdown proc 21152 is rebuilt (FX 3); the stock Equip 9332 folds in.
 item("mc_earthshaker", base=17073, ilvl=ILVL, quality=EPIC, ladder=RAID_T1, primary="Strength (Solo)",
@@ -233,9 +235,9 @@ item("mc_sabatons_of_the_flamewalker", base=19144, ilvl=ILVL, quality=EPIC, ladd
 # Plate legs: Strength, Dodge, Mastery; required level 56 to 60; the Fire and Shadow resistances are cleared.
 item("mc_flamewaker_legplates", base=18861, ilvl=ILVL, quality=EPIC, required_level=REQUIRED_LEVEL, fire_res=0,
      shadow_res=0, ladder=RAID_T1, primary="Strength (Solo)", secondary="Dodge/Mastery")
-# New: Cloak, Spirit, Versatility, Proc Chance; the look of 13007 (Mageflame Cloak; the proposed Cloak of Flames is a
-# stock Molten Core drop).
-item("mc_cloak_of_rained_ash", name="Cloak of Rained Ash", like=13007, ilvl=ILVL, quality=EPIC,
+# New: Cloak, Spirit, Versatility, Proc Chance; the look of 19526 (Battle Healer's Cloak; the proposed Cloak of Flames
+# and the first swap, Mageflame Cloak 13007, are stock Molten Core drops).
+item("mc_cloak_of_rained_ash", name="Cloak of Rained Ash", like=19526, ilvl=ILVL, quality=EPIC,
      required_level=REQUIRED_LEVEL, bonding=BOP, ladder=RAID_T1, primary="Spirit (Solo)",
      secondary="Versatility/Proc")
 # Ring: Proc Chance (Solo); no primary. Equip: Intellect for 10 sec (FX 5); FX's proc replaces the stock Equip 18050.

@@ -533,8 +533,8 @@ class MoltenCoreHardModeItemsTest(unittest.TestCase):
             self.assertEqual(raw["EquippedItemClass"], -1, spell_id)
             self.assertNotIn("{pot", raw.get("Description_Lang_enUS", ""), spell_id)
             self.assertNotIn("{pot", raw.get("AuraDescription_Lang_enUS", ""), spell_id)
-        # typed numbers never, except the Pearl's and the Bracers' lockouts and the tide's 10 yd (no token holds them)
-        allowed = {PEARL: ("30 sec",), BRACERS: ("1 min",), RISING: ("10 yd",)}
+        # typed numbers never, except the Pearl's and the Bracers' lockouts (no 3.3.5 token holds an internal cooldown)
+        allowed = {PEARL: ("30 sec",), BRACERS: ("1 min",)}
         for spell_id in DECLARED:
             text = self._raw(spell_id).get("Description_Lang_enUS", "")
             for typed in allowed.get(spell_id, ()):
@@ -545,6 +545,10 @@ class MoltenCoreHardModeItemsTest(unittest.TestCase):
         # HM-Q1 C: the 60 sec internal cooldown is stated with the same $s1 (the threshold amount), never typed
         self.assertIn("This cannot occur more than once every $s1 sec.", self._description(SIGNET))
         self.assertIn("below $s1% health", self._description(BRACERS))
+        # the tide's reach is the heal's own radius token (R NIT 3), the same 10 yd as the script's search
+        self.assertIn("lowest injured ally within $224703a1 yd of it", self._description(RISING))
+        self.assertEqual(self._decl_effect(RISING_TIDE).radius_yards, 10.0)
+        self.assertIn("float constexpr kRisingTideRadius = 10.0f;", self.header)
         self.assertIn("below $s2% health", self._description(CAUTERIZING))
 
     def test_proc_rows(self):

@@ -513,7 +513,11 @@ def build_ownership(
             own.declare("item_extended_cost", cost, scope)
         if hasattr(decl, "cost_id"):  # item_cost(): a currency price (Molten Core gear WP-0)
             own.declare("item_extended_cost", decl.cost_id, scope)
-        if hasattr(decl, "sets") and hasattr(decl, "entry"):  # set_vendor(); an item_vendor() claims no creature (stock)
+        # set_vendor() claims its creature. An item_vendor() claims none here (its creature is stock), but a
+        # creature_template_columns() edit on the same creature does, through `_DECLARED_ID_LISTS`
+        # ("creature_template_edits"): Molten Core's npcflag edit on Duke Hydraxis 13278 makes the creature, and so
+        # every npc_vendor row keyed on it, the molten_core scope's.
+        if hasattr(decl, "sets") and hasattr(decl, "entry"):
             own.declare("creature", decl.entry, scope)
     for family, aura_id in (gcd_aura_ids or {}).items():
         scope = FAMILY_CLASSES.get(family)

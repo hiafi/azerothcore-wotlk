@@ -12,8 +12,9 @@
  *                                  magic effect) harmful to that unit is removed.
  *   spell_mc_item_earthshaker      224605 (the stun): its area keeps the enemy hit and the enemies a payout may reach,
  *                                  in sight of the enemy hit, nearest first, MaxTargets (5) in all.
- *   spell_mc_item_thunderstrike    224623 (Chain Lightning): its chain keeps the enemy hit and the jumps to enemies a
- *                                  payout may reach, the chain targets (3) in all.
+ *   spell_mc_item_thunderstrike    224623 (Chain Lightning): the enemy hit is always struck (the engine adds it
+ *                                  before the script); its jumps keep only enemies a payout may reach, so the chain
+ *                                  targets (3) in all at most.
  *
  * Nothing is cast here: the heal is the aura's own PROC_TRIGGER_SPELL, the two filters cut a target list. The dispel
  * runs from the proc handler (as a Cleanse would from its effect) and logs one DEBUG line, "mc-items lifted doom
@@ -139,9 +140,11 @@ class spell_mc_item_earthshaker : public SpellScript
 // Sulfuron Harbinger: Thunderstrike
 
 // 224623 Chain Lightning (and its tier copies): the engine's chain (TARGET_UNIT_TARGET_ENEMY, 3 targets, the magic
-// 10 yd jump) reaches the script as one list; it keeps the enemy hit first, then the jumps to enemies a payout may
-// reach that the enemy hit can see, the chain targets in all (FilterArea). A jump removed stays removed (the chain is
-// not searched again), so a pack with a crowd-controlled enemy may take fewer jumps.
+// 10 yd jump) hands the script only the jumps, at most ChainTarget - 1 of them (Spell::SelectImplicitChainTargets adds
+// the enemy hit earlier, so it is always struck and never in this list). The filter keeps the jumps to enemies a
+// payout may reach that the enemy hit can see, nearest first (FilterArea; the cap passed is ChainTarget, which the
+// list never exceeds, so the total stays at 3). A jump removed stays removed (the chain is not searched again), so a
+// pack with a crowd-controlled enemy may take fewer jumps.
 class spell_mc_item_thunderstrike : public SpellScript
 {
     PrepareSpellScript(spell_mc_item_thunderstrike);
