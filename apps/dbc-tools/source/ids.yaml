@@ -1567,3 +1567,35 @@ reservations:
   molten_core_items:
     spell: {start: 224600, end: 224799}
     creature: {start: 302240, end: 302249}
+  # Molten Core build (WP-0, 2026-12-23; .agents/plans/molten-core-build/molten-core-build.HANDOFF.md s3.3), scope
+  # [molten_core_items, molten_core]. Past the gear's `molten_core_items` (224600-224799 / 302240-302249). Spells in
+  # per-WP slices: S0 and KT-MC shared (the seven brands, the chest) 224800-224899, D1 Lucifron 224900-224999, D2
+  # Magmadar 225000-225079, D3 Gehennas 225080-225159, D4 Garr 225160-225239, D5 Shazzrah 225240-225319, D6 Geddon
+  # 225320-225399, D7 Sulfuron 225400-225479, D8 Golemagg 225480-225559, D9 Majordomo 225560-225679, D10 Ragnaros
+  # 225680-225799, D10H the seven runes 225800-225879, T1 trash kinds A 225880-225959, T2 trash kinds B 225960-226039,
+  # spare 226040-226199 (orchestrator only). Creatures: S0 and KT-MC 302250-302264, D1 302265-302274, D2 302275-302279,
+  # D3 302280-302284, D4 302285-302294, D5 302295-302309, D6 302310-302319, D7 302320-302334, D8 302335-302339, D9
+  # 302340-302354, D10 302355-302374, D10H 302375-302384, T1 302385-302394, T2 302395-302404, spare 302405-302449.
+  # Gameobjects: S0 and KT-MC 301650-301654, D5 301655-301659, D7 301660-301664, D9 301665-301669, D10 301670-301679,
+  # D10H 301680-301684, spare 301685-301699. V (visuals): SpellVisual, Kit and EffectName 94260-94299; creature
+  # display and model 90500-90519 (unreserved again since the boss mechanics markers moved to 91000, see the
+  # creaturedisplayinfo block); GameObjectDisplayInfo 90002-90009 (7 rows are live: 90001, 90020, 90030, 90035, 90036,
+  # 90070, 90071); SoundEntries 90191-90199. Record-only picks (kinds ids.yaml has no table for): drill tags
+  # 1600-1799 (in mod-boss-mechanics: shared 1600-1619, D1 1620-1634, D2 1635-1649, D3 1650-1664, D4 1665-1679, D5
+  # 1680-1694, D6 1695-1709, D7 1710-1724, D8 1725-1739, D9 1740-1754, D10 1755-1769, D10H 1770-1779, T1 1780-1789, T2
+  # 1790-1799), MapDifficulty 1020, dungeon_access 142, DungeonEncounter 1201-1210 (the heroic copies of the ten
+  # encounters), creature_immunities from 1983, reference_loot_template from 1702010 (L), gossip_menu from 5300071 and
+  # npc_text from 921062 (S0, L), `creature_heroic` locks from 310983 (H alone mints them). Checked free 2026-12-23,
+  # WP-0: live SELECTs (spell_dbc, spell_proc, spell_script_names, spell_group, spell_linked_spell, creature_template
+  # and its model, addon and text tables, smart_scripts, creature and gameobject spawns, gameobject_template, the
+  # display, visual, sound, MapDifficulty, access, encounter and immunity tables, reference loot, gossip and npc_text),
+  # every worktree's ids.yaml, source/, modules and pending SQL (molten-core-build.STAGE-WP0-REPORT.md).
+  molten_core:
+    spell: {start: 224800, end: 226199}
+    creature: {start: 302250, end: 302449}
+    gameobject: {start: 301650, end: 301699}
+    spellvisual: {start: 94260, end: 94299}  # SpellVisual, Kit and EffectName
+    creaturedisplayinfo: {start: 90500, end: 90519}
+    creaturemodeldata: {start: 90500, end: 90519}
+    gameobjectdisplayinfo: {start: 90002, end: 90009}
+    soundentries: {start: 90191, end: 90199}

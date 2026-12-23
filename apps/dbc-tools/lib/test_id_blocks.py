@@ -550,6 +550,11 @@ class ReservationTest(unittest.TestCase):
             self.assertEqual(RESERVATIONS["bossmechanics"][table]["end"], BLOCKS[table]["end"])
             for owner, tables in RESERVATIONS.items():
                 if table in tables:
+                    if owner == "molten_core":
+                        # the Molten Core build's visuals slice (WP-0 2026-12-23, HANDOFF s3.3) reuses 90500-90519; the
+                        # markers' cleanup only drops rows there that are theirs by name (patch_bossmechanics_markers)
+                        self.assertEqual((tables[table]["start"], tables[table]["end"]), (90500, 90519), table)
+                        continue
                     self.assertFalse(_overlap(tables[table], {"start": 90500, "end": 90699}), (owner, table))
         self.assertGreater(RESERVATIONS["bossmechanics"]["spell"]["start"], RESERVATIONS["warrior"]["spell"]["end"])
 
