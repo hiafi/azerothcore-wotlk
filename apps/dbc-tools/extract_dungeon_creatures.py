@@ -9,7 +9,7 @@ lib/dungeon_extract.py's docstring). Read-only on the database: SELECTs through 
 
 - `--mysql` defaults to `$DBC_TOOLS_MYSQL` (the replay_diff.py convention); `--database` to `acore_world`.
 - `--map` limits the run to those map ids (repeatable); default the 19 dungeons. A raid map of
-  `dungeon_extract.RAID_MAPS` (309 Zul'Gurub) is extracted only when named.
+  `dungeon_extract.RAID_MAPS` (309 Zul'Gurub, 409 Molten Core) is extracted only when named.
 - `--check` writes nothing: it prints, per dungeon, whether the file would change, and exits 1 when any would.
 
 A missing file is created with a heroic-off `dungeon(...)` call. An existing file keeps everything outside the

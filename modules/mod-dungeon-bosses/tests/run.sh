@@ -25,7 +25,8 @@
 # Razorfen Downs bosses' IdolLogic.h, TutenkashLogic.h, MordreshLogic.h, GluttonLogic.h, RagglesnoutLogic.h,
 # AmnennarLogic.h and TheLongColdLogic.h, MaraudonRework.h, the Maraudon bosses' NoxxionLogic.h, RazorlashLogic.h,
 # VyletongueLogic.h, MeshlokLogic.h, CelebrasLogic.h, RotgripLogic.h, LandslideLogic.h, GizlockLogic.h,
-# TheradrasLogic.h and MotherOfTheCentaurLogic.h, the shared kit's pure
+# TheradrasLogic.h and MotherOfTheCentaurLogic.h, MoltenCoreRework.h, the Molten Core bosses' and trash kits'
+# src/MoltenCore/*Logic.h, the shared kit's pure
 # src/Kit/DungeonKit{Math,State,Arena,Logic,Ids,Floor,Flow,WallLogic,FrontLogic,RingLogic,ZoneLogic,WingLogic,
 # WaterLogic,SoakLogic,ArenaEdgeLogic,LightLogic,MineLogic,ComboLogic,SwapLogic,RaidCount,Loot,RaidLogic,TrailLogic,
 # GuardLogic,LanternLogic,DreamLogic,FieldsLogic,BarLatch,LaneLogic,TouchLogic,RoamerLogic,WallRayLogic,FeastLogic,
@@ -80,6 +81,7 @@ declare -A aliases=(
   [molten_core]='^molten_core_'
   [mara]='^mara_|^kit_(feast|kill_order|chase_ramp)_test$'
   [sunk]='^sunk_|^kit_(dream|dream_worlds|touch|bar_latch)_test$'
+  [mcore]='^mcore_'
   [razorfen_kraul]='^razorfen_kraul_|^kit_(fields|bar_latch|lanes)_test$'
   [blackfathom_deeps]='^blackfathom_deeps_|^kit_(lanes|touch|lights|fronts)_test$'
   [kit]='^(dungeon_)?kit_'
@@ -446,6 +448,23 @@ tests=(
   sunk_wardens_return_test
   sunk_defenders_test
   sunk_kit_test
+  mcore_test
+  mcore_kit_test
+  mcore_brands_test
+  mcore_trash_test
+  mcore_lucifron_test
+  mcore_magmadar_test
+  mcore_gehennas_test
+  mcore_garr_test
+  mcore_shazzrah_test
+  mcore_geddon_test
+  mcore_sulfuron_test
+  mcore_golemagg_test
+  mcore_majordomo_test
+  mcore_ragnaros_test
+  mcore_seven_runes_test
+  mcore_trash_a_test
+  mcore_trash_b_test
   kit_dream_worlds_test
 )
 

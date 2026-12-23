@@ -6,6 +6,7 @@
 // The shared dungeon kit (KT-1): spell_dungeon_refflat_damage / spell_dungeon_refflat_periodic
 void AddSC_dungeon_kit_spells();
 void AddSC_dungeon_kit_raid();
+void AddSC_dungeon_kit_flight();                    // StraightFlights (Molten Core KT-MC)
 
 // Deadmines (map 36): the shared kit
 void AddSC_instance_deadmines_rework();
@@ -382,6 +383,24 @@ void AddSC_boss_atalalarion_rework();               // D7: Atal'alarion (Atalala
 void AddSC_atalalarion_hard_mode_rework();          // D7H: The Wardens Return (.dbtest sunk atalhm)
 void AddSC_defenders_sunken_temple_rework();        // D8: the six statue Defenders (.dbtest sunk defenders)
 void AddSC_dungeon_bosses_sunk_commandscript();
+// Molten Core (map 409, a raid): the instance with the runes and the brands, the boss, hard mode and trash kit stubs
+// every WP fills (src/MoltenCore/; HANDOFF 3.2) and the `.dbtest mc` shell. The gear's two files keep their own lines.
+void AddSC_instance_molten_core_rework();           // S0: the instance, the runes (go_mcore_rune)
+void AddSC_mcore_kit();                             // KT-MC: the encounter kit, the brands and the trash frame
+void AddSC_boss_lucifron_rework();                  // D1: Lucifron (.dbtest mc lucifron)
+void AddSC_boss_magmadar_rework();                  // D2: Magmadar (.dbtest mc magmadar)
+void AddSC_boss_gehennas_rework();                  // D3: Gehennas (.dbtest mc gehennas)
+void AddSC_boss_garr_rework();                      // D4: Garr (.dbtest mc garr)
+void AddSC_boss_shazzrah_rework();                  // D5: Shazzrah (.dbtest mc shazzrah)
+void AddSC_boss_baron_geddon_rework();              // D6: Baron Geddon (.dbtest mc geddon)
+void AddSC_boss_sulfuron_rework();                  // D7: Sulfuron Harbinger (.dbtest mc sulfuron)
+void AddSC_boss_golemagg_rework();                  // D8: Golemagg (.dbtest mc golemagg)
+void AddSC_boss_majordomo_rework();                 // D9: Majordomo Executus (.dbtest mc majordomo)
+void AddSC_boss_ragnaros_rework();                  // D10: Ragnaros (RagnarosFight.h's hooks; .dbtest mc ragnaros)
+void AddSC_ragnaros_hard_mode_rework();             // D10H: the seven runes (.dbtest mc runes)
+void AddSC_mcore_trash_kits_a();                    // T1: trash kit A
+void AddSC_mcore_trash_kits_b();                    // T2: trash kit B
+void AddSC_dungeon_bosses_mc_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
 // `.wbtest` (src/WorldBosses/WorldBossKit.cpp; the boss WPs never edit this file)
 void AddSC_world_bosses_rework();
@@ -537,6 +556,7 @@ void Addmod_dungeon_bossesScripts()
 {
     AddSC_dungeon_kit_spells();
     AddSC_dungeon_kit_raid();
+    AddSC_dungeon_kit_flight();
     AddSC_instance_deadmines_rework();
     AddSC_boss_rhahk_zor_rework();
     AddSC_boss_miner_johnson_rework();
@@ -807,6 +827,21 @@ void Addmod_dungeon_bossesScripts()
     AddSC_boss_atalalarion_rework();
     AddSC_atalalarion_hard_mode_rework();
     AddSC_defenders_sunken_temple_rework();
+    AddSC_instance_molten_core_rework();
+    AddSC_mcore_kit();
+    AddSC_boss_lucifron_rework();
+    AddSC_boss_magmadar_rework();
+    AddSC_boss_gehennas_rework();
+    AddSC_boss_garr_rework();
+    AddSC_boss_shazzrah_rework();
+    AddSC_boss_baron_geddon_rework();
+    AddSC_boss_sulfuron_rework();
+    AddSC_boss_golemagg_rework();
+    AddSC_boss_majordomo_rework();
+    AddSC_boss_ragnaros_rework();
+    AddSC_ragnaros_hard_mode_rework();
+    AddSC_mcore_trash_kits_a();
+    AddSC_mcore_trash_kits_b();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();
@@ -847,7 +882,8 @@ void Addmod_dungeon_bossesScripts()
     // after the boss files: they register their `.dmtest` / `.sfktest` / `.dbtest scholo` / `.dbtest strat` /
     // `.dbtest brs` / `.dbtest brd` / `.dbtest sm` / `.dbtest rfc` / `.dbtest zf` / `.dbtest gnomer` /
     // `.dbtest uldaman` / `.dbtest zg` / `.dbtest stockade` / `.dbtest diremaul` / `.dbtest wailing` /
-    // `.dbtest kraul` / `.dbtest bfd` / `.dbtest rfd` / `.dbtest mara` tables from their AddSC_ functions
+    // `.dbtest kraul` / `.dbtest bfd` / `.dbtest rfd` / `.dbtest mara` / `.dbtest sunk` / `.dbtest mc` tables from
+    // their AddSC_ functions
     AddSC_dungeon_bosses_dmtest_commandscript();
     AddSC_dungeon_bosses_sfktest_commandscript();
     AddSC_dungeon_bosses_scholo_commandscript();
@@ -868,4 +904,5 @@ void Addmod_dungeon_bossesScripts()
     AddSC_dungeon_bosses_rfd_commandscript();
     AddSC_dungeon_bosses_mara_commandscript();
     AddSC_dungeon_bosses_sunk_commandscript();
+    AddSC_dungeon_bosses_mc_commandscript();
 }
