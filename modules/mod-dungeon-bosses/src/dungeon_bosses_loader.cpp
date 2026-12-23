@@ -400,6 +400,7 @@ void AddSC_boss_ragnaros_rework();                  // D10: Ragnaros (RagnarosFi
 void AddSC_ragnaros_hard_mode_rework();             // D10H: the seven runes (.dbtest mc runes)
 void AddSC_mcore_trash_kits_a();                    // T1: trash kit A
 void AddSC_mcore_trash_kits_b();                    // T2: trash kit B
+void AddSC_mcore_trash_packs();                     // T0: the pack table (pull to spawn guid)
 void AddSC_dungeon_bosses_mc_commandscript();
 // T1 world bosses (Azuregos map 1, Lord Kazzak map 0; WP-WS0): the open-world frame's lockout hooks, both bosses and
 // `.wbtest` (src/WorldBosses/WorldBossKit.cpp; the boss WPs never edit this file)
@@ -842,6 +843,7 @@ void Addmod_dungeon_bossesScripts()
     AddSC_ragnaros_hard_mode_rework();
     AddSC_mcore_trash_kits_a();
     AddSC_mcore_trash_kits_b();
+    AddSC_mcore_trash_packs();
     AddSC_world_bosses_rework();
     AddSC_strat_hard_mode_items();
     AddSC_sfk_hard_mode_items();
