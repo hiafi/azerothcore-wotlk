@@ -142,9 +142,9 @@ class spell_mc_item_earthshaker : public SpellScript
 // 224623 Chain Lightning (and its tier copies): the engine's chain (TARGET_UNIT_TARGET_ENEMY, 3 targets, the magic
 // 10 yd jump) hands the script only the jumps, at most ChainTarget - 1 of them (Spell::SelectImplicitChainTargets adds
 // the enemy hit earlier, so it is always struck and never in this list). The filter keeps the jumps to enemies a
-// payout may reach that the enemy hit can see, nearest first (FilterArea; the cap passed is ChainTarget, which the
-// list never exceeds, so the total stays at 3). A jump removed stays removed (the chain is not searched again), so a
-// pack with a crowd-controlled enemy may take fewer jumps.
+// payout may reach that the enemy hit can see, in the engine's order (FilterArea; the cap passed is ChainTarget, which
+// the list never exceeds, so the total stays at 3). A jump removed stays removed (the chain is not searched again), so
+// a pack with a crowd-controlled enemy may take fewer jumps.
 class spell_mc_item_thunderstrike : public SpellScript
 {
     PrepareSpellScript(spell_mc_item_thunderstrike);
