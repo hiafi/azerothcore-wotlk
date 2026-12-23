@@ -119,6 +119,8 @@ namespace MoltenCoreHardModeItems
     // Purging Flame Signet (Q18 A): "an ability with a cooldown of 1 min or longer". The cast spell's base cooldown is
     // the larger of its RecoveryTime and CategoryRecoveryTime as the SpellInfo holds them (before Cooldown Haste and
     // talents); it qualifies at the threshold (the aura's amount, 60 sec) or more. A spell with no cooldown never does.
+    // The raise's own limit, at most once every 60 sec, is the proc row's internal cooldown (data): the engine starts
+    // it after this check passed, so only a qualifying cast spends it.
     constexpr std::uint32_t BaseCooldownMs(std::uint32_t recoveryMs, std::uint32_t categoryRecoveryMs)
     {
         return recoveryMs > categoryRecoveryMs ? recoveryMs : categoryRecoveryMs;

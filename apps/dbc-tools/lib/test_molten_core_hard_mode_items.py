@@ -213,7 +213,6 @@ SPELL_ATTEMPTS = 2 / 3              # casts a second (damaging spells, heals)
 MELEE_ATTEMPTS = 1.3                # landed melee or ranged attacks a second
 CRIT_CHANCE = 0.25                  # Frozen Ember
 LOW_ALLY_SHARE = 0.2                # heals on an ally below 35% (Cauterizing Ember)
-SIGNET_CYCLE_S = 60.0               # a qualifying cast about once a minute
 TIDE_SWING_S = 1.0                  # Tidecarver: the next swing after the arming
 
 
@@ -543,6 +542,8 @@ class MoltenCoreHardModeItemsTest(unittest.TestCase):
             self.assertNotRegex(text, r"(?<![$\w.])\d+(?: sec| min| yd|%)", spell_id)
         self.assertIn("Stacks up to $224685u times.", self._description(BRAND))
         self.assertIn("a cooldown of $s1 sec or longer", self._description(SIGNET))
+        # HM-Q1 C: the 60 sec internal cooldown is stated with the same $s1 (the threshold amount), never typed
+        self.assertIn("This cannot occur more than once every $s1 sec.", self._description(SIGNET))
         self.assertIn("below $s1% health", self._description(BRACERS))
         self.assertIn("below $s2% health", self._description(CAUTERIZING))
 
@@ -556,7 +557,7 @@ class MoltenCoreHardModeItemsTest(unittest.TestCase):
             HEART: (0x4400, 0x2, 0x2, 0x3, 100.0, 0, 0, 0),             # landed heals
             MAGMA: (0x2A8, 0x0, 0x0, 0x0, 100.0, 1000, 0, 0),           # struck (TAKEN: no phase mask)
             BRANDS: (0x11000, 0x1, 0x2, 0x3, 15.0, 7000, 0, 0),
-            SIGNET: (0x15510, 0x7, 0x1, 0x0, 100.0, 0, 0, 0),
+            SIGNET: (0x15510, 0x7, 0x1, 0x0, 100.0, 60000, 0, 0),       # every own cast; HM-Q1 C: 60 sec ICD
             TIDECARVER: (0x28, 0x0, 0x0, 0x30, 100.0, 3000, 0, 0),      # dodged or parried
             CARVING_TIDE: (0x14, 0x1, 0x2, 0x3, 100.0, 0, 1, 0),        # the next melee hit, one charge
             EMBER: (0x154, 0x1, 0x2, 0x2, 50.0, 6000, 0, 0),            # critical hits only
@@ -638,6 +639,8 @@ class MoltenCoreHardModeItemsTest(unittest.TestCase):
                              (AURA_MOD_RATING, mask, amount), spell_id)
             self.assertEqual(self.spells[spell_id]["duration_ms"], 10000, spell_id)
         self.assertEqual(self._amount(SIGNET), 60)          # the threshold in sec
+        # HM-Q1 C: the tooltip shows the internal cooldown with $s1 too, so the two must be the same number
+        self.assertEqual(self.procs[SIGNET]["Cooldown"], self._amount(SIGNET) * 1000)
         self.assertEqual(self._amount(BRACERS), 35)         # the threshold in percent
         self.assertEqual(self._amount(CAUTERIZING, 2), 35)
         self.assertEqual(self.spells[EMBERS_SPENT]["duration_ms"], 60000)
@@ -702,7 +705,8 @@ class MoltenCoreHardModeItemsTest(unittest.TestCase):
         ticks = self.spells[SEARING]["duration_ms"] // self._effect(SEARING)["amplitude"]
         self.assertEqual(ticks, 7)
         brands = ticks * self._value(SEARING) / self._every(BRANDS, SPELL_ATTEMPTS)
-        signet = self._amount(PURGING) * self.spells[PURGING]["duration_ms"] / 1000 / SIGNET_CYCLE_S
+        # HM-Q1 C: at most one raise a minute (the proc row's internal cooldown), so the cycle is the cooldown itself
+        signet = self._amount(PURGING) * self.spells[PURGING]["duration_ms"] / self.procs[SIGNET]["Cooldown"]
         tidecarver = self._value(SPLASH) / (self.procs[TIDECARVER]["Cooldown"] / 1000 + TIDE_SWING_S)
         rising = 2 * self._value(RISING_TIDE) / self._every(RISING, SPELL_ATTEMPTS)
         pearl = self._value(QUENCHED) / (self.procs[PEARL]["Cooldown"] / 1000)

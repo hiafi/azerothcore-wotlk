@@ -10,7 +10,8 @@
 # BlackfathomDeepsItemsLogic.h and BlackfathomDeepsHardModeItemsLogic.h, the Razorfen Downs gear's
 # RazorfenDownsItemsCommon.h, RazorfenDownsItemsLogic.h and RazorfenDownsHardModeItemsLogic.h, the Maraudon gear's
 # MaraudonItemsCommon.h, MaraudonItemsLogic.h and MaraudonHardModeItemsLogic.h, the Sunken Temple gear's
-# SunkenTempleItemsCommon.h, SunkenTempleItemsLogic.h and SunkenTempleHardModeItemsLogic.h, the healer trinkets'
+# SunkenTempleItemsCommon.h, SunkenTempleItemsLogic.h and SunkenTempleHardModeItemsLogic.h, the Molten Core gear's
+# MoltenCoreItemsCommon.h, MoltenCoreListItemsLogic.h and MoltenCoreHardModeItemsLogic.h, the healer trinkets'
 # HealerTrinketsLogic.h,
 # the tank trinkets' TankTrinketsLogic.h, the dps trinkets' DpsTrinketsLogic.h, WailingCavernsRework.h, the
 # Wailing Caverns bosses' AnacondraLogic.h,
@@ -76,6 +77,7 @@ declare -A aliases=(
   [razorfen_downs]='^razorfen_downs_|^kit_(roamers|arena_pause|lanes)_test$'
   [maraudon]='^maraudon_'
   [sunken_temple]='^sunken_temple_'
+  [molten_core]='^molten_core_'
   [mara]='^mara_|^kit_(feast|kill_order|chase_ramp)_test$'
   [sunk]='^sunk_|^kit_(dream|dream_worlds|touch|bar_latch)_test$'
   [razorfen_kraul]='^razorfen_kraul_|^kit_(fields|bar_latch|lanes)_test$'
@@ -153,6 +155,8 @@ tests=(
   maraudon_hard_mode_items_test
   sunken_temple_items_test
   sunken_temple_hard_mode_items_test
+  molten_core_list_items_test
+  molten_core_hard_mode_items_test
   healer_trinkets_test
   tank_trinkets_test
   dps_trinkets_test
@@ -486,8 +490,8 @@ for cxx in "${compilers[@]}"; do
       -I "$root/src/RagefireChasm" -I "$root/src/ZulFarrak" -I "$root/src/Gnomeregan" -I "$root/src/Uldaman" \
       -I "$root/src/WorldBosses" -I "$root/src/ZulGurub" -I "$root/src/Stockade" -I "$root/src/DireMaul" \
       -I "$root/src/WailingCaverns" -I "$root/src/RazorfenKraul" -I "$root/src/BlackfathomDeeps" \
-      -I "$root/src/RazorfenDowns" -I "$root/src/Maraudon" -I "$root/src/SunkenTemple" -I "$here" \
-      "$here/$test.cpp"
+      -I "$root/src/RazorfenDowns" -I "$root/src/Maraudon" -I "$root/src/SunkenTemple" \
+      -I "$root/src/MoltenCore" -I "$here" "$here/$test.cpp"
   done
 done
 

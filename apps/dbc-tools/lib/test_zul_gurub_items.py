@@ -842,7 +842,8 @@ class ZulGurubItemsTest(unittest.TestCase):
         self.assertGreater(len(self.others), 1000)  # the registry loaded every source file, not just this one
         taken = {d.base: d.key for d in self.others if d.base is not None}
         self.assertFalse({e: k for e, k in taken.items() if e in STOCK}, "an entry another declaration owns")
-        self.assertEqual([d.key for d in self.others if d.ladder.name == "raid_t1"], [])
+        # the Molten Core gear (keys `mc_`) shares RAID_T1 by ruling G15 (HANDOFF 11): nobody else may be on it
+        self.assertEqual([d.key for d in self.others if d.ladder.name == "raid_t1" and not d.key.startswith("mc_")], [])
         self.assertEqual(len({id(d.ladder) for d in self.decls.values()}), 1)  # one ladder object for all 112
 
     def test_the_ladder(self):
@@ -1105,8 +1106,11 @@ class ZulGurubItemsTest(unittest.TestCase):
         self.assertEqual(len(set(DONORS.values())), 21)
         # Sunken Temple gear G27 A: the Vestments of the Atal'ai Prophet (10806) keep their stock look as an alter
         # (`sunk_vestments_of_the_atalai_prophet`, base=10806) while Hazza'rah's Dreamweave Shroud wears it too: the one
-        # look twin, exempted by key and entry so any other owner of the donor still fails
+        # look twin (a second one follows), exempted by key and entry so any other owner of the donor still fails
         twins = {("sunk_vestments_of_the_atalai_prophet", 10806)}
+        # Molten Core gear: the Drillborer Disk (17066) and Wild Growth Spaulders (18810) are stock Molten Core pieces
+        # the gear alters in place (`base=`), and two Zul'Gurub items already wear their look: two more look twins
+        twins |= {("mc_drillborer_disk", 17066), ("mc_wild_growth_spaulders", 18810)}
         taken = {entry for d in self.others for entry in (d.like, d.base)
                  if entry is not None and (d.key, entry) not in twins}
         self.assertFalse(set(DONORS.values()) & taken, "a donor another declaration looks like or owns")

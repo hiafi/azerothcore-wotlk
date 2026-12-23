@@ -197,7 +197,8 @@ class spell_mc_item_heart_of_the_living_flame : public AuraScript
 // 224693 (Equip, Q18 A): the data's cast-phase row reaches the check once per cast. The wearer's own cast (never an
 // item's) of a spell whose base cooldown (the larger of RecoveryTime and CategoryRecoveryTime, before Cooldown Haste)
 // is the threshold (effect 1's amount, 60 sec) or more, once per cast (SignetFires): Purging Flame 224694 on the
-// wearer (a new one refreshes it).
+// wearer (a new one refreshes it). The proc row carries a 60 sec internal cooldown (data, user ruling HM-Q1 C); the
+// engine starts it after this check passed, so a cast the check refuses never spends it.
 class spell_mc_item_purging_flame_signet : public AuraScript
 {
     PrepareAuraScript(spell_mc_item_purging_flame_signet);

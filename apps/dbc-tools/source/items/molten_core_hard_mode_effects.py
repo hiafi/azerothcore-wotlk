@@ -18,7 +18,7 @@ Designer text, quoted:
                                damage over 7 sec."
   Purging Flame Signet         "Equip: using an ability with a cooldown of 1 min or longer raises your Proc Chance for
                                10 sec." (Q18 A: the wearer's own spells and racials with a base cooldown of 60 sec or
-                               more; item Uses excluded.)
+                               more; item Uses excluded. HM-Q1 C, user 2026-12-22: at most once every 60 sec.)
   Tidecarver                   "Equip: after you dodge or parry, your next hit also splashes the target for Frost
                                damage." (Q19 A: sized on a tank's damage.)
   Frozen Ember                 "Equip: your critical strikes have a chance to deal Frost damage to the target."
@@ -78,7 +78,9 @@ Ids: the `molten_core_items` reservation (source/ids.yaml), HM slice 224680-2247
   224693  Purging Flame Signet     Equip: a passive DUMMY aura, effect 1 amount 60 = the base cooldown threshold in sec;
                                    a cast-phase proc row (0x15510). spell_mc_item_purging_flame_signet: the wearer's own
                                    cast (never an item's) of a spell whose base cooldown (the larger of its recovery and
-                                   category recovery, before Cooldown Haste) is 60 sec or more; then 224694.
+                                   category recovery, before Cooldown Haste) is 60 sec or more; then 224694. The proc
+                                   row carries a 60 sec internal cooldown (HM-Q1 C): the engine starts it only after
+                                   the script accepted the cast, so a short cooldown spell never spends it.
   224694  Purging Flame            10 sec on the wearer, +185 Proc Chance rating (MOD_RATING, CR_PROC_CHANCE 11); a new
                                    cast refreshes it.
   224695  Tidecarver               Equip: PROC_TRIGGER_SPELL -> 224696 on taken melee hits (0x28) that were dodged or
@@ -138,8 +140,8 @@ sec, the average), 1.783 a 1 sec tick, 10.59 an absorb; a spell power heal point
 - Cooled Magma Heart: 21.6 points of a tank's 2,025: 43.7 a second, 5,250 a Use; the shield about 3,325 (potency 314,
   the HANDOFF's start) and ten burns of about 193 (potency 72, one a second while struck): 5,255.
 - Mantle of the Seven Brands: every 7 + 1 / (0.15 x 2/3) = 17 sec, 7 ticks of about 185 (potency 104): 76.4 DPS.
-- Purging Flame Signet: 31.05 points, a qualifying cast about once a minute, 10 sec: +185 Proc Chance rating (46% at 4
-  rating a 1%; HM-Q1 in the STAGE-HM report).
+- Purging Flame Signet: 31.05 points, a qualifying cast at most once a minute (the 60 sec internal cooldown, HM-Q1 C),
+  10 sec: +185 Proc Chance rating (46% at 4 rating a 1%; HM-Q1 in the STAGE-HM report).
 - Tidecarver: every 3 sec plus about a second for the avoid and the next swing, about 177 (potency 66): 44 DPS (Q19 A).
 - Frozen Ember: every 6 + 1 / (0.5 x 1.3 x 0.25) = 12.15 sec, about 709 (potency 265): 58.3 DPS.
 - Waterlord's Scepter: every 10 + 1 / (0.15 x 2/3) = 20 sec, about 1,164 (potency 435): 58.2 DPS.
@@ -271,6 +273,7 @@ _SEARING_MS, _SEARING_TICK_MS = 7000, 1000  # the doc: "over 7 sec"; HANDOFF: 1 
 _SEARING_POTENCY = 104.0        # a tick, flat: about 185
 # Purging Flame Signet (Q18 A)
 _SIGNET_THRESHOLD_S = 60        # the doc: "a cooldown of 1 min or longer"
+_SIGNET_ICD_MS = 60000          # HM-Q1 C (user 2026-12-22): at most once every 60 sec; equals the threshold
 _PURGING_MS = 10000             # the doc: "for 10 sec"
 _PURGING_RATING = 185           # module docstring, Sizing
 # Tidecarver (Q19 A)
@@ -334,10 +337,11 @@ def _heal_proc(aura, chance: float, cooldown_ms: int):
              hit_mask=kit.PROC_HIT_NORMAL_OR_CRITICAL, chance=chance, cooldown_ms=cooldown_ms)
 
 
-def _cast_proc(aura):
-    """A cast-phase proc row on every done spell class (once per cast), 100%, no internal cooldown."""
+def _cast_proc(aura, cooldown_ms: int = 0):
+    """A cast-phase proc row on every done spell class (once per cast), 100%, an internal cooldown only if given (the
+    engine starts it after the script's check passed, so a cast the script refuses never spends it)."""
     procs_on(aura, proc_flags=_EVERY_CAST, spell_type_mask=_PROC_SPELL_TYPE_MASK_ALL,
-             spell_phase_mask=_PROC_SPELL_PHASE_CAST, chance=100.0)
+             spell_phase_mask=_PROC_SPELL_PHASE_CAST, chance=100.0, cooldown_ms=cooldown_ms)
 
 
 def _direct(spell_id: int, name: str, school: int, potency: float, desc: str, sv: int, icon: int, notes: str, *,
@@ -640,26 +644,30 @@ purging_flame_224694 = _buff(
     'spell_mc_item_purging_flame_signet. 10 s, +185 Proc Chance rating (MOD_RATING, CR_PROC_CHANCE 11, mask 2048; '
     'BasePoints 184 + DieSides 1): about 46% Proc Chance at level 60 (4 rating a 1%), so the wearer\'s class procs '
     'roll 1.46 times as often (Systems.md section 5; item auras, this one\'s own items included, get none). A new '
-    'qualifying cast refreshes it. Sized at 31.05 points over a qualifying cast a minute (module docstring, Sizing; '
-    'HM-Q1). Visible, positive, no dispel type. SUPPRESS_CASTER_PROCS. Look: stock Elemental Mastery 16166 (SV 290, '
-    'icon 117).',
+    'qualifying cast refreshes it. Sized at 31.05 points over a qualifying cast a minute, which the Signet\'s 60 s '
+    'internal cooldown now guarantees (module docstring, Sizing; HM-Q1 C). Visible, positive, no dispel type. '
+    'SUPPRESS_CASTER_PROCS. Look: stock Elemental Mastery 16166 (SV 290, icon 117).',
     sv=_SV_ELEMENTAL_MASTERY)
 
 purging_flame_signet_224693 = kit.equip_aura(
     224693, 'Purging Flame Signet', School.FIRE, [_dummy(_SIGNET_THRESHOLD_S)],
-    'Using an ability with a cooldown of $s1 sec or longer raises your Proc Chance rating by $224694s1 for $224694d.',
+    'Using an ability with a cooldown of $s1 sec or longer raises your Proc Chance rating by $224694s1 for $224694d. '
+    'This cannot occur more than once every $s1 sec.',
     _ICON_ELEMENTAL_MASTERY,
     'Molten Core hard mode, Purging Flame Signet (Hydraxian Waterlords; ring, Haste, Cooldown Haste, Proc Chance), '
     'the Equip (Q18 A): a passive DUMMY aura, effect 1 amount 60 = the base cooldown threshold in seconds (BasePoints '
     '59 + DieSides 1). spell_proc: every done spell class (0x15510) at the cast phase (PROC_SPELL_PHASE_CAST: once per '
-    'cast, at the cast\'s end), every spell type, 100%, no internal cooldown. spell_mc_item_purging_flame_signet: the '
-    'wearer\'s own cast (never an item\'s: a Use, a potion, an engineering device), once per cast, of a spell whose '
-    'base cooldown is the threshold or more: the larger of its RecoveryTime and CategoryRecoveryTime as the SpellInfo '
-    'holds them, before Cooldown Haste and before talents (a racial counts; a triggered spell never reaches the row); '
-    'then 224694 on the wearer. Item auras get no Proc Chance. Bots: passive.',
+    'cast, at the cast\'s end), every spell type, 100%, 60 s internal cooldown (HM-Q1 C, user 2026-12-22: the engine '
+    'starts it in PrepareProcToTrigger, after the script\'s CheckProc, so only a qualifying cast spends it; the '
+    'tooltip shows it with $s1, the same amount as the threshold, pinned equal by the lib test). '
+    'spell_mc_item_purging_flame_signet: the wearer\'s own cast (never an item\'s: a Use, a potion, an engineering '
+    'device), once per cast, of a spell whose base cooldown is the threshold or more: the larger of its RecoveryTime '
+    'and CategoryRecoveryTime as the SpellInfo holds them, before Cooldown Haste and before talents (a racial '
+    'counts; a triggered spell never reaches the row); then 224694 on the wearer. Item auras get no Proc Chance. '
+    'Bots: passive.',
     proc_type_mask=_EVERY_CAST, proc_chance=100,
 )
-_cast_proc(purging_flame_signet_224693)
+_cast_proc(purging_flame_signet_224693, _SIGNET_ICD_MS)
 scripted_by(purging_flame_signet_224693, 'spell_mc_item_purging_flame_signet')
 
 # --- Tidecarver (one-hand axe, Strength, Dodge, Versatility; tank) ---------------------------------------------------
