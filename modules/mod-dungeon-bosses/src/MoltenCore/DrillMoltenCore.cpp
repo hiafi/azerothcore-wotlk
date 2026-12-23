@@ -288,6 +288,7 @@ namespace
             _calledAt = Clock();
             _farthest = 0.f;
             _nearest = 1000.f;
+            _packNearest = 1000.f;
             _walkMs = 0;
             _walking = false;
             _running = true;
@@ -305,6 +306,7 @@ namespace
             float const gap = unit->GetExactDist2d(boss);
             float const packYd = boss->GetExactDist2d(&_pack);
             _farthest = std::max(_farthest, packYd);
+            _packNearest = std::min(_packNearest, packYd);
             _nearest = std::min(_nearest, gap);
             if (_judge.Fence(packYd))
             {
@@ -341,8 +343,8 @@ namespace
             StopWalk(boss);
             _running = false;
             Say("kite", Acore::StringFormat("call={} speed={:.1f} {} at={:.2f} gap={:.1f} nearest={:.1f} "
-                "farthest={:.1f} walked={:.1f}", _call, _speed, how, (Clock() - _calledAt) / 1000.f, gap, _nearest,
-                _farthest, _walkMs / 1000.f));
+                "pack={:.1f}-{:.1f} walked={:.1f}", _call, _speed, how, (Clock() - _calledAt) / 1000.f, gap, _nearest,
+                _packNearest, _farthest, _walkMs / 1000.f));
         }
 
         void StopWalk(Creature* boss)
@@ -358,7 +360,8 @@ namespace
         {
             Unit* const victim = boss->GetVictim();
             bool const was = _walking;
-            _walking = victim && Mc::KiteWalks(_walking, gap, _speed);
+            _walking = victim && Mc::KiteWalks(_walking, gap, _speed,
+                Mc::KiteLeftS(_call - 1, Clock() - _calledAt));
             if (!_walking)
             {
                 if (was)
@@ -411,6 +414,7 @@ namespace
         float _speed = 0.f;
         float _farthest = 0.f;
         float _nearest = 0.f;
+        float _packNearest = 0.f;
         bool _walking = false;
         bool _running = false;
     };
