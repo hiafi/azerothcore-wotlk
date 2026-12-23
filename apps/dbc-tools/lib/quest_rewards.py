@@ -1252,7 +1252,7 @@ def materialize(lock: dict[int, LockLine], rows: dict[int, dict], tables: dict, 
             primary=line.primary or None, secondary=line.secondary, primary_share=line.share, unique_equip=False,
             **extra)})
     exp = item_variants.expand(
-        decls, ids_cfg={"item": {"start": 70000, "end": 79999}, "item_minted": {"start": 71000, "end": 79999}},
+        decls, ids_cfg={"item": {"start": 70000, "end": 89999}, "item_minted": {"start": 71000, "end": 79999}},
         live_rows=rows, columns=tuple(spell_tables.ITEM_TEMPLATE_COLUMNS),
         tables_loader=lambda: (tables, shape_catalog), lock=item_variants.item_ids.Lock(text=""),
         labels_loader=dict, cells_lock_text=item_variants.CELLS_LOCK_PATH.read_text(encoding="utf-8"),

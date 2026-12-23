@@ -126,18 +126,28 @@ skilllineability:
 # (write_crafting_set_items.py, 78000-78125 so far), premium enchant items and recipes, flasks, buff scrolls, boss runes
 # and the Darkmoon tarot 78800-78999 (write_crafting_consumable_items.py); checked free 2026-11-12: no item_template,
 # item_dbc or items.csv row in 72151-78999.
+# Widened to 89999 (2026-12-23, after the Molten Core gear stage left item_minted 394 ids, short of the T1 tier sets):
+# 80000-89999 is item_minted's `more:` range below. Checked free 2026-12-23: no item_template or item_dbc row at or
+# above 80000 (highest custom entry 79130). The item_dbc block DELETE and the patch-Z Item.dbc merge cover the new
+# range too.
 item:
   start: 70000
-  end: 79999
+  end: 89999
 
 # Minted item_template entries (item-variants plan s4, IV0): the ids lib/item_ids.py hands out, recorded in
 # source/items/item_ids.lock. A sub-range of `item` above, so the item_dbc block DELETE already covers it; 70000-70999
 # stays for hand-picked items.csv rows. Checked free 2026-11-06: no item_template row between 70104 and 899999.
 # Ends at 78999 since crafting rework C6 (2026-11-11): 79000-79199 are the hand-picked enchant items (`item` above).
 # Ends at 77999 since crafting rework C7 (2026-11-12): 78000-78999 are the raid recipe items (`item` above).
+# `more:` 80000-89999 (2026-12-23): the first range cannot grow past the hand-picked 78000-79199, so lib/item_ids.py
+# mints from the second range once the first is full (394 ids left in it after the Molten Core gear stage). 79200-79999
+# stays unassigned inside `item`.
 item_minted:
   start: 71000
   end: 77999
+  more:
+    - start: 80000
+      end: 89999
 
 # Per-tier copies of item effect spells (item variants IV10; lib/item_spell_copies.py): the spell ids minted into
 # source/items/item_spell_ids.lock. A sub-range of `spell` and of the `items` spell reservation below; 205400-205409

@@ -129,7 +129,7 @@ def item_dbc_ids(dbc_bytes: bytes) -> set[int]:
 
 
 def dropped_item_ids(archive: Path, new_ids, block: dict) -> list[int] | None:
-    """B1 / S5 guard: the ids in `block` (`{start, end}`, the custom item block 70000-79999) that the Item.dbc inside
+    """B1 / S5 guard: the ids in `block` (`{start, end}`, the custom item block 70000-89999) that the Item.dbc inside
     the deployed `archive` holds but `new_ids` (the Item.dbc this run builds) lacks. Shipping the new build would
     give every client those items' blank icon (and they would not equip): typically another checkout, without the
     newer item declarations, about to replace a patch-Z deployed from a branch that had them. None when the archive

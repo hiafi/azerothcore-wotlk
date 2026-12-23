@@ -94,6 +94,7 @@ import sys
 from dataclasses import dataclass, field
 
 from . import item_ids, weapon_spell_power
+from .source import block_text, in_block
 from .dsl import items as items_dsl
 
 ITEM_CLASS_WEAPON = 2
@@ -1079,7 +1080,7 @@ def expand(
         out.errors.append(
             f"items: live item_template row(s) {', '.join(map(str, unowned[:20]))}"
             f"{' ...' if len(unowned) > 20 else ''} sit in the {item_ids.LOCK_BLOCK} block "
-            f"({block['start']}-{block['end']}) but no {item_ids.LOCK_PATH.name} line owns them"
+            f"({block_text(block)}) but no {item_ids.LOCK_PATH.name} line owns them"
         )
 
     resolved_items: list[tuple[ResolvedItem, list[dict]]] = []
@@ -1093,7 +1094,7 @@ def expand(
         owned = {d.base for d in decls if d.base is not None} | {line.entry for line in lock.lines}
 
         def excluded(entry: int) -> bool:
-            return entry in owned or any(b["start"] <= entry <= b["end"] for b in blocks)
+            return entry in owned or any(in_block(entry, b) for b in blocks)
 
         role_cells = FrozenRoleCells(build_role_cells(tables, catalog, live_rows, excluded), frozen_cells,
                                      today or datetime.date.today().isoformat())

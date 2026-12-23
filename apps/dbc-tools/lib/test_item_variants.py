@@ -348,6 +348,38 @@ class IdTest(unittest.TestCase):
         self.assertTrue(any("is full" in e for e in exp.errors))
         self.assertEqual(exp.lock_appended, [])
 
+    def test_full_first_range_moves_on_to_the_more_range(self):
+        # source/ids.yaml's item_minted carries a `more:` range (80000-89999 since 2026-12-23): once the first range is
+        # full the minter goes on at the second range's start, never into the hand-picked ids between them
+        cfg = {"item": {"start": 70000, "end": 89999},
+               "item_minted": {"start": 71000, "end": 71001, "more": [{"start": 80000, "end": 80009}]}}
+        exp = run([girdle()], ids_cfg=cfg)
+        self.assertEqual(exp.errors, [])
+        got = sorted(entries(exp).values())
+        self.assertEqual(got, [71000, 71001] + list(range(80000, 80000 + len(got) - 2)))
+        self.assertGreater(len(got), 2)
+
+    def test_minting_continues_after_the_highest_id_in_the_more_range(self):
+        cfg = {"item": {"start": 70000, "end": 89999},
+               "item_minted": {"start": 71000, "end": 71009, "more": [{"start": 80000, "end": 80009}]}}
+        lock = "80004 dm_old heroic retired 2026-11-01 4 2 -1 8 777 6 0\n"
+        exp = run([girdle()], lock_text=lock, ids_cfg=cfg)
+        got = sorted(entries(exp).values())
+        self.assertEqual(got, list(range(80005, 80005 + len(got))))  # the first range's gaps are never gone back to
+
+    def test_every_range_full(self):
+        cfg = {"item_minted": {"start": 71000, "end": 71000, "more": [{"start": 80000, "end": 80000}]}}
+        exp = run([girdle()], ids_cfg=cfg)
+        self.assertTrue(any("71000-71000, 80000-80000) is full; add a `more:` range" in e for e in exp.errors),
+                        exp.errors)
+        self.assertEqual(exp.lock_appended, [])
+
+    def test_lock_line_between_the_ranges_is_refused(self):
+        block = {"start": 71000, "end": 77999, "more": [{"start": 80000, "end": 89999}]}
+        self.assertEqual(item_ids.parse_lock("80000 dm_girdle normal\n", block).lines[0].entry, 80000)
+        with self.assertRaisesRegex(item_ids.LockError, "outside .*71000-77999, 80000-89999"):
+            item_ids.parse_lock("78000 dm_girdle normal\n", block)
+
     def test_deferred_tier_minted_only_when_flipped(self):
         deferred = run([girdle(ladder=ladder_dungeon(deferred=True))])
         self.assertEqual(deferred.errors, [])

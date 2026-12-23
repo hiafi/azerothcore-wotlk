@@ -39,9 +39,11 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .source import block_ranges, block_text, in_block
+
 TOOL_ROOT = Path(__file__).resolve().parents[1]
 LOCK_PATH = TOOL_ROOT / "source" / "items" / "item_ids.lock"
-LOCK_BLOCK = "item_minted"
+LOCK_BLOCK = "item_minted"  # source/ids.yaml; a `more:` range continues it once the first is full
 # Written only when the file does not exist yet (IV0 commits the real header).
 LOCK_HEADER = (
     "# Item variant ids (item-variants plan s4; lib/item_ids.py): one line per (item key, ladder tier),\n"
@@ -148,13 +150,12 @@ def parse_lock(text: str, block: dict | None = None) -> Lock:
         if (key, tier) in pairs:
             raise LockError(f"{where}: {key} {tier} is already on line {pairs[(key, tier)]}")
         if block:
-            inside = block["start"] <= entry <= block["end"]
+            inside = in_block(entry, block)
             if base and inside:
                 raise LockError(f"{where}: base entry {entry} is inside the {LOCK_BLOCK} block (a base is stock)")
             if not base and not inside:
                 raise LockError(
-                    f"{where}: {entry} is outside source/ids.yaml's {LOCK_BLOCK} block "
-                    f"({block['start']}-{block['end']})"
+                    f"{where}: {entry} is outside source/ids.yaml's {LOCK_BLOCK} block ({block_text(block)})"
                 )
         entries[entry] = number
         pairs[(key, tier)] = number
@@ -200,20 +201,30 @@ def retire_suggestion(line: LockLine, live_row: dict | None, today: str | None =
     return f"{line.entry} {line.key} {line.tier} retired {today} {fields}" + (f" {label}" if label else "")
 
 
+def next_in_ranges(ranges: list[tuple[int, int]], at_least: int) -> int | None:
+    """The first id >= `at_least` inside one of `ranges` (in order), None when every range lies below it."""
+    for low, high in ranges:
+        if at_least <= high:
+            return max(at_least, low)
+    return None
+
+
 def assign(
     lock: Lock, wanted: list[Wanted], block: dict, taken: set[int] = frozenset(),
     live_rows: dict[int, dict] | None = None, today: str | None = None, labels: dict[int, str] | None = None,
 ) -> Assignment:
     """Entries for `wanted` (in order): the lock's, else a `base` line for a stock first tier, else the next free id
-    of `block` after the highest minted id in the lock, skipping `taken` (ids other owners hold). Then the retire guard
-    over every lock line no wanted pair claims (`labels`, the current label table, fills in a retire suggestion's
-    label). Never raises for a content problem: they come back as `errors`."""
+    of `block` after the highest minted id in the lock, skipping `taken` (ids other owners hold); past the end of a
+    range it goes on at the start of the block's next `more:` range. Then the retire guard over every lock line no
+    wanted pair claims (`labels`, the current label table, fills in a retire suggestion's label). Never raises for a
+    content problem: they come back as `errors`."""
     out = Assignment()
     live_rows = live_rows or {}
     by_pair = lock.by_pair
     by_entry = lock.by_entry
-    in_block = [line.entry for line in lock.lines if not line.base and block["start"] <= line.entry <= block["end"]]
-    next_id = max([block["start"] - 1, *in_block]) + 1
+    ranges = block_ranges(block)
+    minted = [line.entry for line in lock.lines if not line.base and in_block(line.entry, block)]
+    next_id = max([ranges[0][0] - 1, *minted]) + 1
     claimed: dict[int, tuple[str, str]] = {}
     full = False
     for want in wanted:
@@ -262,15 +273,17 @@ def assign(
             out.bases.append((want.base, want.key, want.tier))
             out.appended.append(f"{want.base} {want.key} {want.tier} base")
             continue
-        while next_id in taken or next_id in by_entry or next_id in claimed:
-            next_id += 1
-        if next_id > block["end"]:
+        candidate = next_in_ranges(ranges, next_id)
+        while candidate is not None and (candidate in taken or candidate in by_entry or candidate in claimed):
+            candidate = next_in_ranges(ranges, candidate + 1)
+        if candidate is None:
             if not full:
                 out.errors.append(
-                    f"source/ids.yaml's {LOCK_BLOCK} block ({block['start']}-{block['end']}) is full; widen it"
+                    f"source/ids.yaml's {LOCK_BLOCK} block ({block_text(block)}) is full; add a `more:` range"
                 )
                 full = True
             continue
+        next_id = candidate
         out.entries[pair] = next_id
         claimed[next_id] = pair
         out.minted.append((next_id, want.key, want.tier))
@@ -313,4 +326,4 @@ def lock_text(lock: Lock, appended: list[str]) -> str:
 def unowned_block_entries(lock: Lock, live_entries, block: dict) -> list[int]:
     """Live `item_template` entries inside `block` that no lock line owns: someone else wrote into the minted block."""
     owned = {line.entry for line in lock.lines}
-    return sorted(e for e in live_entries if block["start"] <= int(e) <= block["end"] and int(e) not in owned)
+    return sorted(e for e in live_entries if in_block(int(e), block) and int(e) not in owned)
