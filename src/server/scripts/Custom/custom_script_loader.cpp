@@ -39,6 +39,12 @@ void AddSC_custom_hero_class();
 void AddSC_custom_hero_abilities();
 void AddSC_custom_saved_builds();
 void AddSC_custom_mystic_enchants();
+void AddSC_custom_enchant_pure_shadow();
+void AddSC_custom_enchant_frozen_chaos();
+void AddSC_custom_enchant_arugal();
+void AddSC_custom_enchant_harbinger();
+void AddSC_custom_enchant_ice_lash();
+void AddSC_custom_enchant_atonement();
 
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
@@ -66,4 +72,10 @@ void AddCustomScripts()
     AddSC_custom_hero_abilities();
     AddSC_custom_saved_builds();
     AddSC_custom_mystic_enchants();
+    AddSC_custom_enchant_pure_shadow();
+    AddSC_custom_enchant_frozen_chaos();
+    AddSC_custom_enchant_arugal();
+    AddSC_custom_enchant_harbinger();
+    AddSC_custom_enchant_ice_lash();
+    AddSC_custom_enchant_atonement();
 }
