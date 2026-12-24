@@ -1199,6 +1199,36 @@ namespace CustomSavedBuilds
         return active ? &active->data.enchants : nullptr;
     }
 
+    std::optional<std::string> PeekActiveEnchants(Player const* player)
+    {
+        if (!IsPlayerWithClient(player))
+            return std::nullopt;
+
+        CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_SEL_SAVED_BUILDS);
+        stmt->SetData(0, player->GetGUID().GetCounter());
+        PreparedQueryResult result = CharacterDatabase.Query(stmt);
+        if (!result)
+            return std::nullopt;
+
+        std::vector<Build> builds;
+        do
+        {
+            Field* fields = result->Fetch();
+            Build build;
+            build.id = fields[0].Get<uint8>();
+            build.sortOrder = fields[1].Get<uint8>();
+            build.active = fields[3].Get<uint8>() != 0;
+            build.data.enchants = fields[10].Get<std::string>();
+            if (build.id)
+                builds.push_back(std::move(build));
+        } while (result->NextRow());
+
+        // The row EnsureBuilds will take as the build on, without writing the repair.
+        Normalize(builds);
+        Build const* active = ActiveBuild(builds);
+        return active ? std::optional<std::string>(active->data.enchants) : std::nullopt;
+    }
+
     bool SetActiveEnchants(Player* player, std::string const& enchants)
     {
         if (!IsPlayerWithClient(player))
