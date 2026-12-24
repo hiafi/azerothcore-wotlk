@@ -92,13 +92,15 @@ spellradius:
 
 skilllineability:
   start: 30400
-  end: 32999  # extended by the warlock-rework Affliction pass (A6, PLAN §5/§9.6) - warlock
+  end: 35999  # extended by the warlock-rework Affliction pass (A6, PLAN §5/§9.6) - warlock
   # took 30456-30499, leaving nothing spare; the stock base file tops out at 21980 and no custom
   # SLA id existed above 30449 at the time, so 30500-30999 was free. Extended again to 31199 by
   # crafting rework C5 (89 gem cuts); checked free 2026-11-11: no skilllineability_dbc row above
   # 30908 live or in any SQL file. Extended again to 32199 by crafting rework C7 (714 set recipes,
   # 31200-31913); checked free 2026-11-12: no skilllineability_dbc row above 31145 live. Extended to 32999 by the
-  # Classless Hero HC6 for the Hero ability rows 32200-32999 (reservations.hero_abilities).
+  # Classless Hero HC6 for the Hero ability rows 32200-32999 (reservations.hero_abilities). Extended to 35999 by the
+  # classless enchants P1 for the taught spells' rows 33000-35999 (reservations.mystic_enchants_2); checked free
+  # 2026-12-24: no skilllineability_dbc row above 32897 live, no declaration above 32999 on any branch.
 
 # item_dbc rows for custom item_template entries above 56806 (the last real
 # client item - see DBCStores.cpp's own assert). Unlike every block above,
@@ -140,8 +142,8 @@ item:
 # Ends at 78999 since crafting rework C6 (2026-11-11): 79000-79199 are the hand-picked enchant items (`item` above).
 # Ends at 77999 since crafting rework C7 (2026-11-12): 78000-78999 are the raid recipe items (`item` above).
 # `more:` 80000-89999 (2026-12-23): the first range cannot grow past the hand-picked 78000-79199, so lib/item_ids.py
-# mints from the second range once the first is full (394 ids left in it after the Molten Core gear stage). 79200-79999
-# stays unassigned inside `item`.
+# mints from the second range once the first is full (394 ids left in it after the Molten Core gear stage). 79200-79499
+# are the enchant scrolls (`reservations: mystic_enchants_2`), 79500-79999 stays unassigned inside `item`.
 item_minted:
   start: 71000
   end: 77999
@@ -878,6 +880,22 @@ reservations:
   mystic_enchants:
     spell: {start: 222220, end: 222239}
     item: {start: 70930, end: 70939}
+
+  # Classless enchants, stage P1 and later waves (.agents/plans/classless-fusions/; lib/mystic_enchants_p1/,
+  # source/world/mystic_enchants_<pilot>.py). Spells: 226200-226219 shared pieces, then 20 per enchant, the first the
+  # enchant's aura: Pure Shadow 226220, Deepening Shadow 226240, Piercing Shadow 226260, Quickened Fury 226280, Frozen
+  # Chaos 226300, Disciple of Arugal 226320, Harbinger of Pestilence 226340, Ice Lash 226360, Atonement 226380;
+  # 226400-227699 later waves. Items: scrolls 79200-79208 in that order (items.csv rows, item_template in the writer's
+  # pending world SQL). SkillLineAbility: two rows per taught spell at 33000 + 2 x (spell - 226200)
+  # (lib/mystic_enchants_kit.taught_spell_rows). spell_group: twins that share one place on a target, 1320 onward.
+  # Checked free 2026-12-24: live spell_dbc tops out at 224712 and skilllineability_dbc at 32897, no item_template or
+  # item_dbc row at 79200-79499, no spell_group at 1307-1389, nothing declared or reserved there on any branch (the
+  # Molten Core build's spells end at 226199).
+  mystic_enchants_2:
+    spell: {start: 226200, end: 227699}
+    item: {start: 79200, end: 79499}
+    skilllineability: {start: 33000, end: 35999}
+    spell_group: {start: 1320, end: 1339}
 
   # mod-boss-mechanics (source/npcs/boss_mechanics.py, stage M1): Weakened 205000, resolve spells 205001-205007 (one per
   # school), the drills' Baited and Marked stand-ins 205008 and 205009 (stage M4), the M5 descriptor stand-ins
