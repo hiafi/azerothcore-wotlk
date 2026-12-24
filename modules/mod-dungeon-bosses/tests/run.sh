@@ -81,7 +81,7 @@ declare -A aliases=(
   [molten_core]='^molten_core_'
   [mara]='^mara_|^kit_(feast|kill_order|chase_ramp)_test$'
   [sunk]='^sunk_|^kit_(dream|dream_worlds|touch|bar_latch)_test$'
-  [mcore]='^mcore_'
+  [mcore]='^mcore_|^ragnaros_bots_bm_test$'
   [razorfen_kraul]='^razorfen_kraul_|^kit_(fields|bar_latch|lanes)_test$'
   [blackfathom_deeps]='^blackfathom_deeps_|^kit_(lanes|touch|lights|fronts)_test$'
   [kit]='^(dungeon_)?kit_'
@@ -603,6 +603,16 @@ if [[ -f "$bm_src/MechanicSolver.h" ]]; then
   done
 else
   add_skip gnomer_alert_bm_test "skip gnomer_alert_bm_test (no mod-boss-mechanics source: set BM_SRC)"
+fi
+# Molten Core: the melee's way out of Ragnaros's burning bands on BM's solver, touching bands as one shape or as two.
+if [[ -f "$bm_src/MechanicSolver.h" ]]; then
+  for cxx in "${compilers[@]}"; do
+    add_job ragnaros_bots_bm_test "$cxx" "$cxx ragnaros_bots_bm_test" "ragnaros_bots_bm_test-$cxx" \
+      "${base_flags[@]}" -I "$root/src/Kit" -I "$root/src/MoltenCore" -I "$bm_src" -I "$here" \
+      "$here/ragnaros_bots_bm_test.cpp"
+  done
+else
+  add_skip ragnaros_bots_bm_test "skip ragnaros_bots_bm_test (no mod-boss-mechanics source: set BM_SRC)"
 fi
 # WP-B10: Emberseer's pulses against BM's solver and brain model (the bots' ring and nova hits).
 if [[ -f "$bm_src/MechanicFront.h" && -f "$bm_src/../tests/brain_model.h" ]]; then

@@ -1688,16 +1688,24 @@ namespace
             Position const at = me->GetPosition();
             _f.flames.clear();
             uint32 const serial = _serial;
-            for (std::size_t i = 0; i < kBands.size(); ++i)
+            auto const shape = [this, &at, warn](Band const& band)
             {
-                if (!(mask & (1u << i)))
-                    continue;
-
-                MechanicRef ref = kBands[i].inner > 0.f
-                    ? Mechanic::Donut(me, Anchor(at), kBands[i].inner, kBands[i].outer, Ms(warn))
-                    : Mechanic::Circle(me, Anchor(at), kBands[i].outer, Ms(warn));
+                return band.inner > 0.f ? Mechanic::Donut(me, Anchor(at), band.inner, band.outer, Ms(warn))
+                    : Mechanic::Circle(me, Anchor(at), band.outer, Ms(warn));
+            };
+            // Drawn band by band, harmless and unseen by the bots; what hits, and what they read, is not drawn.
+            for (std::size_t i = 0; i < kBands.size(); ++i)
+                if (mask & (1u << i))
+                {
+                    MechanicRef drawn = shape(kBands[i]);
+                    drawn.Decoy().Color(BossMechanics::Color::Orange).ZTolerance(Tune::kFloorZYd).Tag(TAG_FLAMES);
+                    _f.flames.push_back(drawn.Handle());
+                }
+            for (Band const& band : FlameShapes(mask))
+            {
+                MechanicRef ref = shape(band);
                 Harm(ref, Tune::kFlamesPct, SPELL_FLAMES_HIT, TAG_FLAMES);
-                ref.Color(BossMechanics::Color::Orange).OnHit([this, serial](Unit* hit)
+                ref.NoTelegraph().OnHit([this, serial](Unit* hit)
                 {
                     if (serial == _serial && hit && hit->IsPlayer())
                         ++_f.flameHits;

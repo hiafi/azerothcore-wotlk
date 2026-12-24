@@ -117,6 +117,18 @@ namespace
         CHECK(FlamesWarnMs(kBandMiddle | kBandFar) == 3000 && FlamesWarnMs(kBandNear | kBandFar) == 3000);
         CHECK(BandsIn(0) == 0 && BandsIn(kBandFar) == 1);
         CHECK(BandsIn(kBandNear | kBandFar) == 2 && BandsIn(kBandAll) == 3);
+        // Bands that touch are one shape, near and far stay two; the shapes cover the very ground of the bands.
+        auto const shapes = [](std::uint32_t mask, std::vector<std::pair<float, float>> const& want)
+        {
+            std::vector<std::pair<float, float>> has;
+            for (Band const& b : FlameShapes(mask))
+                has.emplace_back(b.inner, b.outer);
+            return has == want;
+        };
+        CHECK(shapes(0, {}) && shapes(kBandNear, { { 0.f, 30.f } }) && shapes(kBandMiddle, { { 30.f, 48.f } }));
+        CHECK(shapes(kBandFar, { { 48.f, 60.f } }) && shapes(kBandNear | kBandMiddle, { { 0.f, 48.f } }));
+        CHECK(shapes(kBandMiddle | kBandFar, { { 30.f, 60.f } }) && shapes(kBandAll, { { 0.f, 60.f } }));
+        CHECK(shapes(kBandNear | kBandFar, { { 0.f, 30.f }, { 48.f, 60.f } }));
         // Where the long warning does not fit the raid gets another pair, whatever burned last.
         for (std::uint32_t last = 0; last <= kBandAll; ++last)
             for (std::uint32_t roll = 0; roll < 6; ++roll)

@@ -1323,13 +1323,35 @@ namespace
 
         void DropFloor(Creature* boss) { DropAll(boss, _lava); }
 
+        // Everybody on the map, however far off: Raid leaves out who stands past its 80 yd.
+        static std::vector<Player*> Everyone(Creature* boss)
+        {
+            std::vector<Player*> out;
+            for (auto const& ref : boss->GetMap()->GetPlayers())
+                if (Player* const p = ref.GetSource(); p && !p->IsGameMaster())
+                    out.push_back(p);
+            return out;
+        }
+
         // The raid where it stands in the fight (RagnarosFloor.h Stand). `pull`: stage 1, everybody on the ledge where
         // they came in; else as they come back from the Sons, melee and tanks at the ledge's mouth, casters outside.
+        // Who strayed is fetched back; the log names him, and whoever is lost: dead, gone or not to be moved.
         void Place(Creature* boss, bool pull)
         {
             using McRagnaros::Floor::Job;
             BossMechanics::RoleProvider const& roles = BossMechanics::GetRoleProvider();
-            std::vector<Player*> const raid = Raid(boss);
+            std::vector<Player*> const near = Raid(boss);
+            std::vector<Player*> raid = Everyone(boss);
+            uint32 const gone = Size() - std::min<uint32>(Size(), uint32(raid.size()));
+            std::string strays;
+            std::string lost;
+            std::erase_if(raid, [&lost](Player* p)
+            {
+                bool const off = !p->IsAlive() || p->IsBeingTeleported();
+                if (off)
+                    lost += Acore::StringFormat(" {}:{}", p->GetName(), p->IsAlive() ? "moving" : "dead");
+                return off;
+            });
             std::vector<Job> jobs;
             for (Player* p : raid)
                 jobs.push_back(p->HasTankSpec() ? Job::Melee
@@ -1340,8 +1362,10 @@ namespace
             for (std::size_t i = 0; i < raid.size(); ++i)
             {
                 Player* const p = raid[i];
-                if (p->IsBeingTeleported())
-                    continue;
+                bool const strayed = std::find(near.begin(), near.end(), p) == near.end();
+                if (strayed)
+                    strays += Acore::StringFormat(" {}@{:.0f}yd", p->GetName(), DungeonKit::Distance(PlaneOf(p),
+                        _center));
                 Position const at = On(boss, World(spots[i]));
                 p->GetMotionMaster()->Clear();
                 p->StopMoving();
@@ -1352,8 +1376,13 @@ namespace
                     botAI->HandleTeleportAck();
 #endif
                 line += Acore::StringFormat(" {}{}", NameOf(p), Where(PlaneOf(p)));
+                if (p->GetExactDist2d(&at) > Mc::kRagPlacedYd)
+                    lost += Acore::StringFormat(" {}:not-moved", p->GetName());
             }
             Log(Acore::StringFormat("place stage={}{}", pull ? "1" : "2-3", line));
+            if (!strays.empty() || !lost.empty() || gone)
+                Log(Acore::StringFormat("place strays back:{} lost:{} not on the map: {}", strays.empty() ? " none"
+                    : strays, lost.empty() ? " none" : lost, gone));
         }
 
         // As boss_ragnaros_rework.cpp PlaceMelee, with the boss's own code (RagnarosLead.h): the melee's places at the
@@ -1477,15 +1506,12 @@ namespace
             // As the boss drops it once it has burned.
             At(_burnsAt, [this](Creature* /*b*/) { _burning = 0; });
             _burnt.clear();
-            for (std::size_t i = 0; i < kBands.size(); ++i)
+            // His shapes; he draws them band by band, which the bots never see.
+            for (Band const& band : FlameShapes(mask))
             {
-                if (!(mask & (1u << i)))
-                    continue;
-                float const inner = kBands[i].inner;
-                float const outer = kBands[i].outer;
-                MechanicRef flames = inner > 0.f
-                    ? Mechanic::Donut(boss, Anchor(On(boss, _center)), inner, outer, Ms(warn))
-                    : Mechanic::Circle(boss, Anchor(On(boss, _center)), outer, Ms(warn));
+                MechanicRef flames = band.inner > 0.f
+                    ? Mechanic::Donut(boss, Anchor(On(boss, _center)), band.inner, band.outer, Ms(warn))
+                    : Mechanic::Circle(boss, Anchor(On(boss, _center)), band.outer, Ms(warn));
                 flames.Damage(kPct).TankDamage(kPct).ZTolerance(Tune::kFloorZYd).Tag(TAG_FLAMES)
                     .OnHit([this](Unit* hit)
                     {
@@ -2463,7 +2489,19 @@ namespace
             Mc::GolHunt const kind = Mc::HuntOf(n);
             Creature* const dog = ObjectAccessor::GetCreature(*boss, _dogs[n / 2 % 2]);
             // As boss_golemagg_rework.cpp PickPrey, with nobody to spare: no tank is in the list.
-            std::vector<Player*> const players = Others(boss, true);
+            std::vector<Player*> players = Others(boss, true);
+            // The control's prey stands still: one the dog reaches in its time, or the nearest there is.
+            if (dog && kind == Mc::GolHunt::Still && !players.empty())
+            {
+                std::sort(players.begin(), players.end(), [dog](Player* a, Player* b)
+                    { return dog->GetExactDist2d(a) < dog->GetExactDist2d(b); });
+                std::size_t const near = std::size_t(std::count_if(players.begin(), players.end(), [dog](Player* p)
+                    { return Mc::GolStillReached(dog->GetExactDist2d(p)); }));
+                players.resize(std::max<std::size_t>(1, near));
+                if (!near)
+                    Log(Acore::StringFormat("hunt={} nobody within {:.0f} yd of the dog: the nearest is its prey", n,
+                        Mc::kGolStillPreyYd));
+            }
             std::vector<McGolemagg::PreyView> views;
             for (Player* p : players)
                 views.push_back({ dog ? dog->GetExactDist2d(p) : 0.f, false });

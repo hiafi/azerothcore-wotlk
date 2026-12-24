@@ -468,6 +468,23 @@ namespace McRagnaros
         return options[roll % n];
     }
 
+    // What the bots read and what hits: bands that touch are one shape, so nobody is hit twice and the solver, which
+    // looks for a way out of each shape by itself, looks past all of them (ragnaros_bots_bm_test.cpp).
+    inline std::vector<Band> FlameShapes(std::uint32_t mask)
+    {
+        std::vector<Band> out;
+        for (std::size_t i = 0; i < kBands.size(); ++i)
+        {
+            if (!(mask & (1u << i)))
+                continue;
+            if (!out.empty() && out.back().outer == kBands[i].inner)
+                out.back().outer = kBands[i].outer;
+            else
+                out.push_back(kBands[i]);
+        }
+        return out;
+    }
+
     // Only the far band left: the melee stand two bands away from it.
     constexpr std::uint32_t FlamesWarnMs(std::uint32_t mask)
     {
