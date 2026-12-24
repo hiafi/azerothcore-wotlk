@@ -136,6 +136,7 @@ namespace McGolemagg
         // Bots: both dogs are held here, seen from him. Outside a two-stack Earthquake (24 yd), and near enough that a
         // dog brought back after a Sic lets its chain go slack wherever in the hold it stands.
         static constexpr float kHoldYd = 25.f;
+        static constexpr float kGroundUpYd = 8.f;               // his floor climbs by up to 9 yd over 33 yd
         static constexpr float kHoldBearingDeg = 60.f;
         static constexpr float kHoldRadius = 3.f;
         static constexpr std::uint32_t kHoldMs = 20000;

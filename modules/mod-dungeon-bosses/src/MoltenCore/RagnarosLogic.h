@@ -6,9 +6,10 @@
  *
  *   BeatClock         the fixed beats of the fight's clock (Smash, Trap, Wrath, Hand, Splitting Blow, Flames, Seeds)
  *   bands             which part of the floor burns, and for how long it is announced
- *   WrathSlot         when a Wrath comes that two burning bands hold up (ruling R1)
+ *   WrathSlot         when a Wrath comes that two burning bands hold up (ruling R1); WrathDropped: and when not at all
  *   FirstTrapOnFlight a thrown meteor's trap; LineUpSpot: where a marked player throws one onto a trap (#29 A);
- *                     MayAim, AimSpot, AimAgain: at which one, and named again as it moves (ruling R3)
+ *                     MayAim, AimSpot, AimAgain: at which one, and named again as it moves (ruling R3);
+ *                     AimUsable: is that place fit for its carrier
  *   Sons              where they rise, how fast they run, who is killed first, which raid group takes which (#30 A)
  *   TrapToClear       the trap the off tank sets off next
  */
@@ -287,6 +288,16 @@ namespace McRagnaros
         constexpr std::uint32_t kMeleeLookMs = 250;
         constexpr float kMeleeSpotYd = 3.f;
         constexpr float kMeleeTrapClearYd = kTrapYd + 1.5f;
+        // The ranged bots' and the healers' (RagnarosFloor.h StripPlace): narrower, for they stand out of each other's
+        // Wrath circle, as far apart as the free places allow.
+        constexpr float kStripSpotYd = 1.5f;
+        constexpr float kStripApartYd[] = { 8.f, 6.5f, 5.f, 3.5f };
+
+        // A Wrath that waited is dropped when its circles would land within this of the next one's call.
+        constexpr std::uint32_t kWrathDropMs = 10000;
+        // Bots: a throw is aimed at a meteor only from a place this near to its carrier and this far from anybody else.
+        constexpr float kAimWalkYd = 8.f;
+        constexpr float kAimAloneYd = 7.f;
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -569,6 +580,13 @@ namespace McRagnaros
         return at;
     }
 
+    // Is a Wrath due at `dueMs` that waited until `slotMs` left out, with the next one due at `nextMs`? The clock has
+    // none for the time between; the next one comes as ever.
+    constexpr bool WrathDropped(std::uint32_t dueMs, std::uint32_t slotMs, std::uint32_t nextMs)
+    {
+        return slotMs > dueMs && nextMs != kNever && slotMs + Tune::kWrathMs + Tune::kWrathDropMs > nextMs;
+    }
+
     // ----------------------------------------------------------------------------------------------------------------
     // H8, H9: traps on a flight
     // ----------------------------------------------------------------------------------------------------------------
@@ -632,6 +650,19 @@ namespace McRagnaros
             meteor = DungeonKit::Advance(meteor, DungeonKit::BearingTo(meteor, *prey),
                 std::min(DungeonKit::Distance(meteor, *prey), Tune::kMeteorSpeed * float(inMs) / 1000.f));
         return LineUpSpot(boss, meteor, carrier, traps);
+    }
+
+    // Is the place fit for the bot at `carrier`: dry (`dry`), off every one of `traps`, near him and away from
+    // `others`, everybody else alive? Never for one whom a meteor hunts (`hunted`): he has to run. Else his is a plain
+    // Wrath.
+    inline bool AimUsable(Vec2 spot, Vec2 carrier, bool hunted, bool dry, std::vector<Vec2> const& others,
+        std::vector<TrapSpot> const& traps)
+    {
+        return dry && !hunted && DungeonKit::Distance(spot, carrier) <= Tune::kAimWalkYd
+            && std::none_of(others.begin(), others.end(), [spot](Vec2 o)
+                { return DungeonKit::Distance(o, spot) < Tune::kAimAloneYd; })
+            && std::none_of(traps.begin(), traps.end(), [spot](TrapSpot const& t)
+                { return DungeonKit::Distance(t.at, spot) < Tune::kMeleeTrapClearYd; });
     }
 
     // Is the place named again, `sinceMs` after the last time?

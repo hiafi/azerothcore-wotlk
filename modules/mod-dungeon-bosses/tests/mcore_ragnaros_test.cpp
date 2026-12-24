@@ -4,6 +4,7 @@
 #include "../src/MoltenCore/BrandsLogic.h"
 #include "../src/MoltenCore/RagnarosFloor.h"
 #include "check.h"
+#include "mcore_ragnaros_heights.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -167,6 +168,8 @@ namespace
         {
             // Due, and when it comes with a pair of 3 s and with near and middle (0: never waits).
             std::map<std::uint32_t, std::array<std::uint32_t, 2>> waits;
+            // The ones left out: how many of the fights with a due one of theirs lose it, for either pair.
+            std::map<std::uint32_t, std::array<std::uint32_t, 2>> dropped;
             for (std::uint32_t back2 = 95000; back2 <= 129000; back2 += 1000)
                 for (std::uint32_t back3 = 220000; back3 <= 254000; back3 += 1000)
                     for (std::size_t kind = 0; kind < 2; ++kind)
@@ -192,6 +195,7 @@ namespace
                         }
                         std::vector<std::uint32_t> came;
                         std::size_t due = 0;
+                        std::size_t left = 0;
                         for (std::uint32_t n = 0; BeatAt(Beat::Wrath, n) < 420000; ++n)
                         {
                             std::uint32_t const at = BeatAt(Beat::Wrath, n);
@@ -203,6 +207,19 @@ namespace
                             bool const seeds = heroic && stageAt(at) == 3;
                             std::uint32_t const slot = fire == fires.end() ? WrathSlot(at, kNever, 0, seeds)
                                 : WrathSlot(at, (*fire)[1], (*fire)[2], seeds);
+                            // What the boss asks of his clock (Fire): the beat after this one.
+                            std::uint32_t const next = BeatAt(Beat::Wrath, n + 1);
+                            if (WrathDropped(at, slot, next))
+                            {
+                                CHECK(slot > at && slot + Tune::kWrathMs + Tune::kWrathDropMs > next);
+                                ++left;
+                                ++dropped[at][(*fire)[2] == (kBandNear | kBandMiddle)];
+                                // The next one comes all the same: he is up, and no fire holds it up.
+                                CHECK(up(next) && std::none_of(fires.begin(), fires.end(), [next](auto const& f)
+                                    { return f[0] <= next && next < f[1] && BandsIn(f[2]) >= 2; }));
+                                continue;
+                            }
+                            CHECK(slot == at || slot + Tune::kWrathMs + Tune::kWrathDropMs <= next);
                             came.push_back(slot);
                             if (slot == at)
                             {
@@ -230,7 +247,7 @@ namespace
                                 CHECK(free(f[0], f[1]));
                         }
                         // Not lost and not doubled: each due one once, in order, the last over before the next.
-                        CHECK(came.size() == due);
+                        CHECK(came.size() + left == due && left <= 1);
                         for (std::size_t i = 1; i < came.size(); ++i)
                             CHECK(came[i] >= came[i - 1] + kWrathTakesMs);
                     }
@@ -238,13 +255,27 @@ namespace
             for (auto const& [at, slots] : waits)
                 std::printf(" %.0f to %.1f/%.1f", at / 1000.f, slots[0] / 1000.f, slots[1] / 1000.f);
             std::printf(" (3 s pairs / near and middle)\n");
+            std::printf("wraths left out, %s:", heroic ? "heroic" : "normal");
+            for (auto const& [at, fights] : dropped)
+                std::printf(" %.0f in %u/%u of %u fights", at / 1000.f, fights[0], fights[1], 35u * 35u);
+            std::printf("%s\n", dropped.empty() ? " none" : "");
+            CHECK(heroic ? dropped.size() == 1 && dropped.begin()->first == 355000 && dropped[355000][0]
+                && !dropped[355000][1] : dropped.empty());
             using Row = std::pair<std::uint32_t const, std::array<std::uint32_t, 2>>;
             std::vector<Row> const want = heroic
                 ? std::vector<Row>{ { 180000, { 0, 181000 } }, { 205000, { 207000, 211000 } },
-                    { 330000, { 0, 331000 } }, { 355000, { 373100, 0 } } }
+                    { 330000, { 0, 331000 } } }
                 : std::vector<Row>{ { 330000, { 0, 331000 } }, { 355000, { 357000, 361000 } } };
             CHECK(waits.size() == want.size() && std::equal(waits.begin(), waits.end(), want.begin()));
         }
+    }
+
+    // A Wrath that waited is left out when it would land within 10 s of the next one's call, never one that did not.
+    void TestWrathDropped()
+    {
+        CHECK(!WrathDropped(355000, 355000, 356000) && !WrathDropped(355000, 368000, 380000));
+        CHECK(WrathDropped(355000, 368001, 380000) && WrathDropped(355000, 373100, 380000));
+        CHECK(!WrathDropped(355000, 373100, kNever));
     }
 
     void TestThrows()
@@ -681,6 +712,276 @@ namespace
         CHECK(rests && Near(DungeonKit::Distance(*rests, meteor), Tune::kLineUpAsideYd, 0.05f));
     }
 
+    // A throw is aimed only from a place that is fit for its carrier.
+    void TestAimUsable()
+    {
+        Vec2 const spot{ 40.f, 0.f };
+        Vec2 const carrier{ 40.f, 8.f };
+        std::vector<Vec2> const away{ { 47.f, 0.f }, { 40.f, -7.f } };
+        std::vector<TrapSpot> const traps{ { 1, { 40.f + Tune::kMeleeTrapClearYd, 0.f } } };
+        CHECK(AimUsable(spot, carrier, false, true, away, traps));
+        CHECK(!AimUsable(spot, { 40.f, 8.1f }, false, true, away, traps));
+        CHECK(!AimUsable(spot, carrier, true, true, away, traps));
+        CHECK(!AimUsable(spot, carrier, false, false, away, traps));
+        CHECK(!AimUsable(spot, carrier, false, true, { { 46.9f, 0.f } }, traps));
+        CHECK(!AimUsable(spot, carrier, false, true, away, { { 1, { 44.f, 0.f } } }));
+        CHECK(AimUsable(spot, carrier, false, true, {}, {}));
+        // In time: 8 yd are less than the way in the circle's 2 s, and nobody that near is hit by it.
+        CHECK(Tune::kAimWalkYd < Tune::kBotSpeed * Tune::kWrathMs / 1000.f && Tune::kAimAloneYd > Tune::kWrathYd);
+    }
+
+    // The ranged bots' and the healers' places from stage 2 on.
+    void TestStrip()
+    {
+        using Floor::Job;
+        std::vector<Vec2> mouth;
+        while (std::optional<Vec2> const at = Floor::MeleePlace(mouth, {}))
+            mouth.push_back(*at);
+        auto const outside = [](std::uint32_t mask)
+        {
+            return [mask](Vec2 at)
+            {
+                float const yd = std::hypot(at.x, at.y);
+                for (std::size_t i = 0; i < kBands.size(); ++i)
+                    if ((mask & (1u << i)) && yd >= kBands[i].inner && yd <= kBands[i].outer)
+                        return false;
+                return Floor::Dry(at);
+            };
+        };
+        for (Job const job : { Job::Ranged, Job::Healer })
+        {
+            std::size_t both = 0;
+            float middle = 0.f;
+            float toMouth = 0.f;
+            for (Vec2 const at : Floor::StripPlaces(job))
+            {
+                float const yd = std::hypot(at.x, at.y);
+                CHECK(Floor::Dry(at, 1.5f) && Floor::Dry(Floor::Thrown(at, 20.f), 2.f));
+                // Him in a caster's 30 yd and his reach; only the middle band ever burns there.
+                CHECK(yd + Tune::kStripSpotYd <= 48.f && yd - Tune::kStripSpotYd >= 30.f);
+                if (job == Job::Healer)
+                    for (Vec2 const m : mouth)
+                        toMouth = std::max(toMouth, DungeonKit::Distance(at, m));
+                // Out of the middle band in its 3 s, half a second late; near and middle in 7 s.
+                std::optional<float> const out = Floor::WayTo(at, Tune::kBotSpeed * 2.5f, outside(kBandMiddle));
+                CHECK(out);
+                middle = std::max(middle, out ? *out : 99.f);
+                CHECK(Floor::WayTo(at, Tune::kBotSpeed * 6.5f, outside(kBandNear | kBandMiddle)));
+                both += Floor::WayTo(at, Tune::kBotSpeed * 2.5f, outside(kBandMiddle | kBandFar)).has_value();
+            }
+            // Of all dry spots at a caster's 40 to 48 yd it is 764 in 995.
+            CHECK(both * 100 >= Floor::StripPlaces(job).size() * 95);
+            CHECK(toMouth + Tune::kStripSpotYd + Tune::kMeleeSpotYd <= 40.f);
+            std::printf("%s: %zu starts, out of the middle band at most %.1f yd, out of middle and far in time from "
+                "%zu, to the mouth's farthest place %.1f yd\n", job == Job::Healer ? "healers" : "ranged",
+                Floor::StripPlaces(job).size(), middle, both, toMouth);
+        }
+
+        // A trap where the throw ends takes the place too.
+        Floor::StripWish wish;
+        Vec2 const first = *Floor::StripPlace(wish);
+        wish.traps = { { 1, Floor::Thrown(first, 20.f) } };
+        CHECK(Floor::StripTrapped(first, wish.traps));
+        CHECK(DungeonKit::Distance(*Floor::StripPlace(wish), first) > 0.f);
+    }
+
+    // What the server says of his real floor (mcore_ragnaros_heights.h), as WorldObject::GetMapHeight and BM's
+    // Mechanic::DryFloorNear do.
+    std::optional<float> HighestUnder(Vec2 at, float fromZ)
+    {
+        constexpr float kUpYd = 2.f;
+        std::optional<float> const z = RagnarosHeights::FloorZ(at.x, at.y);
+        return z && *z <= fromZ + kUpYd ? z : std::nullopt;
+    }
+
+    std::optional<Point3> DryNearReal(Point3 const& p, float clearYd, float mostYd)
+    {
+        auto const floor = [&p](Vec2 at)
+        {
+            std::optional<float> const z = RagnarosHeights::FloorZ(at.x, at.y);
+            return z && *z <= p.z + 3.f && *z >= p.z - 14.f ? z : std::nullopt;
+        };
+        for (float yd = 0.f; yd <= mostYd + 0.01f; yd += 1.f)
+            for (int i = 0; i < (yd > 0.f ? 16 : 1); ++i)
+            {
+                Vec2 const at = DungeonKit::Advance(p.XY(), DungeonKit::kTwoPi * float(i) / 16.f, yd);
+                bool dry = floor(at).has_value();
+                for (int k = 0; dry && k < 8; ++k)
+                {
+                    Vec2 const beside = DungeonKit::Advance(at, DungeonKit::kTwoPi * float(k) / 8.f, clearYd);
+                    dry = RagnarosHeights::At(beside.x, beside.y) != '~';
+                }
+                if (dry)
+                    return Point3{ at.x, at.y, *floor(at), 0.f };
+            }
+        return std::nullopt;
+    }
+
+    struct RealRaid
+    {
+        std::vector<Vec2> melee;
+        std::vector<Vec2> mouth;            // the healers there
+        std::vector<Vec2> healers;          // and those among the ranged
+        std::vector<Vec2> ranged;
+        Floor::Refusals why;
+    };
+
+    // Everybody's places as HeldPlaces gives them (RagnarosLead.h), the ground searched from `up` yd higher than his.
+    RealRaid PlacesOnRealFloor(std::size_t healers, std::size_t ranged, std::size_t melee,
+        std::vector<TrapSpot> const& traps, float up = 0.f)
+    {
+        using Floor::Job;
+        RealRaid out;
+        std::vector<Vec2> all;
+        for (Job const job : { Job::Melee, Job::Healer, Job::Ranged })
+        {
+            Floor::StripWish wish;
+            wish.job = job;
+            wish.traps = traps;
+            wish.healers = job == Job::Ranged ? out.healers : std::vector<Vec2>();
+            std::size_t const many = job == Job::Melee ? melee : job == Job::Healer ? healers : ranged;
+            std::size_t const posts = job == Job::Healer ? Floor::PostsFor(healers) : 0;
+            for (std::size_t i = 0; i < many; ++i)
+            {
+                bool const post = i >= many - posts;
+                wish.post = post ? std::optional<std::size_t>(i - (many - posts)) : std::nullopt;
+                wish.taken = all;
+                std::optional<Point3> const at = Floor::HeldPlace(wish, kMajordomoAtRagnaros.z, out.why,
+                    [up](Vec2 to, float fromZ) { return HighestUnder(to, fromZ + up); }, DryNearReal);
+                if (!at)
+                    continue;
+                all.push_back(at->XY());
+                (job == Job::Melee ? out.melee : job == Job::Healer ? out.healers : out.ranged).push_back(at->XY());
+                if (job == Job::Healer && !post)
+                    out.mouth.push_back(at->XY());
+            }
+        }
+        return out;
+    }
+
+    // Raids of 10, 20 and 40 on the real floor: who gets a place, who is out of every healer's reach, and whom the fire
+    // catches.
+    void TestRealFloor()
+    {
+        // The two tables tell of the same floor.
+        int same = 0;
+        int cells = 0;
+        for (int y = -60; y < 60; ++y)
+            for (int x = -60; x < 60; ++x)
+                if (Vec2 const at{ float(x) + 0.5f, float(y) + 0.5f }; std::hypot(at.x, at.y) >= 13.f
+                    && std::hypot(at.x, at.y) <= 60.f)
+                {
+                    ++cells;
+                    same += Floor::Dry(at) == RagnarosHeights::FloorZ(at.x, at.y).has_value();
+                }
+        std::printf("his floor: circles and heights agree on %d of %d square yards\n", same, cells);
+        CHECK(same * 100 >= cells * 90);
+
+        // Searched from the ledge's height alone, as it once was, the map refuses nearly everybody: this floor is not
+        // flat, and the test sees it.
+        RealRaid const flat = PlacesOnRealFloor(4, 8, 6, {}, -Floor::kGroundUpYd);
+        std::printf("searched from the ledge's height: %zu of 4 healers, %zu of 8 ranged\n", flat.healers.size(),
+            flat.ranged.size());
+        CHECK(flat.ranged.size() <= 2 && flat.why.noEnd >= 50);
+
+        auto const outOf = [](std::vector<Vec2> const& all, std::vector<Vec2> const& healers)
+        {
+            return std::size_t(std::count_if(all.begin(), all.end(), [&healers](Vec2 at)
+            {
+                return std::none_of(healers.begin(), healers.end(), [at](Vec2 h)
+                    { return DungeonKit::Distance(h, at) <= 40.f; });
+            }));
+        };
+        auto const pastFire = [](Vec2 at)
+        {
+            float const yd = std::hypot(at.x, at.y);
+            return Floor::Dry(at) && (yd < 30.f || yd > 60.f);
+        };
+        // Where his victim may stand while the healers are held at the mouth: anywhere in his reach.
+        std::vector<Vec2> tanks;
+        for (int y = -23; y <= 23; ++y)
+            for (int x = -23; x <= 23; ++x)
+                if (Vec2 const at{ float(x), float(y) }; std::hypot(at.x, at.y) >= Floor::kLedgeFromYd
+                    && std::hypot(at.x, at.y) <= Floor::kMeleeMostYd && Floor::Dry(at)
+                    && DungeonKit::Distance(at, Floor::StripMiddle()) <= Floor::kVictimOutYd)
+                    tanks.push_back(at);
+
+        struct Raid { std::size_t healers; std::size_t ranged; std::size_t melee; };
+        for (Raid const& r : { Raid{ 2, 4, 2 }, Raid{ 4, 8, 6 }, Raid{ 8, 16, 13 }, Raid{ 8, 20, 9 } })
+            for (std::size_t const lie : { 0u, 6u, 14u })
+            {
+                std::size_t healers = 99;
+                std::size_t ranged = 99;
+                std::size_t melee = 99;
+                std::size_t reach = 99;             // healers who reach the tank, at worst
+                std::size_t rangedOut = 0;
+                std::size_t rangedAll = 0;
+                std::size_t meleeOut = 0;
+                std::size_t tanksOut = 0;
+                std::size_t late = 0;
+                float apart = 99.f;
+                std::uint32_t seed = 11;
+                auto const roll = [&seed](float most)
+                {
+                    seed = seed * 1103515245u + 12345u;
+                    return most * float(seed >> 16 & 0x7fff) / 32768.f;
+                };
+                for (int round = 0; round < (lie ? 30 : 1); ++round)
+                {
+                    std::vector<TrapSpot> traps;
+                    while (traps.size() < lie)
+                    {
+                        Vec2 const at = DungeonKit::Advance({ 0.f, 0.f }, roll(DungeonKit::kTwoPi),
+                            30.f + roll(38.f));
+                        if (Floor::Dry(at, 2.f) && std::none_of(traps.begin(), traps.end(), [at](TrapSpot const& t)
+                            { return DungeonKit::Distance(t.at, at) < 6.f; }))
+                            traps.push_back({ std::uint32_t(traps.size() + 1), at });
+                    }
+                    RealRaid const raid = PlacesOnRealFloor(r.healers, r.ranged, r.melee, traps);
+                    healers = std::min(healers, raid.healers.size());
+                    ranged = std::min(ranged, raid.ranged.size());
+                    melee = std::min(melee, raid.melee.size());
+                    rangedAll += raid.ranged.size();
+                    rangedOut += outOf(raid.ranged, raid.healers);
+                    meleeOut += outOf(raid.melee, raid.healers);
+                    tanksOut += outOf(tanks, raid.healers);
+                    for (Vec2 const t : tanks)
+                        reach = std::min(reach, std::size_t(std::count_if(raid.healers.begin(), raid.healers.end(),
+                            [t](Vec2 h) { return DungeonKit::Distance(h, t) <= 40.f; })));
+                    for (Vec2 const at : raid.ranged)
+                        late += !Floor::WayTo(at, Tune::kBotSpeed * 2.5f, pastFire);
+                    std::vector<Vec2> all = raid.healers;
+                    all.insert(all.end(), raid.ranged.begin(), raid.ranged.end());
+                    for (std::size_t i = 0; i < all.size(); ++i)
+                        for (std::size_t j = 0; j < i; ++j)
+                            apart = std::min(apart, DungeonKit::Distance(all[i], all[j]));
+                }
+                std::printf("real floor, %zu healers %zu ranged %zu melee, %zu traps: at least %zu %zu %zu placed, "
+                    "%.1f yd apart; out of 40 yd: ranged %.0f%%, melee %zu, tank spots %zu; a tank has %zu healers at "
+                    "worst; %zu of %zu ranged late at middle and far\n", r.healers, r.ranged, r.melee, lie, healers,
+                    ranged, melee, apart, rangedAll ? 100.f * float(rangedOut) / float(rangedAll) : 0.f, meleeOut,
+                    tanksOut, reach, late, rangedAll);
+                CHECK(healers == r.healers && melee == r.melee && !meleeOut && !tanksOut);
+                CHECK(reach >= (r.healers >= 4 ? 2u : 1u));
+                if (r.ranged <= 8)
+                    CHECK(ranged == r.ranged);
+                if (!lie)
+                    CHECK(!rangedOut);
+            }
+        // He goes and comes back at two distances, so nothing flips between.
+        CHECK(Floor::VictimAtMouth(true, 36.f) && !Floor::VictimAtMouth(true, 36.1f));
+        CHECK(Floor::VictimAtMouth(false, 31.f) && !Floor::VictimAtMouth(false, 31.1f));
+        CHECK(!Floor::VictimAtMouth(true, DungeonKit::Distance(Floor::kPool, Floor::StripMiddle())));
+        std::vector<Vec2> mouth;
+        while (std::optional<Vec2> const at = Floor::MeleePlace(mouth, {}))
+        {
+            mouth.push_back(*at);
+            CHECK(Floor::VictimAtMouth(false, DungeonKit::Distance(*at, Floor::StripMiddle()) + 3.f));
+        }
+        CHECK(Floor::PostsFor(2) == 0 && Floor::PostsFor(3) == 1 && Floor::PostsFor(4) == 1 && Floor::PostsFor(7) == 2
+            && Floor::PostsFor(12) == 2);
+    }
+
     // Ruling R2: the melee bots' places at the ledge's mouth, against his pool where they came in.
     void TestMouth()
     {
@@ -843,6 +1144,7 @@ int main()
     TestWaves();
     TestBands();
     TestWrathWaits();
+    TestWrathDropped();
     TestThrows();
     TestTraps();
     TestSons();
@@ -851,7 +1153,10 @@ int main()
     TestLead();
     TestMeteorPrey();
     TestAim();
+    TestAimUsable();
     TestMouth();
+    TestStrip();
+    TestRealFloor();
     TestFloor();
     TestSeeds();
     TestNumbers();

@@ -1059,13 +1059,14 @@ namespace
             UpdateSons(boss, diff);
             if (_meteorsUp)
                 UpdateMeteors(boss, diff);
-            PlaceMelee(boss, diff);
+            PlaceBots(boss, diff);
         }
 
         std::string Finish(Creature* boss) override
         {
             MeteorsOver(boss);
-            _melee.Drop(boss);
+            for (McRagnaros::HeldPlaces* group : { &_melee, &_healers, &_ranged })
+                group->Drop(boss);
             DropFloor(boss);
             boss->SetFloatValue(UNIT_FIELD_COMBATREACH, _reach);
             Judge(boss, _prepared, _unprepared, Mc::TAG_RAG_BLIND, "throws");
@@ -1092,12 +1093,12 @@ namespace
             return Acore::StringFormat("throws_bad={}/{} fire_before={} no_answer={} sim_gaps={} unprepared_bad={}/{} "
                 "groups_arrived={}/{} old_arrived={}/{} untold_arrived={}/{} undecided={} heroic_arrived={}/{} "
                 "heroic_undecided={} aimed_missed={}/{} "
-                "broken_unaimed={} touches={} tries={} aims_too_near={} led={}",
+                "broken_unaimed={} touches={} tries={} aims_too_near={} aims_unfit={} led={}",
                 _prepared.failed, _prepared.events, _burnedBefore, _noAnswer, _simGaps, _unprepared.failed,
                 _unprepared.events,
                 groups.failed, groups.events, old.failed, old.events, untold.failed, untold.events, _undecided,
                 _heroicSons.failed, _heroicSons.events, _heroicLeft, _aimed.failed, _aimed.events, _brokenUnaimed,
-                _touches, _tries, _aimsNear, _led);
+                _touches, _tries, _aimsNear, _aimsUnfit, _led);
         }
 
     private:
@@ -1385,20 +1386,34 @@ namespace
                     : strays, lost.empty() ? " none" : lost, gone));
         }
 
-        // As boss_ragnaros_rework.cpp PlaceMelee, with the boss's own code (RagnarosLead.h): the melee's places at the
-        // ledge's mouth, while his floor lies here and nothing else calls them.
-        void PlaceMelee(Creature* boss, uint32 diff)
+        // As boss_ragnaros_rework.cpp PlaceBots, with the boss's own code (RagnarosLead.h): the bots' places while his
+        // floor lies here and nothing else calls them.
+        void PlaceBots(Creature* boss, uint32 diff)
+        {
+            if (_melee.Look(diff))
+                PlaceGroup(boss, _melee, "melee", _withoutAt[0]);
+            if (_healers.Look(diff))
+                PlaceGroup(boss, _healers, "healer", _withoutAt[1]);
+            if (_ranged.Look(diff))
+                PlaceGroup(boss, _ranged, "ranged", _withoutAt[2]);
+        }
+
+        void PlaceGroup(Creature* boss, McRagnaros::HeldPlaces& group, char const* name, uint32& withoutAt)
         {
             using namespace McRagnaros;
-            if (!_melee.Look(diff))
-                return;
-            MeleeAtMouth::Scene scene;
+            bool const melee = &group == &_melee;
+            HeldPlaces::Scene scene;
             bool const falls = std::any_of(_meteors.begin(), _meteors.end(), [](Meteor const& m)
                 { return m.fallsAt != 0; });
-            scene.allowed = !_lava.empty() && !(_burning & kBandNear) && !falls;
+            scene.allowed = !_lava.empty() && !(_burning & (melee ? kBandNear : kBandMiddle)) && !falls;
             GuidSet called;
             if (Clock() < _wrathUntil)
+            {
                 called = _wrathOn;
+                for (ObjectGuid const& guid : _wrathOn)
+                    if (Player const* p = melee ? nullptr : ObjectAccessor::GetPlayer(*boss, guid))
+                        scene.circles.push_back(PlaneOf(p));
+            }
             for (Meteor const& m : _meteors)
                 if (m.run->Active())
                     called.insert(m.run->Target());
@@ -1408,28 +1423,36 @@ namespace
             scene.called = [&called](Player* p) { return called.count(p->GetGUID()) > 0; };
             for (Laid const& t : _traps)
                 scene.traps.push_back(t.spot);
+            for (HeldPlaces const* other : { &_melee, &_healers, &_ranged })
+                if (other != &group)
+                    other->AddTo(scene.taken);
             scene.room = [this](Vec2 at) { return Room(at); };
             scene.world = [this](Vec2 at) { return World(at); };
+            _healers.AddTo(scene.healers);
+            if (Unit const* victim = boss->GetVictim())
+                _victimAtMouth = Floor::VictimAtMouth(_victimAtMouth, DungeonKit::Distance(PlaneOf(victim),
+                    World(Floor::StripMiddle())));
+            scene.atMouth = _victimAtMouth;
             scene.nearZ = boss->GetPositionZ();
             scene.bounds = FloorBounds(boss);
-            bool const changed = _melee.Update(boss, scene, Raid(boss));
+            bool const changed = group.Update(boss, scene, Raid(boss));
             // What whoever got none does meanwhile.
-            if (!_melee.Without().empty() && Clock() >= _withoutAt)
+            if (!group.Without().empty() && Clock() >= withoutAt)
             {
-                _withoutAt = Clock() + Tune::kMeleeSpotRenewMs;
-                for (ObjectGuid const& guid : _melee.Without())
+                withoutAt = Clock() + Tune::kMeleeSpotRenewMs;
+                for (ObjectGuid const& guid : group.Without())
                     if (Player* const p = ObjectAccessor::GetPlayer(*boss, guid))
-                        Log(Acore::StringFormat("melee-without {} at={} out={:.1f}{}", p->GetName(), Where(PlaneOf(p)),
-                            DungeonKit::Distance(PlaneOf(p), _center), BotLine(p)));
+                        Log(Acore::StringFormat("{}-without {} at={} out={:.1f}{}", name, p->GetName(),
+                            Where(PlaneOf(p)), DungeonKit::Distance(PlaneOf(p), _center), BotLine(p)));
             }
             if (!changed)
                 return;
             std::string line;
-            for (auto const& [who, at] : _melee.Given())
+            for (auto const& [who, at] : group.Given())
                 line += Acore::StringFormat(" {}{}", NameOf(ObjectAccessor::GetPlayer(*boss, who)),
                     Where(PlaneOf(at)));
-            Log(Acore::StringFormat("melee-places given={} without={} traps={}{}", _melee.Given().size(),
-                _melee.Without().size(), _traps.size(), line));
+            Log(Acore::StringFormat("{}-places {} at_mouth={} traps={}{}", name, group.Line(), _victimAtMouth ? 1 : 0,
+                _traps.size(), line));
         }
 
         // Traps on his dry floor, 6 yd apart: on the ground the throws land on, or `near` a player, 8 to 20 yd off, as
@@ -2073,8 +2096,21 @@ namespace
             Creature* const body = m != _meteors.end() && !m->doomedAt ? BodyOf(boss, *m) : nullptr;
             if (Clock() >= _wrathUntil || !body)
                 _aim.End();
-            else if (_aim.Update(boss, Clock(), body, McRagnaros::PreyAt(boss, *m->run), Armed(), FloorBounds(boss)))
+            else if (_aim.Update(boss, Clock(), body, McRagnaros::PreyAt(boss, *m->run), Armed(), FloorBounds(boss),
+                [this, boss, carrier = ObjectAccessor::GetPlayer(*boss, _aim.Carrier())](Vec2 spot)
+                    { return carrier && AimFitsFor(boss, carrier, spot); }))
                 _aimPath += Where(_aim.Spot());
+        }
+
+        // As boss_ragnaros_rework.cpp AimFitsFor.
+        bool AimFitsFor(Creature* boss, Player* p, Vec2 spot) const
+        {
+            std::vector<McRagnaros::TrapSpot> traps;
+            for (Laid const& t : _traps)
+                traps.push_back(t.spot);
+            bool const hunted = std::any_of(_meteors.begin(), _meteors.end(), [p](Meteor const& m)
+                { return m.run->Active() && m.run->Target() == p->GetGUID(); });
+            return McRagnaros::AimFits(p, spot, hunted, Raid(boss), traps, [this](Vec2 at) { return DryAt(at, 1.f); });
         }
 
         // As boss_ragnaros_rework.cpp LineUp and Wrath.
@@ -2109,8 +2145,13 @@ namespace
                     if (!spot)
                         break;
                     float const yd = DungeonKit::Distance(*spot, PlaneOf(p));
-                    if (yd > float(Tune::kWrathMs) / 1000.f * 7.f || (best && yd >= bestYd))
+                    if (best && yd >= bestYd)
                         continue;
+                    if (!AimFitsFor(boss, p, *spot))
+                    {
+                        ++_aimsUnfit;
+                        continue;
+                    }
                     best.emplace(p, On(boss, *spot));
                     bestYd = yd;
                     at = m.body;
@@ -2134,7 +2175,7 @@ namespace
                 uint32 const circle = Mark(boss, p, ~0u, mine ? Look::Aim : Look::Behind,
                     mine ? best->second : Position());
                 if (mine)
-                    _aim.Begin(circle, at, PlaneOf(best->second), Clock());
+                    _aim.Begin(circle, p->GetGUID(), at, PlaneOf(best->second), Clock());
             }
             bool const led = std::any_of(_meteors.begin(), _meteors.end(), [at](Meteor const& m)
                 { return m.body == at && m.led.Active(); });
@@ -2251,7 +2292,8 @@ namespace
         uint32 _snaresUntil = 0;
         uint32 _noAnswer = 0;
         uint32 _burnedBefore = 0;                   // told carriers whom the two bands caught before their circle came
-        uint32 _withoutAt = 0;
+        std::array<uint32, 3> _withoutAt{};
+        bool _victimAtMouth = false;
         uint32 _simGaps = 0;                        // good throws that ended where the sim has no ground
         uint32 _undecided = 0;
         uint32 _heroicLeft = 0;
@@ -2269,13 +2311,16 @@ namespace
         uint32 _leadMs = 0;
         uint32 _tries = 0;
         uint32 _aimsNear = 0;                       // asked of a meteor about to reach its prey: not aimed at
+        uint32 _aimsUnfit = 0;                      // places no marked bot could be sent to (AimUsable)
         uint32 _aims = 0;
         uint32 _led = 0;
         Position _hammer;
         ObjectGuid _aimedAt;
         McRagnaros::AimedThrow _aim;
         std::string _aimPath;                       // every place named after the first
-        McRagnaros::MeleeAtMouth _melee;
+        McRagnaros::HeldPlaces _melee{ McRagnaros::Floor::Job::Melee };
+        McRagnaros::HeldPlaces _healers{ McRagnaros::Floor::Job::Healer };
+        McRagnaros::HeldPlaces _ranged{ McRagnaros::Floor::Job::Ranged };
         Mc::Tally _prepared;
         Mc::Tally _unprepared;
         std::array<Mc::Tally, 3> _sonTally;         // by SonPlan

@@ -429,9 +429,10 @@ namespace
 
         Position Ground(Vec2 at) const
         {
-            float z = me->GetPositionZ();
-            me->UpdateGroundPositionZ(at.x, at.y, z);
-            return Position(at.x, at.y, z, 0.f);
+            // His room climbs by up to 10 yd, and the map's height is searched downward from the one it is given.
+            constexpr float kUpYd = 8.f;
+            float const z = me->GetMapHeight(at.x, at.y, me->GetPositionZ() + kUpYd);
+            return Position(at.x, at.y, z > INVALID_HEIGHT ? z : me->GetPositionZ(), 0.f);
         }
 
         // Everyone in the fight: leaving the room's edge does not save them.

@@ -717,8 +717,7 @@ namespace
             _f.holds.clear();
             _f.holdMs = 0;
             Vec2 const spot = HoldSpot({ me->GetPositionX(), me->GetPositionY() });
-            float z = me->GetPositionZ();
-            me->UpdateGroundPositionZ(spot.x, spot.y, z);
+            float const z = FloorZ(spot);
             BossMechanics::Eligibility tanks;
             tanks.roles = BossMechanics::Role::Tank;
             for (std::size_t i = 0; i < _dogs.size(); ++i)
@@ -824,6 +823,14 @@ namespace
                     .Within(FloorBounds(kSlot)).Handle();
         }
 
+        // His floor at `at`, up to 33 yd off. His room climbs by up to 9 yd over that way, and the map's height is
+        // searched downward from 2 yd over the one it is given.
+        float FloorZ(Vec2 at) const
+        {
+            float const z = me->GetMapHeight(at.x, at.y, me->GetPositionZ() + Tune::kGroundUpYd);
+            return z > INVALID_HEIGHT ? z : me->GetPositionZ();
+        }
+
         std::optional<Position> MeleePlace(Player* p) const
         {
             Vec2 const him = DungeonKit::PlaneOf(me);
@@ -832,8 +839,7 @@ namespace
                 DungeonKit::BearingTo(him, HoldSpot(him))))
             {
                 Vec2 const at = DungeonKit::Advance(him, bearing, yd);
-                float z = me->GetPositionZ();
-                me->UpdateGroundPositionZ(at.x, at.y, z);
+                float const z = FloorZ(at);
                 std::optional<Position> const dry = Mechanic::DryFloorNear(p, Position(at.x, at.y, z, 0.f), 2.f, 0.f);
                 if (dry && _room.Contains({ dry->GetPositionX(), dry->GetPositionY() }, dry->GetPositionZ()))
                     return dry;

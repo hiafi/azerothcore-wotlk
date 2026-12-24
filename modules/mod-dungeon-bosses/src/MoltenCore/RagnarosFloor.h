@@ -1,7 +1,7 @@
 /*
  * mod-dungeon-bosses, Molten Core: Ragnaros's floor as data. For his drill (DrillMoltenCoreBosses.cpp rows 5 to 7):
  * the sim has no Molten Core, so what is lava there is laid as circles here. The boss reads the map's own mesh; from
- * here he and his drill take the melee bots' places (ruling R2: MeleePlace). No engine header: pure, and
+ * here he and his drill take the bots' places (ruling R2: MeleePlace, StripPlace). No engine header: pure, and
  * tests/mcore_ragnaros_test.cpp includes it as it is.
  *
  * Source: the walk polygons of map 409's own movement tiles, not the 15 degree table of the navmesh report: each square
@@ -210,6 +210,138 @@ namespace McRagnaros::Floor
         return best;
     }
 
+    enum class Job : std::uint8_t
+    {
+        Melee,          // and the tanks
+        Ranged,
+        Healer
+    };
+
+    // The ranged bots' and the healers' places from stage 2 on: the ground outside the ledge from which his throw ends
+    // on dry floor. Healers at the mouth, in reach of everybody on the ledge, the ranged from there on round to 75
+    // degrees. They and the yard and a half round them lie in the middle band alone.
+    constexpr float kStripPlaceFromYd = kBands[1].inner + Tune::kStripSpotYd;
+    constexpr float kStripPlaceToYd = kBands[1].outer - Tune::kStripSpotYd;
+    constexpr float kStripLandClearYd = 2.f;
+    constexpr float kRangedFromDeg = 75.f;
+    constexpr float kHealersFromDeg = 195.f;
+    constexpr float kHealersToDeg = 240.f;
+    // Up to here no way leads in through the mouth in time. Whoever stands nearer to him than this does not get out
+    // past the far band either, when it burns together with the middle one.
+    constexpr float kOutOnlyToDeg = 180.f;
+    constexpr float kOutOnlyFromYd = 43.f;
+
+    // The first place of either is the one nearest to this.
+    inline Vec2 StripMiddle()
+    {
+        return DungeonKit::Advance({ 0.f, 0.f }, 210.f * DungeonKit::kPi / 180.f, 37.f);
+    }
+
+    // From the mouth no healer reaches the far ranged, and one with a place does not walk to them. So of 3 healers and
+    // more one stands among the ranged, of 7 and more two (a death among 4 or 8 changes nothing); the rest stay at the
+    // mouth for the tanks and the melee.
+    constexpr std::size_t kPosts = 2;
+    constexpr float kPostDeg[kPosts] = { 135.f, 105.f };
+    constexpr float kPostYd = 44.f;
+    constexpr std::size_t kHealersPerPost = 4;
+    constexpr std::size_t PostsFor(std::size_t healers)
+    {
+        return std::min(kPosts, (healers + 1) / kHealersPerPost);
+    }
+    inline Vec2 PostSpot(std::size_t post)
+    {
+        return DungeonKit::Advance({ 0.f, 0.f }, kPostDeg[post] * DungeonKit::kPi / 180.f, kPostYd);
+    }
+    // 40 yd less what each of the two may stand beside his place.
+    constexpr float kHealReachYd = 40.f - 2.f * Tune::kStripSpotYd;
+
+    // The healers stand at the mouth only while his victim is in reach of it (`yd` from StripMiddle). `was`: he was,
+    // and may go this much farther before they are let go.
+    constexpr float kVictimInYd = 31.f;
+    constexpr float kVictimOutYd = 36.f;
+    constexpr bool VictimAtMouth(bool was, float yd)
+    {
+        return yd <= (was ? kVictimOutYd : kVictimInYd);
+    }
+
+    // Every such place, a yard from the next, the nearest to the healers' middle first.
+    inline std::vector<Vec2> const& StripPlaces(Job job)
+    {
+        static auto const all = [](float fromDeg, float toDeg)
+        {
+            std::vector<Vec2> out;
+            int const reach = int(kStripPlaceToYd) + 1;
+            for (int y = -reach; y <= reach; ++y)
+                for (int x = -reach; x <= reach; ++x)
+                {
+                    Vec2 const at{ float(x), float(y) };
+                    float const yd = std::hypot(at.x, at.y);
+                    float const deg = std::fmod(DungeonKit::BearingTo({ 0.f, 0.f }, at) * 180.f / DungeonKit::kPi
+                        + 360.f, 360.f);
+                    if (yd >= kStripPlaceFromYd && yd <= kStripPlaceToYd && deg >= fromDeg && deg < toDeg
+                        && (deg >= kOutOnlyToDeg || yd >= kOutOnlyFromYd)
+                        && Dry(at, Tune::kStripSpotYd) && Dry(Thrown(at, Tune::kThrowYd), kStripLandClearYd))
+                        out.push_back(at);
+                }
+            std::stable_sort(out.begin(), out.end(), [to = StripMiddle()](Vec2 a, Vec2 b)
+                { return DungeonKit::Distance(a, to) < DungeonKit::Distance(b, to); });
+            return out;
+        };
+        static std::vector<Vec2> const ranged = all(kRangedFromDeg, kHealersFromDeg);
+        static std::vector<Vec2> const healers = all(kHealersFromDeg, kHealersToDeg);
+        return job == Job::Healer ? healers : ranged;
+    }
+
+    // Does one of `traps` lie on `at` or where the throw from there ends?
+    inline bool StripTrapped(Vec2 at, std::vector<TrapSpot> const& traps)
+    {
+        Vec2 const to = Thrown(at, Tune::kThrowYd);
+        return std::any_of(traps.begin(), traps.end(), [at, to](TrapSpot const& t)
+        {
+            return std::min(DungeonKit::Distance(t.at, at), DungeonKit::Distance(t.at, to)) < Tune::kMeleeTrapClearYd;
+        });
+    }
+
+    // Who wants a place outside, and what limits it.
+    struct StripWish
+    {
+        Job job = Job::Ranged;
+        std::optional<std::size_t> post;    // a healer's among the ranged
+        std::vector<Vec2> healers;          // the healers' places, for a ranged one
+        std::vector<Vec2> taken;            // everybody's
+        std::vector<Vec2> never;            // where the map itself has no such place
+        std::vector<TrapSpot> traps;
+    };
+
+    // The place for one more: out of every other's Wrath circle while there is room, nearer once there is none, none
+    // closer than the last of kStripApartYd. For the ranged first of all in a healer's reach.
+    inline std::optional<Vec2> StripPlace(StripWish const& wish)
+    {
+        std::vector<Vec2> sorted;
+        if (wish.post)
+        {
+            sorted = StripPlaces(Job::Ranged);
+            std::stable_sort(sorted.begin(), sorted.end(), [to = PostSpot(*wish.post)](Vec2 a, Vec2 b)
+                { return DungeonKit::Distance(a, to) < DungeonKit::Distance(b, to); });
+        }
+        std::vector<Vec2> const& all = wish.post ? sorted : StripPlaces(wish.job);
+        auto const near = [](std::vector<Vec2> const& of, Vec2 at, float yd)
+        {
+            return std::any_of(of.begin(), of.end(), [at, yd](Vec2 o) { return DungeonKit::Distance(o, at) < yd; });
+        };
+        for (bool const healed : { true, false })
+        {
+            if (healed && (wish.job == Job::Healer || wish.healers.empty()))
+                continue;
+            for (float const apartYd : Tune::kStripApartYd)
+                for (Vec2 const at : all)
+                    if (!near(wish.taken, at, apartYd) && (!healed || near(wish.healers, at, kHealReachYd))
+                        && !near(wish.never, at, 0.1f) && !StripTrapped(at, wish.traps))
+                        return at;
+        }
+        return std::nullopt;
+    }
+
     // The place at the ledge's mouth for one more, off every trap and with dry ground behind him for the Hand's throw.
     inline std::optional<Vec2> MeleePlace(std::vector<Vec2> const& taken, std::vector<TrapSpot> const& traps)
     {
@@ -228,12 +360,62 @@ namespace McRagnaros::Floor
         return std::nullopt;
     }
 
-    enum class Job : std::uint8_t
+    // The map's height is searched downward from this far over the height one knows: outside the ledge his floor lies
+    // up to 7 yd higher, and beyond the mouth there is rock 13 yd and more over it, which is no floor of his.
+    constexpr float kGroundUpYd = 5.f;
+
+    // Why places were passed over, for the log.
+    struct Refusals
     {
-        Melee,          // and the tanks
-        Ranged,
-        Healer
+        std::uint32_t noFloor = 0;          // no dry floor of the map at the place ...
+        std::uint32_t noEnd = 0;            // ... or where the throw from it ends
+        std::uint32_t trapped = 0;          // moved onto dry ground it lay by a trap
+        bool full = false;                  // none was left
     };
+
+    // The first place of `wish` that the map's own ground agrees with, in yards from his middle, z the map's.
+    // `ground(at, fromZ)`: the height of the highest floor at or under `fromZ`, if any. `dry(at, clearYd, mostYd)`: the
+    // dry floor nearest, if any (Mechanic::DryFloorNear). Whatever the map refuses is added to `wish.never`.
+    template <typename Ground, typename DryFloor>
+    std::optional<Point3> HeldPlace(StripWish& wish, float nearZ, Refusals& why, Ground const& ground,
+        DryFloor const& dry)
+    {
+        bool const melee = wish.job == Job::Melee;
+        constexpr int kTries = 60;
+        std::vector<Vec2> taken = wish.taken;
+        for (int i = 0; i < kTries; ++i)
+        {
+            if (melee)
+            {
+                taken = wish.taken;
+                taken.insert(taken.end(), wish.never.begin(), wish.never.end());
+            }
+            std::optional<Vec2> const place = melee ? MeleePlace(taken, wish.traps) : StripPlace(wish);
+            if (!place)
+            {
+                why.full = true;
+                return std::nullopt;
+            }
+            auto const floorAt = [&](Vec2 at, float mostYd) -> std::optional<Point3>
+            {
+                std::optional<float> const z = ground(at, nearZ + kGroundUpYd);
+                return z ? dry(Point3{ at.x, at.y, *z, 0.f }, 1.f, mostYd) : std::nullopt;
+            };
+            // Outside, the throw's end counts as well, so the place is not moved.
+            std::optional<Point3> const at = floorAt(*place, melee ? 2.f : 0.f);
+            if (!at)
+                ++why.noFloor;
+            else if (!melee && !floorAt(Thrown(*place, Tune::kThrowYd), 0.f))
+                ++why.noEnd;
+            else if (melee && std::any_of(wish.traps.begin(), wish.traps.end(), [&at](TrapSpot const& t)
+                { return DungeonKit::Distance(t.at, at->XY()) < Tune::kMeleeTrapClearYd; }))
+                ++why.trapped;
+            else
+                return at;
+            wish.never.push_back(*place);
+        }
+        return std::nullopt;
+    }
 
     // One place for each of `raid`, in its order. `pull`: stage 1.
     inline std::vector<Vec2> Stand(std::vector<Job> const& raid, bool pull)

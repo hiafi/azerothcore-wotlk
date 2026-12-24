@@ -424,9 +424,11 @@ namespace
 
         Position OnFloor(Vec2 at) const
         {
-            float z = me->GetPositionZ();
-            me->UpdateGroundPositionZ(at.x, at.y, z);
-            return Position(at.x, at.y, z, 0.f);
+            // His shelf slopes, and rock hangs 6 to 15 yd over its ends. The map is asked and not he: GetMapHeight adds
+            // his own 8 yd of height to where the search starts.
+            constexpr float kUpYd = 6.f;
+            float const z = me->GetMap()->GetHeight(me->GetPhaseMask(), at.x, at.y, me->GetPositionZ() + kUpYd);
+            return Position(at.x, at.y, z > INVALID_HEIGHT ? z : me->GetPositionZ(), 0.f);
         }
 
         // Every end path, and the reset.
