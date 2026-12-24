@@ -37,10 +37,9 @@ public:
         if (!checkpoint)
             return true; // no checkpoint active yet - normal graveyard behavior
 
-        player->TeleportTo(*checkpoint);
-        player->ResurrectPlayer(1.0f);
-        player->SpawnCorpseBones();
-        player->RemovePlayerFlag(PLAYER_FLAGS_IS_OUT_OF_BOUNDS);
+        // During a boss fight of a raid that asks for it the player waits there as a ghost.
+        if (!sDungeonCheckpointMgr->HoldGhost(player, *checkpoint))
+            sDungeonCheckpointMgr->Raise(player, *checkpoint);
 
         return false;
     }

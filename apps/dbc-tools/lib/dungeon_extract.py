@@ -58,6 +58,7 @@ VANILLA_DUNGEONS: dict[int, tuple[str, str]] = {
 # when named with `--map`; the default run stays the 19 dungeons.
 RAID_MAPS: dict[int, tuple[str, str]] = {
     309: ("Zul'Gurub", "zul_gurub"),
+    409: ("Molten Core", "molten_core"),
 }
 EXTRACTABLE_MAPS: dict[int, tuple[str, str]] = {**VANILLA_DUNGEONS, **RAID_MAPS}
 

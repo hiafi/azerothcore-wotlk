@@ -28,6 +28,16 @@
  *   kill      "kill time=<s> count=<held> loot=<LootCount()> added=<items added in OnKill> chests=<n>[ <KillDetail()>]"
  *   cycle     LogCycle(mech, detail): "<mech> <detail> hp=<pct>" (LS Z62: raid DPS from the log)
  *
+ * A win without a death (Molten Core KT-MC, F5: Majordomo submits). Win() ends the running fight as a kill while the
+ * boss lives, in the death path's order: OnKill (LootChest, never AddLoot: there is no corpse), FrameKilled, the kill
+ * line (with "win=1"), the frame's end (FightEnd::Kill: OnFightEnd, auras, summons, the live record, BM's encounter at
+ * its next tick), combat off, the slot DONE and saved, OnWon. From then on the AI is out of the frame for good: it
+ * never engages, evades home or resets its slot again (a stock Reset would set a DONE slot back to NOT_STARTED), and
+ * UpdateAI only runs UpdateIdle. What he does next (a faction, a gossip, a walk) is OnWon's.
+ *
+ * Frame hooks (Frame*, KT-MC): for a dungeon's own frame between this class and its bosses (McRaidBossAI); a boss file
+ * never overrides them. They do nothing here.
+ *
  * A boss file (the whole contract):
  *
  *     struct boss_jeklik_rework : public DungeonKit::RaidBossAI
@@ -104,6 +114,12 @@ namespace DungeonKit
         // Ends an open fight now as a GM end (evade line reason=gm, then the stock evade).
         void GmEvade();
 
+        // ---- the end without a death (F5; header comment) ----
+        // Ends the running fight as won, the boss alive. `credit` is handed to OnKill (who landed the last blow; may be
+        // null). False: no fight runs, he is dead, or he has already won.
+        bool Win(Unit* credit = nullptr);
+        bool Won() const { return _won; }
+
         // ---- the fight (all 0 / false out of a fight unless noted) ----
         RaidBossSpec const& Spec() const { return _spec; }
         bool InFight() const { return _inFight; }
@@ -176,9 +192,20 @@ namespace DungeonKit
         virtual void PullTarget(Player* who);
         // Extra auras to strip from every player on the map at the fight's end (beside spec.fightAuras).
         virtual void FightAuras(std::vector<uint32>& /*spells*/) const { }
+        // After Win(): the slot is DONE and saved, combat is off, the boss lives.
+        virtual void OnWon() { }
+
+        // ---- hooks for a dungeon's own frame (KT-MC; not for a boss file) ----
+        virtual void FrameTick(uint32 /*diff*/) { }                 // every update, first of all (before UpdateVictim)
+        virtual void FramePulled(Unit* /*who*/) { }                 // right after OnPull
+        virtual void FrameUpdate(uint32 /*diff*/) { }               // each update in the fight, before UpdateFight
+        virtual void FrameEnding(Raid::FightEnd /*why*/) { }        // first thing at a fight's end, before OnFightEnd
+        virtual void FrameKilled(Unit* /*killer*/) { }              // right after OnKill, the slot not DONE yet
 
     private:
         void StartFight(Unit* who);
+        // The kill part a death and a win share: OnKill, FrameKilled, the kill line, EndFight.
+        void FinishKill(Unit* killer, bool win);
         void EndFight(Raid::FightEnd reason);
         void StripFightAuras();
         bool AnyLivingPlayer() const;
@@ -194,6 +221,7 @@ namespace DungeonKit
         bool _heroic = false;
         bool _hardMode = false;
         bool _gmEnd = false;
+        bool _won = false;
         uint32 _beatMs = 0;
         uint64 _fightStartMs = 0;
         uint32 _pulls = 0;

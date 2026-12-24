@@ -1,8 +1,10 @@
 #include "dungeon_checkpoint_mgr.h"
 #include "dungeon_checkpoint_pick.h"
+#include "Chat.h"
 #include "Config.h"
 #include "Creature.h"
 #include "DatabaseEnv.h"
+#include "InstanceScript.h"
 #include "Log.h"
 #include "Map.h"
 #include "Player.h"
@@ -11,6 +13,37 @@
 #include "Tokenize.h"
 #include "Timer.h"
 #include <algorithm>
+
+namespace
+{
+    // A comma-separated list of map ids; a token that is not one is skipped with an error.
+    std::unordered_set<uint32> MapListOption(char const* key, char const* fallback)
+    {
+        std::unordered_set<uint32> out;
+        std::string const maps = sConfigMgr->GetOption<std::string>(key, fallback);
+        for (std::string_view token : Acore::Tokenize(maps, ',', false))
+        {
+            while (!token.empty() && token.front() == ' ')
+                token.remove_prefix(1);
+            while (!token.empty() && token.back() == ' ')
+                token.remove_suffix(1);
+            if (token.empty())
+                continue;
+            Optional<uint32> mapId = Acore::StringTo<uint32>(token);
+            if (mapId)
+                out.insert(*mapId);
+            else
+                LOG_ERROR("server.loading", "{}: '{}' is not a map id, skipped", key, token);
+        }
+        return out;
+    }
+
+    InstanceScript* InstanceOf(Map* map)
+    {
+        InstanceMap* const instance = map->ToInstanceMap();
+        return instance ? instance->GetInstanceScript() : nullptr;
+    }
+}
 
 DungeonCheckpointMgr* DungeonCheckpointMgr::instance()
 {
@@ -22,21 +55,18 @@ void DungeonCheckpointMgr::ProcessConfig(bool /*reload*/)
 {
     _enabled = sConfigMgr->GetOption<bool>("DungeonCheckpoint.Enable", true);
 
-    _sameFloorMaps.clear();
-    std::string const maps = sConfigMgr->GetOption<std::string>("DungeonCheckpoint.SameFloorMaps", "109");
-    for (std::string_view token : Acore::Tokenize(maps, ',', false))
+    _sameFloorMaps = MapListOption("DungeonCheckpoint.SameFloorMaps", "109");
+    _ghostFightMaps = MapListOption("DungeonCheckpoint.GhostDuringFightMaps", "409");
+
+    _reachGates.clear();
+    std::string const gates = sConfigMgr->GetOption<std::string>("DungeonCheckpoint.ReachAfterBoss", "409:9:8");
+    for (std::string_view token : Acore::Tokenize(gates, ',', false))
     {
-        while (!token.empty() && token.front() == ' ')
-            token.remove_prefix(1);
-        while (!token.empty() && token.back() == ' ')
-            token.remove_suffix(1);
-        if (token.empty())
-            continue;
-        Optional<uint32> mapId = Acore::StringTo<uint32>(token);
-        if (mapId)
-            _sameFloorMaps.insert(*mapId);
+        DungeonCheckpointRelease::ReachGate gate;
+        if (DungeonCheckpointRelease::ParseGate(token, gate))
+            _reachGates.push_back(gate);
         else
-            LOG_ERROR("server.loading", "DungeonCheckpoint.SameFloorMaps: '{}' is not a map id, skipped", token);
+            LOG_ERROR("server.loading", "DungeonCheckpoint.ReachAfterBoss: '{}' is not map:order:slot, skipped", token);
     }
 
     float const height = sConfigMgr->GetOption<float>("DungeonCheckpoint.SameFloorHeight", 18.0f);
@@ -268,6 +298,15 @@ void DungeonCheckpointMgr::OnMapUpdate(Map* map, uint32 diff)
         if (location.reachRadius <= 0.0f || state.reached.count(location.ReachKey()))
             continue;
 
+        // A spot named in DungeonCheckpoint.ReachAfterBoss does not count before its boss is DONE.
+        int const gate = DungeonCheckpointRelease::GateSlot(_reachGates, map->GetId(), location.checkpointOrder);
+        if (gate >= 0)
+        {
+            InstanceScript const* instance = InstanceOf(map);
+            if (!instance || instance->GetBossState(uint32(gate)) != DONE)
+                continue;
+        }
+
         float radiusSq = location.reachRadius * location.reachRadius;
         for (MapReference const& ref : map->GetPlayers())
         {
@@ -281,6 +320,90 @@ void DungeonCheckpointMgr::OnMapUpdate(Map* map, uint32 diff)
             }
         }
     }
+}
+
+DungeonCheckpointRelease::Scene DungeonCheckpointMgr::SceneOf(Map* map) const
+{
+    DungeonCheckpointRelease::Scene scene;
+    scene.listed = _ghostFightMaps.count(map->GetId()) != 0;
+    if (!scene.listed)
+        return scene;
+
+    scene.raid = map->IsRaid();
+    InstanceScript const* instance = InstanceOf(map);
+    scene.fight = instance && instance->IsEncounterInProgress();
+    return scene;
+}
+
+bool DungeonCheckpointMgr::HoldGhost(Player* player, WorldLocation const& checkpoint)
+{
+    if (!DungeonCheckpointRelease::HoldsGhost(SceneOf(player->GetMap())))
+        return false;
+
+    // Without a body there is nothing to walk back to and reclaim, for a player or a bot. A ghost saved this way loads
+    // alive (Player::LoadCorpse), outside while the fight still runs (InstanceMap::CannotEnter).
+    player->TeleportTo(checkpoint);
+    player->SpawnCorpseBones();
+    player->RemovePlayerFlag(PLAYER_FLAGS_IS_OUT_OF_BOUNDS);
+
+    if (_heldGhosts.insert(player->GetGUID()).second)
+        ChatHandler(player->GetSession()).SendSysMessage("You will return to life when the fight ends.");
+    return true;
+}
+
+void DungeonCheckpointMgr::Raise(Player* player, WorldLocation const& checkpoint)
+{
+    player->TeleportTo(checkpoint);
+    player->ResurrectPlayer(1.0f);
+    player->SpawnCorpseBones();
+    player->RemovePlayerFlag(PLAYER_FLAGS_IS_OUT_OF_BOUNDS);
+    _heldGhosts.erase(player->GetGUID());
+}
+
+void DungeonCheckpointMgr::RaiseGhosts(Map* map, uint32 diff)
+{
+    if (!_ghostFightMaps.count(map->GetId()) || !map->IsRaid())
+        return;
+
+    auto stateItr = _stateByInstance.find(map->GetInstanceId());
+    if (stateItr == _stateByInstance.end())
+        return;
+
+    static constexpr uint32 RAISE_CHECK_INTERVAL = 1000;
+
+    DungeonCheckpointState& state = stateItr->second;
+    state.raiseTimer += diff;
+    if (state.raiseTimer < RAISE_CHECK_INTERVAL)
+        return;
+
+    state.raiseTimer = 0;
+
+    if (!DungeonCheckpointRelease::RaisesGhosts(SceneOf(map)))
+        return;
+
+    // Read from the players, not from a list of releases: a ghost of a login or a reload is raised as well.
+    std::vector<Player*> ghosts;
+    for (MapReference const& ref : map->GetPlayers())
+    {
+        Player* player = ref.GetSource();
+        if (player && player->IsInWorld() && player->HasPlayerFlag(PLAYER_FLAGS_GHOST) && player->m_InstanceValid
+            && !player->IsBeingTeleported())
+            ghosts.push_back(player);
+    }
+
+    for (Player* player : ghosts)
+        if (WorldLocation const* checkpoint = GetRespawnLocation(map, *player))
+            Raise(player, *checkpoint);
+}
+
+void DungeonCheckpointMgr::OnGhostEnterMap(Map* map, Player* player)
+{
+    if (_heldGhosts.empty() || _ghostFightMaps.count(map->GetId()) || !_heldGhosts.erase(player->GetGUID()))
+        return;
+
+    // It left the raid (the exit, a removal from the group, a bot's own trip to a graveyard) and has no body anywhere.
+    if (player->HasPlayerFlag(PLAYER_FLAGS_GHOST) && !player->HasCorpse())
+        player->ResurrectPlayer(0.5f);
 }
 
 void DungeonCheckpointMgr::OnBossDeath(Creature* boss)

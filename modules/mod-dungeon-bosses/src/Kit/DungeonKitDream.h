@@ -353,6 +353,8 @@ namespace DungeonKit
         uint32 excludeAura = 0;
         std::function<std::vector<ObjectGuid>(Creature* owner)> botCarriers;   // unset: every bot on the map
         uint32 phaseMask = 0;               // its Soak's markers (a dream twin: the dream phase; 0: the owner's)
+        // Molten Core KT-MC: more options for the bots' Soak (a job inside a hazard: MustMeet). Capture guids only.
+        std::function<void(BossMechanics::MechanicRef&)> configureSoak;
         bool draw = true;
         std::optional<BossMechanics::Color> color;
         uint32 tag = 0;

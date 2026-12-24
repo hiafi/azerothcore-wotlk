@@ -71,6 +71,28 @@ cost: the West Temple Door is open from the load, so a group that walks into the
 order 3, and a later Grimlok wipe respawns in the hall's doorway (about 257 yd away) instead of at Galgann's cave mouth
 (about 130 yd). The checkpoint never moves back. Accepted (RF-2 n-1); a playtest note.
 
+#### Reached spots that wait for a boss
+
+`DungeonCheckpoint.ReachAfterBoss` (`map:order:slot`, default `409:9:8`) keeps the reached spots of one checkpoint order
+from counting until the instance script's boss slot is DONE. Molten Core's spot near Ragnaros (order 9) waits for
+Majordomo Executus (slot 8): a player who walks down to the ring early does not move the raid's checkpoint there.
+Someone standing on the spot when the boss is done counts within a second.
+
+### Raids where a release waits for the fight's end
+
+On a raid listed in `DungeonCheckpoint.GhostDuringFightMaps` (default `409`, Molten Core; user ruling 2026-12-23) a
+release while a boss encounter is in progress moves the player to the checkpoint but leaves them a ghost. Their body
+turns to bones, so there is nothing to reclaim. Once no encounter is in progress every ghost on the map is raised at the
+active checkpoint, within about a second; after a kill that is the dead boss's spot. A release outside a fight raises at
+once. Dungeons, Zul'Gurub and every other raid not listed keep the plain rule: a release raises at the checkpoint, also
+during a fight.
+
+- A ghost that leaves the raid is raised where it arrives, at half health.
+- A ghost that logs out has no body, so the core loads it alive at half health: outside the raid while the fight runs
+  (nobody enters a raid with an encounter in progress), and also when the fight is over by then.
+- Combat resurrections still work on a released player and put them back in the fight: Rebirth, a soulstone,
+  Reincarnation, and any resurrection offered before the release. Bot druids cast Rebirth on ghosts too.
+
 Threads: the reached check runs from `AllMapScript::OnMapUpdate` and reads the manager's per-instance maps without a
 lock. That is safe only with `MapUpdate.Threads = 1` (the live setting); with more map threads, guard the manager's
 maps (a `std::shared_mutex`) first.
