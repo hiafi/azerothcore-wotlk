@@ -55,6 +55,7 @@ namespace McSevenRunes
         TAG_LEAD_CHAIN              = 1772,     // ... an end of Theri's chain
         TAG_LEAD_POOL               = 1773,     // ... Kress's mark
         TAG_LEAD_PORTAL             = 1774,     // ... Mazj's mark
+        TAG_LEAD_FIRESWORN          = 1775,     // ... Blaz's Firesworn, which walks after it
     };
 
     // creature_text 11502, after D10's.
@@ -105,8 +106,14 @@ namespace McSevenRunes
         constexpr std::uint32_t kPoolBots = 2;
         constexpr float kCrowdSlackYd = 2.f;
 
-        // The bots leave Blaz's Firesworn alone until it is near him, at most this long.
-        constexpr std::uint32_t kFireswornHoldMs = 14000;
+        // Blaz: the marked bot walks to a post and waits, the others leave the Firesworn alone until it is near him;
+        // both at most this long.
+        constexpr std::uint32_t kFireswornHoldMs = 25000;
+        constexpr std::uint32_t kFireswornWalkMs = 11000;   // the farthest post it is sent to
+        constexpr float kFireswornTouchYd = 5.f;            // where it stops and bursts (the kit's MarchSpec)
+        constexpr float kFireswornPassYd = 8.f;
+        constexpr float kFireswornPostYd = 1.f;             // a post for it is narrower: the burst must be near him
+        constexpr float kFireswornBurstYd = 15.f;
         constexpr std::uint32_t kFireswornPollMs = 250;
         constexpr float kFireswornInsideYd = 2.f;           // inside the director's 25
     }
@@ -207,11 +214,11 @@ namespace McSevenRunes
     // The ledge round his pool
     // ----------------------------------------------------------------------------------------------------------------
 
-    // Dry floor with 4 yd and more to the lava on every side, 17 to 22 yd from him, read from the navmesh. In walking
+    // Dry floor with 4 yd and more to the lava on every side, 17 to 23 yd from him, read from the navmesh. In walking
     // order: the ledge runs from bearing 200 through 0 to 100, and lava lies between 110 and 190.
     inline constexpr std::array<Point3, 14> kPosts{ {
-        { 818.f, -841.f, -229.6f, 0.f }, { 822.f, -847.f, -229.2f, 0.f }, { 827.f, -851.f, -229.3f, 0.f },
-        { 833.f, -853.f, -229.5f, 0.f }, { 840.f, -853.f, -229.0f, 0.f }, { 852.f, -848.f, -228.4f, 0.f },
+        { 818.f, -841.f, -229.6f, 0.f }, { 822.f, -847.f, -229.2f, 0.f }, { 828.f, -847.f, -229.7f, 0.f },
+        { 832.f, -849.f, -229.7f, 0.f }, { 837.f, -849.f, -229.4f, 0.f }, { 852.f, -848.f, -228.4f, 0.f },
         { 856.f, -844.f, -228.5f, 0.f }, { 857.f, -840.f, -228.4f, 0.f }, { 856.f, -833.f, -228.7f, 0.f },
         { 855.f, -826.f, -228.9f, 0.f }, { 851.f, -819.f, -229.1f, 0.f }, { 848.f, -815.f, -229.5f, 0.f },
         { 840.f, -814.f, -229.4f, 0.f }, { 835.f, -813.f, -229.2f, 0.f } } };
@@ -240,9 +247,11 @@ namespace McSevenRunes
         return ms > Tune::kBotReactMs ? Tune::kBotSpeed * float(ms - Tune::kBotReactMs) / 1000.f : 0.f;
     }
 
-    // The post with the fewest of `others` within `clearYd` that `walker` can reach; the nearest among equals.
-    inline std::optional<std::size_t> PickPost(Vec2 him, Vec2 walker, std::vector<Vec2> const& others, float clearYd,
-        float reachYd)
+    // The post with the fewest of `others` within `clearYd` that `walker` can reach and `allowed` takes; the nearest
+    // among equals.
+    template <class Allowed>
+    std::optional<std::size_t> PickPost(Vec2 him, Vec2 walker, std::vector<Vec2> const& others, float clearYd,
+        float reachYd, Allowed const& allowed)
     {
         std::optional<std::size_t> best;
         std::size_t bestCrowd = 0;
@@ -251,7 +260,7 @@ namespace McSevenRunes
         {
             Vec2 const at = kPosts[i].XY();
             float const walk = WalkYd(him, walker, at);
-            if (walk > reachYd)
+            if (walk > reachYd || !allowed(at))
                 continue;
 
             std::size_t const crowd = static_cast<std::size_t>(std::count_if(others.begin(), others.end(),
@@ -264,6 +273,12 @@ namespace McSevenRunes
             }
         }
         return best;
+    }
+
+    inline std::optional<std::size_t> PickPost(Vec2 him, Vec2 walker, std::vector<Vec2> const& others, float clearYd,
+        float reachYd)
+    {
+        return PickPost(him, walker, others, clearYd, reachYd, [](Vec2 /*at*/) { return true; });
     }
 
     inline bool AcrossHim(Vec2 him, Vec2 a, Vec2 b)
@@ -325,7 +340,21 @@ namespace McSevenRunes
         return DungeonKit::Advance(hammer, DungeonKit::BearingTo(him, hammer) + side, Tune::kHammerAsideYd);
     }
 
-    // Blaz: is waiting worth it? The Firesworn is not near him yet and its way to its goal leads past him.
+    // Blaz: the post a marked bot waits on. As PickPost, but never past the Firesworn on the way, and so close to him
+    // that even a Firesworn that reaches the bot from outside bursts within `nearYd` of him.
+    inline std::optional<std::size_t> PickFireswornPost(Vec2 him, Vec2 walker, Vec2 unit,
+        std::vector<Vec2> const& others, float nearYd)
+    {
+        return PickPost(him, walker, others, Tune::kFireswornBurstYd + Tune::kCrowdSlackYd,
+            ReachYd(Tune::kFireswornWalkMs), [him, walker, unit, nearYd](Vec2 at)
+            {
+                return DungeonKit::Distance(him, at) + Tune::kFireswornPostYd + Tune::kFireswornTouchYd <= nearYd
+                    && DungeonKit::SegmentDistance(walker, at, unit) >= Tune::kFireswornPassYd;
+            });
+    }
+
+    // Is waiting worth it? The Firesworn is not near him yet and its way to its goal (a led bot's: its post) leads
+    // past him.
     inline bool HoldFiresworn(Vec2 him, Vec2 unit, Vec2 goal, float nearYd)
     {
         float const inside = nearYd - Tune::kFireswornInsideYd;

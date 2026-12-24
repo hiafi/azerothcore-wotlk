@@ -261,7 +261,7 @@ namespace MoltenCoreKit
     {
         DungeonKit::ChaserSpec chase;           // speed, reach, life, retargetEvery ... (not its onArrive, onTarget
                                                 // and onEnd: use the ones below)
-        float fleeYd = 6.f;                     // the bots' run zone round the chaser
+        float fleeYd = 6.f;                     // the bots' run zone round the chaser; 0: none, its target stays put
         bool tankStays = true;                  // a tank does not run from it (Garr's kite: false)
         uint8 toward = BossMechanics::Flee::kTowardRanged;
         uint32 markAura = 0;                    // on the hunted player, moved with the target
@@ -317,6 +317,7 @@ namespace MoltenCoreKit
         float killPct = 40.f;
         uint32 burstSpell = 0;                  // a resolve copy of the caller's slice
         bool weakened = false;
+        bool flee = true;                       // its goal's bot runs from it; false: the caller leads the bot
         bool tankStays = false;                 // false: the goal's bot runs even when it tanks
         uint32 markAura = 0;                    // on the player it marches on
         uint32 fleeTag = 0;

@@ -477,6 +477,7 @@ namespace MoltenCoreKit
         spec.burstSpell = SPELL_BRAND_FIRESWORN_BURST;
         spec.markAura = SPELL_BRAND_FIRESWORN_MARK;
         spec.fleeTag = TAG_BRAND_BLAZ_FLEE;
+        spec.flee = !_turn;             // hard mode phase: D10H leads the bot, so that it bursts near him
         spec.burstTag = TAG_BRAND_BLAZ_BURST;
         spec.pickNext = [this](Creature* c) -> Unit*
         {

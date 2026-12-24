@@ -144,6 +144,25 @@ class RagnarosHardModeDataTest(unittest.TestCase):
         for name in texts:
             self.assertRegex(self.cpp, rf"Talk\({name}\)")
 
+    def test_blaz_runs_everywhere_but_in_the_phase(self):
+        # Engine code no host test can run, so the wiring is read: a goal's bot runs from the Firesworn by default, the
+        # brand switches it off only while the brands are being turned on him, and nobody else touches the switch.
+        kit = (npcs.MODULE_DIR / "MoltenCoreKit.cpp").read_text(encoding="utf-8")
+        header = (npcs.MODULE_DIR / "MoltenCoreKit.h").read_text(encoding="utf-8")
+        self.assertRegex(header, r"\bbool flee = true;")
+        self.assertRegex(header, r"\bfloat fleeYd = 6\.f;")
+        self.assertIn("run.fleeYd = _spec.flee ? _spec.touchYd + 3.f : 0.f;", kit)
+        self.assertRegex(kit, r"if \(_spec\.fleeYd > 0\.f\)\s*\{[^}]*_flee = Mechanic::Circle\(")
+        switches = {path.name: re.findall(r"\.flee\s*=[^=;]*;", path.read_text(encoding="utf-8"))
+                    for path in npcs.MODULE_DIR.glob("*.cpp")}
+        self.assertEqual({name: found for name, found in switches.items() if found},
+                         {"Brands.cpp": [".flee = !_turn;"]})
+        # The numbers the posts are picked by are the march's.
+        self.assertEqual(self._number("kFireswornTouchYd"), self._number("touchYd", header))
+        self.assertEqual(self._number("kFireswornBurstYd"), 15)
+        # Only a bot is sent.
+        self.assertRegex(self.cpp, r"if \(MoltenCoreKit::IsBotPlayer\(goal\)\)\s*\{[^}]*_firesworn->post = Pick")
+
     def test_the_flame(self):
         entry = int(re.search(r"GO_RUNE_FLAME = (\d+);", self.logic).group(1))
         self.assertEqual(len(self.rev), 5)

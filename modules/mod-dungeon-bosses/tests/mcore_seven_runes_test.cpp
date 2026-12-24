@@ -1,6 +1,7 @@
 // Host tests for SevenRunesLogic.h (D10H, the seven runes): when the phase is armed, the rise, the Living Flame, the
 // damage taken, Kress at the hammer, the posts round his pool and the length of the phase.
 #include "../src/MoltenCore/SevenRunesLogic.h"
+#include "../src/MoltenCore/MoltenCoreKitLogic.h"
 #include "../src/MoltenCore/RagnarosLogic.h"
 #include "check.h"
 #include <algorithm>
@@ -31,7 +32,7 @@ namespace
         CHECK(kSpellsHardMode.first == SPELL_LIVING_FLAME_HIT && kSpellLast <= kSpellsHardMode.last);
         CHECK(SPELL_RUNE_BURST == kSpellLast);
         CHECK(kGameObjectsHardMode.first == GO_RUNE_FLAME);
-        CHECK(kDrillTagsHardMode.first == TAG_LIVING_FLAME && TAG_LEAD_PORTAL <= kDrillTagsHardMode.last);
+        CHECK(kDrillTagsHardMode.first == TAG_LIVING_FLAME && TAG_LEAD_FIRESWORN <= kDrillTagsHardMode.last);
         CHECK(SAY_RISE == McRagnaros::EMOTE_METEORS + 1);
     }
 
@@ -266,7 +267,104 @@ namespace
         CHECK(HoldFiresworn(kHim, far, near, TurnTune::kNearYd));           // on its way to him
         CHECK(!HoldFiresworn(kHim, near, near, TurnTune::kNearYd));         // there: burn it
         CHECK(!HoldFiresworn(kHim, far, farther, TurnTune::kNearYd));       // never comes near him: burn it
-        CHECK(Tune::kFireswornHoldMs > 20000 / 5 * 2);                      // 20 yd at 2.5 yd a second
+    }
+
+    // Blaz, a marked bot led: it runs to its post, the Firesworn walks after it, and the others kill it as soon as the
+    // hold lets go, or it touches first. Straight lines: the pathfinder's way round the lava is not in here.
+    struct MarchRun
+    {
+        std::uint32_t releasedMs = 0;
+        float burstYd = 0.f;            // from him
+        bool touchedEarly = false;      // before the bot stood on its post
+    };
+
+    MarchRun RunMarch(Vec2 bot, Vec2 unit, Vec2 post)
+    {
+        MarchRun out;
+        bool there = false;
+        for (std::uint32_t ms = 0; ms < 120000; ms += 100)
+        {
+            float const step = Tune::kBotSpeed * 0.1f;
+            there = DungeonKit::Distance(bot, post) <= step;
+            bot = there ? post : ms < Tune::kBotReactMs ? bot
+                : DungeonKit::Advance(bot, DungeonKit::BearingTo(bot, post), step);
+            unit = DungeonKit::Advance(unit, DungeonKit::BearingTo(unit, bot), 0.25f);
+            bool const touched = DungeonKit::Distance(unit, bot) <= Tune::kFireswornTouchYd;
+            if (touched || ms >= Tune::kFireswornHoldMs || !HoldFiresworn(kHim, unit, post, TurnTune::kNearYd))
+            {
+                MoltenCoreKit::MarchClock clock;
+                if (touched)
+                    clock.Touch();
+                else
+                    clock.Kill();
+                CHECK(clock.Step() != MoltenCoreKit::MarchStep::Marching);      // it moves no more
+                out.releasedMs = ms;
+                out.burstYd = DungeonKit::Distance(unit, kHim);
+                out.touchedEarly = touched && !there;
+                return out;
+            }
+        }
+        return out;
+    }
+
+    void TestTheFireswornIsLed()
+    {
+        // From every post, the Firesworn 20 yd off on any side of the bot.
+        std::uint32_t all = 0;
+        std::uint32_t led = 0;
+        std::uint32_t turned = 0;
+        std::uint32_t longest = 0;
+        for (Point3 const& start : kPosts)
+            for (int side = 0; side < 12; ++side)
+            {
+                Vec2 const unit = DungeonKit::Advance(start.XY(), float(side) * DungeonKit::kPi / 6.f,
+                    BrandTune::kBlazRiseYd);
+                ++all;
+                std::optional<std::size_t> const post = PickFireswornPost(kHim, start.XY(), unit, {},
+                    TurnTune::kNearYd);
+                if (!post)
+                    continue;
+
+                ++led;
+                CHECK(DungeonKit::SegmentDistance(start.XY(), kPosts[*post].XY(), unit) >= Tune::kFireswornPassYd);
+                MarchRun const run = RunMarch(start.XY(), unit, kPosts[*post].XY());
+                CHECK(!run.touchedEarly && run.releasedMs < Tune::kFireswornHoldMs);
+                turned += run.burstYd <= TurnTune::kNearYd ? 1 : 0;
+                longest = std::max(longest, run.releasedMs);
+            }
+        CHECK(led == all && turned == led);
+        std::printf("seven runes: the Firesworn, %u starts on the ledge, %u led, %u turned, %u ms at most\n", all, led,
+            turned, longest);
+
+        // From the outer floor, 45 yd out, on the side away from him: the longest walk it is waited out for.
+        Vec2 const bot{ 838.f, -876.f };
+        Vec2 const behind{ 838.f, -896.f };
+        std::optional<std::size_t> const post = PickFireswornPost(kHim, bot, behind, {}, TurnTune::kNearYd);
+        CHECK(post.has_value());
+        if (post)
+        {
+            MarchRun const run = RunMarch(bot, behind, kPosts[*post].XY());
+            CHECK(!run.touchedEarly && run.releasedMs < Tune::kFireswornHoldMs && run.burstYd <= TurnTune::kNearYd);
+        }
+
+        // Never past the Firesworn: it stands between the bot and the near posts, so the bot goes round, or stays.
+        Vec2 const between{ 838.f, -862.f };
+        std::optional<std::size_t> const around = PickFireswornPost(kHim, { 838.f, -882.f }, between, {},
+            TurnTune::kNearYd);
+        CHECK(!around || DungeonKit::SegmentDistance({ 838.f, -882.f }, kPosts[*around].XY(), between)
+            >= Tune::kFireswornPassYd);
+        // Not into the melee's burst when another post is free.
+        std::vector<Vec2> const melee{ kPosts[8].XY(), kPosts[9].XY() };
+        std::optional<std::size_t> const apart = PickFireswornPost(kHim, kPosts[8].XY(), { 876.f, -833.f }, melee,
+            TurnTune::kNearYd);
+        CHECK(apart.has_value());
+        if (apart)
+            for (Vec2 const& o : melee)
+                CHECK(DungeonKit::Distance(o, kPosts[*apart].XY()) >= Tune::kFireswornBurstYd);
+        // Too far to walk: nobody is sent, and the raid kills it at once.
+        CHECK(!PickFireswornPost(kHim, { 760.f, -760.f }, { 750.f, -740.f }, {}, TurnTune::kNearYd));
+        // The limit is shorter than the next brand but one, and inside Blaz's own cycle.
+        CHECK(Tune::kFireswornHoldMs < 2 * MoltenCoreKit::kTurnPeriodMs);
     }
 
     // How long he lives: `perPlayer` damage a second a player, the runes broken at `brokenAt` (ms, rising).
@@ -320,6 +418,7 @@ int main()
     TestPickPost();
     TestTheChain();
     TestTheFiresworn();
+    TestTheFireswornIsLed();
     TestTheLength();
     return Report("mcore_seven_runes_test");
 }

@@ -570,13 +570,16 @@ namespace MoltenCoreKit
             _marked = target->GetGUID();
             if (_spec.markAura)
                 owner->AddAura(_spec.markAura, target);
-            BossMechanics::Eligibility who;
-            who.carriers.insert(target->GetGUID());
-            who.playersOnly = true;
-            _flee = Mechanic::Circle(owner, BossMechanics::Anchor(chaser), _spec.fleeYd, 500ms)
-                .Persistent(DungeonKit::PuddleField::kWholeFight, 500ms).Eligible(who).NoTelegraph()
-                .Flee(BossMechanics::Flee::Spec().TowardRoles(_spec.toward).TankStays(_spec.tankStays))
-                .Tag(_spec.tag).Handle();
+            if (_spec.fleeYd > 0.f)
+            {
+                BossMechanics::Eligibility who;
+                who.carriers.insert(target->GetGUID());
+                who.playersOnly = true;
+                _flee = Mechanic::Circle(owner, BossMechanics::Anchor(chaser), _spec.fleeYd, 500ms)
+                    .Persistent(DungeonKit::PuddleField::kWholeFight, 500ms).Eligible(who).NoTelegraph()
+                    .Flee(BossMechanics::Flee::Spec().TowardRoles(_spec.toward).TankStays(_spec.tankStays))
+                    .Tag(_spec.tag).Handle();
+            }
         }
         if (_spec.onTarget)
             _spec.onTarget(chaser, target);
@@ -655,7 +658,7 @@ namespace MoltenCoreKit
         run.chase.reach = _spec.touchYd;
         run.chase.endOnArrive = true;
         run.chase.fixate = false;               // it marches and never swings
-        run.fleeYd = _spec.touchYd + 3.f;
+        run.fleeYd = _spec.flee ? _spec.touchYd + 3.f : 0.f;
         run.tankStays = _spec.tankStays;
         run.markAura = _spec.markAura;
         run.tag = _spec.fleeTag;

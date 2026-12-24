@@ -11,7 +11,8 @@
  *                 again. The director judges it; Kress waits here for the hammer.
  *   Living Flame  everyone, every 10 s: 15%, then 5% more a pulse.
  *   Smash, Wrath, Hand, Burning Wound and Magma Blast go on: D10's.
- * Bots that carry a brand are led to where it turns; a player is told nothing but the brand's own mark.
+ * Bots that carry a brand, or that Blaz's Firesworn walks after, are led to where it turns; a player is told nothing
+ * but the brand's own mark.
  *
  * Every firing logs one line "mc ragnaros <mechanic> ..."; the end logs "runes-end" with the counters.
  * `.dbtest mc runes state|rise|flame|break <brand>`; `.dbtest mc fire <brand>` (Brands.cpp) fires one.
@@ -40,6 +41,7 @@
 #include "StringFormat.h"
 #include <algorithm>
 #include <array>
+#include <list>
 #include <memory>
 #include <optional>
 #include <string>
@@ -136,6 +138,7 @@ namespace
         struct LeadSpot
         {
             uint32 brand = BRAND_NONE;
+            ObjectGuid bot;
             MechanicHandle spot;
             uint32 endsAt = 0;                      // on the phase's clock
         };
@@ -150,7 +153,9 @@ namespace
 
         struct Firesworn
         {
-            ObjectGuid goal;
+            ObjectGuid unit;
+            ObjectGuid goal;                        // whom it was last seen after
+            std::optional<std::size_t> post;        // where that one waits for it (a led bot)
             uint32 leftMs = 0;
             uint32 pollMs = 0;
         };
@@ -282,8 +287,7 @@ namespace
                     LeadPools(fight, f);
                     break;
                 case BRAND_BLAZ:
-                    if (!f.picked.empty())
-                        _firesworn = Firesworn{ f.picked.front(), Tune::kFireswornHoldMs, Tune::kFireswornPollMs };
+                    LeadFiresworn(fight, f);
                     break;
                 default:
                     // Koro: the standard's own job sends a bot whose target he is. Mohn: a pulse burns one stack, and
@@ -292,17 +296,20 @@ namespace
             }
         }
 
-        void Send(Creature* him, uint32 brand, Player const* bot, Position const& at, uint32 ms, uint32 tag)
+        void Send(Creature* him, uint32 brand, Player const* bot, Position const& at, uint32 ms, uint32 tag,
+            float radius = Tune::kPostYd)
         {
+            // One walk a bot: the newer brand's.
+            DropLeadSpots(him, [bot](LeadSpot const& l) { return l.bot == bot->GetGUID(); });
             std::unordered_map<ObjectGuid, Position> spot;
             spot.emplace(bot->GetGUID(), at);
-            MechanicHandle const h = Mechanic::Spot(him, spot, Milliseconds(ms), Tune::kPostYd).NoTelegraph()
+            MechanicHandle const h = Mechanic::Spot(him, spot, Milliseconds(ms), radius).NoTelegraph()
                 .Within(MoltenCoreKit::FloorBounds(kSlot)).Tag(tag).Handle();
             if (!h)
                 return;
 
             ++_led;
-            _leads.push_back({ brand, h, _flame.PhaseMs() + ms });
+            _leads.push_back({ brand, bot->GetGUID(), h, _flame.PhaseMs() + ms });
         }
 
         static Position PostAt(std::size_t i)
@@ -427,30 +434,91 @@ namespace
             if (posts == _chain->posts)
                 return;
 
-            DropLeadSpots(him, BRAND_THERI);
+            DropLeadSpots(him, [](LeadSpot const& l) { return l.brand == BRAND_THERI; });
             _chain->posts = posts;
             for (std::size_t i = 0; i < 2; ++i)
                 if (posts[i])
                     Send(him, BRAND_THERI, ends[i], PostAt(*posts[i]), _chain->leftMs, TAG_LEAD_CHAIN);
         }
 
-        // Blaz: the raid's bots leave the Firesworn alone while its walk still leads it to him.
-        void HoldFireswornFor(RagnarosFight& fight)
+        // Blaz: the Firesworn walks after its goal, so a marked bot goes to a post near him and waits there. A player
+        // is never moved. The other bots leave the Firesworn alone until it is near him.
+        void LeadFiresworn(RagnarosFight& fight, Fired const& f)
         {
             Creature* him = fight.Ragnaros();
-            ObjectGuid held;
-            Creature* unit = _firesworn ? him->FindNearestCreature(MoltenCoreKit::NPC_BRAND_FIRESWORN,
-                kFireswornSearchYd) : nullptr;
-            Player* goal = _firesworn ? ObjectAccessor::GetPlayer(*him, _firesworn->goal) : nullptr;
-            if (unit && goal && goal->IsAlive() && HoldFiresworn(DungeonKit::PlaneOf(him), DungeonKit::PlaneOf(unit),
-                DungeonKit::PlaneOf(goal), TurnTune::kNearYd))
-                held = unit->GetGUID();
-            if (held == _held)
+            DropLeads(him, BRAND_BLAZ);
+            std::list<Creature*> found;
+            him->GetCreatureListWithEntryInGrid(found, MoltenCoreKit::NPC_BRAND_FIRESWORN, kFireswornSearchYd);
+            for (Creature const* unit : found)
+            {
+                MoltenCoreKit::FireswornMarch const* march = MoltenCoreKit::FireswornMarch::Of(unit);
+                if (!march || march->Step() != MoltenCoreKit::MarchStep::Marching || f.picked.empty()
+                    || march->Goal() != f.picked.front())
+                    continue;
+
+                _firesworn = Firesworn{};
+                _firesworn->unit = unit->GetGUID();
+                _firesworn->leftMs = Tune::kFireswornHoldMs;
+                UpdateFiresworn(fight);
+                return;
+            }
+            ++_unled;
+        }
+
+        void UpdateFiresworn(RagnarosFight& fight)
+        {
+            Creature* him = fight.Ragnaros();
+            Creature const* unit = ObjectAccessor::GetCreature(*him, _firesworn->unit);
+            MoltenCoreKit::FireswornMarch const* march = MoltenCoreKit::FireswornMarch::Of(unit);
+            if (!march || march->Step() != MoltenCoreKit::MarchStep::Marching)
+            {
+                // Touched, killed or gone: its bot walks out of the burst like everyone else.
+                DropLeads(him, BRAND_BLAZ);
+                Hold(fight, ObjectGuid::Empty);
+                return;
+            }
+
+            Player const* goal = ObjectAccessor::GetPlayer(*him, march->Goal());
+            if (!goal || !goal->IsAlive())
+            {
+                Hold(fight, ObjectGuid::Empty);
+                return;                             // the march picks its next goal
+            }
+
+            Vec2 const center = DungeonKit::PlaneOf(him);
+            Vec2 const at = DungeonKit::PlaneOf(unit);
+            if (_firesworn->goal != goal->GetGUID())
+            {
+                DropLeadSpots(him, [](LeadSpot const& l) { return l.brand == BRAND_BLAZ; });
+                _firesworn->goal = goal->GetGUID();
+                _firesworn->post.reset();
+                if (MoltenCoreKit::IsBotPlayer(goal))
+                {
+                    std::vector<Vec2> others;
+                    for (Player const* o : fight.FightPlayers())
+                        if (o != goal)
+                            others.push_back(DungeonKit::PlaneOf(o));
+                    _firesworn->post = PickFireswornPost(center, DungeonKit::PlaneOf(goal), at, others,
+                        TurnTune::kNearYd);
+                }
+                if (_firesworn->post)
+                    Send(him, BRAND_BLAZ, goal, PostAt(*_firesworn->post), _firesworn->leftMs, TAG_LEAD_FIRESWORN,
+                        Tune::kFireswornPostYd);
+                else
+                    ++_unled;
+            }
+            Vec2 const to = _firesworn->post ? kPosts[*_firesworn->post].XY() : DungeonKit::PlaneOf(goal);
+            Hold(fight, HoldFiresworn(center, at, to, TurnTune::kNearYd) ? _firesworn->unit : ObjectGuid::Empty);
+        }
+
+        void Hold(RagnarosFight& fight, ObjectGuid unit)
+        {
+            if (unit == _held)
                 return;
 
-            _held = held;
+            _held = unit;
             fight.RefreshDescriptor();
-            fight.Log("firesworn-hold", Acore::StringFormat("on={}", held ? 1 : 0));
+            fight.Log("firesworn-hold", Acore::StringFormat("on={}", unit ? 1 : 0));
         }
 
         void UpdateLeads(RagnarosFight& fight, uint32 diff)
@@ -478,21 +546,23 @@ namespace
                 _firesworn->leftMs = _firesworn->leftMs > diff ? _firesworn->leftMs - diff : 0;
                 _firesworn->pollMs += diff;
                 if (!_firesworn->leftMs)
-                    _firesworn.reset();
-                else if (_firesworn->pollMs < Tune::kFireswornPollMs)
-                    return;
-                else
+                    DropLeads(fight.Ragnaros(), BRAND_BLAZ);
+                else if (_firesworn->pollMs >= Tune::kFireswornPollMs)
+                {
                     _firesworn->pollMs = 0;
+                    UpdateFiresworn(fight);
+                }
             }
-            if (_firesworn || _held)
-                HoldFireswornFor(fight);
+            else
+                Hold(fight, ObjectGuid::Empty);     // it is over: a turn, the time limit or its burst
         }
 
-        void DropLeadSpots(Creature* him, uint32 brand)
+        template <class Which>
+        void DropLeadSpots(Creature* him, Which const& which)
         {
-            std::erase_if(_leads, [him, brand](LeadSpot const& l)
+            std::erase_if(_leads, [him, &which](LeadSpot const& l)
             {
-                if (brand != BRAND_NONE && l.brand != brand)
+                if (!which(l))
                     return false;
 
                 Mechanic::Cancel(him, l.spot);
@@ -503,7 +573,7 @@ namespace
         // `brand` is over (BRAND_NONE: all of them).
         void DropLeads(Creature* him, uint32 brand)
         {
-            DropLeadSpots(him, brand);
+            DropLeadSpots(him, [brand](LeadSpot const& l) { return brand == BRAND_NONE || l.brand == brand; });
             if (brand == BRAND_NONE || brand == BRAND_THERI)
                 _chain.reset();
             if (brand == BRAND_NONE || brand == BRAND_BLAZ)
