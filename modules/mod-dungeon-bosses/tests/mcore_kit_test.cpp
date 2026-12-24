@@ -138,6 +138,85 @@ namespace
         CHECK(across.Observe(a, b, { 10.f, 2.f }, 5.f, 1500) == 3000);
         CHECK(across.Observe(a, b, { 10.f, 9.f }, 5.f, 100) == 0);  // a break starts it over
     }
+
+    // A blink, a portal or a teleport over the line is no crossing; a run of the same sides is.
+    void TestLeapIsNoCrossing()
+    {
+        using namespace DungeonKit;
+        Vec2 const a{ 0.f, 0.f };
+        Vec2 const b{ 40.f, 0.f };
+        CrossingJudge j(1.f, 1.f);
+        auto const poll = [&j, a, b](std::uint64_t who, Vec2 p) { return j.Observe(who, SpotOnChain(a, b, p), p); };
+        CHECK(!poll(1, { 20.f, 10.f }));
+        CHECK(!poll(1, { 20.f, -10.f }));           // 20 yd: a Blink
+        CHECK(!poll(1, { 20.f, -5.f }));
+        CHECK(poll(1, { 20.f, 3.f }));              // 8 yd between two packets: a sprint, and it crossed
+        CHECK(!poll(2, { 20.f, 18.f }));
+        CHECK(poll(2, { 20.f, 0.5f }));             // it lands in the line
+        CHECK(!poll(2, { 20.f, 0.f }));
+        CHECK(!poll(2, { 20.f, 18.f }));
+        CHECK(poll(2, { 20.f, 0.5f }));             // out and in again by leaps: each landing counts
+        CHECK(!poll(3, { 5.f, kLeapYd / 2.f }));
+        CHECK(!poll(3, { 5.f, -kLeapYd / 2.f }));   // the bound itself is a leap
+        // The ends move, the player stands: the line sweeps over them.
+        CHECK(!j.Observe(4, SpotOnChain(a, b, { 20.f, 3.f }), { 20.f, 3.f }));
+        CHECK(j.Observe(4, SpotOnChain({ 0.f, 9.f }, { 40.f, 9.f }, { 20.f, 3.f }), { 20.f, 3.f }));
+    }
+
+    // Cold, warning, lit: what LiveChain::SetLit does with the clock.
+    void TestChainLight()
+    {
+        using namespace DungeonKit;
+        using Change = ChainLight::Change;
+        ChainLight l;
+        CHECK(!l.Lit() && !l.Warning());
+        CHECK(l.Set(false, 0, 0) == Change::None);
+        CHECK(l.Set(true, 0, 0) == Change::Lit);            // no warning: at once, as before
+        CHECK(l.Lit() && !l.Poll(100));
+        CHECK(l.Set(true, 100, 2000) == Change::None);      // it burns: no second warning
+        CHECK(l.Set(false, 200, 0) == Change::Cold);
+
+        CHECK(l.Set(true, 5000, 2000) == Change::Warning);
+        CHECK(l.Warning() && !l.Lit());
+        CHECK(!l.Poll(6000));
+        CHECK(l.Set(true, 6500, 2000) == Change::None);     // a second call does not restart it ...
+        CHECK(l.Set(true, 6500, 0) == Change::None);        // ... nor cut it short
+        CHECK(!l.Poll(6999));
+        CHECK(l.Poll(7000));
+        CHECK(l.Lit() && !l.Warning());
+        CHECK(!l.Poll(7100));                               // once
+
+        CHECK(l.Set(false, 8000, 0) == Change::Cold);
+        CHECK(l.Set(true, 9000, 2000) == Change::Warning);
+        CHECK(l.Set(false, 9500, 0) == Change::Cold);       // slack again: the warning is off
+        CHECK(!l.Poll(12000) && !l.Lit());
+        CHECK(l.Set(true, 13000, 2000) == Change::Warning); // and the next one is whole
+        CHECK(!l.Poll(14999) && l.Poll(15000));
+        l.Reset();
+        CHECK(!l.Lit() && !l.Warning());
+    }
+
+    void TestInFlight()
+    {
+        InFlight<int> air;
+        air.Add(1, 2000);
+        air.Tick(1500);
+        air.Add(2, 4000);
+        air.Tick(1400);                 // the first landed 900 ms ago: kept for the registry's clock
+        CHECK(air.Count() == 2);
+        air.Tick(100);
+        CHECK(air.Count() == 1);
+        CHECK((air.TakeAll() == std::vector<int>{ 2 }) && air.Count() == 0 && air.TakeAll().empty());
+    }
+
+    void TestPuller()
+    {
+        CHECK(KeepsPull(true, false, 0, 60.f) && KeepsPull(true, false, kPullerStuckMs - 1, 60.f));
+        CHECK(!KeepsPull(false, false, 0, 0.f));                        // dead or gone, nobody named yet
+        CHECK(!KeepsPull(true, true, 0, 2.f));                          // stunned beside it
+        CHECK(!KeepsPull(true, false, kPullerStuckMs, 11.f));           // never got there
+        CHECK(KeepsPull(true, false, kPullerStuckMs, kPullerThereYd));  // pulling
+    }
 }
 
 int main()
@@ -150,5 +229,9 @@ int main()
     TestPoolsReached();
     TestFlight();
     TestCrossing();
+    TestLeapIsNoCrossing();
+    TestChainLight();
+    TestInFlight();
+    TestPuller();
     return Report("mcore_kit_test");
 }

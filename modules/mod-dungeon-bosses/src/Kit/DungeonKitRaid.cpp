@@ -69,6 +69,9 @@ namespace DungeonKit
         if (_inFight)
             EndFight(Raid::FightEnd::Reset);
         BossAI::_Reset();
+        // The pull keeps the health percent (ApplyHealth), so a pull right after an evade would begin below full.
+        if (me->IsAlive())
+            me->SetFullHealth();
         OnReset();
     }
 

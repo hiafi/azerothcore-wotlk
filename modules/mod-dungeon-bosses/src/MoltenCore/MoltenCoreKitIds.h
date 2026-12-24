@@ -41,9 +41,10 @@ namespace MoltenCoreKit
         SPELL_BRAND_CHAIN_BOND          = 224841,   // Theri: on both ends, 10 s
         SPELL_BRAND_CHAIN_HIT           = 224842,   // Theri: 40% to whoever crosses it (resolve copy, Fire)
         SPELL_CHAIN_LOOK                = 224843,   // shared: the burning chain, a channel from unit to unit
+        SPELL_CHAIN_LOOK_COLD           = 224844,   // shared: the same chain while it burns nobody: slack, or warning
     };
     constexpr std::uint32_t kKitSpellFirst = 224820;
-    constexpr std::uint32_t kKitSpellLast = 224843;
+    constexpr std::uint32_t kKitSpellLast = 224844;
 
     enum KitNpc : std::uint32_t
     {

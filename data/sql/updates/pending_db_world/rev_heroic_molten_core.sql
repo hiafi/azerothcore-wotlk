@@ -16,8 +16,9 @@
 -- and gameobject spawn that stays on map 409: the 102 kept trash spawns (T0, the twelve moved ones included), the eight
 -- boss spawns, Garr's eight Firesworn, the Flamewakers, the four priests and the Core Ragers, then the 22 objects
 -- (seven runes, the Hot Coals, the Cache, two lava objects, ten Dark Iron Deposits). `LoadLinkedRespawn` refuses a link
--- whose slave and master share no bit, and every kept trash spawn links a boss. Majordomo and Ragnaros have no spawn
--- row: the instance summons them. Both removed Protectors (D1) and the 105 cut trash spawns are not listed.
+-- whose slave and master share no bit, and the kept trash spawns link a boss (all but 56585, 56586, 56702, 56716,
+-- 56717, 56720 and 56728: pack members, and the script sets a killed pack down for good). Majordomo and Ragnaros have
+-- no spawn row: the instance summons them. Both removed Protectors (D1) and the 105 cut trash spawns are not listed.
 UPDATE `creature` SET `spawnMask` = `spawnMask` | 4 WHERE `id` = 11658 AND `guid` IN (
     56702, 56704, 56705, 56708, 56716, 56717);
 UPDATE `creature` SET `spawnMask` = `spawnMask` | 4 WHERE `id` = 11659 AND `guid` IN (
@@ -120,13 +121,15 @@ UPDATE `creature_template` SET `CreatureImmunitiesId` = 1984 WHERE `entry` = 121
 -- Fire resistance 50 (s7 #22 A, "50 on everything in the raid": about 30% less Fire damage, one visible number).
 -- School 2 is Fire. The creatures whose Fire immunity leaves or whose reports ask for it, and every other raid creature
 -- with a Fire row of its own (93 to 186 until now): Gehennas 12259, Shazzrah 12264, Sulfuron 12098, Majordomo 12018,
--- the Flamewaker 11661, the Priest 11662, the Lava Elemental 12076, the Reaver 12100 and the Surger 12101. Garr 12057
+-- the Molten Destroyer 11659, the Flamewaker 11661, the Priest 11662, the Flamewaker Elite 11664, the Lava Elemental
+-- 12076, the Reaver 12100 and the Surger 12101. Garr 12057
 -- and Magmadar 11982 never had a Fire row and get none. The heroic rows copy these rows at the write run.
 DELETE FROM `creature_template_resistance` WHERE `School` = 2 AND `CreatureID` IN (11502, 11658, 11665, 11666, 11667);
 DELETE FROM `creature_template_resistance` WHERE `School` = 2 AND `CreatureID` IN (11668, 11669, 11671, 11672, 11673);
 DELETE FROM `creature_template_resistance` WHERE `School` = 2 AND `CreatureID` IN (11988, 12056, 12099, 12143);
 DELETE FROM `creature_template_resistance` WHERE `School` = 2 AND `CreatureID` IN (11661, 11662, 12018, 12076, 12098);
-DELETE FROM `creature_template_resistance` WHERE `School` = 2 AND `CreatureID` IN (12100, 12101, 12259, 12264);
+DELETE FROM `creature_template_resistance` WHERE `School` = 2 AND `CreatureID` IN (11659, 11664, 12100, 12101);
+DELETE FROM `creature_template_resistance` WHERE `School` = 2 AND `CreatureID` IN (12259, 12264);
 INSERT INTO `creature_template_resistance` (`CreatureID`, `School`, `Resistance`, `VerifiedBuild`) VALUES
 (11502, 2, 50, 0),
 (11658, 2, 50, 0),
@@ -142,8 +145,10 @@ INSERT INTO `creature_template_resistance` (`CreatureID`, `School`, `Resistance`
 (12056, 2, 50, 0),
 (12099, 2, 50, 0),
 (12143, 2, 50, 0),
+(11659, 2, 50, 0),
 (11661, 2, 50, 0),
 (11662, 2, 50, 0),
+(11664, 2, 50, 0),
 (12018, 2, 50, 0),
 (12076, 2, 50, 0),
 (12098, 2, 50, 0),

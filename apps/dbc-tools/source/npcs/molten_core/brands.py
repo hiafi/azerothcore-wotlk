@@ -1,7 +1,7 @@
 """
 Molten Core build WP KT-MC: the seven carried brands, the shared kit's looks and the trash pack's owner
 (.agents/plans/molten-core-build/molten-core-build.HANDOFF.md s3.11, s3.12, s3.13, s10 #21 A; build spec: the brand
-sections of the docs/dungeons/molten-core-*-rework.md files). Spells 224820-224843 and creatures 302254-302258 of the
+sections of the docs/dungeons/molten-core-*-rework.md files). Spells 224820-224844 and creatures 302254-302258 of the
 slice shared with S0 (224800-224899, 302250-302264). The C++ twin is modules/mod-dungeon-bosses
 src/MoltenCore/MoltenCoreKitIds.h (the ids) and BrandsLogic.h (the numbers); lib/test_mcore_brands.py pins both sides.
 The standard's spell click is KT-MC's rev (data/sql/updates/pending_db_world/rev_brands_molten_core.sql).
@@ -40,6 +40,7 @@ are the brands' own (rule 12: a boss's own bomb, curse, spear or chain is a spel
   224841  Burning Chain         Theri: on both ends of the chain, 10 s (no look of its own)
   224842  Burning Chain         Theri: 40% to whoever crosses it (Fire)
   224843  Burning Chain         shared: the chain, a channel from one unit to another
+  224844  Burning Chain         shared: the same chain while it is cold, thin iron
 """
 
 from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School
@@ -111,6 +112,7 @@ SPELL_BRAND_PIERCED = 224840
 SPELL_BRAND_CHAIN_BOND = 224841
 SPELL_BRAND_CHAIN_HIT = 224842
 SPELL_CHAIN_LOOK = 224843
+SPELL_CHAIN_LOOK_COLD = 224844
 
 NPC_KIT_STALKER = 302254
 NPC_BRAND_FIRESWORN = 302255
@@ -149,12 +151,17 @@ CHAIN_MS = 10000
 _DISPEL_CURSE = 2
 _SCHOOL_MASK_ALL = 127
 _ATTR1_IS_CHANNELED = 0x00000004
+_ATTR5_ALLOW_ACTION_DURING_CHANNEL = 0x00000001     # it may move while it channels
 _AURA_INTERRUPT_CHANGE_MAP = 0x00080000     # leaving Molten Core drops it
 _INTERRUPT_MOVE_INTERRUPT = 13              # movement, the interrupt, the auto attack (no pushback)
 _FACTION_FRIENDLY = 35
 _TYPE_NOT_SPECIFIED = 10
 _FLAGS_EXTRA_NO_XP = 0x40
 _FLAGS_EXTRA_NO_ASSIST = 0x02000000 | 0x04000000    # neither calls for help nor answers a call
+
+# The cold chain: stock SV 11919, one ChannelKit (11590), silent, on chain effect 458: Beam_ChainIron, 0.23 yd wide
+# (Chain Heat: Beam_FireRed, 0.70), the same attachments as Chain Heat [verified: the stock DBCs; not seen in game].
+_SV_CHAIN_COLD = 11919
 
 # Stock icons (client Spell.dbc).
 _ICON_CURSE = 173                   # Gehennas' Curse 19716
@@ -459,18 +466,33 @@ chain_hit_224842 = resolve_copy(
     icon=_ICON_CHAIN,
 )
 
-chain_look_224843 = spell(
-    id=SPELL_CHAIN_LOOK, name='Burning Chain', school=School.FIRE, dispel=0, mechanic=0,
-    attributes=ATTR0_NO_IMMUNITIES, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0,
-    mana_cost_pct=0, range_yards=200.0, duration_ms=-1,
-    effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.DUMMY, base_points=0,
-                    implicit_target_a=TARGET_UNIT_TARGET_ANY)],
-    spell_icon_id=_ICON_CHAIN,
-    notes=f'{_KT}, shared: a burning chain between two units, a channel (Chain Heat, SV 94013) one casts on the '
-          'other until either goes. Never cast by a player or a boss that casts: a channel holds its caster. Between '
-          'two players it runs between two stalkers (302254) that follow them. Look only.',
-    raw_overrides=kit_raw(instant=True, InterruptFlags=0, ChannelInterruptFlags=0, PreventionType=0,
-                          SpellVisualID_1=BRAND_SV_THERI_CHAIN,
-                          AttributesEx=_ATTR1_IS_CHANNELED | ATTR1_NO_THREAT,
-                          AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT, AttributesEx4=ATTR4_NO_CAST_LOG),
+def _chain_look(spell_id: int, visual: int, notes: str):
+    """A chain between two units: a channel one stalker (302254) casts on another, each following its unit, until either
+    goes. ALLOW_ACTION_DURING_CHANNEL (AttributesEx5 0x1) keeps the caster's end on its unit: without it a channel stops
+    its caster (Creature::IsMovementPreventedByCasting) and the line is drawn from where it was cast."""
+    return spell(
+        id=spell_id, name='Burning Chain', school=School.FIRE, dispel=0, mechanic=0,
+        attributes=ATTR0_NO_IMMUNITIES, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0,
+        mana_cost_pct=0, range_yards=200.0, duration_ms=-1,
+        effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.DUMMY, base_points=0,
+                        implicit_target_a=TARGET_UNIT_TARGET_ANY)],
+        spell_icon_id=_ICON_CHAIN, notes=notes,
+        raw_overrides=kit_raw(instant=True, InterruptFlags=0, ChannelInterruptFlags=0, PreventionType=0,
+                              SpellVisualID_1=visual,
+                              AttributesEx=_ATTR1_IS_CHANNELED | ATTR1_NO_THREAT,
+                              AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT, AttributesEx4=ATTR4_NO_CAST_LOG,
+                              AttributesEx5=_ATTR5_ALLOW_ACTION_DURING_CHANNEL),
+    )
+
+
+chain_look_224843 = _chain_look(
+    SPELL_CHAIN_LOOK, BRAND_SV_THERI_CHAIN,
+    f'{_KT}, shared: a burning chain between two units (Chain Heat, SV 94013), a channel between two stalkers (302254) '
+    'that follow them (MoltenCoreKit::ChainLook), so nobody\'s own casts are touched. Look only.',
+)
+
+chain_look_cold_224844 = _chain_look(
+    SPELL_CHAIN_LOOK_COLD, _SV_CHAIN_COLD,
+    f'{_KT}, shared: the same chain while it burns nobody (Golemagg\'s slack chain, the 2 s before any chain burns): '
+    'a thin iron chain, no fire and no sound (SV 11919, stock). Look only.',
 )

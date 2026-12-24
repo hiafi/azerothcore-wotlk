@@ -46,6 +46,7 @@
 #include "DungeonKitRaid.h"
 #include "GameObject.h"
 #include "GameObjectAI.h"
+#include "Group.h"
 #include "InstanceMapScript.h"
 #include "InstanceScript.h"
 #include "Log.h"
@@ -180,10 +181,10 @@ public:
         // ------------------------------------------------------------------------------------------------------------
         // Objects
         // ------------------------------------------------------------------------------------------------------------
-        void OnPlayerEnter(Player* /*player*/) override
+        void OnPlayerEnter(Player* player) override
         {
             BringMajordomo();
-            LetIntoCache();
+            LetIntoCache(player);
         }
 
         void OnCreatureCreate(Creature* creature) override
@@ -558,6 +559,12 @@ public:
                 return false;
 
             _cacheShown = true;
+            // Closed by a GM in this same update (CloseCache): it stays, empty and unopened again.
+            if (cache->getLootState() == GO_JUST_DEACTIVATED)
+            {
+                cache->loot.clear();
+                cache->SetLootState(GO_READY);
+            }
             cache->SetRespawnTime(7 * DAY);
             GiveCacheTo(cache);
             return true;
@@ -572,17 +579,31 @@ public:
         }
 
         // Who was here at the win may loot, as with a corpse. A restart or a disbanded raid leaves nobody it belongs
-        // to: then it goes to those who come back, until it is opened.
-        void LetIntoCache()
+        // to: then it goes to those who come back. Once it is open, a member of the same raid who arrives later may
+        // still take what is left in it.
+        void LetIntoCache(Player* arrival)
         {
-            GameObject* cache = _cacheLoot && _cacheShown ? GetGameObject(kGuidCache) : nullptr;
-            if (cache && (_cacheReloaded || !cache->GetLootRecipientGroup()))
-                GiveCacheTo(cache);
+            GameObject* cache = _cacheShown ? GetGameObject(kGuidCache) : nullptr;
+            if (!cache)
+                return;
+            if (_cacheLoot)
+            {
+                if (_cacheReloaded || !cache->GetLootRecipientGroup())
+                    GiveCacheTo(cache);
+                return;
+            }
+            Group const* const group = arrival ? arrival->GetGroup() : nullptr;
+            if (!_cacheReloaded || !group || group != cache->GetLootRecipientGroup() || arrival->IsGameMaster()
+                || cache->loot.isLooted())
+                return;
+            cache->AddAllowedLooter(arrival->GetGUID());
+            cache->ForceValuesUpdateAtIndex(GAMEOBJECT_FLAGS);
         }
 
         void CloseCache()
         {
             _cacheLoot = 0;
+            _cacheReloaded = false;
             GameObject* cache = _cacheShown ? GetGameObject(kGuidCache) : nullptr;
             _cacheShown = false;
             if (cache && cache->isSpawned())

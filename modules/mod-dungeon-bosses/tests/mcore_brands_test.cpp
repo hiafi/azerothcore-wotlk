@@ -124,7 +124,7 @@ namespace
         };
         std::vector<Fight> const fights{
             { "trash, Lucifron", Never, 0 },
-            { "Magmadar", [](std::uint32_t ms) { return InWindows(kBusyMagmadar, ms); }, 3000 },
+            { "Magmadar", [](std::uint32_t ms) { return InWindows(kBusyMagmadar, ms); }, 4000 },
             { "Gehennas", drought, 0 },
             { "Shazzrah", [](std::uint32_t ms) { return InWindows(kBusyShazzrah, ms); }, 0 },
             { "Geddon", bombs, 0 },
@@ -190,11 +190,38 @@ namespace
         CHECK(!(h.Held() & BrandBit(BRAND_KRESS)));
     }
 
+    // The rise (StopCarried, then the phase's own Start) with a carried brand due and waiting: neither fires after it,
+    // and a stopped schedule holds nothing.
+    void TestRiseWithOneDue()
+    {
+        BrandSchedule s;
+        s.Start({}, TurnOrderPacked(), kBrandMaskAll, BRAND_NONE);
+        auto const busy = [](std::uint32_t) { return true; };
+        auto const free = [](std::uint32_t) { return false; };
+        CHECK(s.Update(kBrandFirstMs, busy, free).empty() && s.Due() && s.Due()->brand == BRAND_ZETH);
+        s.Stop();
+        CHECK(!s.Running() && !s.Due() && s.Held() == 0);
+        CHECK(s.Update(60000, free, free).empty());
+        s.Start({ kTurnFirstMs, kTurnPeriodMs, kBrandMaxWaitMs }, TurnOrderPacked(), kBrandMaskAll, BRAND_NONE);
+        CHECK(s.Update(kTurnFirstMs - kTick, free, free).empty());
+        std::vector<BrandSchedule::Fired> const first = s.Update(kTick, free, free);
+        CHECK(first.size() == 1 && first[0].brand == kTurnOrder[0]);
+    }
+
+    void TestFireswornRow()
+    {
+        std::uint32_t const blaz = BrandBit(BRAND_BLAZ);
+        CHECK(WantsFireswornRow(blaz, false, false) && !WantsFireswornRow(blaz, false, true));
+        CHECK(WantsFireswornRow(0, true, false) && !WantsFireswornRow(0, true, true));
+        CHECK(!WantsFireswornRow(kBrandMaskAll & ~blaz, false, false));
+    }
+
     void TestWindows()
     {
         CHECK(InWindows(kBusyMagmadar, 2000) && !InWindows(kBusyMagmadar, 6000));
         CHECK(!InWindows(kBusyMagmadar, 10000));            // the first loop has no howl
         CHECK(InWindows(kBusyMagmadar, 30000));             // the second has
+        CHECK(InWindows(kBusyMagmadar, 33999) && !InWindows(kBusyMagmadar, 34000));     // to a heroic run's end
         CHECK(!InWindows(kBusyMagmadar, 50000));
         CHECK(!InWindows(kBusyMagmadar, 20000) && InWindows(kBusyMagmadar, 19999));
         CHECK(InWindows(kBusyGolemagg, 10000) && !InWindows(kBusyGolemagg, 20000) && !InWindows(kBusyGolemagg, 60000));
@@ -255,6 +282,8 @@ int main()
     TestBusy();
     TestFights();
     TestTurning();
+    TestRiseWithOneDue();
+    TestFireswornRow();
     TestWindows();
     TestPicks();
     TestBudget();

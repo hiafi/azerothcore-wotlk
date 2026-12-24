@@ -111,8 +111,8 @@ namespace MoltenCoreKit
         struct Chain
         {
             DungeonKit::LiveChain chain;
-            ObjectGuid endA;                    // the two stalkers that carry the look
-            ObjectGuid endB;
+            ChainLook look;                     // cold while it warns, fire once it burns
+            BossMechanics::MechanicHandle pair; // the two run together (bots)
             GuidVector players;
         };
 

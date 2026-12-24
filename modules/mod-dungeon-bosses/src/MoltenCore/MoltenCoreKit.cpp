@@ -194,6 +194,7 @@ namespace MoltenCoreKit
             }).DropSpot(BossMechanics::DropSpotRule().Away()).Color(BossMechanics::Color::Green).Handle();
         if (!h)
             return h;
+        _falling.Add(h, markMs);
         if (markAura)
         {
             if (Aura* aura = owner->AddAura(markAura, player))
@@ -306,6 +307,7 @@ namespace MoltenCoreKit
         _dropped.clear();
         for (Position const& at : dropped)
             Drop(owner, at);
+        _falling.Tick(diff);
         std::vector<std::pair<uint32, PoolBlastSpec>> const landed = std::move(_landed);
         _landed.clear();
         for (auto const& [id, blast] : landed)
@@ -338,6 +340,8 @@ namespace MoltenCoreKit
     {
         if (owner)
         {
+            for (BossMechanics::MechanicHandle const h : _falling.TakeAll())
+                Mechanic::Cancel(owner, h);
             for (Pool const& p : _pools)
                 DropLook(owner, p);
             for (Carry const& m : _marks)
@@ -346,6 +350,7 @@ namespace MoltenCoreKit
             if (_set)
                 Mechanic::Cancel(owner, _set);
         }
+        _falling = {};
         _pools.clear();
         _marks.clear();
         _landed.clear();
@@ -836,6 +841,8 @@ namespace MoltenCoreKit
                 if (_spec.plant)
                     _landed.push_back(spot);
             }).Handle();
+        if (h)
+            _falling.Add(h, _spec.spearWarnMs);
         return bool(h);
     }
 
@@ -920,9 +927,10 @@ namespace MoltenCoreKit
         return true;
     }
 
-    Player* Standards::DefaultPuller(Creature* standard) const
+    Player* Standards::DefaultPuller(Creature* standard, ObjectGuid last) const
     {
         Player* best = nullptr;
+        Player* again = nullptr;
         float bestYd = 0.f;
         for (Player* p : LivingPlayers(standard, 60.f))
         {
@@ -932,6 +940,11 @@ namespace MoltenCoreKit
             if (std::any_of(_standing.begin(), _standing.end(), [p, standard](Standard const& s)
                 { return s.puller == p->GetGUID() && s.unit != standard->GetGUID(); }))
                 continue;
+            if (p->GetGUID() == last)
+            {
+                again = p;
+                continue;
+            }
             float const yd = standard->GetExactDist2d(p);
             if (!best || yd < bestYd)
             {
@@ -939,7 +952,7 @@ namespace MoltenCoreKit
                 bestYd = yd;
             }
         }
-        return best;
+        return best ? best : again;
     }
 
     Creature* Standards::DefaultTarget(Player* puller, Creature* standard) const
@@ -1036,6 +1049,7 @@ namespace MoltenCoreKit
         for (Position const& at : landed)
             Plant(owner, at);
 
+        _falling.Tick(diff);
         _jobs.Update(owner, diff);
         auto const pulled = std::move(_pulled);
         _pulled.clear();
@@ -1084,10 +1098,13 @@ namespace MoltenCoreKit
             if (!s.job || s.ageMs < _spec.botsAfterMs)
                 continue;
             Player* now = s.puller ? ObjectAccessor::GetPlayer(*owner, s.puller) : nullptr;
-            if (!CountsAsPlayer(now))
+            s.sentMs += step;
+            if (!KeepsPull(CountsAsPlayer(now), now && now->HasUnitState(UNIT_STATE_CONTROLLED), s.sentMs,
+                now ? now->GetExactDist2d(unit) : 0.f))
             {
-                Player* next = _spec.pickPuller ? _spec.pickPuller(unit) : DefaultPuller(unit);
+                Player* next = _spec.pickPuller ? _spec.pickPuller(unit) : DefaultPuller(unit, s.puller);
                 s.puller = next ? next->GetGUID() : ObjectGuid::Empty;
+                s.sentMs = 0;
             }
             if (s.puller && !s.named)
                 s.named = _jobs.NameForBots(owner, s.job);
@@ -1104,6 +1121,8 @@ namespace MoltenCoreKit
         _jobs.Clear(owner);
         if (owner)
         {
+            for (BossMechanics::MechanicHandle const h : _falling.TakeAll())
+                Mechanic::Cancel(owner, h);
             if (_burn)
                 Mechanic::Cancel(owner, _burn);
             for (ObjectGuid const& guid : _inspired)
@@ -1115,6 +1134,7 @@ namespace MoltenCoreKit
                 }
         }
         _burn = {};
+        _falling = {};
         _inspired.clear();
         _flights.clear();
         _landed.clear();
@@ -1160,10 +1180,11 @@ namespace MoltenCoreKit
         return DungeonKit::AddStacks(player, _spec.spell, int32(stacks), owner, _spec.cap);
     }
 
-    void HealingCurse::AddAll(Creature* owner, uint32 stacks) const
+    void HealingCurse::AddAll(Creature* owner, uint32 stacks, float yd, SkipFn const& skip) const
     {
-        for (Player* p : LivingPlayers(owner, std::numeric_limits<float>::max()))
-            Add(owner, p, stacks);
+        for (Player* p : LivingPlayers(owner, yd))
+            if (!skip || !skip(p))
+                Add(owner, p, stacks);
     }
 
     void HealingCurse::Update(Creature* owner, uint32 diff)
@@ -1206,11 +1227,11 @@ namespace MoltenCoreKit
         book.byMapAndSpell.erase({ DungeonKit::RaidTest::KeyOf(owner->GetMap()), _spec.spell });
     }
 
-    uint32 HealingCurse::Carriers(Creature const* owner) const
+    uint32 HealingCurse::Carriers(Creature const* owner, float yd, SkipFn const& skip) const
     {
         uint32 n = 0;
-        for (Player* p : LivingPlayers(owner, std::numeric_limits<float>::max()))
-            n += p->HasAura(_spec.spell) ? 1 : 0;
+        for (Player* p : LivingPlayers(owner, yd))
+            n += p->HasAura(_spec.spell) && (!skip || !skip(p)) ? 1 : 0;
         return n;
     }
 
@@ -1226,6 +1247,59 @@ namespace MoltenCoreKit
         Say(key, "taken", Acore::StringFormat("unit={} spell={} stacks={} hp={:.1f}", boss->GetEntry(), spell, now,
             boss->GetHealthPct()));
         return now;
+    }
+
+    bool ChainLook::Show(Creature* owner, Unit* a, Unit* b, bool burning, uint32 lifeMs)
+    {
+        Drop(owner);
+        if (!owner || !owner->IsInWorld() || !a || !b)
+            return false;
+        std::array<Unit*, 2> const on{ a, b };
+        for (std::size_t i = 0; i < on.size(); ++i)
+        {
+            Creature* end = owner->SummonCreature(NPC_KIT_STALKER, on[i]->GetPosition(),
+                lifeMs ? TEMPSUMMON_TIMED_DESPAWN : TEMPSUMMON_MANUAL_DESPAWN, lifeMs);
+            if (!end)
+            {
+                Drop(owner);
+                return false;
+            }
+            end->SetReactState(REACT_PASSIVE);
+            end->SetSpeed(MOVE_RUN, 2.f);
+            end->GetMotionMaster()->MoveFollow(on[i], 0.f, 0.f);
+            _ends[i] = end->GetGUID();
+        }
+        _burning = burning;
+        Cast(owner);
+        return true;
+    }
+
+    void ChainLook::Burn(Creature* owner, bool burning)
+    {
+        if (!owner || !Shown() || burning == _burning)
+            return;
+        _burning = burning;
+        Cast(owner);
+    }
+
+    // The new channel ends the one before it (Unit::SetCurrentCastedSpell).
+    void ChainLook::Cast(Creature* owner)
+    {
+        Creature* from = ObjectAccessor::GetCreature(*owner, _ends[0]);
+        Creature* to = ObjectAccessor::GetCreature(*owner, _ends[1]);
+        if (from && to)
+            from->CastSpell(to, _burning ? SPELL_CHAIN_LOOK : SPELL_CHAIN_LOOK_COLD, true);
+    }
+
+    void ChainLook::Drop(Creature* owner)
+    {
+        for (ObjectGuid& guid : _ends)
+        {
+            if (Creature* end = owner && guid ? ObjectAccessor::GetCreature(*owner, guid) : nullptr)
+                end->DespawnOrUnsummon();
+            guid.Clear();
+        }
+        _burning = false;
     }
 
     void HoldAtOne::Reset()

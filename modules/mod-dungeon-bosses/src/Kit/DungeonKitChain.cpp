@@ -26,13 +26,8 @@ namespace DungeonKit
         _b = b->GetGUID();
         _judge = CrossingJudge(_spec.width / 2.f);
         _active = true;
-        if (_spec.warn.count() > 0)
-        {
-            _warning = true;
-            Light(owner, a, b, _spec.warn);
-        }
-        else
-            SetLit(owner, true);
+        if (!_spec.cold)
+            SetLit(owner, true, _spec.warn);
         return true;
     }
 
@@ -46,32 +41,31 @@ namespace DungeonKit
             .LiveLength().Persistent(left, 1000ms).Eligible(who).NoTelegraph().NoCross().Tag(_spec.tag);
     }
 
-    void LiveChain::SetLit(Creature* owner, bool lit)
+    void LiveChain::Unlight(Creature* owner)
     {
-        if (!_active || !owner || (lit == _lit && !_warning))
+        if (owner && _zone)
+            Mechanic::Cancel(owner, _zone);
+        _zone = {};
+    }
+
+    void LiveChain::SetLit(Creature* owner, bool lit, Milliseconds warn)
+    {
+        if (!_active || !owner)
             return;
-        if (_warning)       // the script decides before the warning is over
-        {
-            _warning = false;
-            if (_zone)
-                Mechanic::Cancel(owner, _zone);
-            _zone = {};
-        }
-        _lit = lit;
+        ChainLight::Change const change = _light.Set(lit, _ageMs, static_cast<uint32>(std::max<int64>(0,
+            warn.count())));
+        if (change == ChainLight::Change::None)
+            return;
         _acrossAtMs = _ageMs;
         _judge.Clear();     // whoever stands in it as it lights is hit by the next poll
         _across.Reset();
-        if (!lit)
-        {
-            if (_zone)
-                Mechanic::Cancel(owner, _zone);
-            _zone = {};
+        Unlight(owner);
+        if (change == ChainLight::Change::Cold)
             return;
-        }
         Unit* a = ObjectAccessor::GetUnit(*owner, _a);
         Unit* b = ObjectAccessor::GetUnit(*owner, _b);
         if (a && b)
-            Light(owner, a, b, 0ms);
+            Light(owner, a, b, change == ChainLight::Change::Warning ? warn : 0ms);
     }
 
     void LiveChain::Update(Creature* owner, uint32 diff)
@@ -96,13 +90,9 @@ namespace DungeonKit
             Finish(owner, false);
             return;
         }
-        if (_warning && _ageMs >= static_cast<uint32>(_spec.warn.count()))
-        {
-            _warning = false;       // the bots' line stays: it was registered with this warning
-            _lit = true;
-            _acrossAtMs = _ageMs;
-        }
-        if (!_lit)
+        if (_light.Poll(_ageMs))
+            _acrossAtMs = _ageMs;   // the bots' line stays: it was registered with this warning
+        if (!_light.Lit())
             return;
 
         Vec2 const from = PlaneOf(a);
@@ -114,14 +104,16 @@ namespace DungeonKit
             if (!p || p == a || p == b)
                 continue;
             uint64 const key = p->GetGUID().GetRawValue();
-            bool const out = !p->IsAlive() || p->IsGameMaster() || std::any_of(_spec.excludeAuras.begin(),
-                _spec.excludeAuras.end(), [p](uint32 aura) { return p->HasAura(aura); });
+            bool const out = !p->IsAlive() || p->IsGameMaster() || p->IsBeingTeleportedNear()
+                || std::any_of(_spec.excludeAuras.begin(), _spec.excludeAuras.end(),
+                    [p](uint32 aura) { return p->HasAura(aura); });
             if (out)
             {
                 _judge.Forget(key);
                 continue;
             }
-            ChainSpot const spot = SpotOnChain(from, to, PlaneOf(p));
+            Vec2 const at = PlaneOf(p);
+            ChainSpot const spot = SpotOnChain(from, to, at);
             float const t = spot.length > 0.01f ? std::clamp(spot.along / spot.length, 0.f, 1.f) : 0.f;
             float const lineZ = a->GetPositionZ() + (b->GetPositionZ() - a->GetPositionZ()) * t;
             if (std::abs(p->GetPositionZ() - lineZ) > _spec.zBand)
@@ -129,7 +121,7 @@ namespace DungeonKit
                 _judge.Forget(key);
                 continue;
             }
-            if (_judge.Observe(key, spot))
+            if (_judge.Observe(key, spot, at))
                 crossed.insert(p->GetGUID());
         }
         if (crossed.empty())
@@ -157,17 +149,14 @@ namespace DungeonKit
 
     void LiveChain::Stop(Creature* owner)
     {
-        if (owner && _zone)
-            Mechanic::Cancel(owner, _zone);
-        _zone = {};
+        Unlight(owner);
         _judge.Clear();
+        _light.Reset();
         _across.Reset();
         _pollMs = 0;
         _ageMs = 0;
         _acrossAtMs = 0;
         _active = false;
-        _lit = false;
-        _warning = false;
     }
 
     uint32 LiveChain::AcrossMs(Creature* owner, Position const& center, float radius)

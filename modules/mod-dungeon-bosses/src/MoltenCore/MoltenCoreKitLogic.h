@@ -180,6 +180,64 @@ namespace MoltenCoreKit
                 out.push_back(p.id);
         return out;
     }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // Shapes in the air: what was thrown and has not landed, so that an end path can take it off
+    // ----------------------------------------------------------------------------------------------------------------
+
+    template <class Handle>
+    class InFlight
+    {
+    public:
+        // Kept a little past its landing: the resolve runs on the registry's clock, not on the owner's.
+        static constexpr std::uint32_t kSlackMs = 1000;
+
+        void Add(Handle const& handle, std::uint32_t landsInMs) { _all.push_back({ handle, landsInMs + kSlackMs }); }
+
+        void Tick(std::uint32_t diffMs)
+        {
+            std::erase_if(_all, [diffMs](One& one)
+            {
+                one.leftMs = one.leftMs > diffMs ? one.leftMs - diffMs : 0;
+                return one.leftMs == 0;
+            });
+        }
+
+        // Everything still in the air, once.
+        std::vector<Handle> TakeAll()
+        {
+            std::vector<Handle> out;
+            for (One const& one : _all)
+                out.push_back(one.handle);
+            _all.clear();
+            return out;
+        }
+
+        std::size_t Count() const { return _all.size(); }
+
+    private:
+        struct One
+        {
+            Handle handle;
+            std::uint32_t leftMs = 0;
+        };
+
+        std::vector<One> _all;
+    };
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // The bot sent to a standard
+    // ----------------------------------------------------------------------------------------------------------------
+
+    constexpr std::uint32_t kPullerStuckMs = 15000;     // 60 yd of running and the pull itself fit in it
+    constexpr float kPullerThereYd = 10.f;              // the click's range: it is at work, not stuck
+
+    // The bot named `sentMs` ago keeps the job. Not when it cannot act, nor when it is still on its way long after it
+    // should have been there.
+    constexpr bool KeepsPull(bool counts, bool controlled, std::uint32_t sentMs, float yd)
+    {
+        return counts && !controlled && (sentMs < kPullerStuckMs || yd <= kPullerThereYd);
+    }
 }
 
 #endif

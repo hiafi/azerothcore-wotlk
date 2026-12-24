@@ -1,5 +1,5 @@
 """
-Molten Core build WP KT-MC: source/npcs/molten_core/brands.py (spells 224820-224843, creatures 302254-302258) and
+Molten Core build WP KT-MC: source/npcs/molten_core/brands.py (spells 224820-224844, creatures 302254-302258) and
 data/sql/updates/pending_db_world/rev_brands_molten_core.sql against the C++ they must agree with
 (modules/mod-dungeon-bosses src/MoltenCore/MoltenCoreKitIds.h, BrandsLogic.h, MoltenCoreKit.h, the .cpp files).
 
@@ -33,11 +33,12 @@ DT_FILE = PACKAGE / "brands.py"
 MDB = REPO_ROOT / "modules" / "mod-dungeon-bosses" / "src" / "MoltenCore"
 SQL = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_brands_molten_core.sql"
 
-SPELLS = range(224820, 224844)
+SPELLS = range(224820, 224845)
 CREATURES = range(302254, 302259)
 AURA_DUMMY, AURA_HEALING_PCT, AURA_TAKEN = 4, 118, 87
 AURA_MELEE_HASTE, AURA_CAST_SPEED, AURA_DONE = 138, 65, 79
 CHANNELED, NON_ATTACKABLE, NOT_SELECTABLE = 0x4, 0x2, 0x02000000
+MOVES_WHILE_CHANNELING = 0x1     # AttributesEx5, SPELL_ATTR5_ALLOW_ACTION_DURING_CHANNEL
 CHANGE_MAP = 0x00080000
 FIRE, ARCANE = 1 << 2, 1 << 6
 
@@ -220,11 +221,15 @@ class MoltenCoreBrandsTest(unittest.TestCase):
                              ("SPELL_FIRESWORN_KNEEL", visuals.GAR_SV_KNEEL),
                              ("SPELL_BRAND_BOMB", visuals.BRAND_SV_ZETH_BOMB),
                              ("SPELL_SPEAR_FLIGHT", visuals.BRAND_SV_KORO_SPEAR),
-                             ("SPELL_CHAIN_LOOK", visuals.BRAND_SV_THERI_CHAIN)):
+                             ("SPELL_CHAIN_LOOK", visuals.BRAND_SV_THERI_CHAIN),
+                             ("SPELL_CHAIN_LOOK_COLD", dt._SV_CHAIN_COLD)):
             with self.subTest(spell=name):
                 self.assertEqual(self._spell(name)["raw_overrides"]["SpellVisualID_1"], visual)
-        for name in ("SPELL_CHAIN_LOOK", "SPELL_FIRESWORN_CHANNEL"):
+        for name in ("SPELL_CHAIN_LOOK", "SPELL_CHAIN_LOOK_COLD", "SPELL_FIRESWORN_CHANNEL"):
             self.assertTrue(self._spell(name)["raw_overrides"]["AttributesEx"] & CHANNELED)
+        # The chain's caster follows its unit while it channels, or the line stays where it was cast.
+        for name in ("SPELL_CHAIN_LOOK", "SPELL_CHAIN_LOOK_COLD"):
+            self.assertEqual(self._spell(name)["raw_overrides"]["AttributesEx5"], MOVES_WHILE_CHANNELING)
         self.assertEqual(self._spell("SPELL_SPEAR_FLIGHT")["raw_overrides"]["Speed"],
                          self._number("flightSpeed", self.kit_h))
 

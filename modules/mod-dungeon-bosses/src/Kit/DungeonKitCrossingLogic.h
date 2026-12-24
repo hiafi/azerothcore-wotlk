@@ -7,6 +7,11 @@
  * charge, a sprint, or the line itself swept over them: only the positions relative to the line count, so it does not
  * matter who moved). Walking on through and out the other side is the same crossing. The next one counts only after
  * they were clear of the line by `rearmYd`. Whoever stands in the line when it lights is hit by its first poll.
+ *
+ * A leap is no crossing: a player who is `kLeapYd` or more from their last spot (a blink, a portal, a teleport) was
+ * never in between. Their next poll starts fresh, so landing in the line still counts.
+ *
+ * The light. A line is cold, warning (seen, but nobody is judged) or lit; ChainLight holds the clock of that.
  */
 
 #ifndef MOD_DUNGEON_BOSSES_KIT_DUNGEON_KIT_CROSSING_LOGIC_H
@@ -58,6 +63,10 @@ namespace DungeonKit
         return along >= 0.f && along <= length;
     }
 
+    // Farther than anyone runs, charges or is thrown between two polls: a player's position comes with their client's
+    // movement packets, up to 500 ms apart, so a sprint alone makes 7 yd of one step. Blink is 20.
+    constexpr float kLeapYd = 12.f;
+
     class CrossingJudge
     {
     public:
@@ -70,7 +79,10 @@ namespace DungeonKit
             auto it = _seen.find(who);
             if (it == _seen.end())
             {
-                _seen[who] = { now, inside };
+                Seen first;
+                first.last = now;
+                first.on = inside;
+                _seen[who] = first;
                 return inside;
             }
             Seen& seen = it->second;
@@ -85,7 +97,20 @@ namespace DungeonKit
             return crossed;
         }
 
-        // Not judged this poll (dead, an end of the line): their next poll starts fresh.
+        // The same with the player's own spot `at`, which tells a leap from a run.
+        bool Observe(std::uint64_t who, ChainSpot const& now, Vec2 at)
+        {
+            auto const it = _seen.find(who);
+            if (it != _seen.end() && it->second.placed && Distance(it->second.at, at) >= kLeapYd)
+                _seen.erase(it);
+            bool const crossed = Observe(who, now);
+            Seen& seen = _seen[who];
+            seen.at = at;
+            seen.placed = true;
+            return crossed;
+        }
+
+        // Not judged this poll (dead, an end of the line, in a teleport): their next poll starts fresh.
         void Forget(std::uint64_t who) { _seen.erase(who); }
         void Clear() { _seen.clear(); }
         float HalfWidth() const { return _half; }
@@ -95,11 +120,66 @@ namespace DungeonKit
         {
             ChainSpot last;
             bool on = false;        // in the line, or not clear of it yet
+            Vec2 at;
+            bool placed = false;    // `at` is known
         };
 
         float _half;
         float _rearm;
         std::unordered_map<std::uint64_t, Seen> _seen;
+    };
+
+    // Cold, warning, lit. All times are ms of the line's own age.
+    class ChainLight
+    {
+    public:
+        enum class Change
+        {
+            None,
+            Cold,           // the light went out, or the warning was called off
+            Warning,
+            Lit
+        };
+
+        // Lighting a line that warns or burns already changes nothing (the warning runs on), nor does putting out a
+        // cold one. `warnMs` 0: lit at once.
+        Change Set(bool lit, std::uint32_t nowMs, std::uint32_t warnMs)
+        {
+            if (lit == (_state != State::Cold))
+                return Change::None;
+            if (!lit)
+            {
+                _state = State::Cold;
+                return Change::Cold;
+            }
+            _untilMs = nowMs + warnMs;
+            _state = warnMs ? State::Warning : State::Lit;
+            return warnMs ? Change::Warning : Change::Lit;
+        }
+
+        // Every poll. True once: the warning is over, it is lit from this poll on.
+        bool Poll(std::uint32_t nowMs)
+        {
+            if (_state != State::Warning || nowMs < _untilMs)
+                return false;
+            _state = State::Lit;
+            return true;
+        }
+
+        bool Warning() const { return _state == State::Warning; }
+        bool Lit() const { return _state == State::Lit; }
+        void Reset() { *this = ChainLight(); }
+
+    private:
+        enum class State
+        {
+            Cold,
+            Warning,
+            Lit
+        };
+
+        std::uint32_t _untilMs = 0;
+        State _state = State::Cold;
     };
 
     // How long the line has lain across a circle without a break (a chain held across the boss).

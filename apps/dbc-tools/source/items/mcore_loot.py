@@ -53,9 +53,9 @@ lootId 16719), whose stock rows are the two epics of reference 12000 (the same t
 two groups), Fiery Core, Narain's Goggles, the Molten recipe roll and one of the Eye of Divinity and the Ancient
 Petrified Leaf. The list is two `loot_pool()`s (1702018 normal, 1702028 heroic) of his ten items; the hand rev
 data/sql/updates/pending_db_world/rev_loot_molten_core.sql links them from the Cache's table at the never-set bit and
-cuts the stock reference 12000 and its pool. Nothing in the C++ draws the list yet (open question 1 of the L report):
-the Cache table cannot scale with the raid, so the boss file's `OnKill` must add it through `LootChest`, which needs a
-chest template with `lootId` 0.
+cuts the stock reference 12000 and its pool. The Cache table cannot scale with the raid, so the instance owes the Cache
+the items of the players at his win and the script `mcore_cache_loot` (modules/mod-dungeon-bosses/src/MoltenCore/
+instance_molten_core_rework.cpp) draws them from the list into the chest's own fill, at its first open.
 
 **What goes** (live SELECT 2026-12-23, creature_loot_template, reference_loot_template and every other loot table):
 

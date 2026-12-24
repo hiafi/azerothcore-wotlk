@@ -11,13 +11,14 @@
  *           both ends carry).
  *   lit     SetLit(false) leaves the chain cold: no hit, no bot zone (Golemagg's slack chain). Its look is the
  *           script's.
- *   warn    with spec.warn the chain is there but cold for that long after Start: no hit, while the bots already see
- *           its line and step out. Then it is lit; whoever still stands in it is hit. Part of its life.
+ *   warn    with spec.warn (from Start) or SetLit's `warn` (from a relight) the chain stays cold for that long: no hit,
+ *           while the bots already see its line and step out. Then it is lit; whoever still stands in it is hit. Part
+ *           of its life. SetLit(true) while it warns changes nothing, SetLit(false) calls the warning off.
  *   ends    a chain whose end dies or leaves the map is over (onEnd), as is one past its life.
  *
  *     DungeonKit::LiveChain _chain;
  *     _chain.Start(me, dog, me, { .width = 2.f, .pct = 40.f, .spellId = SPELL_CHAIN_HIT, .tag = GL4 });
- *     _chain.SetLit(me, dog->GetExactDist2d(me) > 30.f);
+ *     _chain.SetLit(me, dog->GetExactDist2d(me) > 30.f, 2s);    // every tick; only a change counts
  *     _chain.Update(me, diff);
  *     _chain.Stop(me);                                                     // OnFightEnd
  */
@@ -44,6 +45,7 @@ namespace DungeonKit
         float zBand = 6.f;                  // yd above or below the line's height that still cross it
         Milliseconds life{ 0 };             // 0: until Stop or an end is gone
         Milliseconds warn{ 0 };             // from Start to the first judged poll; 0: lit at once
+        bool cold = false;                  // Start leaves it cold (`warn` unused) until the first SetLit(true)
         float pct = 40.f;                   // % of the reference non-tank row
         float tankPct = -1.f;               // >= 0: the tank takes this % of tank health instead
         uint8 school = 2;                   // SPELL_SCHOOL_FIRE
@@ -62,15 +64,18 @@ namespace DungeonKit
         static constexpr uint32 kPollMs = 100;
         static constexpr Milliseconds kWholeFight{ 4 * 3600 * 1000 };
 
-        // Between `a` and `b` (either may be a player or a creature), lit at once or after spec.warn. False:
+        // Between `a` and `b` (either may be a player or a creature), lit at once, after spec.warn, or cold. False:
         // a side is missing.
         bool Start(Creature* owner, Unit* a, Unit* b, ChainSpec spec);
-        void SetLit(Creature* owner, bool lit);
+        // `warn`: how long the relit chain stays harmless while the bots already see it. Only a change counts: call it
+        // every tick if you like.
+        void SetLit(Creature* owner, bool lit, Milliseconds warn = Milliseconds(0));
         void Update(Creature* owner, uint32 diff);
         void Stop(Creature* owner);         // no onEnd
 
         bool Active() const { return _active; }
-        bool Lit() const { return _active && _lit; }
+        bool Lit() const { return _active && _light.Lit(); }            // it burns: whoever crosses it is hit
+        bool Warning() const { return _active && _light.Warning(); }    // it is about to
         ObjectGuid A() const { return _a; }
         ObjectGuid B() const { return _b; }
         uint32 AgeMs() const { return _ageMs; }
@@ -79,20 +84,20 @@ namespace DungeonKit
 
     private:
         void Light(Creature* owner, Unit* a, Unit* b, Milliseconds warn);
+        void Unlight(Creature* owner);
         void Finish(Creature* owner, bool gone);
 
         ChainSpec _spec;
         ObjectGuid _a;
         ObjectGuid _b;
         CrossingJudge _judge;
+        ChainLight _light;
         LiesAcross _across;
         BossMechanics::MechanicHandle _zone;
         uint32 _pollMs = 0;
         uint32 _ageMs = 0;
         uint32 _acrossAtMs = 0;
         bool _active = false;
-        bool _lit = false;
-        bool _warning = false;              // spec.warn is running: the bots' line is up, nothing is judged
     };
 }
 

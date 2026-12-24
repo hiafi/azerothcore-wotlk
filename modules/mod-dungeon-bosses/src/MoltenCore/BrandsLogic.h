@@ -84,6 +84,7 @@ namespace MoltenCoreKit
         void Stop()
         {
             _running = false;
+            _held = 0;
             _due.reset();
             _waiting.clear();
         }
@@ -204,9 +205,9 @@ namespace MoltenCoreKit
     }
 
     // The windows a boss reads from its own loop's clock (`ms` since its loops began: the pull, unless noted). The
-    // first howl loop of Magmadar is his second one ("every second loop").
+    // first howl loop of Magmadar is his second one ("every second loop"); it lasts to 0:14, the end of a heroic run.
     inline constexpr std::array<BusyWindow, 3> kBusyMagmadar{ { { 20000, 2000, 6000 }, { 20000, 17000, 20000 },
-        { 20000, 7000, 13000, 2, 1 } } };
+        { 20000, 7000, 14000, 2, 1 } } };
     inline constexpr std::array<BusyWindow, 1> kBusyShazzrah{ { { 30000, 0, 9000 } } };
     inline constexpr std::array<BusyWindow, 1> kBusyGeddon{ { { 30000, 20000, 28000 } } };     // and BombEnding
     inline constexpr std::array<BusyWindow, 2> kBusySulfuron{ { { 60000, 12000, 14000 }, { 60000, 42000, 44000 } } };
@@ -272,6 +273,12 @@ namespace MoltenCoreKit
         static constexpr std::uint32_t kCleanMs = 10000;        // Mohn: nobody cursed this long after it fired
         static constexpr std::uint32_t kTakenPct = 15;          // a rune, stacking (D10H's own aura)
     };
+
+    // The kill order row of Blaz's Firesworn is missing: a boss's Describe replaced the descriptor that had it.
+    constexpr bool WantsFireswornRow(std::uint32_t held, bool marching, bool hasRow)
+    {
+        return !hasRow && (marching || (held & BrandBit(BRAND_BLAZ)) != 0);
+    }
 
     // ----------------------------------------------------------------------------------------------------------------
     // Who a brand picks (HANDOFF 3.12, 7.7 d; rule 6)

@@ -13,6 +13,7 @@
  *   HoldAtOne         a unit kept at 1 health until the script lets it die or go on
  *   FarthestCharge    a mark on the farthest player, then a charge down that line
  *   AddTaken          damage taken stacks on a boss
+ *   ChainLook         the look of a LiveChain: two stalkers and a channel, cold (thin iron) or burning
  *
  * Every helper is a member of the owning AI (or of the pack owner's), is told `Update(me, diff)` from UpdateFight and
  * `Clear(me)` from OnFightEnd, and is never copied or moved. `owner` is always the unit that owns the BM encounter: the
@@ -37,6 +38,8 @@
 #include "MoltenCoreShared.h"
 #include "ObjectGuid.h"
 #include "Position.h"
+#include <array>
+#include <limits>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -164,6 +167,7 @@ namespace MoltenCoreKit
         bool Detonate(Creature* owner, uint32 id, PoolBlastSpec const& blast);
 
         void Update(Creature* owner, uint32 diff);
+        // Everything, the marks still on their carriers included: nothing lands after it.
         void Clear(Creature* owner);
 
         std::vector<PoolSpot> All() const;
@@ -197,6 +201,7 @@ namespace MoltenCoreKit
         BossMechanics::MechanicHandle _set;
         std::vector<std::pair<uint32, PoolBlastSpec>> _landed;  // blasts to run after the registry's own update
         std::vector<Position> _dropped;                         // marks that landed, dropped at the next Update
+        InFlight<BossMechanics::MechanicHandle> _falling;       // marks that did not land yet
         uint32 _pollMs = 0;
     };
 
@@ -449,6 +454,7 @@ namespace MoltenCoreKit
         bool Remove(Creature* owner, ObjectGuid standard);
 
         void Update(Creature* owner, uint32 diff);
+        // Everything, the spears still in the air included: nothing lands after it.
         void Clear(Creature* owner);
 
         std::vector<ObjectGuid> Standing() const;
@@ -466,6 +472,7 @@ namespace MoltenCoreKit
             uint32 ageMs = 0;
             uint32 job = 0;
             ObjectGuid puller;                  // the bot named for it
+            uint32 sentMs = 0;                  // since then
             bool named = false;
         };
         struct Flight
@@ -477,13 +484,15 @@ namespace MoltenCoreKit
 
         void Pulled(Creature* owner, Player* puller, Creature* standard);
         void Inspire(Creature* owner);
-        Player* DefaultPuller(Creature* standard) const;
+        // `last`: the one that did not get there; again only when nobody else is left.
+        Player* DefaultPuller(Creature* standard, ObjectGuid last) const;
         Creature* DefaultTarget(Player* puller, Creature* standard) const;
 
         StandardSpec _spec;
         std::vector<Standard> _standing;
         std::vector<Flight> _flights;
         std::vector<Position> _landed;          // spears to plant at the next Update
+        InFlight<BossMechanics::MechanicHandle> _falling;       // spears that did not land yet
         std::vector<std::pair<ObjectGuid, ObjectGuid>> _pulled;     // puller, standard: handled at the next Update
         GuidSet _inspired;
         BossMechanics::MechanicHandle _burn;
@@ -513,15 +522,19 @@ namespace MoltenCoreKit
     class HealingCurse
     {
     public:
+        using SkipFn = std::function<bool(Player const*)>;
+        static constexpr float kWholeMap = std::numeric_limits<float>::max();
+
         void Configure(CurseSpec spec) { _spec = std::move(spec); }
         // `stacks` more on `player`, to the cap. The new count.
         uint32 Add(Creature* owner, Player* player, uint32 stacks) const;
-        // On every living player of the map.
-        void AddAll(Creature* owner, uint32 stacks) const;
+        // On every living player of the map, or of the fight only: within `yd` of the owner and not `skip`.
+        void AddAll(Creature* owner, uint32 stacks, float yd = kWholeMap, SkipFn const& skip = {}) const;
         void Update(Creature* owner, uint32 diff);
         // Off everyone, and the queue emptied.
         void Clear(Creature* owner);
-        uint32 Carriers(Creature const* owner) const;           // living players with a stack
+        // The living players with a stack, of the map or of the fight only.
+        uint32 Carriers(Creature const* owner, float yd = kWholeMap, SkipFn const& skip = {}) const;
         CurseSpec& Spec() { return _spec; }
 
     private:
@@ -536,6 +549,30 @@ namespace MoltenCoreKit
     // Damage taken stacks on a boss: `spell` is the caller's stacking MOD_DAMAGE_PERCENT_TAKEN aura. The new count,
     // logged as "mc <key> taken ...". `delta` below 0 takes some off.
     uint32 AddTaken(Creature* boss, uint32 spell, int32 delta, char const* key, uint32 max = 0);
+
+    // The look of a chain between two units: two stalkers keep to them and the first channels on the second, so neither
+    // unit's own casts are touched. Cold (SPELL_CHAIN_LOOK_COLD) while the chain burns nobody, burning
+    // (SPELL_CHAIN_LOOK) while it does. The chain's rules are DungeonKit::LiveChain; tell the look after its Update:
+    //
+    //     _look.Show(me, dog, me, _chain.Lit());       // once, when the chain starts
+    //     _look.Burn(me, _chain.Lit());                // every update; casts only at a change
+    //     _look.Drop(me);                              // every end path
+    class ChainLook
+    {
+    public:
+        // `lifeMs`: the stalkers go by themselves after it; 0: only by Drop. False: no stalker could be summoned.
+        bool Show(Creature* owner, Unit* a, Unit* b, bool burning, uint32 lifeMs = 0);
+        void Burn(Creature* owner, bool burning);
+        void Drop(Creature* owner);
+        bool Shown() const { return bool(_ends[0]); }
+        bool Burning() const { return Shown() && _burning; }
+
+    private:
+        void Cast(Creature* owner);
+
+        std::array<ObjectGuid, 2> _ends;
+        bool _burning = false;
+    };
 
     // A unit kept at 1 health instead of dying, until the script says how it goes on:
     //

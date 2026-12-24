@@ -32,6 +32,7 @@ namespace MoltenCoreKit
         constexpr int8 kFireswornPriority = 20;         // above every add of the ten fights
         constexpr uint32 kRowCheckMs = 1000;
         constexpr uint32 kPortalLookMs = 1000;          // past the burst
+        constexpr uint32 kChainLookMs = 1000;           // past the chain's life: EndChain takes it off before
 
         // Auras that say "already carrying a brand".
         constexpr std::array<uint32, 5> kBrandMarks{ SPELL_BRAND_KINDLING_MARK, SPELL_BRAND_FIRESWORN_MARK,
@@ -230,7 +231,7 @@ namespace MoltenCoreKit
     // The kill order row of the marching Firesworn: put back whenever a boss's Describe replaced the descriptor.
     void BrandDirector::KeepRows(Creature* owner)
     {
-        if (!(_schedule.Held() & BrandBit(BRAND_BLAZ)) && _marches.empty())
+        if (!WantsFireswornRow(_schedule.Held(), !_marches.empty(), false))
             return;
         BossMechanics::Registry const* reg = BossMechanics::Registry::Get(owner->GetMap());
         BossMechanics::Encounter const* enc = reg ? reg->FindEncounter(owner->GetGUID()) : nullptr;
@@ -273,8 +274,12 @@ namespace MoltenCoreKit
         {
             chain->chain.Update(owner, diff);
             if (!chain->chain.Active())
+            {
                 EndChain(owner, *chain);
-            else if (_turn && chain->chain.AcrossMs(owner, owner->GetPosition(), _turn->chainYd)
+                continue;
+            }
+            chain->look.Burn(owner, chain->chain.Lit());
+            if (_turn && chain->chain.AcrossMs(owner, owner->GetPosition(), _turn->chainYd)
                 >= TurnTune::kChainMs)
                 Turned(BRAND_THERI);
         }
@@ -283,7 +288,7 @@ namespace MoltenCoreKit
         if (_curseCheckMs)
         {
             _curseCheckMs = _curseCheckMs > diff ? _curseCheckMs - diff : 0;
-            if (!_curseCheckMs && _turn && !_curse.Carriers(owner))
+            if (!_curseCheckMs && _turn && !_curse.Carriers(owner, _fight.rangeYd, _fight.outOfPlay))
                 Turned(BRAND_MOHN);
         }
 
@@ -439,7 +444,7 @@ namespace MoltenCoreKit
     bool BrandDirector::FireMohn(Creature* owner)
     {
         _cursed = true;
-        _curse.AddAll(owner, BrandTune::kMohnStacks);
+        _curse.AddAll(owner, BrandTune::kMohnStacks, _fight.rangeYd, _fight.outOfPlay);     // who Pick would pick
         if (_turn)
             _curseCheckMs = TurnTune::kCleanMs;
         return true;
@@ -619,24 +624,12 @@ namespace MoltenCoreKit
             BossMechanics::Eligibility pair;
             pair.carriers.insert(two[0]->GetGUID());
             pair.carriers.insert(two[1]->GetGUID());
-            Mechanic::Stack(owner, BossMechanics::Anchor(two[0]), BrandTune::kTheriTogetherYd,
-                Ms(BrandTune::kTheriLifeMs)).Eligible(pair).Cluster(1).NoTelegraph().Tag(TAG_BRAND_THERI_PAIR);
+            made->pair = Mechanic::Stack(owner, BossMechanics::Anchor(two[0]), BrandTune::kTheriTogetherYd,
+                Ms(BrandTune::kTheriLifeMs)).Eligible(pair).Cluster(1).NoTelegraph().Tag(TAG_BRAND_THERI_PAIR)
+                .Handle();
         }
-        // The look: a channel between two stalkers that keep to the two, so neither player's own casts are touched.
-        std::array<Creature*, 2> ends{};
-        for (std::size_t i = 0; i < 2; ++i)
-            if (Creature* end = owner->SummonCreature(NPC_KIT_STALKER, two[i]->GetPosition(),
-                TEMPSUMMON_TIMED_DESPAWN, BrandTune::kTheriLifeMs + kPortalLookMs))
-            {
-                end->SetReactState(REACT_PASSIVE);
-                end->SetSpeed(MOVE_RUN, 2.f);
-                end->GetMotionMaster()->MoveFollow(two[i], 0.f, 0.f);
-                ends[i] = end;
-            }
-        if (ends[0] && ends[1])
-            ends[0]->CastSpell(ends[1], SPELL_CHAIN_LOOK, true);
-        made->endA = ends[0] ? ends[0]->GetGUID() : ObjectGuid::Empty;
-        made->endB = ends[1] ? ends[1]->GetGUID() : ObjectGuid::Empty;
+        // Iron for its two seconds of warning, fire after them (Update).
+        made->look.Show(owner, two[0], two[1], made->chain.Lit(), BrandTune::kTheriLifeMs + kChainLookMs);
         picked = made->players;
         _chains.push_back(std::move(made));
         return true;
@@ -645,9 +638,10 @@ namespace MoltenCoreKit
     void BrandDirector::EndChain(Creature* owner, Chain& chain)
     {
         chain.chain.Stop(owner);
-        for (ObjectGuid const& guid : { chain.endA, chain.endB })
-            if (Creature* end = guid ? ObjectAccessor::GetCreature(*owner, guid) : nullptr)
-                end->DespawnOrUnsummon();
+        chain.look.Drop(owner);
+        if (chain.pair)
+            Mechanic::Cancel(owner, chain.pair);
+        chain.pair = {};
         for (ObjectGuid const& guid : chain.players)
             if (Player* p = ObjectAccessor::GetPlayer(*owner, guid))
                 p->RemoveAurasDueToSpell(SPELL_BRAND_CHAIN_BOND);
