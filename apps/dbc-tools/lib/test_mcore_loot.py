@@ -163,7 +163,7 @@ class ListTest(unittest.TestCase):
                 self.assertEqual(len(decl.items), len(keys) + (1 if token else 0))
                 self.assertEqual((decl.tier, decl.picks, decl.reference, decl.loot_mode, decl.hard_mode_only),
                                  ("normal", 2, 1702010 + slot, NEVER_SET, True))
-        self.assertEqual(len([k for k in self.lists if k[1] == LIST_GROUP]), 9)
+        self.assertEqual(len([k for k, d in self.lists.items() if k[1] == LIST_GROUP and d.tier == "normal"]), 9)
 
     def test_the_list_sizes_cover_forty_players_eight_distinct_items(self):
         for boss, (_slot, lootid, _r, _t, _c) in BOSS.items():

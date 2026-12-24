@@ -243,21 +243,24 @@ flamewaker_elite_11664 = creature_template_columns(
     FLAMEWAKER_ELITE, **add_binding(SCRIPT_GUARD, CreatureImmunitiesId=_IMMUNITY_KICKABLE))
 
 
-def _guard(entry: int, name: str, display: int) -> dict:
-    """A caster of the household: it stands and casts, so it has no melee."""
+def _guard(entry: int, name: str, display: int, heroic_entry: int) -> dict:
+    """A caster of the household: it stands and casts, so it has no melee. `heroic_entry` is its raid heroic body
+    (`difficulty_entry_2`, WP H: the id source/world/dungeons/molten_core.py `_HEROIC_ID` predicts; the CHECK
+    reconciles both with heroic_ids.lock)."""
     row = creature_template(
         entry, name,
         **{**KIT_CREATURE, 'type': TYPE_HUMANOID, 'unit_flags': 0, 'minlevel': 62, 'maxlevel': 62, 'rank': 1,
            'unit_class': 2, 'HealthModifier': 10.0, 'DamageModifier': 0.0, 'lootid': 0, 'pickpocketloot': 0,
            'skinloot': 0, 'mingold': 0, 'maxgold': 0, 'CreatureImmunitiesId': _IMMUNITY_KICKABLE,
-           'flags_extra': _FLAGS_EXTRA_NO_XP | _FLAGS_EXTRA_NO_ASSIST, 'ScriptName': SCRIPT_GUARD},
+           'flags_extra': _FLAGS_EXTRA_NO_XP | _FLAGS_EXTRA_NO_ASSIST, 'ScriptName': SCRIPT_GUARD,
+           'difficulty_entry_2': heroic_entry},
     )
     creature_model(entry, display_id=display)
     return row
 
 
-flame_caster_302340 = _guard(NPC_FLAME_CASTER, 'Flamewaker Flame Caster', MAJ_CDI_CASTER)
-shadow_weaver_302341 = _guard(NPC_SHADOW_WEAVER, 'Flamewaker Shadow Weaver', MAJ_CDI_WEAVER)
+flame_caster_302340 = _guard(NPC_FLAME_CASTER, 'Flamewaker Flame Caster', MAJ_CDI_CASTER, 311011)
+shadow_weaver_302341 = _guard(NPC_SHADOW_WEAVER, 'Flamewaker Shadow Weaver', MAJ_CDI_WEAVER, 311012)
 
 
 # --- builders ---------------------------------------------------------------------------------------------------------

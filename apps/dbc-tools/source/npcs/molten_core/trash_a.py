@@ -244,7 +244,9 @@ lava_spawn_302385 = creature_template(
     **{**KIT_CREATURE, 'unit_flags': 0, 'minlevel': 60, 'maxlevel': 60, 'rank': 1, 'unit_class': 1,
        'speed_run': 1.71429, 'dmgschool': 2, 'BaseAttackTime': 1500, 'HealthModifier': 5.0, 'DamageModifier': 5.0,
        'lootid': 0, 'pickpocketloot': 0, 'skinloot': 0, 'mingold': 0, 'maxgold': 0,
-       'flags_extra': _FLAGS_EXTRA_NO_XP | _FLAGS_EXTRA_NO_ASSIST, 'ScriptName': 'npc_mcore_lava_spawn'},
+       'flags_extra': _FLAGS_EXTRA_NO_XP | _FLAGS_EXTRA_NO_ASSIST, 'ScriptName': 'npc_mcore_lava_spawn',
+       # its raid heroic body (WP H): the id molten_core.py `_HEROIC_ID` predicts, reconciled with the lock at CHECK
+       'difficulty_entry_2': 311013},
 )
 creature_model(NPC_LAVA_SPAWN, display_id=_CDI_LAVA_SPAWN)
 
