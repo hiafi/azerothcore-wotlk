@@ -450,6 +450,7 @@ tests=(
   sunk_kit_test
   mcore_test
   mcore_kit_test
+  mcore_checkpoint_test
   mcore_brands_test
   mcore_trash_test
   mcore_lucifron_test

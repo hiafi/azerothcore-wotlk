@@ -1,13 +1,16 @@
 #ifndef _DUNGEON_CHECKPOINT_MGR_H_
 #define _DUNGEON_CHECKPOINT_MGR_H_
 
+#include "ObjectGuid.h"
 #include "Position.h"
+#include "dungeon_checkpoint_release.h"
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
 class Creature;
 class Map;
+class Player;
 
 // Static, content-authored checkpoint location for one dungeon map.
 // creatureEntry == 0 means "entrance checkpoint" - active as soon as the instance is created,
@@ -45,6 +48,7 @@ struct DungeonCheckpointState
     // dungeon_checkpoint_reached; carried over unchanged when the checkpoint advances.
     std::unordered_set<uint32> reached;
     uint32 reachTimer = 0;
+    uint32 raiseTimer = 0;
 };
 
 // Drives dungeon checkpoint respawn: which boss kills (per dungeon map) advance the checkpoint,
@@ -94,6 +98,22 @@ public:
     // the shared per-instance cache unguarded: safe with MapUpdate.Threads = 1 (live), see the README.
     void OnMapUpdate(Map* map, uint32 diff);
 
+    // A spirit release (PLAYER_FLAGS_GHOST is set) in a raid of DungeonCheckpoint.GhostDuringFightMaps while one of
+    // its boss encounters is in progress: the player stays a ghost at `checkpoint` and RaiseGhosts raises it when the
+    // fight ends. False, with nothing done, on every other map and outside a fight: the caller raises it at once.
+    bool HoldGhost(Player* player, WorldLocation const& checkpoint);
+
+    // Alive with full health at `checkpoint`, the body gone.
+    void Raise(Player* player, WorldLocation const& checkpoint);
+
+    // Map tick for the raids of DungeonCheckpoint.GhostDuringFightMaps: about once a second, with no boss encounter
+    // in progress, raises every ghost on the map at the active checkpoint (a win may have moved it to the dead boss's
+    // spot). Does nothing for every other map. Same threading note as OnMapUpdate.
+    void RaiseGhosts(Map* map, uint32 diff);
+
+    // A held ghost arrived on another map: it has no body to go back to, so it is raised there with half health.
+    void OnGhostEnterMap(Map* map, Player* player);
+
     // The instance map unloaded - drop the in-memory cache entry. Persisted state is left
     // alone; it belongs to the instance save, not the map's lifetime in memory.
     void OnInstanceDestroyed(uint32 instanceId);
@@ -108,6 +128,8 @@ public:
     [[nodiscard]] WorldLocation const* GetRespawnLocation(Map const* map, Position const& deathPos) const;
 
 private:
+    [[nodiscard]] DungeonCheckpointRelease::Scene SceneOf(Map* map) const;
+
     // Looks up live state for `instanceId`, recovering it from the characters DB (e.g. after a
     // worldserver restart) if it isn't cached yet. Returns nullptr if there's no state at all.
     DungeonCheckpointState* GetOrLoadState(uint32 instanceId, uint32 mapId);
@@ -128,6 +150,10 @@ private:
     // DungeonCheckpoint.SameFloorMaps / SameFloorHeight: maps whose respawn pick prefers the death's own floor.
     std::unordered_set<uint32 /*mapId*/> _sameFloorMaps;
     float _sameFloorHeight = 18.0f;
+    // DungeonCheckpoint.GhostDuringFightMaps: raids where a release during a boss fight waits for its end.
+    std::unordered_set<uint32 /*mapId*/> _ghostFightMaps;
+    GuidUnorderedSet _heldGhosts; // the players HoldGhost left a ghost; only OnGhostEnterMap decides by it
+    std::vector<DungeonCheckpointRelease::ReachGate> _reachGates; // DungeonCheckpoint.ReachAfterBoss
 
     std::unordered_map<uint32 /*mapId*/, std::vector<DungeonCheckpointLocation>> _locationsByMap;
     std::unordered_map<uint32 /*instanceId*/, DungeonCheckpointState> _stateByInstance;

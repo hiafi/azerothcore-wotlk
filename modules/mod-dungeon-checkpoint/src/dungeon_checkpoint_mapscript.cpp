@@ -15,21 +15,24 @@ public:
     {
     }
 
-    void OnPlayerEnterAll(Map* map, Player* /*player*/) override
+    void OnPlayerEnterAll(Map* map, Player* player) override
     {
         if (!sDungeonCheckpointMgr->IsEnabled())
             return;
 
         sDungeonCheckpointMgr->OnPlayerEnterMap(map);
+        sDungeonCheckpointMgr->OnGhostEnterMap(map, player);
     }
 
-    // Per map tick; the manager returns at once unless the map has "reached only" spots (see OnMapUpdate there).
+    // Per map tick; the manager returns at once unless the map has "reached only" spots (see OnMapUpdate there) or
+    // holds ghosts during its fights (RaiseGhosts).
     void OnMapUpdate(Map* map, uint32 diff) override
     {
         if (!sDungeonCheckpointMgr->IsEnabled())
             return;
 
         sDungeonCheckpointMgr->OnMapUpdate(map, diff);
+        sDungeonCheckpointMgr->RaiseGhosts(map, diff);
     }
 
     void OnDestroyInstance(MapInstanced* /*mapInstanced*/, Map* map) override

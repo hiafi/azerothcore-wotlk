@@ -51,7 +51,8 @@
 -- Known cost (playtest note): a death in Magmadar's, Sulfuron's or Golemagg's own pull area before that boss is dead
 -- respawns at the previous kill's spot or the entrance; a spot sits 9 to 13 yd from its own boss's pulls, which are
 -- dead when the boss is. The Ragnaros spot becomes active only when a living member comes within 10 yd of it, so a
--- wipe on the walk to Ragnaros respawns at Golemagg's spot until then.
+-- wipe on the walk to Ragnaros respawns at Golemagg's spot until then. It waits for Majordomo too: with the module's
+-- default DungeonCheckpoint.ReachAfterBoss = "409:9:8" nobody can reach order 9 before the instance's slot 8 is DONE.
 -- DRAFT: applied by hand at the deploy with its `updates` row (state MODULE, upper-case sha1); never edited after.
 -- Re-runnable (DELETE + INSERT of these rows; map 409 keeps its entrance row, creature entry 0 and location index 0).
 DELETE FROM `dungeon_checkpoint_location` WHERE `map_id` = 409 AND (`creature_entry` <> 0 OR `location_index` > 0);

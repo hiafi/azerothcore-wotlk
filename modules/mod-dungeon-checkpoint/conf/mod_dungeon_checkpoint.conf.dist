@@ -40,3 +40,26 @@ DungeonCheckpoint.SameFloorMaps = "109"
 #
 
 DungeonCheckpoint.SameFloorHeight = 18
+
+#
+#    DungeonCheckpoint.GhostDuringFightMaps
+#        Description: Comma-separated map ids of raids where a release during a boss fight does not raise the
+#                     player at once: the player stays a ghost at the checkpoint, without a body to run back to,
+#                     and is raised there within about a second of the fight's end (a kill or a wipe). A release
+#                     outside a fight raises at once, as everywhere. A map that is not a raid is ignored, so a
+#                     dungeon keeps its respawn during a fight. A token that is not a map id is skipped with an
+#                     error. Empty: no map does this.
+#        Default:     "409" - Molten Core
+#
+
+DungeonCheckpoint.GhostDuringFightMaps = "409"
+
+#
+#    DungeonCheckpoint.ReachAfterBoss
+#        Description: Comma-separated "map:order:slot" entries. The reached spots (reach_radius above 0) of that
+#                     checkpoint_order on that map count only once the instance script's boss slot is DONE. A
+#                     token of any other shape is skipped with an error. Empty: a reached spot always counts.
+#        Default:     "409:9:8" - Molten Core: the spot near Ragnaros waits for Majordomo Executus
+#
+
+DungeonCheckpoint.ReachAfterBoss = "409:9:8"

@@ -17,6 +17,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SQL = REPO_ROOT / "modules/mod-dungeon-checkpoint/data/sql/db-world/u_dungeon_checkpoint_2026_12_23_00.sql"
 HEADER = REPO_ROOT / "modules/mod-dungeon-bosses/src/MoltenCore/MoltenCoreRework.h"
+MODULE = REPO_ROOT / "modules/mod-dungeon-checkpoint"
 COLUMNS = 11
 ROW = re.compile(r"^\((409), (\d+), (\d+), (\d+), (-?[\d.]+), (-?[\d.]+), (-?[\d.]+), ([\d.]+), (\d+), (\d),$", re.M)
 MARGIN_XY = 5.0
@@ -156,6 +157,15 @@ class MoltenCoreCheckpointRowsTest(unittest.TestCase):
         self.assertIn("DELETE FROM `dungeon_checkpoint_location` WHERE `map_id` = 409 AND (`creature_entry` <> 0 OR "
                       "`location_index` > 0);", text)
         self.assertNotIn("(409, 0, 0,", text)
+
+    def test_the_reached_row_waits_for_majordomo_and_the_raid_holds_its_ghosts(self):
+        conf = (MODULE / "conf/mod_dungeon_checkpoint.conf.dist").read_text()
+        code = (MODULE / "src/dungeon_checkpoint_mgr.cpp").read_text()
+        slot = re.search(r"SLOT_MAJORDOMO\s*= (\d+),", HEADER.read_text())[1]
+        gate = f"409:{_rows()[8]['order']}:{slot}"
+        for key, value in (("ReachAfterBoss", gate), ("GhostDuringFightMaps", "409")):
+            self.assertIn(f'\nDungeonCheckpoint.{key} = "{value}"\n', conf)
+            self.assertIn(f'"DungeonCheckpoint.{key}", "{value}")', code)
 
     def test_orientations_are_radians(self):
         for row in _rows():
