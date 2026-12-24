@@ -796,6 +796,11 @@ class BarTableMatchesTheModule(unittest.TestCase):
             self.assertEqual(bars["reported"], self.array(reported) if reported else set(), drill)
             self.assertEqual(set(bars["group"]), self.array(group) if group else set(), drill)
             self.assertEqual(bars["groups"], {20}, drill)
+        # Molten Core F-1: the trash pulls, at both raid sizes
+        pulls = ms.DRILL_BARS["molten-core-pulls"]
+        self.assertIn("molten-core-pulls", ms.PROGRAM_DRILL_BARS)
+        self.assertEqual(set(pulls["group"]), self.array("kMcorePullsGroupTags"))
+        self.assertEqual((pulls["gated"], pulls["reported"], pulls["groups"]), ({}, set(), {20, 40}))
         # Molten Core G1: six program drills, one a boss
         for drill, name in (("shazzrah", "Shaz"), ("geddon", "Ged"), ("ragnaros", "Rag"), ("golemagg", "Gol"),
                             ("majordomo", "Maj"), ("gehennas", "Geh")):

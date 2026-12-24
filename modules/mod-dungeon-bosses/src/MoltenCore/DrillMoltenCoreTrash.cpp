@@ -1,0 +1,274 @@
+/*
+ * mod-dungeon-bosses, Molten Core: the drill of the trash pulls (F-1; mod-boss-mechanics MoltenCoreDrill.h
+ * `molten-core-pulls`). Drill only, as DrillMoltenCore.cpp: registered in the sim alone, and its creature rows are in a
+ * scratch world schema (the build's G1-RUN-PLAN, step 7).
+ *
+ * It runs the real scripts. The kinds are bound to map 409 where they are registered, so this file takes in
+ * TrashKitsA.cpp itself and registers the same classes under names of their own, without the map; the scratch schema
+ * gives those names to the real creatures. The pack is Trash.cpp's.
+ *
+ * Each pull puts one mob of the kind down beside a player and engages it: what it raises stands 2 to 5 yd from him and
+ * sees him inside SummonCreature. The first mob is a plain creature, no summon, since a summon opens no pack.
+ * Mirrored stock code (AGENTS.md credit rule): none.
+ */
+
+// Its loader function under another name: the linker has the real one already.
+#define AddSC_mcore_trash_kits_a AddSC_mcore_drill_trash_kits_a_unused
+#include "TrashKitsA.cpp"
+#undef AddSC_mcore_trash_kits_a
+
+#include "DrillMoltenCore.h"
+#include "MoltenCoreDrill.h"
+#include "ScriptMgr.h"
+#include <set>
+
+namespace
+{
+    namespace Mc = MoltenCoreDrill::Mc;
+    using MoltenCoreDrill::PostGroupFailure;
+    using MoltenCoreDrill::Raid;
+    using MoltenCoreDrill::Say;
+
+    struct npc_mcore_drill_flame_imp : public npc_mcore_flame_imp
+    {
+        explicit npc_mcore_drill_flame_imp(Creature* c) : npc_mcore_flame_imp(c) { }
+    };
+
+    struct npc_mcore_drill_core_hound : public npc_mcore_core_hound
+    {
+        explicit npc_mcore_drill_core_hound(Creature* c) : npc_mcore_core_hound(c) { }
+    };
+
+    struct npc_mcore_drill_firelord : public npc_mcore_firelord
+    {
+        explicit npc_mcore_drill_firelord(Creature* c) : npc_mcore_firelord(c) { }
+    };
+
+    struct npc_mcore_drill_lava_spawn : public npc_mcore_lava_spawn
+    {
+        explicit npc_mcore_drill_lava_spawn(Creature* c) : npc_mcore_lava_spawn(c) { }
+    };
+
+    struct npc_mcore_drill_pack_owner : public McTrashPackAI
+    {
+        explicit npc_mcore_drill_pack_owner(Creature* c) : McTrashPackAI(c) { }
+    };
+
+    struct npc_mcore_drill_pulls : public MoltenCoreDrill::DriverAI
+    {
+        explicit npc_mcore_drill_pulls(Creature* c) : DriverAI(c) { }
+
+        void Begin(Creature* boss) override
+        {
+            Say("pulls", Acore::StringFormat("begin raid={}", Raid(boss).size()));
+        }
+
+        void Tick(Creature* boss, uint32 diff) override
+        {
+            _tickMs += diff;
+            if (_tickMs < kPollMs)
+                return;
+            _tickMs = 0;
+            if (_open)
+            {
+                Watch(boss);
+                if (Clock() >= Now().atMs + Now().lastsMs)
+                    Close(boss);
+                return;
+            }
+            if (_next >= std::size(Mc::kPulls))
+            {
+                Say("pulls", Acore::StringFormat("end pulls={} size_bad={} packs_bad={} resets={}", _done, _sizeBad,
+                    _packsBad, _resets));
+                Over();
+                return;
+            }
+            if (Clock() >= Now().atMs)
+                Open(boss);
+        }
+
+    private:
+        static constexpr uint32 kPollMs = 100;
+
+        Mc::Pull const& Now() const { return Mc::kPulls[_next]; }
+
+        // The scripts the scratch schema gave the creature, and its open pack.
+        static McTrashPackAI* PackOf(Creature* mob)
+        {
+            McTrashAI* const ai = MoltenCoreKit::TrashAIOf(mob);
+            return ai ? ai->Pack() : nullptr;
+        }
+
+        // A creature of the world, not of a summoner.
+        static Creature* Place(Player* beside, uint32 entry)
+        {
+            Map* const map = beside->GetMap();
+            Position const at = MoltenCoreKit::DrySpot(beside, beside->GetNearPosition(1.f, 0.f));
+            Creature* const mob = new Creature();
+            if (!mob->Create(map->GenerateLowGuid<HighGuid::Unit>(), map, PHASEMASK_NORMAL, entry, 0,
+                at.GetPositionX(), at.GetPositionY(), at.GetPositionZ(), beside->GetOrientation()))
+            {
+                delete mob;
+                return nullptr;
+            }
+            mob->SetHomePosition(at);
+            if (map->AddToMap(mob))
+                return mob;
+            delete mob;
+            return nullptr;
+        }
+
+        void Open(Creature* boss)
+        {
+            Mc::PullCase const kind = Now().kind;
+            Player* const tank = boss->GetVictim() ? boss->GetVictim()->ToPlayer() : nullptr;
+            // A caster: he may die here, and the sim's member under test is a warrior.
+            Player* puller = nullptr;
+            for (Player* p : Raid(boss))
+                if (!puller && p != tank && p->HasCasterSpec() && !p->HasHealSpec() && !p->HasTankSpec())
+                    puller = p;
+            uint32 const entry = kind == Mc::PullCase::Imps ? uint32(NPC_FLAME_IMP) : kind == Mc::PullCase::Split
+                ? uint32(NPC_FIRELORD) : uint32(NPC_CORE_HOUND);
+            Creature* const mob = tank && puller ? Place(puller, entry) : nullptr;
+            if (!mob || !MoltenCoreKit::TrashAIOf(mob))
+            {
+                Say("pulls", Acore::StringFormat("pull={} did not run: tank={} puller={} mob={} script=0",
+                    Mc::PullName(kind), tank ? 1 : 0, puller ? 1 : 0, mob ? 1 : 0));
+                if (mob)
+                    mob->AddObjectToRemoveList();
+                Over();
+                return;
+            }
+
+            _open = true;
+            _mob = mob->GetGUID();
+            _puller = puller->GetGUID();
+            _owners.clear();
+            _encounters.clear();
+            _spawns.clear();
+            _most = _want = _oneSpawn = 0;
+            _home = false;
+            // It may have seen him as it was put down; if not, he pulls it now. The whole pack rises inside this call.
+            if (!PackOf(mob))
+                mob->EngageWithTarget(kind == Mc::PullCase::Split ? tank : puller);
+            McTrashPackAI* const pack = PackOf(mob);
+            uint32 const held = pack ? pack->Held() : 0;
+            _want = kind == Mc::PullCase::Imps ? SwarmSize(held) : kind == Mc::PullCase::Split ? 1 : HoundPack(held);
+            Say("pulls", Acore::StringFormat("pull={} raid={} held={} want={} members={} puller={}", Mc::PullName(kind),
+                Raid(boss).size(), held, _want, pack ? pack->Members().size() : 0, puller->GetName()));
+
+            if (kind == Mc::PullCase::TankHolds || kind == Mc::PullCase::NobodyHolds)
+            {
+                if (pack && kind == Mc::PullCase::TankHolds)
+                    pack->Living().back()->EngageWithTarget(tank);
+                Unit::Kill(mob, puller);
+            }
+            Watch(boss);
+        }
+
+        void Watch(Creature* boss)
+        {
+            std::list<Creature*> owners;
+            boss->GetCreatureListWithEntryInGrid(owners, MoltenCoreKit::NPC_PACK_OWNER, 150.f);
+            for (Creature const* c : owners)
+                if (!_known.count(c->GetGUID()))
+                    _owners.insert(c->GetGUID());
+            if (BossMechanics::Registry const* reg = BossMechanics::Registry::Get(boss->GetMap()))
+                reg->ForEachEncounter([this, boss](BossMechanics::Encounter const& e)
+                {
+                    if (e.owner != boss->GetGUID() && !_known.count(e.owner))
+                        _encounters.insert(e.owner);
+                });
+
+            McTrashPackAI* const pack = PackOf(ObjectAccessor::GetCreature(*boss, _mob));
+            if (!pack || (_pack && pack->me->GetGUID() != _pack))
+            {
+                if (!std::exchange(_home, true))
+                    Say("pulls", Acore::StringFormat("pull={} went home at={:.1f}", Mc::PullName(Now().kind),
+                        (Clock() - Now().atMs) / 1000.f));
+                return;
+            }
+            _pack = pack->me->GetGUID();
+            for (Creature* c : pack->Members())
+            {
+                if (c->GetEntry() == NPC_LAVA_SPAWN)
+                    _spawns.insert(c->GetGUID());
+                if (c->GetMaxHealth() < Mc::kPullHealth)
+                    DungeonKit::RaidCount::ApplyHealth(c, Mc::kPullHealth);
+            }
+            _most = std::max(_most, uint32(pack->Members().size() - _spawns.size()));
+            if (Clock() < Now().atMs + Mc::kPullOneSpawnMs)
+                _oneSpawn = uint32(_spawns.size());
+        }
+
+        void Close(Creature* boss)
+        {
+            Mc::PullCase const kind = Now().kind;
+            bool const barred = kind != Mc::PullCase::NobodyHolds;
+            bool const sizeOk = _most == _want && (kind != Mc::PullCase::Split
+                || (_oneSpawn == 1 && _spawns.size() == Mc::kPullSpawnsEnd));
+            bool const packsOk = _owners.size() == 1 && _encounters.size() == 1;
+            if (barred)
+            {
+                ++_done;
+                Fail(boss, !sizeOk, Mc::TAG_PULL_SIZE, _sizeBad);
+                Fail(boss, !packsOk, Mc::TAG_PULL_PACKS, _packsBad);
+                Fail(boss, _home, Mc::TAG_PULL_RESET, _resets);
+            }
+            Say("pulls", Acore::StringFormat("over={} members={}/{} spawns={}:{} owners={} encounters={} home={}{}",
+                Mc::PullName(kind), _most, _want, _oneSpawn, _spawns.size(), _owners.size(), _encounters.size(),
+                _home ? 1 : 0, !barred ? " (no bar)" : sizeOk && packsOk && !_home ? " ok" : " BAD"));
+
+            // A pack that went home may have been pulled again by its first mob.
+            Creature* const mob = ObjectAccessor::GetCreature(*boss, _mob);
+            if (McTrashPackAI* const pack = PackOf(mob))
+                pack->Evade("drill-over");
+            if (mob)
+                mob->AddObjectToRemoveList();
+            if (Player* const p = ObjectAccessor::GetPlayer(*boss, _puller); p && !p->IsAlive())
+                p->ResurrectPlayer(1.f);
+            _known.insert(_owners.begin(), _owners.end());
+            _known.insert(_encounters.begin(), _encounters.end());
+            _pack.Clear();
+            _open = false;
+            ++_next;
+        }
+
+        static void Fail(Creature* boss, bool bad, uint32 tag, uint32& count)
+        {
+            if (!bad)
+                return;
+            ++count;
+            PostGroupFailure(boss, tag);
+        }
+
+        std::set<ObjectGuid> _known;        // the owners of the pulls before
+        std::set<ObjectGuid> _owners;
+        std::set<ObjectGuid> _encounters;
+        std::set<ObjectGuid> _spawns;
+        ObjectGuid _mob;
+        ObjectGuid _puller;
+        ObjectGuid _pack;
+        std::size_t _next = 0;
+        uint32 _tickMs = 0;
+        uint32 _most = 0;                   // members seen at once, the Lava Spawns left out
+        uint32 _want = 0;
+        uint32 _oneSpawn = 0;
+        uint32 _done = 0;
+        uint32 _sizeBad = 0;
+        uint32 _packsBad = 0;
+        uint32 _resets = 0;
+        bool _open = false;
+        bool _home = false;
+    };
+}
+
+void MoltenCoreDrill::RegisterTrashDrills()
+{
+    RegisterCreatureAI(npc_mcore_drill_flame_imp);
+    RegisterCreatureAI(npc_mcore_drill_core_hound);
+    RegisterCreatureAI(npc_mcore_drill_firelord);
+    RegisterCreatureAI(npc_mcore_drill_lava_spawn);
+    RegisterCreatureAI(npc_mcore_drill_pack_owner);
+    RegisterCreatureAI(npc_mcore_drill_pulls);
+}

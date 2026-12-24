@@ -11,9 +11,10 @@
  *   shazzrah   row 3: NameEnds, SendBots, the hold and the coming out; the landing, the curse bursts and the orb
  *   geddon     row 4: Plan (hold, catch, keep clear) over two lines and the lava, then over four
  *   ragnaros   rows 5 to 7: Wrath with the look behind and a burning band; the Sons; two meteors and the aimed throw
- *   golemagg   row 8: the held dogs, the hunts and the burning chains
+ *   golemagg   row 8: the held dogs, the hunts and the chains: 2 s of warning as in his fight, and without it
  *   majordomo  row 9: the shields' filter, two parks, the coals and their carriers
- *   gehennas   row 10: the fire that is a Zone below 5 stacks and a Soak from there on, and the switch mid-burn
+ *   gehennas   row 10: the fire that is a Zone below 5 stacks and a Soak from there on, and the Fist that lands in a
+ *              Drought and is a Zone for all
  *
  * Every hit is 1% of the reference row: counts, not wounds. The verdicts are the drills' own group tags and the
  * "mc drill <row> ..." lines. Each driver turns its floor plan and changes its picks from one iteration to the next
@@ -34,6 +35,7 @@
 #include "MajordomoLogic.h"
 #include "MechanicBotGuard.h"
 #include "MechanicBotView.h"
+#include "MechanicProviders.h"
 #include "MoltenCoreDrill.h"
 #include "MoltenCoreKit.h"
 #include "MoltenCoreShared.h"
@@ -159,6 +161,7 @@ namespace
 
         void At(uint32 ms, Beat beat) { _beats.emplace(ms, std::move(beat)); }
         void Log(std::string const& detail) const { Say(_row, detail); }
+        uint32 Run() const { return _run; }
 
         static Position On(WorldObject const* on, Vec2 p) { return Ground(on, p.x, p.y); }
         // A place of the drill's plan, `yd` from the middle, turned with it.
@@ -964,16 +967,19 @@ namespace
         {
             MeteorsOver(boss);
             Judge(boss, _prepared, _unprepared, Mc::TAG_RAG_BLIND, "throws");
-            Judge(boss, _told, _untold, Mc::TAG_RAG_BLIND, "sons");
+            Judge(boss, Sons(Mc::kRagShippedPlan), Sons(Mc::SonPlan::Untold), Mc::TAG_RAG_BLIND, "sons");
             if (!_aimed.events)
             {
                 PostGroupFailure(boss, Mc::TAG_RAG_BLIND);
                 Log("judge aimed BLIND: no throw was lined up in this run");
             }
-            return Acore::StringFormat("throws_bad={}/{} unprepared_bad={}/{} sons_arrived={}/{} untold_arrived={}/{} "
-                "aimed_missed={}/{} broken_unaimed={} touches={}", _prepared.failed, _prepared.events,
-                _unprepared.failed, _unprepared.events, _told.failed, _told.events, _untold.failed, _untold.events,
-                _aimed.failed, _aimed.events, _brokenUnaimed, _touches);
+            Mc::Tally const& groups = Sons(Mc::SonPlan::Groups);
+            Mc::Tally const& old = Sons(Mc::SonPlan::OldOrder);
+            Mc::Tally const& untold = Sons(Mc::SonPlan::Untold);
+            return Acore::StringFormat("throws_bad={}/{} unprepared_bad={}/{} groups_arrived={}/{} old_arrived={}/{} "
+                "untold_arrived={}/{} aimed_missed={}/{} broken_unaimed={} touches={}", _prepared.failed,
+                _prepared.events, _unprepared.failed, _unprepared.events, groups.failed, groups.events, old.failed,
+                old.events, untold.failed, untold.events, _aimed.failed, _aimed.events, _brokenUnaimed, _touches);
         }
 
     private:
@@ -1112,8 +1118,10 @@ namespace
         void Rise(Creature* boss, std::size_t wave)
         {
             using namespace McRagnaros;
-            _wave = wave;
-            _waveAt = Clock();
+            _plan = Mc::SonPlanOf(Run(), wave);
+            _groupSons.clear();
+            _waveAt = _lastEnd = Clock();
+            _killed = _arrived = 0;
             _hammer = On(boss, _center);
             uint32 const want = SonCount(std::max<uint32>(1, uint32(Raid(boss).size()) / Tune::kSonsPer));
             // Any place on the ring from which the hammer is a short walk: the way is what they are measured on.
@@ -1141,11 +1149,33 @@ namespace
                     son->SetHealth(Tune::kSonHealth.normal);
                     _sons.push_back({ son->GetGUID() });
                 }
-            _risen = uint32(_sons.size());
-            Log(Acore::StringFormat("sons wave={} told={} risen={} of {} places={}{}", wave,
-                Mc::kRagWaves[wave].told ? 1 : 0, _risen, want, free,
-                free < want ? " TOO FEW PLACES: this wave does not count" : ""));
             DescribeSons(boss);
+            Log(Acore::StringFormat("sons wave={} plan={} risen={} of {} places={} groups={}{}", wave,
+                Mc::SonPlanName(_plan), _sons.size(), want, free, _groupSons.size(),
+                free < want ? " TOO FEW PLACES: this wave does not count" : ""));
+        }
+
+        Mc::Tally& Sons(Mc::SonPlan plan) { return _sonTally[std::size_t(plan)]; }
+
+        // As boss_ragnaros_rework.cpp RangedBots (the whole raid is bots here) and DescribeGroups.
+        void DescribeGroups(Creature* boss, BossMechanics::Descriptor& d,
+            std::vector<McRagnaros::SonView> const& sons)
+        {
+            BossMechanics::RoleProvider const& roles = BossMechanics::GetRoleProvider();
+            std::vector<Player*> ranged = Raid(boss);
+            std::erase_if(ranged, [&roles, boss](Player* p)
+            {
+                return roles.Get(boss, p) != BossMechanics::Role::Damage || BossMechanics::IsMeleeDamageDealer(p);
+            });
+            std::vector<uint8> groups;
+            for (Player const* p : ranged)
+                groups.push_back(p->GetSubGroup());
+            _groupSons = McRagnaros::SonsByGroup(sons, std::move(groups), _groupSons);
+            for (Player const* p : ranged)
+                for (McRagnaros::GroupSon const& g : _groupSons)
+                    if (g.group == p->GetSubGroup())
+                        d.targets.push_back(BossMechanics::TargetEntry::ForUnit(g.son, McRagnaros::Tune::kSonGroupPrio,
+                            BossMechanics::Who::Ranged).AoeOk().OnlyFor(p->GetGUID().GetRawValue()));
         }
 
         // As boss_ragnaros_rework.cpp Describe, once a second; he himself is under the lava.
@@ -1156,7 +1186,7 @@ namespace
             using BossMechanics::TargetEntry;
             using BossMechanics::Who;
             BossMechanics::Descriptor d;
-            if (!Mc::kRagWaves[_wave].told)
+            if (_plan == Mc::SonPlan::Untold)
             {
                 for (Son const& s : _sons)
                     d.ignores.push_back(IgnoreEntry::ForUnit(s.guid.GetRawValue()).For(Who::Any));
@@ -1169,13 +1199,34 @@ namespace
                     sons.push_back({ s.guid.GetRawValue(), son->GetHealthPct(), son->GetExactDist2d(&_hammer) });
             for (bool const ranged : { false, true })
             {
-                int8 prio = 40;
+                int8 prio = Tune::kSonPrio;
                 for (uint64 const guid : SonOrder(sons, ranged))
                     d.targets.push_back(TargetEntry::ForUnit(guid, prio--, ranged ? Who::Ranged : Who::Melee).AoeOk());
             }
+            if (_plan == Mc::SonPlan::Groups)
+                DescribeGroups(boss, d, sons);
             if (!sons.empty())
                 d.ignores.push_back(IgnoreEntry::ForUnit(boss->GetGUID().GetRawValue()).For(Who::Dps));
             Mechanic::Describe(boss, std::move(d));
+        }
+
+        static float SonSpeedNow(Creature const* son)
+        {
+            return McRagnaros::SonSpeed(son->GetHealthPct(),
+                -float(son->GetMaxNegativeAuraModifier(SPELL_AURA_MOD_DECREASE_SPEED)));
+        }
+
+        // As boss_ragnaros_rework.cpp KeepSonSpeed: every update, for a slow makes the engine set its own speed again.
+        static void KeepSonSpeed(Creature* boss, Son& s)
+        {
+            Creature* const son = s.speed > 0.f ? ObjectAccessor::GetCreature(*boss, s.guid) : nullptr;
+            if (!son || !son->IsAlive() || son->HasUnitState(UNIT_STATE_NOT_MOVE | UNIT_STATE_LOST_CONTROL))
+                return;
+            float const wants = SonSpeedNow(son);
+            if (wants <= 0.f || !McRagnaros::SonSpeedOff(son->GetSpeed(MOVE_RUN), wants))
+                return;
+            s.speed = wants;
+            son->SetSpeed(MOVE_RUN, wants / 7.f);
         }
 
         // As boss_ragnaros_rework.cpp UpdateSons.
@@ -1184,6 +1235,8 @@ namespace
             using namespace McRagnaros;
             if (_sons.empty())
                 return;
+            for (Son& s : _sons)
+                KeepSonSpeed(boss, s);
             _sonMs += diff;
             _describeMs += diff;
             if (_sonMs < kTickMs)
@@ -1208,8 +1261,7 @@ namespace
                     son->DespawnOrUnsummon();
                     return true;
                 }
-                float const speed = SonSpeed(son->GetHealthPct(),
-                    -float(son->GetMaxNegativeAuraModifier(SPELL_AURA_MOD_DECREASE_SPEED)));
+                float const speed = SonSpeedNow(son);
                 s.aimMs += elapsed;
                 if (speed == s.speed && s.aimMs < Tune::kSonAimMs)
                     return false;
@@ -1233,12 +1285,13 @@ namespace
 
         void Ended(Creature* boss, bool arrived, float healthPct)
         {
-            bool const told = Mc::kRagWaves[_wave].told;
-            (told ? _told : _untold).Count(arrived);
-            if (told && arrived)
+            Sons(_plan).Count(arrived);
+            ++(arrived ? _arrived : _killed);
+            _lastEnd = Clock();
+            if (_plan == Mc::kRagShippedPlan && arrived)
                 PostGroupFailure(boss, Mc::TAG_RAG_SON_ARRIVED);
-            Log(Acore::StringFormat("son wave={} {} at={:.1f} health={:.0f}", _wave, arrived ? "arrived" : "killed",
-                (Clock() - _waveAt) / 1000.f, healthPct));
+            Log(Acore::StringFormat("son plan={} {} at={:.1f} health={:.0f}", Mc::SonPlanName(_plan),
+                arrived ? "arrived" : "killed", (Clock() - _waveAt) / 1000.f, healthPct));
         }
 
         void WaveOver(Creature* boss, std::size_t wave)
@@ -1251,8 +1304,11 @@ namespace
                         son->GetExactDist2d(&_hammer));
                     son->DespawnOrUnsummon();
                 }
-            Log(Acore::StringFormat("sons over wave={} left={}{}", wave, _sons.size(), left));
+            // The comparison of the two ways: how many arrived, and when the last one was gone.
+            Log(Acore::StringFormat("sons over wave={} plan={} killed={} arrived={} last={:.1f} left={}{}", wave,
+                Mc::SonPlanName(_plan), _killed, _arrived, (_lastEnd - _waveAt) / 1000.f, _sons.size(), left));
             _sons.clear();
+            _groupSons.clear();
             Mechanic::Describe(boss, BossMechanics::Descriptor());
         }
 
@@ -1277,12 +1333,18 @@ namespace
                 {
                     if (Clock() < m.restUntil)
                         continue;
-                    std::vector<Player*> const under = _rolls.Take(Others(boss, true), 1);
-                    body = under.empty() ? nullptr : boss->SummonCreature(NPC_DRILL_BODY,
-                        On(boss, PlaneOf(under.front())), TEMPSUMMON_TIMED_DESPAWN,
+                    // As PickDry: whoever has no dry floor near is passed over.
+                    std::optional<Position> at;
+                    for (Player* p : _rolls.Take(Others(boss, true), 1 + Tune::kDrySpare))
+                        if (at = Mechanic::DryFloorNear(boss, p->GetPosition()); at)
+                            break;
+                    body = !at ? nullptr : boss->SummonCreature(NPC_DRILL_BODY, *at, TEMPSUMMON_TIMED_DESPAWN,
                         Mc::kRagMeteorsEndMs - Mc::kRagMeteorsMs + 1000);
                     if (!body)
+                    {
+                        m.restUntil = Clock() + Tune::kMeteorRestMs;
                         continue;
+                    }
                     body->SetUnitFlag(UNIT_FLAG_NON_ATTACKABLE | UNIT_FLAG_NOT_SELECTABLE);
                     body->AIM_Initialize(DrillRunnerBody::Make(body));
                     m.body = body->GetGUID();
@@ -1461,12 +1523,14 @@ namespace
         ObjectGuid _aimedAt;
         Mc::Tally _prepared;
         Mc::Tally _unprepared;
-        Mc::Tally _told;
-        Mc::Tally _untold;
+        std::array<Mc::Tally, 3> _sonTally;         // by SonPlan
         Mc::Tally _aimed;
-        std::size_t _wave = 0;
+        std::vector<McRagnaros::GroupSon> _groupSons;
+        Mc::SonPlan _plan = Mc::SonPlan::Untold;
         uint32 _waveAt = 0;
-        uint32 _risen = 0;
+        uint32 _lastEnd = 0;
+        uint32 _killed = 0;
+        uint32 _arrived = 0;
         uint32 _sonMs = 0;
         uint32 _describeMs = 0;
         uint32 _brokenUnaimed = 0;
@@ -1497,6 +1561,7 @@ namespace
                     if (tank)
                         dog->GetThreatMgr().AddThreat(tank, 100000.f, nullptr, true, true);
                     dog->AI()->AttackStart(tank ? tank : boss->GetVictim());
+                    StartChain(boss, i, dog);
                 }
             if (!tank)
                 Log("no off tank: this run does not count");
@@ -1539,16 +1604,20 @@ namespace
         {
             _sic.Stop(boss);
             for (Chain& chain : _chains)
+            {
                 chain.line.Stop(boss);
+                chain.look.Drop(boss);
+            }
             DropAll(boss, _holds);
             for (ObjectGuid const guid : _dogs)
                 if (Creature* const dog = ObjectAccessor::GetCreature(*boss, guid))
                     dog->DespawnOrUnsummon();
             Judge(boss, _bites, _still, Mc::TAG_GOL_BLIND, "bites");
-            return Acore::StringFormat("warned_crossed={}/{} built_crossed={}/{} players_warned={} players_built={} "
-                "first_poll_warned={} first_poll_built={} bites={}/{} still={}/{} adrift={} lit={}", _crossed[0].failed,
-                _crossed[0].events, _crossed[1].failed, _crossed[1].events, _players[0], _players[1], _atOnce[0],
-                _atOnce[1], _bites.failed, _bites.events, _still.failed, _still.events, _adrift, _lit);
+            return Acore::StringFormat("warned_crossed={}/{} unwarned_crossed={}/{} players_warned={} "
+                "players_unwarned={} first_poll_warned={} first_poll_unwarned={} bites={}/{} still={}/{} adrift={} "
+                "lit={}", _crossed[0].failed, _crossed[0].events, _crossed[1].failed, _crossed[1].events, _players[0],
+                _players[1], _atOnce[0], _atOnce[1], _bites.failed, _bites.events, _still.failed, _still.events,
+                _adrift, _lit);
         }
 
     private:
@@ -1557,7 +1626,9 @@ namespace
         struct Chain
         {
             DungeonKit::LiveChain line;
+            Kit::ChainLook look;
             bool taut = false;
+            bool burns = false;
             uint32 litAt = 0;
         };
 
@@ -1586,12 +1657,10 @@ namespace
         void Hold(Creature* boss)
         {
             DropAll(boss, _holds);
-            Eligibility tanks;
-            tanks.roles = BossMechanics::Role::Tank;
             for (ObjectGuid const guid : _dogs)
                 if (Creature* const dog = ObjectAccessor::GetCreature(*boss, guid))
                     _holds.push_back(Mechanic::Circle(boss, Anchor(On(boss, HoldAt())), Tune::kHoldRadius,
-                        Ms(Tune::kHoldMs)).Park(dog).NoTelegraph().Eligible(tanks).Within(Bounds(boss))
+                        Ms(Tune::kHoldMs)).Park(dog).NoTelegraph().Within(Bounds(boss))
                         .Tag(McGolemagg::TAG_DOG_HOLD).Handle());
         }
 
@@ -1615,13 +1684,14 @@ namespace
                 ++_adrift;
                 PostGroupFailure(boss, Mc::TAG_GOL_ADRIFT);
             }
-            if (_built != (kind == Mc::GolHunt::AsBuilt))
+            if (_unwarned != (kind == Mc::GolHunt::Unwarned))
             {
-                _built = !_built;
+                _unwarned = !_unwarned;
                 for (Chain& chain : _chains)
                 {
-                    chain.line.Stop(boss);
+                    chain.line.SetLit(boss, false);     // a chain still taut is lit again this hunt's way
                     chain.taut = false;
+                    chain.burns = false;
                 }
             }
             _hit.clear();
@@ -1644,7 +1714,7 @@ namespace
                 return;
             }
             Log(Acore::StringFormat("hunt={} kind={} prey={} gap={:.1f} dogs_off={:.1f}", n, kind == Mc::GolHunt::Warned
-                ? "warned" : kind == Mc::GolHunt::AsBuilt ? "as-built" : "still", prey.front()->GetName(),
+                ? "warned" : kind == Mc::GolHunt::Unwarned ? "unwarned" : "still", prey.front()->GetName(),
                 dog->GetExactDist2d(prey.front()), off));
             Describe(boss);
         }
@@ -1661,7 +1731,7 @@ namespace
             // A hunt whose chain never burned says nothing about it.
             if (_litThis && kind != Mc::GolHunt::Still)
             {
-                std::size_t const as = kind == Mc::GolHunt::AsBuilt ? 1 : 0;
+                std::size_t const as = kind == Mc::GolHunt::Unwarned ? 1 : 0;
                 _crossed[as].Count(!_hit.empty());
                 _players[as] += uint32(_hit.size());
                 _atOnce[as] += _firstPoll;
@@ -1673,7 +1743,8 @@ namespace
             Describe(boss);
         }
 
-        DungeonKit::ChainSpec ChainOf(std::size_t i)
+        // As boss_golemagg_rework.cpp StartChain: one chain a dog for the whole fight, cold until it is pulled taut.
+        void StartChain(Creature* boss, std::size_t i, Creature* dog)
         {
             DungeonKit::ChainSpec spec;
             spec.width = Tune::kChainWidth;
@@ -1681,7 +1752,7 @@ namespace
             spec.tankPct = kPct;
             spec.weakened = false;
             spec.tag = McGolemagg::TAG_CHAIN;
-            spec.warn = Ms(_built ? 0 : Mc::kGolChainWarnMs);
+            spec.cold = true;
             spec.onCross = [this, i](Unit* hit)
             {
                 if (!hit || !hit->IsPlayer() || !_hunting)
@@ -1690,11 +1761,12 @@ namespace
                 // The first poll after it burns: whoever it found where it came to lie.
                 _firstPoll += Clock() <= _chains[i].litAt + 2 * DungeonKit::LiveChain::kPollMs;
             };
-            return spec;
+            Chain& chain = _chains[i];
+            if (chain.line.Start(boss, dog, boss, std::move(spec)) && !chain.look.Show(boss, dog, boss, false))
+                Log("no look on the chain: the world has no kit stalker, the bots do not need it");
         }
 
-        // As boss_golemagg_rework.cpp StartChain and UpdateChain when built; else a new chain with its warning each
-        // time it is pulled taut.
+        // As boss_golemagg_rework.cpp UpdateChain, with his 2 s of warning or, for the comparison, with none.
         void UpdateChain(Creature* boss, std::size_t i, uint32 diff)
         {
             Chain& chain = _chains[i];
@@ -1702,20 +1774,20 @@ namespace
             if (!dog)
                 return;
             bool const taut = McGolemagg::ChainTaut(chain.taut, boss->GetExactDist2d(dog));
-            if (taut != chain.taut)
-            {
-                chain.taut = taut;
-                if (!taut)
-                    chain.line.Stop(boss);
-                else
-                {
-                    chain.litAt = Clock() + (_built ? 0 : Mc::kGolChainWarnMs);
-                    chain.line.Start(boss, dog, boss, ChainOf(i));
-                    ++_lit;
-                    ++_litThis;
-                }
-            }
+            uint32 const warn = _unwarned ? 0 : Tune::kChainWarnMs;
+            if (taut && !chain.taut)
+                chain.litAt = Clock() + warn;
+            chain.taut = taut;
+            chain.line.SetLit(boss, taut, Ms(warn));        // only a change counts
             chain.line.Update(boss, diff);
+            chain.look.Burn(boss, chain.line.Lit() || chain.line.Warning());    // fire from the warning on
+            // Counted as it burns: a warning that was called off is no chain.
+            if (chain.line.Lit() && !chain.burns)
+            {
+                ++_lit;
+                ++_litThis;
+            }
+            chain.burns = chain.line.Lit();
         }
 
         std::array<ObjectGuid, 2> _dogs;
@@ -1723,7 +1795,7 @@ namespace
         Kit::FixatedRunner _sic;
         std::vector<MechanicHandle> _holds;
         GuidSet _hit;
-        std::array<Mc::Tally, 2> _crossed{};        // warned, as built
+        std::array<Mc::Tally, 2> _crossed{};        // warned, unwarned
         std::array<uint32, 2> _players{};
         std::array<uint32, 2> _atOnce{};
         Mc::Tally _bites;
@@ -1736,7 +1808,7 @@ namespace
         uint32 _lit = 0;
         bool _hunting = false;
         bool _bitten = false;
-        bool _built = false;
+        bool _unwarned = false;
     };
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -1803,6 +1875,24 @@ namespace
                     Drop(boss, c.run);
                     continue;
                 }
+                if (!c.dueMs)
+                {
+                    // Until the client answers the throw, the server has them where they stood before.
+                    McMajordomo::CoalStep const step = McMajordomo::CoalPickup(c.seen,
+                        DungeonKit::Distance(PlaneOf(p), Here(McMajordomo::kCoals)) <= Tune::kCoalsYd,
+                        Clock() - c.thrownMs);
+                    if (step == McMajordomo::CoalStep::Wait)
+                        continue;
+                    if (step == McMajordomo::CoalStep::Lost)
+                    {
+                        c.over = true;
+                        ++_neverLanded;
+                        Drop(boss, c.run);
+                        Log(Acore::StringFormat("coal told={} who={} never-landed", c.told ? 1 : 0, p->GetName()));
+                        continue;
+                    }
+                    c.dueMs = Clock() + Tune::kCarryMs;
+                }
                 bool const there = GuardWithin(boss, p) < McMajordomo::kGuards;
                 bool const late = Clock() >= c.dueMs;
                 if (!there && !late)
@@ -1812,8 +1902,10 @@ namespace
                 (c.told ? _carried : _untoldCarried).Count(!there);
                 if (c.told && !there)
                     PostGroupFailure(boss, Mc::TAG_MAJ_CARRIED_LATE);
-                Log(Acore::StringFormat("coal told={} who={} {} after={:.1f}", c.told ? 1 : 0, p->GetName(),
-                    there ? "delivered" : "burned-out", (Clock() + Tune::kCarryMs - c.dueMs) / 1000.f));
+                Log(Acore::StringFormat("coal told={} who={} {} after={:.1f} on_coals={:.1f}", c.told ? 1 : 0,
+                    p->GetName(), there ? "delivered" : "burned-out",
+                    (Clock() + Tune::kCarryMs - c.dueMs) / 1000.f,
+                    (c.dueMs - Tune::kCarryMs - c.thrownMs) / 1000.f));
             }
             std::erase_if(_carriers, [](Carrier const& c) { return c.over; });
         }
@@ -1832,12 +1924,14 @@ namespace
                     guard->DespawnOrUnsummon();
             Judge(boss, _trades, _untoldTrades, Mc::TAG_MAJ_BLIND, "wrong-shield");
             return Acore::StringFormat("trades_wrong={}/{} untold_wrong={}/{} coals_late={}/{} untold_late={}/{} "
-                "adrift={}", _trades.failed, _trades.events, _untoldTrades.failed, _untoldTrades.events,
-                _carried.failed, _carried.events, _untoldCarried.failed, _untoldCarried.events, _adrift);
+                "never_landed={} adrift={}", _trades.failed, _trades.events, _untoldTrades.failed, _untoldTrades.events,
+                _carried.failed, _carried.events, _untoldCarried.failed, _untoldCarried.events, _neverLanded,
+                _adrift);
         }
 
     private:
         static inline uint32 s_run = 0;
+        static_assert(Mc::kMajCoalMostMs == Tune::kCoalArriveMs + Tune::kCarryMs);
 
         // What the raid dealt to the guards since the last trade's grace: it outlives this driver with the bodies.
         struct Ledger
@@ -1879,7 +1973,9 @@ namespace
         {
             ObjectGuid who;
             MechanicHandle run;
-            uint32 dueMs = 0;
+            uint32 thrownMs = 0;
+            uint32 dueMs = 0;           // 0: no coal yet
+            bool seen = false;          // on the coals, since the throw
             bool told = true;
             bool over = false;
         };
@@ -2019,7 +2115,7 @@ namespace
                     thrown[i]->GetOrientation());
                 Carrier c;
                 c.who = thrown[i]->GetGUID();
-                c.dueMs = Clock() + Tune::kCarryMs;
+                c.thrownMs = Clock();
                 c.told = !Mc::MajUntold(n);
                 std::vector<CoalTarget> guards;
                 for (std::size_t g = 0; g < kGuards; ++g)
@@ -2050,6 +2146,7 @@ namespace
         Mc::Tally _untoldTrades;
         Mc::Tally _carried;
         Mc::Tally _untoldCarried;
+        uint32 _neverLanded = 0;
         uint32 _adrift = 0;
         McMajordomo::Wing _white = McMajordomo::WING_NORTH;
     };
@@ -2057,6 +2154,34 @@ namespace
     // ----------------------------------------------------------------------------------------------------------------
     // Row 10: Gehennas
     // ----------------------------------------------------------------------------------------------------------------
+
+    // The drill's fires stand where his own clock puts them. Whoever moves a clock in GehennasLogic.h is told here.
+    constexpr bool NoRainBurnsAsADroughtBegins()
+    {
+        using namespace McGehennas;
+        for (uint32 at = Tune::kRainEveryMs; at < 10 * Tune::kLoopMs; at += Tune::kRainEveryMs)
+        {
+            if (PhaseAt(at, true) == Phase::Drought)
+                continue;       // no Rain then: the Firestorm
+            uint32 const land = at + Tune::kRainWarnMs;
+            for (uint32 tick = 0; tick < RainTicks(); ++tick)
+                if (PhaseAt(land + tick * Tune::kRainTickMs, true) == Phase::Drought)
+                    return false;
+        }
+        return true;
+    }
+
+    static_assert(NoRainBurnsAsADroughtBegins(), "a Drought shuts a burning Rain now: row 10 has no such fire");
+    static_assert(McGehennas::PhaseAt(Mc::kGehRainClockMs, true) == McGehennas::Phase::Burning
+        && McGehennas::PhaseAt(Mc::kGehRainClockMs + McGehennas::Tune::kRainWarnMs
+            + McGehennas::Tune::kRainBurnMs, true) != McGehennas::Phase::Drought
+        && McGehennas::Crossed(Mc::kGehRainClockMs - 1, Mc::kGehRainClockMs, McGehennas::Tune::kRainEveryMs,
+            McGehennas::Tune::kRainEveryMs), "row 10's Rain is not one of his");
+    static_assert(McGehennas::PhaseAt(Mc::kGehFistClockMs, true) == McGehennas::Phase::Dark
+        && McGehennas::PhaseAt(Mc::kGehFistClockMs + McGehennas::Tune::kFistWindupMs, true)
+            == McGehennas::Phase::Drought
+        && McGehennas::Crossed(Mc::kGehFistClockMs - 1, Mc::kGehFistClockMs, McGehennas::Tune::kFistEveryMs,
+            McGehennas::Tune::kFistOffsetMs[1]), "row 10's Fist does not land in a Drought any more");
 
     struct npc_mcore_drill_gehennas : public BossDrillAI
     {
@@ -2086,9 +2211,9 @@ namespace
             for (Player* p : Raid(boss))
                 p->RemoveAurasDueToSpell(SPELL_BAITED);
             Judge(boss, _burned, _untold, Mc::TAG_GEH_BLIND, "burned");
-            return Acore::StringFormat("burned={}/{} uncured={}/{} untold_burned={}/{} switched={}/{} "
-                "switch_first_tick={} switch_later={}", _burned.failed, _burned.events, _cured.failed, _cured.events,
-                _untold.failed, _untold.events, _switched.failed, _switched.events, _switchFirst, _switchLater);
+            return Acore::StringFormat("burned={}/{} uncured={}/{} untold_burned={}/{} fists={}/{} "
+                "caught={}", _burned.failed, _burned.events, _cured.failed, _cured.events,
+                _untold.failed, _untold.events, _fists.failed, _fists.events, _caught);
         }
 
     private:
@@ -2098,11 +2223,9 @@ namespace
         struct Count
         {
             std::map<ObjectGuid, uint32> burned;        // ticks on who should have stood outside
-            std::map<ObjectGuid, uint32> shut;          // ... after the cure was shut
             GuidSet cured;
             std::vector<ObjectGuid> queue;              // cured since the last poll: their stacks burn off
-            GuidSet firstShut;                          // hit by the first tick after it
-            uint32 shutTick = 0;                        // the clock of that tick (0: none yet)
+            GuidSet caught;                             // by a Drought's Fist
         };
 
         // As boss_gehennas_rework.cpp Cursed.
@@ -2132,8 +2255,9 @@ namespace
         {
             using namespace McGehennas;
             _count = std::make_shared<Count>();
-            _landMs = Clock() + Tune::kRainWarnMs;
             Mc::GehFire const kind = Mc::FireOf(n);
+            bool const fist = kind == Mc::GehFire::DroughtFist;
+            _landMs = Clock() + (fist ? Tune::kFistWindupMs : Tune::kRainWarnMs);
 
             // Half the raid at 5 to 8 stacks, the others at 0 to 4; the fire on one of them all.
             std::vector<Player*> const raid = _rolls.Take(Raid(boss), 100);
@@ -2149,7 +2273,7 @@ namespace
                 return;
             _at = PlaneOf(raid[_rolls.Below(uint32(raid.size()))]);
             Log(Acore::StringFormat("fire={} kind={} curable={} from_him={:.1f}", n,
-                kind == Mc::GehFire::Plain ? "plain" : kind == Mc::GehFire::Switched ? "switched" : "untold",
+                kind == Mc::GehFire::Plain ? "plain" : fist ? "drought-fist" : "untold",
                 _curable, DungeonKit::Distance(_at, _center)));
 
             if (kind == Mc::GehFire::Untold)
@@ -2169,23 +2293,32 @@ namespace
                     });
                 return;
             }
-            Register(boss, false);
-            if (kind == Mc::GehFire::Switched)
-                At(_landMs + Tune::kRainTickMs + 200 + _rolls.Below(Tune::kRainTickMs - 400), [this](Creature* b)
-                {
-                    std::optional<uint32> const next = NextRainTick(_landMs, Clock());
-                    _count->shutTick = next.value_or(0);
-                    uint32 inside = 0;
-                    for (Player* p : Raid(b))
-                        inside += DungeonKit::Distance(PlaneOf(p), _at) <= Tune::kRainRadiusYd;
-                    _lead = _count->shutTick > Clock() ? _count->shutTick - Clock() : 0;
-                    _insideAtShut = inside;
-                    Register(b, true);
-                });
+            if (fist)
+                RaiseFist(boss);
+            else
+                Register(boss);
         }
 
-        // As boss_gehennas_rework.cpp Register, a Rain; `shut`: as in a Drought.
-        void Register(Creature* boss, bool shut)
+        // As boss_gehennas_rework.cpp Fist and Register, for one whose landing lies in a Drought: a Zone for everyone,
+        // cured or not, for its whole 3 s, and no cure. His stands on a Flamewaker; here on the place of the fire.
+        void RaiseFist(Creature* boss)
+        {
+            using namespace McGehennas;
+            DropAll(boss, _fire);
+            MechanicRef zone = Mechanic::Circle(boss, Anchor(On(boss, _at)), Tune::kFistRadiusYd,
+                Ms(Tune::kFistWindupMs));
+            zone.Damage(kPct).TankDamage(kPct).Within(Bounds(boss)).Tag(TAG_FIST)
+                .OnResolve([count = _count](ResolveResult const& r)
+                {
+                    for (ObjectGuid const& guid : r.hits)
+                        if (guid.IsPlayer())
+                            count->caught.insert(guid);
+                });
+            _fire.push_back(zone.Handle());
+        }
+
+        // As boss_gehennas_rework.cpp Register, a Rain outside a Drought.
+        void Register(Creature* boss)
         {
             using namespace McGehennas;
             DropAll(boss, _fire);
@@ -2196,23 +2329,16 @@ namespace
             Milliseconds const warn = Ms(*next - Clock());
             Milliseconds const burn = Ms(_landMs + Tune::kRainBurnMs - *next);
             MechanicRef zone = Mechanic::Circle(boss, at, Tune::kRainRadiusYd, warn);
-            zone.Damage(kPct).TankDamage(kPct).Eligible(shut ? Eligibility() : Cursed(0, Tune::kCureAtStacks - 1))
-                .Within(Bounds(boss)).Tag(shut ? TAG_FIRESTORM : TAG_RAIN).Persistent(burn, Ms(Tune::kRainTickMs))
-                .OnResolve([count = _count, shut, first = std::make_shared<bool>(true)](ResolveResult const& r)
+            zone.Damage(kPct).TankDamage(kPct).Eligible(Cursed(0, Tune::kCureAtStacks - 1)).Within(Bounds(boss))
+                .Tag(TAG_RAIN).Persistent(burn, Ms(Tune::kRainTickMs))
+                .OnResolve([count = _count](ResolveResult const& r)
                 {
                     for (ObjectGuid const& guid : r.hits)
                         if (guid.IsPlayer())
-                        {
-                            ++(shut ? count->shut : count->burned)[guid];
-                            if (shut && *first)
-                                count->firstShut.insert(guid);
-                        }
-                    *first = false;
+                            ++count->burned[guid];
                 })
                 .OnHit([](Unit* hit) { Burn(hit); });
             _fire.push_back(zone.Handle());
-            if (shut)
-                return;
 
             BossMechanics::Ordering order;
             order.mostHealthBandPct = Tune::kCureHealthBandPct;
@@ -2248,34 +2374,30 @@ namespace
             bool const uncured = _count->cured.size() * 100 < std::size_t(_curable) * Mc::kGehCuredPct;
             if (kind == Mc::GehFire::Untold)
                 _untold.Count(burned);
+            else if (kind == Mc::GehFire::DroughtFist)
+            {
+                bool const caught = _count->caught.size() > Mc::kGehCaughtMost;
+                _fists.Count(caught);
+                _caught += uint32(_count->caught.size());
+                if (caught)
+                    PostGroupFailure(boss, Mc::TAG_GEH_BURNED);
+            }
             else
             {
-                bool const stayed = most(_count->shut) > Mc::kGehBurnedMost;
-                _burned.Count(burned || stayed);
-                if (burned || stayed)
+                _burned.Count(burned);
+                if (burned)
                     PostGroupFailure(boss, Mc::TAG_GEH_BURNED);
-                if (kind == Mc::GehFire::Plain)
-                {
-                    _cured.Count(uncured);
-                    if (uncured)
-                        PostGroupFailure(boss, Mc::TAG_GEH_UNCURED);
-                }
-                else
-                {
-                    _switched.Count(stayed);
-                    _switchFirst += uint32(_count->firstShut.size());
-                    for (auto const& [guid, k] : _count->shut)
-                        _switchLater += k - (_count->firstShut.contains(guid) ? 1 : 0);
-                }
+                _cured.Count(uncured);
+                if (uncured)
+                    PostGroupFailure(boss, Mc::TAG_GEH_UNCURED);
             }
             uint32 ticks = 0;
             for (auto const& [guid, k] : _count->burned)
                 ticks += k;
             Log(Acore::StringFormat("fire={} over burned={} ticks={} most={} cured={} of {}{}", n,
                 _count->burned.size(), ticks, most(_count->burned), _count->cured.size(), _curable,
-                kind == Mc::GehFire::Switched
-                ? Acore::StringFormat(" shut lead={:.1f} inside={} first_tick={} most_after={}", _lead / 1000.f,
-                    _insideAtShut, _count->firstShut.size(), most(_count->shut)) : std::string()));
+                kind == Mc::GehFire::DroughtFist
+                ? Acore::StringFormat(" caught={}", _count->caught.size()) : std::string()));
         }
 
         std::shared_ptr<Count> _count = std::make_shared<Count>();
@@ -2284,13 +2406,10 @@ namespace
         Mc::Tally _burned;
         Mc::Tally _cured;
         Mc::Tally _untold;
-        Mc::Tally _switched;
+        Mc::Tally _fists;
         uint32 _landMs = 0;
         uint32 _curable = 0;
-        uint32 _lead = 0;
-        uint32 _insideAtShut = 0;
-        uint32 _switchFirst = 0;
-        uint32 _switchLater = 0;
+        uint32 _caught = 0;
     };
 }
 

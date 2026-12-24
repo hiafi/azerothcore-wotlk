@@ -26,11 +26,14 @@
 #include "DrillMoltenCore.h"
 #include "DungeonKit.h"
 #include "GameTime.h"
+#include "GarrLogic.h"
 #include "Map.h"
 #include "MechanicBotGuard.h"
 #include "MechanicBotView.h"
 #include "MoltenCoreDrill.h"
 #include "MoltenCoreKit.h"
+#include "MoltenCoreRework.h"
+#include "MoltenCoreShared.h"
 #include "MoveSpline.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
@@ -48,6 +51,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #if BOSS_MECHANICS_WITH_BOTS
@@ -385,8 +389,7 @@ namespace
                 flee.toward = { me->GetGUID().GetRawValue() };
                 _hint = Mechanic::Circle(boss, BossMechanics::Anchor(unit), Mc::kKiteTouchYd + 3.f, 0ms)
                     .Persistent(Ms(Mc::kKitePeriodMs), 500ms).Eligible(tank).NoTelegraph().Flee(flee)
-                    .Within(BossMechanics::SpotBounds().Circle(_pack, Mc::kKiteHoldYd)).Tag(Mc::TAG_KITE_FLEE)
-                    .Handle();
+                    .Within(FleeFloor()).Tag(Mc::TAG_KITE_FLEE).Handle();
                 return;
             }
             if (was && Clock() - _parkedAt < Mc::kKiteParkMs)
@@ -404,6 +407,20 @@ namespace
             _parkSpot = Ground(boss, next->x, next->y);
             _hint = Mechanic::Circle(boss, _parkSpot, Mc::kKiteParkYd, Ms(Mc::kKiteParkLifeMs))
                 .Park(boss).NoTelegraph().Eligible(tank).Tag(Mc::TAG_KITE_FLEE).Handle();
+        }
+
+        // As boss_garr_rework.cpp KiteBounds: the floor of Garr's room round his pack spot, laid round this pack.
+        BossMechanics::SpotBounds FleeFloor() const
+        {
+            using McGarr::Tune;
+            constexpr float kFloorZYd = 15.f;
+            std::vector<McGarr::Vec2> floor = McGarr::KiteFloor(MoltenCoreRework::ArenaFor(McGarr::kSlot),
+                { Tune::kPackX, Tune::kPackY });
+            for (McGarr::Vec2& p : floor)
+                p = { p.x - Tune::kPackX + _pack.GetPositionX(), p.y - Tune::kPackY + _pack.GetPositionY() };
+            float const z = _pack.GetPositionZ();
+            return MoltenCoreRework::BoundsOf(DungeonKit::Arena(DungeonKit::ArenaRegion::Polygon(std::move(floor),
+                z - kFloorZYd, z + kFloorZYd)));
         }
 
         std::unique_ptr<Kit::FireswornMarch> _march;
@@ -766,4 +783,5 @@ void AddSC_mcore_drills()
     RegisterCreatureAI(npc_mcore_drill_firesworn);
     RegisterCreatureAI(npc_mcore_drill_brands);
     MoltenCoreDrill::RegisterBossDrills();
+    MoltenCoreDrill::RegisterTrashDrills();
 }

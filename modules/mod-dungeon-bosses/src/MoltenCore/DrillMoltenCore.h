@@ -120,6 +120,8 @@ namespace MoltenCoreDrill
 
     // The drivers of rows 3 to 10 (DrillMoltenCoreBosses.cpp). AddSC_mcore_drills calls it in the sim alone.
     void RegisterBossDrills();
+    // The trash pulls (DrillMoltenCoreTrash.cpp), the same way.
+    void RegisterTrashDrills();
 }
 
 #endif

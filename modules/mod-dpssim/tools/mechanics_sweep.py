@@ -863,6 +863,14 @@ DRILL_BARS: dict[str, dict] = {
         "references": {1611: 1, 1612: 2, 1614: 1}, "group": {1613: 0},
         "groups": {20}, "cycle_ms": 64000, "default_cycles": 1,
     },
+    "molten-core-pulls": {
+        # Molten Core F-1: the real trash scripts, no member bar (DrillMoltenCoreTrash.cpp). Group: 1617 a pack of another
+        # size than its kind asks for, 1618 more than one pack owner or encounter in a pull, 1619 a pack that went home
+        # by itself. All 0, and every iteration must have written its end line: the bug it looks for ends the server.
+        "gated": {}, "reported": set(), "cross_specs": None,
+        "references": {}, "group": {1617: 0, 1618: 0, 1619: 0}, "groups": {20, 40}, "cycle_ms": 124000,
+        "default_cycles": 1,
+    },
     "molten-core-brands": {
         # Molten Core G0 row 12, a program drill with a driver creature as row 2: the seven carried brands, one every
         # 30 s, on the kit's live tags. Zone/1601 Kress's pools and Zone/1607 the standard's fire (ticks: 2), 1603 the
@@ -901,38 +909,40 @@ DRILL_BARS: dict[str, dict] = {
     },
     "molten-core-ragnaros": {
         # Rows 5 to 7. Group: 1776 a carrier thrown onto a trap, into the burning band or off the floor (72 throws),
-        # 1777 a Son at the hammer (48), 1778 a lined up throw that broke no meteor (at most 15), 1779 a control saw
-        # nothing or no throw was lined up. Member: 1762 the burning band, 1764 a meteor's touch. Reported: 1757 the
-        # traps the thrown land on, 1759 the Wrath itself, which its carrier always takes.
+        # 1777 a Son at the hammer with one group per Son, as the fight has it (24; the wave in the old order is on the
+        # log lines alone), 1778 a lined up throw that broke no meteor (at most 15), 1779 a control saw nothing or no
+        # throw was lined up. Member: 1762 the burning band, 1764 a meteor's touch. Reported: 1757 the traps the thrown
+        # land on, 1759 the Wrath itself, which its carrier always takes.
         "gated": {1762: 4, 1764: 2}, "reported": {1757, 1759}, "cross_specs": None,
-        "references": {1762: 4, 1764: 2}, "group": {1776: 7, 1777: 5, 1778: 7, 1779: 0},
+        "references": {1762: 4, 1764: 2}, "group": {1776: 7, 1777: 2, 1778: 7, 1779: 0},
         "groups": {20}, "cycle_ms": 268000, "default_cycles": 1,
     },
     "molten-core-golemagg": {
-        # Row 8: ten hunts an iteration, four with a 2 s warning on the chains, four as built (they burn at once), two
-        # whose prey is told nothing (the control). Group: 1731 a warned hunt whose chain hit somebody (12), 1732 a bite
-        # (24), 1733 a dog off its spot as a hunt starts (30), 1734 the control saw nothing. Member: 1726 the quake.
-        # Reported: 1728 the chains of both kinds together, which are read on the hunt lines.
+        # Row 8: ten hunts an iteration, four with the fight's 2 s warning on the chains, four without it (they burn at
+        # once), two whose prey is told nothing (the control). Group: 1731 a warned hunt whose chain hit somebody (12),
+        # 1732 a bite (24), 1733 a dog off its spot as a hunt starts (30), 1734 the control saw nothing. Member: 1726
+        # the quake. Reported: 1728 the chains of both kinds together, which are read on the hunt lines.
         "gated": {1726: 2}, "reported": {1728, 1729, 1730}, "cross_specs": None,
         "references": {1726: 2}, "group": {1731: 2, 1732: 2, 1733: 3, 1734: 0},
         "groups": {20}, "cycle_ms": 266000, "default_cycles": 1,
     },
     "molten-core-majordomo": {
         # Row 9: two parked wings trade their shields every 30 s. Group: 1750 a trade with more than a tenth of the
-        # raid's damage in the wrong shield (18), 1751 an Elite off its park (24), 1752 a coal not carried to a guard in
-        # 15 s (36), 1753 the control (two trades nobody is told of) saw nothing. No member bar: the carriers are drawn
-        # at random.
+        # raid's damage in the wrong shield (18), 1751 an Elite off its park (24), 1752 a coal not carried to a guard
+        # within 15 s of leaving the coals (36), 1753 the control (two trades nobody is told of) saw nothing. No
+        # member bar: the carriers are drawn at random.
         "gated": {}, "reported": {1740, 1747, 1748, 1749}, "cross_specs": None,
         "references": {}, "group": {1750: 2, 1751: 2, 1752: 4, 1753: 0},
         "groups": {20}, "cycle_ms": 266000, "default_cycles": 1,
     },
     "molten-core-gehennas": {
-        # Row 10: sixteen fires an iteration, a Zone below 5 stacks and a Soak from there on; three are shut to all mid-
-        # burn, three are told to nobody (the control). Group: 1660 a fire that burned one player twice (39), 1661 one
-        # that cured under half of those it could (30), 1662 the control saw nothing. Member: 1650 the fire, 1653 the
-        # fire once shut: one tick on the way out of a cure is the design's own.
-        "gated": {1650: 4, 1653: 3}, "reported": {1651}, "cross_specs": None,
-        "references": {1650: 4, 1653: 3}, "group": {1660: 4, 1661: 3, 1662: 0},
+        # Row 10: sixteen fires an iteration. Ten Rains, a Zone below 5 stacks and a Soak from there on; three Fists
+        # that land in a Drought, a Zone for all from their 3 s warning on; three Rains told to nobody (the control).
+        # Group: 1660 a Rain that burned one player twice or a Fist that caught more than one (39), 1661 a Rain that
+        # cured under half of those it could (30), 1662 the control saw nothing. Member: 1650 the Rain, 1652 the Fist
+        # (nine, all of them warned to everybody).
+        "gated": {1650: 4, 1652: 1}, "reported": {1651}, "cross_specs": None,
+        "references": {1650: 4, 1652: 1}, "group": {1660: 4, 1661: 3, 1662: 0},
         "groups": {20}, "cycle_ms": 254000, "default_cycles": 1,
     },
 }
@@ -942,6 +952,7 @@ PROGRAM_DRILL_BARS = {"zul-gurub-together", "zul-gurub-killspot", "zul-gurub-pas
                       "stockade-duels", "dire-maul-pimgib", "dire-maul-die-together", "dire-maul-kalendris",
                       "dire-maul-kromcrush", "razorfen-kraul-banner", "blackfathom-deeps-static",
                       "molten-core-kite-a", "molten-core-kite-b", "molten-core-pack", "molten-core-brands",
+                      "molten-core-pulls",
                       "molten-core-brands-uncured", "molten-core-shazzrah", "molten-core-geddon",
                       "molten-core-ragnaros", "molten-core-golemagg", "molten-core-majordomo", "molten-core-gehennas"}
 # Drill::kProgramGapMs: the quiet time after each comma entry of a program
