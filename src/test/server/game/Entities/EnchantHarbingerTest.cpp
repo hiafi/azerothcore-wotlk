@@ -30,4 +30,54 @@ TEST(EnchantHarbingerTest, TheAurasStartTheirIdBlocks)
 {
     EXPECT_EQ(Harbinger::SPELL_HARBINGER_AURA, 226220u + 20u * (ENCHANT_HARBINGER - ENCHANT_PURE_SHADOW));
 }
+
+using namespace MysticEnchants::Harbinger;
+
+TEST(EnchantHarbingerTest, OnlyPlagueDamageTakesTheBetterSchool)
+{
+    for (uint32 spell : { SPELL_PLAGUE, SPELL_PLAGUE_COPY, SPELL_BILE_BURST, SPELL_BILE_SWARM })
+    {
+        EXPECT_TRUE(IsPlagueDamage(spell));
+        Probes const probes = ProbesOf(spell);
+        EXPECT_NE(probes.nature, 0u);
+        EXPECT_NE(probes.shadow, 0u);
+        EXPECT_NE(probes.nature, probes.shadow);
+        // A probe that is Plague damage itself would recurse in BetterDonePct.
+        EXPECT_FALSE(IsPlagueDamage(probes.nature));
+        EXPECT_FALSE(IsPlagueDamage(probes.shadow));
+    }
+
+    for (uint32 spell : { SPELL_INSECT_SWARM, SPELL_INSECT_SWARM_COPY, SPELL_HARBINGER_AURA, SPELL_HARBINGER_STACK })
+    {
+        EXPECT_FALSE(IsPlagueDamage(spell));
+        EXPECT_EQ(ProbesOf(spell).nature, 0u);
+        EXPECT_EQ(ProbesOf(spell).shadow, 0u);
+    }
+
+    EXPECT_FALSE(IsPlagueDamage(0));
+}
+
+TEST(EnchantHarbingerTest, ASwarmSpreadsAsItselfAndACopyNever)
+{
+    EXPECT_EQ(SwarmCopyOf(SPELL_INSECT_SWARM), uint32(SPELL_INSECT_SWARM_COPY));
+    EXPECT_EQ(SwarmCopyOf(SPELL_PLAGUE), uint32(SPELL_PLAGUE_COPY));
+    EXPECT_EQ(SwarmCopyOf(SPELL_INSECT_SWARM_COPY), 0u);
+    EXPECT_EQ(SwarmCopyOf(SPELL_PLAGUE_COPY), 0u);
+    EXPECT_EQ(SwarmCopyOf(SPELL_BILE_SWARM), 0u);
+}
+
+TEST(EnchantHarbingerTest, TheBurstGrowsWithTheStacksHeld)
+{
+    EXPECT_EQ(BurstDamage(100, 1), 100);
+    EXPECT_EQ(BurstDamage(100, 5), 500);
+    EXPECT_EQ(BurstDamage(100, 9), 500);
+    EXPECT_EQ(BurstDamage(100, 0), 100);    // a burst cast without its value is one stack's
+}
+
+TEST(EnchantHarbingerTest, HauntAndSoulburnMultiply)
+{
+    EXPECT_FLOAT_EQ(HauntMultiplier(0, 0), 1.0f);
+    EXPECT_FLOAT_EQ(HauntMultiplier(20, 0), 1.2f);
+    EXPECT_FLOAT_EQ(HauntMultiplier(20, 20), 1.44f);
+}
 }

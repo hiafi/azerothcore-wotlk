@@ -39,6 +39,7 @@
 #include "Cell.h"
 #include "CellImpl.h"
 #include "DruidMechanics.h"
+#include "EnchantHarbinger.h"
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -433,7 +434,7 @@ class spell_dru_natures_reach_moonfire_spread : public AuraScript
     }
 };
 
-// 5570 - Insect Swarm - a real cast replaces a Swarming Rot copy rather than stacking with it
+// 5570, 226341 - Insect Swarm, Plague - a real cast replaces a Swarming Rot copy rather than stacking with it
 class spell_dru_insect_swarm_cast : public SpellScript
 {
     PrepareSpellScript(spell_dru_insect_swarm_cast);
@@ -447,7 +448,10 @@ class spell_dru_insect_swarm_cast : public SpellScript
             return;
 
         if (Unit* target = GetHitUnit())
+        {
             target->RemoveAura(Druid::SPELL_INSECT_SWARM_COPY, GetCaster()->GetGUID());
+            target->RemoveAura(MysticEnchants::Harbinger::SPELL_PLAGUE_COPY, GetCaster()->GetGUID());
+        }
     }
 
     void Register() override
@@ -468,10 +472,12 @@ class spell_dru_swarming_rot : public AuraScript
 
     // Original 5570 ticks only - the Swarming Rot copy (200352) carries no script of its own, so
     // it never spreads and propagation stays linear (BALANCE.md §7 "Insect Swarm propagation").
+    // Plague (classless enchant Harbinger of Pestilence) does the same with its own copy (226342).
     bool CheckProc(ProcEventInfo& eventInfo)
     {
         SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
-        return spellInfo && spellInfo->Id == Druid::SPELL_INSECT_SWARM;
+        return spellInfo && (spellInfo->Id == Druid::SPELL_INSECT_SWARM ||
+            MysticEnchants::Harbinger::PlagueSpreads(GetTarget(), spellInfo->Id));
     }
 
     void HandleProc(ProcEventInfo& eventInfo)
@@ -490,7 +496,8 @@ class spell_dru_swarming_rot : public AuraScript
         {
             return !unit->IsInCombatWith(caster) || !caster->IsValidAttackTarget(unit) ||
                 unit->HasAura(Druid::SPELL_INSECT_SWARM, caster->GetGUID()) ||
-                unit->HasAura(Druid::SPELL_INSECT_SWARM_COPY, caster->GetGUID());
+                unit->HasAura(Druid::SPELL_INSECT_SWARM_COPY, caster->GetGUID()) ||
+                MysticEnchants::Harbinger::HasPlague(unit, caster->GetGUID());
         });
 
         if (nearby.empty())
@@ -498,7 +505,8 @@ class spell_dru_swarming_rot : public AuraScript
 
         // At most one per tick - the nearest qualifying enemy.
         nearby.sort(Acore::ObjectDistanceOrderPred(procTarget));
-        caster->CastSpell(nearby.front(), Druid::SPELL_INSECT_SWARM_COPY, TRIGGERED_FULL_MASK);
+        caster->CastSpell(nearby.front(), MysticEnchants::Harbinger::SwarmCopyOf(eventInfo.GetSpellInfo()->Id),
+            TRIGGERED_FULL_MASK);
     }
 
     void Register() override

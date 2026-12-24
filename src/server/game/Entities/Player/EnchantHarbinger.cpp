@@ -19,3 +19,43 @@
 // (EnchantHarbinger.h).
 
 #include "EnchantHarbinger.h"
+#include "MysticEnchants.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
+#include "Unit.h"
+
+namespace MysticEnchants::Harbinger
+{
+    bool HasPlague(Unit const* target, ObjectGuid caster)
+    {
+        return target->HasAura(SPELL_PLAGUE, caster) || target->HasAura(SPELL_PLAGUE_COPY, caster);
+    }
+
+    bool PlagueSpreads(Unit const* caster, uint32 spellId)
+    {
+        return spellId == SPELL_PLAGUE && IsClauseActive(caster, ENCHANT_HARBINGER, CLAUSE_PLAGUE);
+    }
+
+    std::optional<float> BetterDonePct(Unit* caster, Unit* victim, SpellInfo const* spellInfo,
+                                       DamageEffectType damagetype)
+    {
+        if (!IsPlagueDamage(spellInfo->Id))
+            return std::nullopt;
+
+        Probes const probes = ProbesOf(spellInfo->Id);
+        SpellInfo const* nature = sSpellMgr->GetSpellInfo(probes.nature);
+        SpellInfo const* shadow = sSpellMgr->GetSpellInfo(probes.shadow);
+        if (!nature || !shadow)
+            return std::nullopt;
+
+        return std::max(caster->SpellPctDamageModsDone(victim, nature, damagetype),
+            caster->SpellPctDamageModsDone(victim, shadow, damagetype));
+    }
+
+    float BetterTakenPct(Unit const* victim)
+    {
+        return std::max(victim->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN,
+            SPELL_SCHOOL_MASK_NATURE), victim->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN,
+            SPELL_SCHOOL_MASK_SHADOW));
+    }
+}

@@ -30,6 +30,7 @@
 #include "CritOverflow.h"
 #include "DataMap.h"
 #include "Duration.h"
+#include "EnchantHarbinger.h"
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -118,7 +119,8 @@ namespace Druid
             {
                 bool hasDot = isWrath
                     ? (victim->HasAura(SPELL_INSECT_SWARM, player->GetGUID())
-                       || victim->HasAura(SPELL_INSECT_SWARM_COPY, player->GetGUID()))
+                       || victim->HasAura(SPELL_INSECT_SWARM_COPY, player->GetGUID())
+                       || MysticEnchants::Harbinger::HasPlague(victim, player->GetGUID()))
                     : victim->HasAura(SPELL_MOONFIRE, player->GetGUID());
 
                 if (hasDot)
