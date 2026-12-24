@@ -874,16 +874,16 @@ namespace MoltenCoreRework
         { "golemagg", { 842.f, -1038.f, -194.1f, 0.f } },
         { "majordomo", { 762.f, -1124.f, -146.2f, 0.f } },
         { "ragnaros", { 766.f, -723.f, -215.2f, 0.f } },
-        { "after-lucifron", { 1046.f, -974.f, -180.0f, 0.f } },
-        { "after-magmadar", { 1110.f, -1004.f, -187.3f, 0.f } },
-        { "after-gehennas", { 908.f, -544.f, -200.7f, 0.f } },
-        { "after-garr", { 694.f, -540.f, -213.5f, 0.f } },
-        { "after-shazzrah", { 622.f, -790.f, -208.0f, 0.f } },
-        { "after-geddon", { 748.f, -976.f, -179.3f, 0.f } },
-        { "after-sulfuron", { 624.f, -1150.f, -197.6f, 0.f } },
-        { "after-golemagg", { 832.f, -1026.f, -199.6f, 0.f } },
+        { "after-lucifron", { 1083.f, -963.f, -179.5f, 3.61f } },
+        { "after-magmadar", { 1093.f, -1005.f, -187.27f, 1.87f } },
+        { "after-gehennas", { 841.f, -545.f, -201.06f, 2.8f } },
+        { "after-garr", { 697.f, -555.f, -212.33f, 4.44f } },
+        { "after-shazzrah", { 635.f, -785.f, -208.3f, 5.15f } },
+        { "after-geddon", { 709.f, -1021.f, -182.82f, 4.22f } },
+        { "after-sulfuron", { 635.f, -1139.f, -198.9f, 0.45f } },
+        { "after-golemagg", { 845.f, -1037.f, -193.89f, 3.95f } },
     } };
-    Point3 constexpr kRagnarosCheckpoint{ 852.f, -774.f, -226.0f, 0.f };   // section 10 #11 B: the mid-ring reach row
+    Point3 constexpr kRagnarosCheckpoint{ 835.f, -775.f, -225.53f, 4.77f };   // section 10 #11 B: the reach row
 
     // ----------------------------------------------------------------------------------------------------------------
     // `.dbtest mc` arguments
