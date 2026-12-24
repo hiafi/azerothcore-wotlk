@@ -37,6 +37,7 @@
 #include "DisableMgr.h"
 #include "DruidMechanics.h" // Custom: druid-rework Balance pass (CORE-AUDIT row 1)
 #include "DynamicVisibility.h"
+#include "EnchantAtonement.h" // Custom: classless enchants P1, Atonement
 #include "Errors.h"
 #include "GameObjectAI.h"
 #include "GameTime.h"
@@ -4649,6 +4650,10 @@ void Unit::_AddAura(UnitAura* aura, Unit* caster)
 
         // register single target aura
         caster->GetSingleCastAuras().push_back(aura);
+        // Custom: classless enchants P1, Atonement - every Grace of the priest stays up, and stays registered
+        if (MysticEnchants::Atonement::LiftsGraceLimit(caster, aura))
+            return;
+
         // remove other single target auras
         Unit::AuraList& scAuras = caster->GetSingleCastAuras();
         for (Unit::AuraList::iterator itr = scAuras.begin(); itr != scAuras.end();)
