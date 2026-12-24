@@ -156,6 +156,8 @@ namespace
     struct CarrierRun
     {
         ObjectGuid player;
+        uint32 thrownAtMs = 0;
+        bool seen = false;          // on the coals, since the throw (CoalPickup)
         bool carrying = false;      // off the coals
         uint32 untilMs = 0;
         uint32 burnAtMs = 0;
@@ -1006,6 +1008,7 @@ private:
             p->NearTeleportTo(at.GetPositionX(), at.GetPositionY(), at.GetPositionZ(), p->GetOrientation());
             CarrierRun run;
             run.player = p->GetGUID();
+            run.thrownAtMs = FightMs();
             _f.carriers.push_back(run);
             ++_f.n.thrown;
             who += Acore::StringFormat("{}{}", who.empty() ? "" : ",", p->GetName());
@@ -1024,6 +1027,11 @@ private:
                 if (_f.guards[i].guid == guard && Living(i))
                     Burn(i, player, now);
 
+        // Every update: whoever leaves the coals at once is still seen on them.
+        for (CarrierRun& c : _f.carriers)
+            if (Player const* p = c.seen ? nullptr : ObjectAccessor::GetPlayer(*me, c.player))
+                c.seen = OnCoals(p);
+
         _f.carryPollMs += diff;
         if (_f.carryPollMs < kCarryPollMs)
             return;
@@ -1033,6 +1041,11 @@ private:
         std::vector<CarrierRun> carriers = std::exchange(_f.carriers, {});
         std::erase_if(carriers, [this, now](CarrierRun& c) { return Carried(c, now); });
         _f.carriers.insert(_f.carriers.begin(), carriers.begin(), carriers.end());
+    }
+
+    static bool OnCoals(Player const* p)
+    {
+        return YardsSq(PlaneOf(p), kCoals) <= Tune::kCoalsYd * Tune::kCoalsYd;
     }
 
     // One carrier's step. True: the coal is gone.
@@ -1046,8 +1059,10 @@ private:
 
         if (!c.carrying)
         {
-            Spot const at = PlaneOf(p);
-            if (YardsSq(at, kCoals) <= Tune::kCoalsYd * Tune::kCoalsYd)
+            CoalStep const step = CoalPickup(c.seen, OnCoals(p), now - c.thrownAtMs);
+            if (step == CoalStep::Lost)
+                return CoalLost(c, p, "never-landed");
+            if (step == CoalStep::Wait)
                 return false;       // the coals burn whoever stands on them (TAG_COALS)
 
             c.carrying = true;

@@ -238,6 +238,7 @@ namespace McMajordomo
         static constexpr float kCoalsPct = 10.f;
         static constexpr std::uint32_t kCoalTickMs = 1000;
         static constexpr float kLandYd = 2.5f;                      // the thrown land on a ring this wide
+        static constexpr std::uint32_t kCoalArriveMs = 5000;        // not seen on the coals by then: no coal
         static constexpr std::uint32_t kCarryMs = 15000;
         static constexpr float kCarryPct = 5.f;
         static constexpr float kDeliverYd = 5.f;
@@ -539,6 +540,28 @@ namespace McMajordomo
     {
         float const a = 6.2831853f * float(i) / float(std::max(1u, n));
         return { kCoals.x + std::cos(a) * Tune::kLandYd, kCoals.y + std::sin(a) * Tune::kLandYd };
+    }
+
+    enum class CoalStep : std::uint8_t
+    {
+        Wait,       // on the coals, or not there yet
+        Take,       // off them: the coal is picked up
+        Lost        // never got there
+    };
+
+    // A throw only asks the client to move: until it answers, the server has the player where they stood before, off
+    // the coals. So the coal is armed only once they have been `seen` on them (this look counts), and a throw that
+    // never lands gives none.
+    constexpr CoalStep CoalPickup(bool& seen, bool onCoals, std::uint32_t sinceThrowMs)
+    {
+        if (onCoals)
+        {
+            seen = true;
+            return CoalStep::Wait;
+        }
+        if (seen)
+            return CoalStep::Take;
+        return sinceThrowMs >= Tune::kCoalArriveMs ? CoalStep::Lost : CoalStep::Wait;
     }
 
     struct CoalTarget

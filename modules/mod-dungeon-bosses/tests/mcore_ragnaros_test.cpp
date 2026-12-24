@@ -4,6 +4,7 @@
 #include "../src/MoltenCore/BrandsLogic.h"
 #include "check.h"
 #include <cmath>
+#include <cstdio>
 #include <set>
 #include <string>
 
@@ -197,6 +198,147 @@ namespace
         CHECK(80.f / Tune::kSonRunSpeed * 1000.f < Tune::kSubmergedMs);
     }
 
+    std::uint64_t SonOf(std::vector<GroupSon> const& all, std::uint8_t group)
+    {
+        for (GroupSon const& g : all)
+            if (g.group == group)
+                return g.son;
+        return 0;
+    }
+
+    void TestSonGroups()
+    {
+        CHECK(Tune::kSonGroupPrio > Tune::kSonPrio && Tune::kSonPrio > 16);
+        std::vector<SonView> sons{ { 11, 100.f, 60.f }, { 12, 100.f, 50.f }, { 13, 100.f, 70.f }, { 14, 40.f, 5.f } };
+
+        // As many groups as running Sons: one each, the walking one is nobody's.
+        std::vector<GroupSon> got = SonsByGroup(sons, { 2, 0, 1, 1, 0 }, {});
+        CHECK(got.size() == 3 && SonOf(got, 0) == 12 && SonOf(got, 1) == 11 && SonOf(got, 2) == 13);
+
+        // The order to the hammer changes: they stay on theirs.
+        std::swap(sons[0].yards, sons[1].yards);
+        std::vector<GroupSon> const same = SonsByGroup(sons, { 0, 1, 2 }, got);
+        CHECK(SonOf(same, 0) == 12 && SonOf(same, 1) == 11 && SonOf(same, 2) == 13);
+
+        // Fewer groups than running Sons: the nearest ones, and the next when one begins to walk or dies.
+        got = SonsByGroup(sons, { 4, 6 }, {});
+        CHECK(got.size() == 2 && SonOf(got, 4) == 11 && SonOf(got, 6) == 12);
+        sons[0].healthPct = 50.f;
+        got = SonsByGroup(sons, { 4, 6 }, got);
+        CHECK(got.size() == 2 && SonOf(got, 4) == 13 && SonOf(got, 6) == 12);
+
+        // More groups than running Sons double up, evenly.
+        got = SonsByGroup(sons, { 0, 1, 2, 3 }, {});
+        CHECK(got.size() == 4 && SonOf(got, 0) == SonOf(got, 2) && SonOf(got, 1) == SonOf(got, 3));
+        CHECK(SonOf(got, 0) == 12 && SonOf(got, 1) == 13);
+
+        // A dead group is gone from the answer, and its Son goes to the next free one.
+        got = SonsByGroup(sons, { 1, 3 }, { { 0, 12 }, { 1, 13 } });
+        CHECK(got.size() == 2 && SonOf(got, 0) == 0 && SonOf(got, 1) == 13 && SonOf(got, 3) == 12);
+
+        // No bots (a raid of humans), or nothing that runs: SonOrder alone.
+        CHECK(SonsByGroup(sons, {}, got).empty());
+        for (SonView& s : sons)
+            s.healthPct = 30.f;
+        CHECK(SonsByGroup(sons, { 0, 1 }, got).empty());
+        CHECK(SonsByGroup({}, { 0, 1 }, got).empty());
+
+        // A slow that lands or fades puts the engine's 12 yd/s back; the script's own is left alone.
+        CHECK(SonSpeedOff(6.f, SonSpeed(100.f, 50.f)) && SonSpeedOff(12.f, SonSpeed(40.f, 0.f)));
+        CHECK(!SonSpeedOff(SonSpeed(100.f, 50.f) / 7.f * 7.f, SonSpeed(100.f, 50.f)));
+    }
+
+    struct Wave
+    {
+        std::uint32_t novas = 0;
+        std::uint32_t left = 0;             // still on the way at 35 s
+        float seconds = 0.f;                // the last Son is gone
+    };
+
+    // One intermission by the rules above: `raid` damage a second, half of it melee on the nearest Son, half ranged in
+    // `groups` even groups (0: all of them on SonOrder's first). `swapS`: what a change of target costs. No slow.
+    Wave RunSons(Vec2 hammer, std::uint32_t fives, float raid, float health, std::uint32_t groups, float swapS)
+    {
+        constexpr float kStep = 0.05f;
+        std::vector<SonView> sons;
+        for (Point3 const& at : SonSpots(hammer, SonCount(fives)))
+            sons.push_back({ sons.size() + 1, 100.f, DungeonKit::Distance(at.XY(), hammer) });
+        std::vector<std::uint8_t> ids;
+        for (std::uint32_t g = 0; g < groups; ++g)
+            ids.push_back(std::uint8_t(g));
+        std::size_t const teams = 1 + std::max(1u, groups);
+        std::vector<std::uint64_t> on(teams, 0);
+        std::vector<float> readyAt(teams, 0.f);
+        std::vector<GroupSon> plan;
+        Wave out;
+        while (!sons.empty() && out.seconds < float(Tune::kSubmergedMs) / 1000.f)
+        {
+            plan = SonsByGroup(sons, ids, plan);
+            std::vector<std::uint64_t> want(teams, SonOrder(sons, true).front());
+            want[0] = SonOrder(sons, false).front();
+            for (GroupSon const& g : plan)
+                want[1 + g.group] = g.son;
+            for (std::size_t t = 0; t < teams; ++t)
+            {
+                if (on[t] != want[t])
+                {
+                    on[t] = want[t];
+                    readyAt[t] = out.seconds + swapS;
+                }
+                if (out.seconds < readyAt[t])
+                    continue;
+                float const rate = t == 0 ? raid / 2.f : raid / 2.f / float(teams - 1);
+                for (SonView& s : sons)
+                    if (s.guid == want[t])
+                        s.healthPct -= rate * kStep / health * 100.f;
+            }
+            for (SonView& s : sons)
+                s.yards -= SonSpeed(s.healthPct, 0.f) * kStep;
+            std::erase_if(sons, [&out](SonView const& s)
+            {
+                bool const there = s.healthPct > 0.f && s.yards <= Tune::kSonReachYd;
+                out.novas += there ? 1 : 0;
+                return there || s.healthPct <= 0.f;
+            });
+            out.seconds += kStep;
+        }
+        out.left = std::uint32_t(sons.size());
+        return out;
+    }
+
+    // The predicted pace, both orders: a model, not a sim.
+    void TestSonPace()
+    {
+        struct Row
+        {
+            bool heroic;
+            float raid;                     // at 20 players
+        };
+        for (Row const& row : { Row{ false, 24800.f }, Row{ false, 28000.f }, Row{ false, 20500.f },
+            Row{ false, 12500.f }, Row{ true, 31620.f }, Row{ true, 28000.f }, Row{ true, 20500.f },
+            Row{ true, 12500.f } })
+            for (std::uint32_t const fives : { 4u, 8u })
+                for (float const swapS : { 0.f, 1.5f })
+                {
+                    std::printf("sons %s %u players %.0f swap %.1f s:", row.heroic ? "heroic" : "normal", fives * 5,
+                        row.raid * float(fives) / 4.f, swapS);
+                    for (std::uint32_t const groups : { 0u, fives, fives / 2 })
+                    {
+                        std::printf(" | %u groups", groups);
+                        for (Point3 const& hammer : kSplitSpots)
+                        {
+                            Wave const w = RunSons(hammer.XY(), fives, row.raid * float(fives) / 4.f,
+                                float(Tune::kSonHealth(row.heroic)), groups, swapS);
+                            std::printf(" %.1fs/%u+%u", w.seconds, w.novas, w.left);
+                            // At the design's damage nobody gets there, whoever takes which, if a swap costs nothing.
+                            if (swapS == 0.f && row.raid == (row.heroic ? 31620.f : 24800.f))
+                                CHECK(w.novas == 0 && w.left == 0 && w.seconds < 25.5f);
+                        }
+                    }
+                    std::printf("\n");
+                }
+    }
+
     void TestSeeds()
     {
         std::vector<Vec2> const seeds{ { 0.f, 0.f }, { 1.f, 0.f }, { 20.f, 0.f } };
@@ -230,6 +372,8 @@ int main()
     TestThrows();
     TestTraps();
     TestSons();
+    TestSonGroups();
+    TestSonPace();
     TestSeeds();
     TestNumbers();
     return Report("mcore_ragnaros_test");

@@ -46,6 +46,7 @@
 #include "Map.h"
 #include "MechanicClearBehind.h"
 #include "MechanicDescriptor.h"
+#include "MechanicProviders.h"
 #include "MoltenCoreKit.h"
 #include "MoltenCoreRework.h"
 #include "MoltenCoreShared.h"
@@ -202,6 +203,7 @@ namespace
         MechanicHandle split;
         ObjectGuid sulfuras;
         std::vector<Son> sons;
+        std::vector<GroupSon> groupSons;
         uint32 sonMs = 0;
 
         uint32 burning = 0;                         // N6: the bands marked now
@@ -1004,13 +1006,17 @@ namespace
 
         void LayTrap()
         {
-            Player* on = PickOne(false);
-            if (!on)
+            std::vector<std::pair<Player*, Position>> const picked = PickDry(1, false);
+            if (picked.empty())
+            {
+                LogCycle("trap", "none: nobody near dry floor");
                 return;
+            }
 
+            Player const* on = picked.front().first;
             Trap trap;
             trap.id = ++_f.trapIds;
-            trap.at = MoltenCoreKit::DrySpot(me, on->GetPosition());
+            trap.at = picked.front().second;
             trap.armsAt = FightMs() + Tune::kTrapWarnMs;
             trap.circle = HazardAdd(trap.at, Tune::kTrapWarnMs);
             if (Creature* look = Look(trap.at, SPELL_TRAP_LOOK, 0))
@@ -1171,6 +1177,21 @@ namespace
                 rule.exclude.push_back(f.who.GetRawValue());
             DungeonKit::ExcludeGuids(rule, without);
             return DungeonKit::PickPlayers(me, rule, count);
+        }
+
+        // As Pick, each with the dry floor next to them. Whoever floats over open lava with none in reach is passed
+        // over: what falls there would lie in the lava.
+        std::vector<std::pair<Player*, Position>> PickDry(uint32 count, bool nonTank)
+        {
+            std::vector<std::pair<Player*, Position>> out;
+            for (Player* p : Pick(count + Tune::kDrySpare, nonTank))
+            {
+                if (out.size() >= count)
+                    break;
+                if (std::optional<Position> const dry = Mechanic::DryFloorNear(me, p->GetPosition()))
+                    out.emplace_back(p, *dry);
+            }
+            return out;
         }
 
         // H9 (section 7 #29 A): the place from which one of `picks` throws a meteor onto a trap, and who is nearest.
@@ -1460,8 +1481,31 @@ namespace
         void DropSons()
         {
             _f.sons.clear();
+            _f.groupSons.clear();
             summons.DespawnEntry(NPC_SON_OF_FLAME);
             RemoveSulfuras();
+        }
+
+        static float SonSpeedNow(Creature const* son)
+        {
+            return SonSpeed(son->GetHealthPct(),
+                -float(son->GetMaxNegativeAuraModifier(SPELL_AURA_MOD_DECREASE_SPEED)));
+        }
+
+        // Every update: a Son on its way never runs at the engine's speed because a slow landed or faded.
+        void KeepSonSpeed(Son& s)
+        {
+            Creature* son = s.speed > 0.f ? ObjectAccessor::GetCreature(*me, s.guid) : nullptr;
+            if (!son || !son->IsAlive() || Tossed(son)
+                || son->HasUnitState(UNIT_STATE_NOT_MOVE | UNIT_STATE_LOST_CONTROL))
+                return;
+
+            float const wants = SonSpeedNow(son);
+            if (wants <= 0.f || !SonSpeedOff(son->GetSpeed(MOVE_RUN), wants))
+                return;
+
+            s.speed = wants;
+            son->SetSpeed(MOVE_RUN, wants / 7.f);       // the walk goes on at it
         }
 
         void UpdateSons(uint32 diff)
@@ -1473,6 +1517,8 @@ namespace
                 return;
             }
 
+            for (Son& s : _f.sons)
+                KeepSonSpeed(s);
             _f.sonMs += diff;
             if (_f.sonMs < kSonPollMs)
                 return;
@@ -1499,8 +1545,7 @@ namespace
                     continue;
                 }
 
-                float const speed = SonSpeed(son->GetHealthPct(),
-                    -float(son->GetMaxNegativeAuraModifier(SPELL_AURA_MOD_DECREASE_SPEED)));
+                float const speed = SonSpeedNow(son);
                 s.aimMs += elapsed;
                 if (speed == s.speed && s.aimMs < Tune::kSonAimMs)
                     continue;
@@ -1667,10 +1712,13 @@ namespace
 
             _f.seedsCalled = true;
             Talk(EMOTE_SEEDS);
-            _f.pile = Mechanic::Stack(me, Anchor(MoltenCoreKit::DrySpot(me, middle->GetPosition())),
-                Tune::kSeedsStackYd, Ms(Tune::kSeedsStackMs)).ZTolerance(Tune::kFloorZYd).Within(FloorBounds(kSlot))
-                .Color(BossMechanics::Color::Green).Tag(TAG_SEEDS).Handle();
-            LogCycle("seeds-stack", Acore::StringFormat("near={}", most));
+            // Over open lava nobody is called to a pile; the seeds come all the same.
+            std::optional<Position> const pile = Mechanic::DryFloorNear(me, middle->GetPosition());
+            if (pile)
+                _f.pile = Mechanic::Stack(me, Anchor(*pile), Tune::kSeedsStackYd, Ms(Tune::kSeedsStackMs))
+                    .ZTolerance(Tune::kFloorZYd).Within(FloorBounds(kSlot)).Color(BossMechanics::Color::Green)
+                    .Tag(TAG_SEEDS).Handle();
+            LogCycle("seeds-stack", Acore::StringFormat("near={} pile={}", most, pile ? 1 : 0));
         }
 
         void Seeds()
@@ -1770,15 +1818,14 @@ namespace
 
         void Meteors(uint32 count)
         {
-            std::vector<Player*> const under = Pick(count, true);
+            std::vector<std::pair<Player*, Position>> const under = PickDry(count, true);
             if (under.empty())
                 return;
 
             Talk(EMOTE_METEORS);
             _f.falls.clear();
-            for (Player* p : under)
+            for (auto const& [p, at] : under)
             {
-                Position const at = MoltenCoreKit::DrySpot(me, p->GetPosition());
                 MechanicRef ref = Mechanic::Circle(me, Anchor(at), Tune::kMeteorYd, Ms(Tune::kMeteorFallMs));
                 Harm(ref, Tune::kMeteorPct, SPELL_METEOR_HIT, TAG_METEOR);
                 ref.Color(BossMechanics::Color::Red);
@@ -1938,6 +1985,39 @@ namespace
                 me->SetFacingToObject(victim);
         }
 
+        // The raid groups with a living ranged bot in the room, once for each such bot: (group, bot).
+        std::vector<std::pair<uint8, uint64>> RangedBots() const
+        {
+            std::vector<std::pair<uint8, uint64>> out;
+            BossMechanics::RoleProvider const& roles = BossMechanics::GetRoleProvider();
+            for (Player* p : Raid())
+                if (IsBotPlayer(p) && roles.Get(me, p) == BossMechanics::Role::Damage
+                    && !BossMechanics::IsMeleeDamageDealer(p))
+                    out.emplace_back(p->GetSubGroup(), p->GetGUID().GetRawValue());
+            return out;
+        }
+
+        // Section 7 #30 A: the descriptor has no entry for a group, so each of its ranged bots gets one of its own.
+        void DescribeGroups(BossMechanics::Descriptor& d, std::vector<SonView> const& sons)
+        {
+            if (sons.empty())
+            {
+                _f.groupSons.clear();
+                return;
+            }
+
+            std::vector<std::pair<uint8, uint64>> const bots = RangedBots();
+            std::vector<uint8> groups;
+            for (auto const& [group, bot] : bots)
+                groups.push_back(group);
+            _f.groupSons = SonsByGroup(sons, std::move(groups), _f.groupSons);
+            for (auto const& [group, bot] : bots)
+                for (GroupSon const& g : _f.groupSons)
+                    if (g.group == group)
+                        d.targets.push_back(BossMechanics::TargetEntry::ForUnit(g.son, Tune::kSonGroupPrio,
+                            BossMechanics::Who::Ranged).AoeOk().OnlyFor(bot));
+        }
+
         void Describe()
         {
             BossMechanics::Descriptor d;
@@ -1952,11 +2032,12 @@ namespace
                         sons.push_back({ s.guid.GetRawValue(), son->GetHealthPct(), son->GetExactDist2d(&_f.buried) });
             for (bool const ranged : { false, true })
             {
-                int8 prio = 40;
+                int8 prio = Tune::kSonPrio;
                 for (uint64 const guid : SonOrder(sons, ranged))
                     d.targets.push_back(BossMechanics::TargetEntry::ForUnit(guid, prio--, ranged
                         ? BossMechanics::Who::Ranged : BossMechanics::Who::Melee).AoeOk());
             }
+            DescribeGroups(d, sons);
             if (_package)
                 _package->DescribeExtra(*this, d);
             Mechanic::Describe(me, std::move(d));

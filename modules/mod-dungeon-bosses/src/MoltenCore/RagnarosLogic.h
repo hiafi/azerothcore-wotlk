@@ -7,7 +7,7 @@
  *   BeatClock         the fixed beats of the fight's clock (Smash, Trap, Wrath, Hand, Splitting Blow, Flames, Seeds)
  *   bands             which part of the floor burns, and for how long it is announced
  *   FirstTrapOnFlight a thrown meteor's trap; LineUpSpot: where a marked player throws one onto a trap (#29 A)
- *   Sons              where they rise, how fast they run, who is killed first
+ *   Sons              where they rise, how fast they run, who is killed first, which raid group takes which (#30 A)
  *   TrapToClear       the trap the off tank sets off next
  */
 
@@ -165,6 +165,7 @@ namespace McRagnaros
         // N2 Magma Trap
         constexpr std::uint32_t kTrapFirstMs = 17000;
         constexpr std::uint32_t kTrapEveryMs = 25000;
+        constexpr std::uint32_t kDrySpare = 4;              // more players looked at when one floats over open lava
         constexpr std::uint32_t kTrapWarnMs = 2000;
         constexpr float kTrapYd = 3.f;
         constexpr float kTrapPct = 25.f;
@@ -220,6 +221,8 @@ namespace McRagnaros
         constexpr float kSonWalkBelowPct = 50.f;
         constexpr float kSonReachYd = 3.f;
         constexpr std::uint32_t kSonAimMs = 1000;
+        constexpr std::int8_t kSonPrio = 40;                // bots: the nearest Son's, one less each after it
+        constexpr std::int8_t kSonGroupPrio = 50;           // bots: their own group's Son
         constexpr NH<float> kSupernovaPct{ 35.f, 50.f };
 
         // N6 Engulfing Flames
@@ -580,6 +583,13 @@ namespace McRagnaros
         return base * (1.f - std::clamp(slowPct, 0.f, 100.f) / 100.f);
     }
 
+    // The engine sets a Son's speed from its template again whenever any slow lands or fades: it is put right at once,
+    // not only when the strongest slow changed.
+    inline bool SonSpeedOff(float has, float wants)
+    {
+        return std::fabs(has - wants) > 0.05f;
+    }
+
     struct SonView
     {
         std::uint64_t guid = 0;
@@ -602,6 +612,51 @@ namespace McRagnaros
         std::vector<std::uint64_t> out;
         for (SonView const& s : sons)
             out.push_back(s.guid);
+        return out;
+    }
+
+    struct GroupSon
+    {
+        std::uint8_t group = 0;             // the raid's subgroup
+        std::uint64_t son = 0;
+    };
+
+    // One group per Son (section 7 #30 A). `groups`: the raid groups with a living ranged bot, in any order, repeats
+    // allowed; `before`: the last answer. A group keeps its Son while that one lives and runs; a free group takes the
+    // running Son the fewest groups have, the nearest to the hammer first. So fewer groups than Sons take the nearest
+    // ones and the next as each begins to walk, more groups than Sons double up, and a dead group's Son is free again.
+    // Empty when no Son runs: SonOrder alone decides then.
+    inline std::vector<GroupSon> SonsByGroup(std::vector<SonView> const& sons, std::vector<std::uint8_t> groups,
+        std::vector<GroupSon> const& before)
+    {
+        std::vector<std::uint64_t> running;
+        for (std::uint64_t const guid : SonOrder(sons, true))
+            if (std::any_of(sons.begin(), sons.end(), [guid](SonView const& s)
+                { return s.guid == guid && s.healthPct > Tune::kSonWalkBelowPct; }))
+                running.push_back(guid);
+        std::vector<GroupSon> out;
+        if (running.empty())
+            return out;
+
+        std::sort(groups.begin(), groups.end());
+        groups.erase(std::unique(groups.begin(), groups.end()), groups.end());
+        std::vector<std::uint8_t> free;
+        for (std::uint8_t const group : groups)
+        {
+            auto const had = std::find_if(before.begin(), before.end(), [group](GroupSon const& g)
+                { return g.group == group; });
+            if (had != before.end() && std::find(running.begin(), running.end(), had->son) != running.end())
+                out.push_back(*had);
+            else
+                free.push_back(group);
+        }
+        auto const taken = [&out](std::uint64_t son)
+        {
+            return std::count_if(out.begin(), out.end(), [son](GroupSon const& g) { return g.son == son; });
+        };
+        for (std::uint8_t const group : free)
+            out.push_back({ group, *std::min_element(running.begin(), running.end(),
+                [&taken](std::uint64_t a, std::uint64_t b) { return taken(a) < taken(b); }) });
         return out;
     }
 

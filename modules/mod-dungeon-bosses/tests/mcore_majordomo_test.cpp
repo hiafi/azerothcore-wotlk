@@ -289,6 +289,25 @@ namespace
         std::uint32_t inside = 0;       // forced or not, fired in the 3 s before a trade or a throw
     };
 
+    void TestCoalPickup()
+    {
+        // Thrown, and the server still has them where they stood: no coal, however many looks fall before the answer.
+        bool seen = false;
+        CHECK(CoalPickup(seen, false, 0) == CoalStep::Wait && !seen);
+        CHECK(CoalPickup(seen, false, 250) == CoalStep::Wait && !seen);
+        // They land, then leave.
+        CHECK(CoalPickup(seen, true, 400) == CoalStep::Wait && seen);
+        CHECK(CoalPickup(seen, true, 3000) == CoalStep::Wait);
+        CHECK(CoalPickup(seen, false, 3250) == CoalStep::Take);
+        // Long on the coals, then off them: still theirs.
+        CHECK(CoalPickup(seen, false, Tune::kCoalArriveMs * 3) == CoalStep::Take);
+        // The answer never came: no coal, and they are not held out of the picks for the rest of the fight.
+        seen = false;
+        CHECK(CoalPickup(seen, false, Tune::kCoalArriveMs - 1) == CoalStep::Wait);
+        CHECK(CoalPickup(seen, false, Tune::kCoalArriveMs) == CoalStep::Lost && !seen);
+        CHECK(Tune::kCoalArriveMs < Tune::kThrowEveryMs);
+    }
+
     // The carried brands against the trades and throws, ten minutes, with every possible number of them held.
     void TestBrandBeats()
     {
@@ -459,6 +478,7 @@ int main()
     TestBrandBeats();
     TestPercents();
     TestCoalCalls();
+    TestCoalPickup();
     TestPace();
     TestPeak();
     TestCache();
