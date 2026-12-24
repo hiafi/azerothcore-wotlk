@@ -34,4 +34,25 @@ TEST(EnchantPureShadowTest, TheAurasStartTheirIdBlocks)
     EXPECT_EQ(PureShadow::SPELL_PIERCING_SHADOW_AURA, 226220u + 20u * (ENCHANT_PIERCING_SHADOW - ENCHANT_PURE_SHADOW));
     EXPECT_EQ(PureShadow::SPELL_QUICKENED_FURY_AURA, 226220u + 20u * (ENCHANT_QUICKENED_FURY - ENCHANT_PURE_SHADOW));
 }
+
+TEST(EnchantPureShadowTest, OnlyTenStacksAreSpent)
+{
+    EXPECT_FALSE(PureShadow::CanSpend(0));
+    EXPECT_FALSE(PureShadow::CanSpend(9));
+    EXPECT_TRUE(PureShadow::CanSpend(10));
+}
+
+TEST(EnchantPureShadowTest, ShadowCrashDealsOneHitInTotal)
+{
+    // Each target's damage as the engine hands it over: scaled by 10 / targets above 10 targets.
+    auto const total = [](std::size_t targets)
+    {
+        int32 const hit = targets > 10 ? int32(12000 * 10 / targets) : 12000;
+        return int32(targets) * (hit / PureShadow::SplitDivisor(targets));
+    };
+
+    EXPECT_EQ(PureShadow::SplitDivisor(0), 1);
+    for (std::size_t targets : { 1, 2, 3, 5, 10, 12, 20 })
+        EXPECT_EQ(total(targets), 12000) << targets;
+}
 }

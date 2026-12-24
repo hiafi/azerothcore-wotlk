@@ -190,7 +190,8 @@ class MysticEnchantTableTest(unittest.TestCase):
         enchants = (dataclasses.replace(M.ENCHANTS[0], clauses=(
             M.Clause("a", M.all_of(100, M.any_of(200, 300)), aura=226201),
             M.Clause("b", M.all_of(M.OFFHAND_WEAPON, M.enchant_on(2))),
-            M.Clause("c"))), M.ENCHANTS[1])
+            M.Clause("c"))),
+                    dataclasses.replace(M.ENCHANTS[1], clauses=(M.Clause("a"),)))
         added = (M.taught_spell(1, 226202, kit.PRIEST, original=589), M.helper_spell(1, 226203, 8092))
         self.assertEqual(W.check(enchants, added=added), [])
         sql = W.render_sql(enchants, added=added)
