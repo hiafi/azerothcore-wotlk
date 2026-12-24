@@ -6,7 +6,9 @@
  *
  *   BeatClock         the fixed beats of the fight's clock (Smash, Trap, Wrath, Hand, Splitting Blow, Flames, Seeds)
  *   bands             which part of the floor burns, and for how long it is announced
- *   FirstTrapOnFlight a thrown meteor's trap; LineUpSpot: where a marked player throws one onto a trap (#29 A)
+ *   WrathSlot         when a Wrath comes that two burning bands hold up (ruling R1)
+ *   FirstTrapOnFlight a thrown meteor's trap; LineUpSpot: where a marked player throws one onto a trap (#29 A);
+ *                     MayAim, AimSpot, AimAgain: at which one, and named again as it moves (ruling R3)
  *   Sons              where they rise, how fast they run, who is killed first, which raid group takes which (#30 A)
  *   TrapToClear       the trap the off tank sets off next
  */
@@ -229,7 +231,7 @@ namespace McRagnaros
         constexpr std::uint32_t kFlamesFirstMs = 24000;     // stage 2 on; every half minute's 0:24
         constexpr std::uint32_t kFlamesEveryMs = 30000;
         constexpr std::uint32_t kFlamesWarnMs = 3000;
-        constexpr std::uint32_t kFlamesWarnFarMs = 5000;    // the melee have two bands to cross
+        constexpr std::uint32_t kFlamesWarnFarMs = 7000;    // near and middle together: the melee cross both (R2)
         constexpr float kFlamesPct = 60.f;
         constexpr std::uint32_t kWallAfterMs = 120000;      // into stage 3
         constexpr std::uint32_t kWallEveryMs = 6000;
@@ -262,6 +264,9 @@ namespace McRagnaros
         constexpr std::uint32_t kMeteorRestMs = 2000;       // after a touch, before it rolls on
         constexpr float kMeteorFromYd = 12.f;               // it goes after a player this far off, if there is one
         constexpr float kLineUpAsideYd = 4.5f;              // the carrier stands beside the meteor, off its line
+        constexpr float kAimSpotYd = 1.5f;
+        constexpr std::uint32_t kAimAgainMs = 250;          // its place is named again this often (ruling R3) ...
+        constexpr std::uint32_t kAimLastMs = 700;           // ... until this long before the circles land
         // The chased bot leads its meteor in front of a trap for the next Wrath (section 7 #29 A).
         constexpr float kLeadInsideYd[] = { 13.f, 10.f, 16.f };     // the meteor's place, on his side of the trap
         constexpr float kLeadGapYd = 8.f;                   // the bot waits this far past that place and runs from it
@@ -274,6 +279,14 @@ namespace McRagnaros
         constexpr float kLeadSpotYd = 2.f;
         constexpr float kLeadWalkShare = 0.75f;             // of the time left, the most the bot may walk
         constexpr float kBotSpeed = 7.f;
+
+        // Bots: the melee's places at the ledge's mouth (ruling R2; RagnarosFloor.h MeleePlace). Renewed with half
+        // the time left, so that none ever falls due.
+        constexpr std::uint32_t kMeleeSpotMs = 5000;
+        constexpr std::uint32_t kMeleeSpotRenewMs = 2500;
+        constexpr std::uint32_t kMeleeLookMs = 250;
+        constexpr float kMeleeSpotYd = 3.f;
+        constexpr float kMeleeTrapClearYd = kTrapYd + 1.5f;
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -429,8 +442,15 @@ namespace McRagnaros
         return stage < 2 ? 0u : (stage >= 3 || heroic ? 2u : 1u);
     }
 
-    // The bands that burn: one of the three choices, never `last` again. `roll` is any random number.
-    constexpr std::uint32_t PickBands(std::uint32_t atOnce, std::uint32_t last, std::uint32_t roll)
+    constexpr std::uint32_t BandsIn(std::uint32_t mask)
+    {
+        return (mask & kBandNear ? 1u : 0u) + (mask & kBandMiddle ? 1u : 0u) + (mask & kBandFar ? 1u : 0u);
+    }
+
+    // The bands that burn: one of the three choices, never `last` again. `roll` is any random number. `longFits`: near
+    // and middle together, the pair with the long warning, may be one of them (LongFireFits).
+    constexpr std::uint32_t PickBands(std::uint32_t atOnce, std::uint32_t last, std::uint32_t roll,
+        bool longFits = true)
     {
         if (atOnce == 0)
             return 0;
@@ -442,7 +462,7 @@ namespace McRagnaros
         for (std::uint32_t const one : { kBandNear, kBandMiddle, kBandFar })
         {
             std::uint32_t const mask = atOnce == 1 ? one : kBandAll & ~one;
-            if (mask != last)
+            if (mask != last && (longFits || mask != (kBandNear | kBandMiddle)))
                 options[n++] = mask;
         }
         return options[roll % n];
@@ -452,6 +472,84 @@ namespace McRagnaros
     constexpr std::uint32_t FlamesWarnMs(std::uint32_t mask)
     {
         return mask == (kBandNear | kBandMiddle) ? Tune::kFlamesWarnFarMs : Tune::kFlamesWarnMs;
+    }
+
+    // Do the Flames of this beat come? Not as a stage has just begun, and from the wall on (`wallAt`: its next fire,
+    // kNever before stage 3) it alone burns: none that would still be marked then.
+    constexpr bool FlamesCome(std::uint32_t nowMs, std::uint32_t stageAt, std::uint32_t wallAt)
+    {
+        return nowMs >= stageAt + Tune::kFlamesWarnMs
+            && (wallAt == kNever || nowMs + Tune::kFlamesWarnFarMs <= wallAt);
+    }
+    static_assert(Tune::kWallEveryMs < Tune::kFlamesWarnFarMs);
+
+    // The long warning would lie over the call to the pile and the fall of the seeds: that raid gets another pair.
+    // `seeds`: they grow in this stage.
+    constexpr bool LongFireFits(std::uint32_t flamesAt, bool seeds)
+    {
+        for (std::uint32_t n = 0; seeds && BeatAt(Beat::SeedsStack, n) < flamesAt + Tune::kFlamesWarnFarMs; ++n)
+            if (BeatAt(Beat::SeedsStack, n) + Tune::kSeedsStackMs > flamesAt)
+                return false;
+        return true;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // N3: a Wrath waits for two burning bands (ruling R1)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // The circles, the flight and the feet back on the floor.
+    constexpr std::uint32_t kWrathTakesMs = Tune::kWrathMs + 900 + Tune::kThrowSlackMs;
+
+    // A Wrath due at `dueMs` while the bands of `mask` burn at `burnsAt` (kNever: none does). One band: as ever.
+    constexpr std::uint32_t WrathAfterFire(std::uint32_t dueMs, std::uint32_t burnsAt, std::uint32_t mask)
+    {
+        return burnsAt != kNever && burnsAt > dueMs && BandsIn(mask) >= 2 ? burnsAt : dueMs;
+    }
+
+    // The same on the fight's clock: a Wrath that waited comes at the first moment from the fire on at which it is over
+    // before anything else is, and after what has begun: a Smash (mark to impact), the Hand (its warning to its throws'
+    // end), a Trap, the seeds (`seeds`: they grow in this stage), the next Flames, a Splitting Blow and the next Wrath.
+    // A Smash's waves are left out, as on the clock itself (2:10).
+    inline std::uint32_t WrathSlot(std::uint32_t dueMs, std::uint32_t burnsAt, std::uint32_t mask, bool seeds)
+    {
+        std::uint32_t const fire = WrathAfterFire(dueMs, burnsAt, mask);
+        if (fire == dueMs)
+            return dueMs;
+
+        struct Taken
+        {
+            Beat beat;
+            std::uint32_t before;           // of the beat
+            std::uint32_t after;
+        };
+        constexpr Taken kTaken[] = { { Beat::Smash, 0, Tune::kSmashFollowMs + Tune::kSmashLockMs },
+            { Beat::Hand, Tune::kHandWarnMs, 900 + Tune::kThrowSlackMs }, { Beat::Trap, 0, Tune::kTrapWarnMs },
+            { Beat::Flames, 0, Tune::kFlamesWarnFarMs }, { Beat::Split, 0, Tune::kSplitRaiseMs },
+            { Beat::Wrath, 0, kWrathTakesMs }, { Beat::Seeds, Tune::kSeedsStackMs, Tune::kSeedsMs } };
+        std::uint32_t at = fire;
+        for (bool moved = true; moved; )
+        {
+            moved = false;
+            for (Taken const& t : kTaken)
+            {
+                if (t.beat == Beat::Seeds && !seeds)
+                    continue;
+                for (std::uint32_t n = 0; BeatAt(t.beat, n) != kNever
+                    && BeatAt(t.beat, n) - t.before < at + kWrathTakesMs; ++n)
+                {
+                    std::uint32_t const beat = BeatAt(t.beat, n);
+                    // The fire it waits for and the Wrath itself.
+                    if ((t.beat == Beat::Flames || t.beat == Beat::Wrath) && beat <= dueMs)
+                        continue;
+                    if (beat + t.after > at)
+                    {
+                        at = beat + t.after;
+                        moved = true;
+                    }
+                }
+            }
+        }
+        return at;
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -501,6 +599,28 @@ namespace McRagnaros
                 best = spot;
         }
         return best;
+    }
+
+    // Ruling R3. A meteor this near to its prey is about to reach it or to turn: no throw is aimed at it.
+    inline bool MayAim(Vec2 meteor, std::optional<Vec2> prey)
+    {
+        return !prey || DungeonKit::Distance(meteor, *prey) >= Tune::kMeteorFromYd;
+    }
+
+    // Where the marked player at `carrier` lines up for the meteor's place in `inMs`: it rolls straight at its prey.
+    inline std::optional<Vec2> AimSpot(Vec2 boss, Vec2 meteor, std::optional<Vec2> prey, Vec2 carrier,
+        std::uint32_t inMs, std::vector<TrapSpot> const& traps)
+    {
+        if (prey)
+            meteor = DungeonKit::Advance(meteor, DungeonKit::BearingTo(meteor, *prey),
+                std::min(DungeonKit::Distance(meteor, *prey), Tune::kMeteorSpeed * float(inMs) / 1000.f));
+        return LineUpSpot(boss, meteor, carrier, traps);
+    }
+
+    // Is the place named again, `sinceMs` after the last time?
+    constexpr bool AimAgain(std::uint32_t nowMs, std::uint32_t landsAt, std::uint32_t sinceMs)
+    {
+        return sinceMs >= Tune::kAimAgainMs && nowMs + Tune::kAimLastMs <= landsAt;
     }
 
     struct MeteorPrey

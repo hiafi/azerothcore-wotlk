@@ -1,7 +1,8 @@
 /*
- * mod-dungeon-bosses, Molten Core: Ragnaros's floor as data, for his drill (DrillMoltenCoreBosses.cpp rows 5 to 7):
- * the sim has no Molten Core, so what is lava there is laid as circles here. No engine header: pure, and
- * tests/mcore_ragnaros_test.cpp includes it as it is. The boss reads the map's own mesh and needs none of this.
+ * mod-dungeon-bosses, Molten Core: Ragnaros's floor as data. For his drill (DrillMoltenCoreBosses.cpp rows 5 to 7):
+ * the sim has no Molten Core, so what is lava there is laid as circles here. The boss reads the map's own mesh; from
+ * here he and his drill take the melee bots' places (ruling R2: MeleePlace). No engine header: pure, and
+ * tests/mcore_ragnaros_test.cpp includes it as it is.
  *
  * Source: the walk polygons of map 409's own movement tiles, not the 15 degree table of the navmesh report: each square
  * yard is dry when its middle lies on a ground polygon that can be walked to from where the raid comes in (Majordomo's
@@ -133,8 +134,9 @@ namespace McRagnaros::Floor
     }
 
     // How far a Wrath's carrier has to walk to an answer: outside every band of `mask` and thrown from there onto dry
-    // ground. One band burns as the throws leave; two or more burn 2 s later (FlamesWarnMs), so nobody may land in them
-    // either. None within `mostYd`: nullopt. Traps are left out: a step aside clears one.
+    // ground. One band burns as the throws leave. Near and middle together would burn later (FlamesWarnMs), so nobody
+    // might land in them either: no Wrath comes while they are marked any more (ruling R1, WrathSlot). None within
+    // `mostYd`: nullopt. Traps are left out: a step aside clears one.
     inline std::optional<float> AnswerYd(Vec2 from, std::uint32_t mask, float mostYd)
     {
         auto const burns = [mask](Vec2 at)
@@ -171,9 +173,12 @@ namespace McRagnaros::Floor
     // on the ledge 21 yd from him: in the melee's reach and in every caster's, so nothing sends a bot elsewhere.
     constexpr Vec2 kPool{ kMajordomoAtRagnaros.x - kRagnarosCenter.x, kMajordomoAtRagnaros.y - kRagnarosCenter.y };
     // Later on they come back from outside, from the Sons: the way in reaches the ledge at 203 to 229 degrees. Melee
-    // and tanks have him in reach there and stop. (Ruling R2 on the melee's places changes this one.)
+    // and tanks have him in reach there. The melee bots are told to stand there from stage 2 on (ruling R2): the only
+    // side from which the fire over the ledge, and over the ground outside it, can be left in time.
     constexpr float kMouthDeg = 216.f;
     constexpr float kMouthYd = 21.f;
+    constexpr float kMouthRoomYd = 13.f;        // the melee's places lie within this of it: 195 to 243 degrees
+    constexpr float kLedgeFromYd = 13.f;
     constexpr float kMeleeMostYd = 22.5f;       // his reach of 20 and theirs
     // Casters stop where he comes into range: 30 yd and his reach.
     constexpr float kStripFromYd = 40.f;
@@ -205,6 +210,24 @@ namespace McRagnaros::Floor
         return best;
     }
 
+    // The place at the ledge's mouth for one more, off every trap and with dry ground behind him for the Hand's throw.
+    inline std::optional<Vec2> MeleePlace(std::vector<Vec2> const& taken, std::vector<TrapSpot> const& traps)
+    {
+        Vec2 const mouth = DungeonKit::Advance({ 0.f, 0.f }, kMouthDeg * DungeonKit::kPi / 180.f, kMouthYd);
+        std::vector<Vec2> no = taken;
+        // Past the last of them nobody is at the mouth any more.
+        while (std::optional<Vec2> const at = StandNear(mouth, kLedgeFromYd, kMeleeMostYd - 1.f, no))
+        {
+            if (DungeonKit::Distance(*at, mouth) > kMouthRoomYd)
+                break;
+            if (Dry(Thrown(*at, Tune::kThrowYd)) && std::none_of(traps.begin(), traps.end(), [at](TrapSpot const& t)
+                { return DungeonKit::Distance(t.at, *at) < Tune::kMeleeTrapClearYd; }))
+                return at;
+            no.push_back(*at);
+        }
+        return std::nullopt;
+    }
+
     enum class Job : std::uint8_t
     {
         Melee,          // and the tanks
@@ -222,7 +245,7 @@ namespace McRagnaros::Floor
         for (Job const job : raid)
         {
             Vec2 to = pull ? kPool : mouth;
-            float from = 13.f;
+            float from = kLedgeFromYd;
             float most = kMeleeMostYd;
             if (!pull && job != Job::Melee)
             {
@@ -239,7 +262,11 @@ namespace McRagnaros::Floor
             }
             else if (pull)
                 most = 26.f;
-            std::optional<Vec2> const at = StandNear(to, from, most, out);
+            std::optional<Vec2> at;
+            if (!pull && job == Job::Melee)
+                at = MeleePlace(out, {});
+            if (!at)
+                at = StandNear(to, from, most, out);
             out.push_back(at ? *at : to);
         }
         return out;

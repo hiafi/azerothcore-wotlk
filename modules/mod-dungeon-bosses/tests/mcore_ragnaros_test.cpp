@@ -1,14 +1,19 @@
-// Host tests for RagnarosLogic.h (D10, Ragnaros): the beats on the fight's clock, the waves, the bands, the throws, the
-// Sons, the seeds and the registry's load.
+// Host tests for RagnarosLogic.h (D10, Ragnaros): the beats on the fight's clock, the waves, the bands and the Wraths
+// that wait for them, the throws and their aim, the melee's places, the Sons, the seeds and the registry's load.
 #include "../src/MoltenCore/RagnarosLogic.h"
 #include "../src/MoltenCore/BrandsLogic.h"
 #include "../src/MoltenCore/RagnarosFloor.h"
 #include "check.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
+#include <map>
+#include <optional>
 #include <set>
 #include <string>
+#include <utility>
+#include <vector>
 
 using namespace McRagnaros;
 
@@ -108,9 +113,126 @@ namespace
             }
             CHECK(seen.size() == 3);
         }
-        CHECK(FlamesWarnMs(kBandNear | kBandMiddle) == 5000 && FlamesWarnMs(kBandNear) == 3000);
-        CHECK(FlamesWarnMs(kBandMiddle | kBandFar) == 3000);
+        CHECK(FlamesWarnMs(kBandNear | kBandMiddle) == 7000 && FlamesWarnMs(kBandNear) == 3000);
+        CHECK(FlamesWarnMs(kBandMiddle | kBandFar) == 3000 && FlamesWarnMs(kBandNear | kBandFar) == 3000);
+        CHECK(BandsIn(0) == 0 && BandsIn(kBandFar) == 1);
+        CHECK(BandsIn(kBandNear | kBandFar) == 2 && BandsIn(kBandAll) == 3);
+        // Where the long warning does not fit the raid gets another pair, whatever burned last.
+        for (std::uint32_t last = 0; last <= kBandAll; ++last)
+            for (std::uint32_t roll = 0; roll < 6; ++roll)
+            {
+                std::uint32_t const mask = PickBands(2, last, roll, false);
+                CHECK(BandsIn(mask) == 2 && mask != last && mask != (kBandNear | kBandMiddle));
+            }
+        // Only the seeds' call stands in its way: at 4:24 and 5:54.
+        for (std::uint32_t n = 0; n < 14; ++n)
+        {
+            std::uint32_t const at = BeatAt(Beat::Flames, n);
+            CHECK(LongFireFits(at, false));
+            CHECK(LongFireFits(at, true) == (at % 90000 != 84000));
+        }
+        CHECK(!LongFireFits(264000, true) && !LongFireFits(354000, true) && LongFireFits(324000, true));
+
+        // Two bands in stage 3 too, up to the wall: none is marked as it burns, and none after it.
+        CHECK(!FlamesCome(114000, 112000, kNever) && FlamesCome(114000, 111000, kNever));
+        CHECK(FlamesCome(264000, 240000, 240000 + Tune::kWallAfterMs));
+        CHECK(FlamesCome(354000, 241000, 361000) && !FlamesCome(354000, 240000, 360000));
+        for (std::uint32_t t = 0; t <= Tune::kWallEveryMs; t += 100)
+            CHECK(!FlamesCome(384000, 240000, 384000 + t));
         CHECK(SpellOfBand(0) == SPELL_FLAMES_NEAR && SpellOfBand(2) == SPELL_FLAMES_FAR);
+    }
+
+    // Ruling R1, over every fight: he is back from each dive at any moment from its first second to its last, with
+    // every pair of bands. What the boss does (Fire) with the clock's own beats.
+    void TestWrathWaits()
+    {
+        // The rule alone.
+        CHECK(WrathAfterFire(5000, 9000, kBandNear) == 5000 && WrathAfterFire(5000, kNever, kBandAll) == 5000);
+        CHECK(WrathAfterFire(5000, 9000, kBandNear | kBandFar) == 9000);
+        CHECK(WrathAfterFire(9000, 9000, kBandNear | kBandFar) == 9000);
+
+        for (bool const heroic : { false, true })
+        {
+            // Due, and when it comes with a pair of 3 s and with near and middle (0: never waits).
+            std::map<std::uint32_t, std::array<std::uint32_t, 2>> waits;
+            for (std::uint32_t back2 = 95000; back2 <= 129000; back2 += 1000)
+                for (std::uint32_t back3 = 220000; back3 <= 254000; back3 += 1000)
+                    for (std::size_t kind = 0; kind < 2; ++kind)
+                    {
+                        std::uint32_t const wall = back3 + Tune::kWallAfterMs;
+                        auto const stageAt = [&](std::uint32_t t) { return t < 90000 ? 1u : t < back3 ? 2u : 3u; };
+                        auto const up = [&](std::uint32_t t)
+                            { return t < 90000 || (t >= back2 && t < 215000) || t >= back3; };
+                        // Every fire of this fight, then every Wrath.
+                        std::vector<std::array<std::uint32_t, 3>> fires;    // from, to, mask
+                        for (std::uint32_t n = 0; BeatAt(Beat::Flames, n) < 420000; ++n)
+                        {
+                            std::uint32_t const at = BeatAt(Beat::Flames, n);
+                            std::uint32_t const stage = stageAt(at);
+                            std::uint32_t const many = BandsAtOnce(stage, heroic);
+                            if (!up(at) || !many
+                                || !FlamesCome(at, stage == 3 ? back3 : back2, stage == 3 ? wall : kNever))
+                                continue;
+                            bool const fits = LongFireFits(at, heroic && stage == 3);
+                            std::uint32_t const mask = many == 1 ? kBandNear
+                                : kind == 1 && fits ? kBandNear | kBandMiddle : kBandNear | kBandFar;
+                            fires.push_back({ at, at + FlamesWarnMs(mask), mask });
+                        }
+                        std::vector<std::uint32_t> came;
+                        std::size_t due = 0;
+                        for (std::uint32_t n = 0; BeatAt(Beat::Wrath, n) < 420000; ++n)
+                        {
+                            std::uint32_t const at = BeatAt(Beat::Wrath, n);
+                            if (!up(at))
+                                continue;
+                            ++due;
+                            auto const fire = std::find_if(fires.begin(), fires.end(), [at](auto const& f)
+                                { return f[0] <= at && at < f[1]; });
+                            bool const seeds = heroic && stageAt(at) == 3;
+                            std::uint32_t const slot = fire == fires.end() ? WrathSlot(at, kNever, 0, seeds)
+                                : WrathSlot(at, (*fire)[1], (*fire)[2], seeds);
+                            came.push_back(slot);
+                            if (slot == at)
+                            {
+                                // Never one while two bands are marked.
+                                CHECK(fire == fires.end() || BandsIn((*fire)[2]) == 1);
+                                continue;
+                            }
+                            waits[at][(*fire)[2] == (kBandNear | kBandMiddle)] = slot;
+                            // Not lost: he is up for all of it, in the stage it was due in.
+                            CHECK(slot >= (*fire)[1] && up(slot) && up(slot + kWrathTakesMs)
+                                && stageAt(slot + kWrathTakesMs) == stageAt(at));
+                            // It meets nothing: its circles and throws, against each beat from its call to its end.
+                            auto const free = [slot](std::uint32_t from, std::uint32_t to)
+                                { return to <= slot || from >= slot + kWrathTakesMs; };
+                            for (std::uint32_t k = 0; k < 20; ++k)
+                            {
+                                std::uint32_t const smash = BeatAt(Beat::Smash, k);
+                                CHECK(free(smash, smash + 3000));
+                                CHECK(free(BeatAt(Beat::HandWarn, k), BeatAt(Beat::Hand, k) + 1100));
+                                CHECK(free(BeatAt(Beat::Trap, k), BeatAt(Beat::Trap, k) + 2000));
+                                if (seeds)
+                                    CHECK(free(BeatAt(Beat::SeedsStack, k), BeatAt(Beat::Seeds, k) + 8000));
+                            }
+                            for (auto const& f : fires)
+                                CHECK(free(f[0], f[1]));
+                        }
+                        // Not lost and not doubled: each due one once, in order, the last over before the next.
+                        CHECK(came.size() == due);
+                        for (std::size_t i = 1; i < came.size(); ++i)
+                            CHECK(came[i] >= came[i - 1] + kWrathTakesMs);
+                    }
+            std::printf("wraths that wait, %s:", heroic ? "heroic" : "normal");
+            for (auto const& [at, slots] : waits)
+                std::printf(" %.0f to %.1f/%.1f", at / 1000.f, slots[0] / 1000.f, slots[1] / 1000.f);
+            std::printf(" (3 s pairs / near and middle)\n");
+            using Row = std::pair<std::uint32_t const, std::array<std::uint32_t, 2>>;
+            std::vector<Row> const want = heroic
+                ? std::vector<Row>{ { 180000, { 0, 181000 } }, { 205000, { 207000, 211000 } },
+                    { 330000, { 0, 331000 } }, { 355000, { 373100, 0 } } }
+                : std::vector<Row>{ { 330000, { 0, 331000 } }, { 355000, { 357000, 361000 } } };
+            CHECK(waits.size() == want.size() && std::equal(waits.begin(), waits.end(), want.begin()));
+        }
     }
 
     void TestThrows()
@@ -518,6 +640,109 @@ namespace
     }
 
     // The drill's copy of his floor against the places this file and the navmesh report name.
+    // Ruling R3.
+    void TestAim()
+    {
+        CHECK(MayAim({ 0.f, 0.f }, std::nullopt) && MayAim({ 0.f, 0.f }, Vec2{ 12.f, 0.f }));
+        CHECK(!MayAim({ 0.f, 0.f }, Vec2{ 11.9f, 0.f }));
+        // Again a quarter second after the last time, up to 0.7 s before the circles land.
+        CHECK(!AimAgain(1000, 3000, 249) && AimAgain(1000, 3000, 250));
+        CHECK(AimAgain(2300, 3000, 250) && !AimAgain(2301, 3000, 1000));
+
+        // The meteor 30 yd out rolls at its prey; a trap lies on its flight from there and from where it turns to.
+        Vec2 const boss{ 0.f, 0.f };
+        std::vector<TrapSpot> const traps{ { 1, { 40.f, 10.f } }, { 2, { 42.f, -2.f } } };
+        Vec2 const meteor{ 30.f, 0.f };
+        std::optional<Vec2> const first = AimSpot(boss, meteor, Vec2{ 30.f, 30.f }, { 30.f, -5.f }, 2000, traps);
+        CHECK(first.has_value());
+        // The prey turns: the place named again is beside where the meteor is by then, the old one is not.
+        Vec2 const turned{ 30.f, -30.f };
+        std::optional<Vec2> const again = AimSpot(boss, { 30.f, 1.f }, turned, *first, 700, traps);
+        CHECK(again.has_value());
+        Vec2 const lands{ 30.f, 1.f - Tune::kMeteorSpeed * 0.7f };
+        CHECK(again && DungeonKit::Distance(*again, lands) < Tune::kWrathYd - Tune::kAimSpotYd + 0.1f);
+        CHECK(first && DungeonKit::Distance(*first, lands) > DungeonKit::Distance(*again, lands));
+        // It never rolls past its prey, and one that rests stays.
+        std::optional<Vec2> const near = AimSpot(boss, meteor, Vec2{ 31.f, 0.f }, { 30.f, -5.f }, 2000, traps);
+        CHECK(near && Near(DungeonKit::Distance(*near, { 31.f, 0.f }), Tune::kLineUpAsideYd, 0.05f));
+        std::optional<Vec2> const rests = AimSpot(boss, meteor, std::nullopt, { 30.f, -5.f }, 2000, traps);
+        CHECK(rests && Near(DungeonKit::Distance(*rests, meteor), Tune::kLineUpAsideYd, 0.05f));
+    }
+
+    // Ruling R2: the melee bots' places at the ledge's mouth, against his pool where they came in.
+    void TestMouth()
+    {
+        std::vector<Vec2> mouth;
+        while (std::optional<Vec2> const at = Floor::MeleePlace(mouth, {}))
+            mouth.push_back(*at);
+        CHECK(mouth.size() >= 16);          // a raid of 40's
+        std::vector<Vec2> pool;
+        for (std::size_t i = 0; i < 16; ++i)
+            pool.push_back(*Floor::StandNear(Floor::kPool, Floor::kLedgeFromYd, Floor::kMeleeMostYd, pool));
+        auto const outside = [](float yd)
+            { return [yd](Vec2 at) { return Floor::Dry(at) && std::hypot(at.x, at.y) > yd; }; };
+        // Healers and casters stand outside, he and the tanks here: everybody reaches everybody.
+        std::vector<Vec2> const raid = Floor::Stand({ Floor::Job::Melee, Floor::Job::Melee, Floor::Job::Healer,
+            Floor::Job::Healer, Floor::Job::Healer, Floor::Job::Healer, Floor::Job::Healer, Floor::Job::Healer,
+            Floor::Job::Healer, Floor::Job::Healer }, false);
+        float farthest = 0.f;
+        for (std::size_t i = 0; i < mouth.size(); ++i)
+        {
+            Vec2 const at = mouth[i];
+            float const deg = DungeonKit::BearingTo({ 0.f, 0.f }, at) * 180.f / DungeonKit::kPi;
+            CHECK(Floor::Dry(at, 1.f) && std::hypot(at.x, at.y) <= Floor::kMeleeMostYd - 1.f);
+            CHECK(std::fmod(deg + 360.f, 360.f) >= 180.f && std::fmod(deg + 360.f, 360.f) <= 250.f);
+            for (std::size_t j = 0; j < i; ++j)
+                CHECK(DungeonKit::Distance(at, mouth[j]) >= Floor::kApartYd);
+            for (std::size_t j = 2; j < raid.size(); ++j)
+                CHECK(DungeonKit::Distance(at, raid[j]) <= 40.f);
+            // The near band in its 3 s, near and middle in their 7 s, each half a second late.
+            CHECK(Floor::WayTo(at, Tune::kBotSpeed * 2.5f, outside(30.f)).has_value());
+            CHECK(Floor::WayTo(at, Tune::kBotSpeed * 6.5f, outside(48.f)).has_value());
+            // The Hand's throw ends on dry ground. It lands 3 s after the Flames' call at 2:27 and 4:57, 0.9 s in the
+            // air: 3.1 s are left to leave the two bands from there.
+            Vec2 const thrown = Floor::Thrown(at, Tune::kThrowYd);
+            std::optional<float> const left = Floor::WayTo(thrown, Tune::kBotSpeed * 3.1f, outside(48.f));
+            CHECK(Floor::Dry(thrown) && left);
+            farthest = std::max(farthest, left ? *left : 99.f);
+        }
+        std::printf("the mouth's %zu places: thrown by the Hand, at most %.1f yd to the far band\n", mouth.size(),
+            farthest);
+        // From the pool no 7 s are enough, and every throw ends in the lava.
+        CHECK(!Floor::WayTo(Floor::kPool, Tune::kBotSpeed * 7.f, outside(48.f)));
+        // A Smash on any of 16 melee: whoever stands with him is out of the circle in the 1.8 s that it stays, over dry
+        // ground and off the three waves. From the pool the longest way is no shorter.
+        auto const worst = [](std::vector<Vec2> const& all)
+        {
+            float most = 0.f;
+            for (Vec2 const marked : all)
+                for (Vec2 const from : all)
+                {
+                    std::optional<float> const way = Floor::WayTo(from, 20.f, [marked](Vec2 to)
+                    {
+                        if (!Floor::Dry(to) || DungeonKit::Distance(to, marked) <= Tune::kSmashYd + 0.5f)
+                            return false;
+                        for (float const facing : WaveFacings({ 0.f, 0.f }, marked))
+                            if (DungeonKit::SegmentDistance(marked, DungeonKit::Advance(marked, facing,
+                                Tune::kWaveFromYd + Tune::kWaveTravelYd), to) < Tune::kWaveWidthYd / 2.f + 0.5f)
+                                return false;
+                        return true;
+                    });
+                    most = std::max(most, way ? *way : 99.f);
+                }
+            return most;
+        };
+        std::vector<Vec2> const sixteen(mouth.begin(), mouth.begin() + 16);
+        float const here = worst(sixteen);
+        float const there = worst(pool);
+        std::printf("a smash's longest way out: mouth %.1f yd, pool %.1f yd\n", here, there);
+        CHECK(here <= Tune::kBotSpeed * Tune::kSmashLockMs / 1000.f && here <= there);
+        // A trap on a place: another one, clear of it.
+        std::optional<Vec2> const off = Floor::MeleePlace({}, { { 1, mouth[0] } });
+        CHECK(off && DungeonKit::Distance(*off, mouth[0]) >= Tune::kMeleeTrapClearYd);
+        CHECK(Tune::kMeleeSpotRenewMs < Tune::kMeleeSpotMs && Tune::kMeleeLookMs < Tune::kMeleeSpotRenewMs);
+    }
+
     void TestFloor()
     {
         auto const off = [](Point3 const& p) { return Vec2{ p.x - kRagnarosCenter.x, p.y - kRagnarosCenter.y }; };
@@ -605,6 +830,7 @@ int main()
     TestBeats();
     TestWaves();
     TestBands();
+    TestWrathWaits();
     TestThrows();
     TestTraps();
     TestSons();
@@ -612,6 +838,8 @@ int main()
     TestSonPace();
     TestLead();
     TestMeteorPrey();
+    TestAim();
+    TestMouth();
     TestFloor();
     TestSeeds();
     TestNumbers();

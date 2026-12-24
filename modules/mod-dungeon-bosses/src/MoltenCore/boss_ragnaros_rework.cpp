@@ -11,13 +11,15 @@
  *       Three Lava Waves roll out of it (50%, thrown along), and he takes 20% more while the hammer stands 8 s.
  *   N2  Magma Trap, 0:17 / 25: a random player's spot, armed after 2 s and for good. Whoever touches it is launched
  *       and the raid takes 25%. The off tank is offered one at a time.
- *   N3  Wrath, 0:05 / 25: 1 per 5 players, 2 s, 6 yd, 40%, everyone in it thrown 20 yd from him. Hand, 0:22 / 25: the
- *       same to everyone within 25 yd for 30%. Landing in lava burns.
+ *   N3  Wrath, 0:05 / 25: 1 per 5 players, 2 s, 6 yd, 40%, everyone in it thrown 20 yd from him. While two bands are
+ *       about to burn it waits until they have (WrathSlot, ruling R1). Hand, 0:22 / 25: the same to everyone within
+ *       25 yd for 30%. Landing in lava burns.
  *   N4  Burning Wound: a stack a melee hit; the tanks trade at 4.
  *   N5  Splitting Blow, 1:30 and 3:35: 80% at one of three spots after 4 s, then he goes under and the Sons run for the
  *       hammer; each one there is a Supernova. He is back when none is left or after 35 s, one stage further on.
  *   N6  Engulfing Flames, stage 2 on, at 0:24 of each half minute: one band of three, two in stage 3 (heroic: from
- *       stage 2); two minutes into stage 3 every band, every 6 s.
+ *       stage 2); near and middle together are marked 7 s, any other 3 s; two minutes into stage 3 every band, every
+ *       6 s. From stage 2 on the melee bots have their places at the ledge's mouth (MeleeAtMouth, ruling R2).
  *   Magma Blast (stock): 60% on his target every 4 s while nobody is in melee.
  *   H7  Molten Seeds, stage 3, every 45 s. H8 Living Meteors at the start of stages 2 and 3. H9 a blow throws them, and
  *       a trap on a meteor's flight takes both.
@@ -200,6 +202,8 @@ namespace
         std::vector<WrathLanding> landed;
         uint32 wrathUntil = 0;
         GuidSet wrathOn;                            // who carries the last Wrath's circles
+        uint32 wrathDue = kNever;                   // one that waits for the fire
+        AimedThrow aim;
         MechanicHandle handHint;
         MechanicHandle handDrawn;
         bool handWarned = false;
@@ -211,6 +215,9 @@ namespace
         Position buried;
         uint32 splitLandsAt = kNever;
         uint32 emergesAt = kNever;
+        MeleeAtMouth melee;                         // R2, stage 2 on
+        uint32 wavesUntil = 0;
+        uint32 handUntil = 0;                       // from the bots' look behind them to the throws' end
         MechanicHandle split;
         ObjectGuid sulfuras;
         std::vector<Son> sons;
@@ -260,6 +267,7 @@ namespace
         uint32 meteorsBroken = 0;
         uint32 meteorsLed = 0;
         uint32 linedUp = 0;
+        uint32 aimedAgain = 0;
         uint32 walls = 0;
     };
 
@@ -318,6 +326,9 @@ namespace
             _f.splitLandsAt = kNever;
             _f.emergesAt = kNever;
             Drop(_f.split);
+            // No fire to wait for any more.
+            if (_f.wrathDue != kNever)
+                _f.wrathDue = FightMs();
             DropFlames();
             DropSeeds();
             DropSons();
@@ -385,7 +396,7 @@ namespace
             HandLands();
         }
         void TestSplit() { Split(); }
-        void TestFlames() { Flames(std::max<uint32>(1, BandsAtOnce(_f.stage, Heroic()))); }
+        void TestFlames() { Flames(std::max<uint32>(1, BandsAtOnce(_f.stage, Heroic())), true); }
         void TestWall() { _f.wallAt = FightMs(); }
         void TestSeeds()
         {
@@ -548,6 +559,11 @@ namespace
             UpdateFlames(now);
             if (serial != _serial)
                 return;
+            if (now >= _f.wrathDue)
+            {
+                _f.wrathDue = kNever;
+                Wrath();
+            }
             UpdateSeeds(now);
             if (serial != _serial)
                 return;
@@ -560,12 +576,14 @@ namespace
             UpdateTraps(now, diff);
             if (serial != _serial)
                 return;
+            UpdateAim(now);
             for (Beat const beat : _f.clock.Due(now))
             {
                 Fire(beat, now);
                 if (serial != _serial)
                     return;
             }
+            PlaceMelee(now, diff);
             Wounds();
             if (_f.pose == Pose::Up)
             {
@@ -603,6 +621,7 @@ namespace
             for (MechanicHandle* one : { &_f.smash, &_f.trapSet, &_f.offer, &_f.handHint, &_f.handDrawn, &_f.split,
                 &_f.pile, &_f.seedSet })
                 Drop(*one);
+            _f.melee.Drop(me);
             RemoveSulfuras();
             Mechanic::ReleaseTankFacing(me);
             _arena.Reset();
@@ -691,8 +710,8 @@ namespace
                     Smash();
                     break;
                 case Beat::Flames:
-                    if (!_f.stopped && _f.wallAt == kNever && now >= _f.stageAt + Tune::kFlamesWarnMs)
-                        Flames(BandsAtOnce(_f.stage, Heroic()));
+                    if (!_f.stopped && FlamesCome(now, _f.stageAt, _f.wallAt))
+                        Flames(BandsAtOnce(_f.stage, Heroic()), LongFireFits(now, SeedsGrow()));
                     break;
                 case Beat::Trap:
                     if (!_f.stopped)
@@ -708,10 +727,19 @@ namespace
                     HandLands();
                     break;
                 case Beat::Wrath:
-                    Wrath();
+                {
+                    uint32 const at = WrathSlot(now, _f.burnsAt, _f.burning, SeedsGrow());
+                    if (at <= now)
+                        Wrath();
+                    else
+                    {
+                        _f.wrathDue = at;
+                        LogCycle("wrath-waits", Acore::StringFormat("ms={} fire_in={}", at - now, _f.burnsAt - now));
+                    }
                     break;
+                }
                 case Beat::SeedsStack:
-                    if (!_f.stopped && Heroic() && _f.stage >= 3)
+                    if (SeedsGrow())
                         SeedsStack();
                     break;
                 case Beat::Seeds:
@@ -723,6 +751,8 @@ namespace
         }
 
         // ---- small helpers ------------------------------------------------------------------------------------------
+
+        bool SeedsGrow() const { return !_f.stopped && Heroic() && _f.stage >= 3; }
 
         void Bar(uint32 spell, char const* what)
         {
@@ -977,6 +1007,7 @@ namespace
             _f.smash = {};
             _f.hammerAt = _f.smashAt;
             _f.hammerUntil = now + Tune::kHammerMs;
+            _f.wavesUntil = now + uint32(Tune::kWaveTravelYd / Tune::kWaveSpeed * 1000.f);
             Look(_f.smashAt, SPELL_SMASH_LOOK);
             Look(_f.smashAt, SPELL_HAMMER_GLOW, Tune::kHammerMs);
             me->AddAura(SPELL_HAMMER_IN_FLOOR, me);
@@ -1137,7 +1168,7 @@ namespace
             ClearView view;
             view.offTankReady = force || off->GetHealthPct() >= Tune::kTrapClearHealthPct;
             view.raidBusy = !force && (_f.smashLocksAt != kNever || _f.smashLandsAt != kNever || _f.burnsAt != kNever
-                || _f.seedsAt != kNever || now < _f.wrathUntil
+                || _f.seedsAt != kNever || now < _f.wrathUntil || _f.wrathDue != kNever
                 || _f.clock.NextAt(Beat::Smash) < now + kTrapBusyMs
                 || _f.clock.NextAt(Beat::Split) < now + kTrapBusyMs);
             view.sinceLastMs = _f.lastTrapAt ? now - _f.lastTrapAt : kNever;
@@ -1211,13 +1242,20 @@ namespace
         }
 
         // H9 (section 7 #29 A): the place from which one of `picks` throws a meteor onto a trap, and who is nearest.
-        std::optional<std::pair<ObjectGuid, Position>> LineUp(std::vector<Player*> const& picks) const
+        struct Aim
+        {
+            ObjectGuid carrier;
+            ObjectGuid meteor;
+            Position at;
+        };
+
+        std::optional<Aim> LineUp(std::vector<Player*> const& picks) const
         {
             std::vector<TrapSpot> const traps = TrapSpots();
             if (!Heroic() || traps.empty())
                 return std::nullopt;
 
-            std::optional<std::pair<ObjectGuid, Position>> best;
+            std::optional<Aim> best;
             float bestYd = 0.f;
             for (Meteor const& m : _f.meteors)
             {
@@ -1225,15 +1263,15 @@ namespace
                 if (!body || m.doomedAt != kNever || Tossed(body))
                     continue;
 
-                // Where it will be when the circles land.
-                Vec2 at = DungeonKit::PlaneOf(body);
-                if (Player* prey = ObjectAccessor::GetPlayer(*me, m.run->Target()))
-                    at = DungeonKit::Advance(at, DungeonKit::BearingTo(at, DungeonKit::PlaneOf(prey)),
-                        std::min(DungeonKit::Distance(at, DungeonKit::PlaneOf(prey)),
-                            Tune::kMeteorSpeed * float(Tune::kWrathMs) / 1000.f));
+                Vec2 const at = DungeonKit::PlaneOf(body);
+                std::optional<Vec2> const prey = PreyAt(me, *m.run);
+                if (!MayAim(at, prey))
+                    continue;
+
                 for (Player* p : picks)
                 {
-                    std::optional<Vec2> const spot = LineUpSpot(Him(), at, DungeonKit::PlaneOf(p), traps);
+                    std::optional<Vec2> const spot = AimSpot(Him(), at, prey, DungeonKit::PlaneOf(p),
+                        Tune::kWrathMs, traps);
                     if (!spot)
                         break;
 
@@ -1241,11 +1279,32 @@ namespace
                     if (yd > float(Tune::kWrathMs) / 1000.f * 7.f || (best && yd >= bestYd))
                         continue;
 
-                    best.emplace(p->GetGUID(), OnGround(*spot, body->GetPositionZ()));
+                    best = Aim{ p->GetGUID(), m.body, OnGround(*spot, body->GetPositionZ()) };
                     bestYd = yd;
                 }
             }
             return best;
+        }
+
+        // Ruling R3: the place goes with the meteor.
+        void UpdateAim(uint32 now)
+        {
+            if (!_f.aim.Active())
+                return;
+
+            auto const m = std::find_if(_f.meteors.begin(), _f.meteors.end(), [this](Meteor const& o)
+            {
+                return o.body == _f.aim.Meteor();
+            });
+            Creature* const body = m != _f.meteors.end() && m->doomedAt == kNever
+                ? ObjectAccessor::GetCreature(*me, m->body) : nullptr;
+            if (now >= _f.wrathUntil || !body || Tossed(body))
+            {
+                _f.aim.End();
+                return;
+            }
+            if (_f.aim.Update(me, now, body, PreyAt(me, *m->run), TrapSpots(), FloorBounds(kSlot)))
+                ++_f.aimedAgain;
         }
 
         void Wrath()
@@ -1254,10 +1313,11 @@ namespace
             if (picks.empty())
                 return;
 
-            std::optional<std::pair<ObjectGuid, Position>> const aimed = LineUp(picks);
+            std::optional<Aim> const aimed = LineUp(picks);
             uint32 const serial = _serial;
             _f.wrath.clear();
             _f.wrathOn.clear();
+            _f.aim.End();
             for (Player* p : picks)
             {
                 _f.wrathOn.insert(p->GetGUID());
@@ -1277,9 +1337,11 @@ namespace
                             _f.landed.push_back({ carrier, spot, r.hits });
                     });
                 ref.ZTolerance(Tune::kFloorZYd).Within(FloorBounds(kSlot)).Color(BossMechanics::Color::Purple);
-                if (aimed && aimed->first == carrier)
-                    ref.DropSpot(BossMechanics::DropSpotRule().Prefer(aimed->second, 1.5f)
-                        .Within(FloorBounds(kSlot)));
+                if (aimed && aimed->carrier == carrier)
+                {
+                    ref.DropSpot(AimedThrow::Rule(ref.Id(), aimed->at, FloorBounds(kSlot)));
+                    _f.aim.Begin(ref.Id(), aimed->meteor, PlaneOf(aimed->at), FightMs());
+                }
                 else
                     ref.ClearBehind(BossMechanics::ClearBehind::Throw(Tune::kThrowYd));
                 _f.wrath.push_back(ref.Handle());
@@ -1334,6 +1396,8 @@ namespace
 
         void HandHint()
         {
+            _f.handUntil = FightMs() + Tune::kHandHintMs + DungeonKit::PushFlightMs(Tune::kThrowSpeedZ)
+                + Tune::kThrowSlackMs;
             // Nothing is drawn and nobody is hit: the bots alone read it (section 10 #27 A).
             _f.handHint = Mechanic::Circle(me, Anchor(me), Tune::kHandYd, Ms(Tune::kHandHintMs)).NoTelegraph()
                 .ClearBehind(BossMechanics::ClearBehind::Throw(Tune::kThrowYd)).ZTolerance(Tune::kFloorZYd)
@@ -1396,6 +1460,7 @@ namespace
             Drop(_f.handHint);
             Drop(_f.handDrawn);
             _f.handWarned = false;
+            _f.wrathDue = kNever;           // WrathSlot leaves none for this second
             Drop(_f.pile);
             _f.seedsCalled = false;
             Withdraw();
@@ -1608,9 +1673,9 @@ namespace
             _f.wallAt = kNever;
         }
 
-        void Flames(uint32 atOnce)
+        void Flames(uint32 atOnce, bool longFits)
         {
-            uint32 const mask = PickBands(atOnce, _f.lastBands, urand(0, 1000));
+            uint32 const mask = PickBands(atOnce, _f.lastBands, urand(0, 1000), longFits);
             if (!mask || _f.burnsAt != kNever)
                 return;
 
@@ -1671,6 +1736,53 @@ namespace
             BurnLooks(kBandAll);
             LogCycle("wall", Acore::StringFormat("n={}", _f.walls));
             Hit(GuidsOf(Raid()), Tune::kFlamesPct, SPELL_FLAMES_HIT, TAG_FLAMES);
+        }
+
+        // Ruling R2: from stage 2 on the melee bots stand at the ledge's mouth. A place is a hard one to a bot, so it
+        // is theirs only while nothing else moves them: no Smash or wave, no blow of the Hand, no fire over the place,
+        // no seeds, no falling meteor, no Son or elemental to kill, no circle of the Wrath, meteor or brand of their
+        // own.
+        void PlaceMelee(uint32 now, uint32 diff)
+        {
+            if (!_f.melee.Look(diff))
+                return;
+
+            MeleeAtMouth::Scene scene;
+            scene.allowed = _f.stage >= 2 && !_f.stopped && _f.pose == Pose::Up && _f.sons.empty()
+                && _f.smashLocksAt == kNever && _f.smashLandsAt == kNever && now >= _f.wavesUntil
+                && now >= _f.handUntil && !(_f.burning & kBandNear) && !_f.seedsCalled && _f.seedsAt == kNever
+                && _f.fallsAt == kNever && !_f.walls && !summons.HasEntry(NPC_MOLTEN_ELEMENTAL);
+            GuidSet called;
+            if (now < _f.wrathUntil)
+                called = _f.wrathOn;
+            for (Meteor const& m : _f.meteors)
+                if (m.run->Active())
+                    called.insert(m.run->Target());
+            scene.called = [this, &called](Player* p)
+            {
+                return called.count(p->GetGUID()) || InTheAir(p->GetGUID())
+                    || p->HasAura(MoltenCoreKit::SPELL_BRAND_BOMB) || p->HasAura(MoltenCoreKit::SPELL_BRAND_CHAIN_BOND)
+                    || p->HasAura(MoltenCoreKit::SPELL_BRAND_FIRESWORN_MARK);
+            };
+            for (Trap const& t : _f.traps)
+                scene.traps.push_back({ t.id, PlaneOf(t.at) });
+            scene.room = [](Vec2 at) { return Vec2{ at.x - kRagnarosCenter.x, at.y - kRagnarosCenter.y }; };
+            scene.world = [](Vec2 at) { return Vec2{ at.x + kRagnarosCenter.x, at.y + kRagnarosCenter.y }; };
+            scene.nearZ = kMajordomoAtRagnaros.z;
+            scene.bounds = FloorBounds(kSlot);
+            bool const had = !_f.melee.Given().empty();
+            std::size_t const without = _f.melee.Without().size();
+            _f.melee.Update(me, scene, Raid());
+            if (had == !_f.melee.Given().empty() && without == _f.melee.Without().size())
+                return;
+
+            // Whoever got none: how far from him he fights on.
+            std::string line;
+            for (ObjectGuid const& guid : _f.melee.Without())
+                if (Player const* p = ObjectAccessor::GetPlayer(*me, guid))
+                    line += Acore::StringFormat(" {}@{:.0f}yd", p->GetName(), me->GetExactDist2d(p));
+            LogCycle("melee-places", Acore::StringFormat("given={} without={}{} traps={}", _f.melee.Given().size(),
+                _f.melee.Without().size(), line, _f.traps.size()));
         }
 
         // ---- Magma Blast (stock) ------------------------------------------------------------------------------------
@@ -1983,7 +2095,7 @@ namespace
             uint32 const next = _f.clock.NextAt(Beat::Wrath);
             LedMeteor::Scene scene;
             scene.landsInMs = falling ? _f.wrathUntil - now : next == kNever ? kNever
-                : (next > now ? next - now : 0) + Tune::kWrathMs;
+                : (std::min(_f.wrathDue, next) > now ? std::min(_f.wrathDue, next) - now : 0) + Tune::kWrathMs;
             scene.allowed = Heroic() && _f.pose == Pose::Up && _f.burnsAt == kNever && _f.smashLocksAt == kNever
                 && _f.smashLandsAt == kNever && !_f.seedsCalled && _f.seedsAt == kNever && !InTheAir(prey)
                 && !Tossed(body) && !(falling && _f.wrathOn.count(prey)) && !(_f.offered && prey == _f.offeredTo);
@@ -2105,10 +2217,10 @@ namespace
         {
             return Acore::StringFormat("stage={} smashes={} wave_hits={} traps={} tripped={} cleared={} throws={} "
                 "lava={} flame_hits={} splits={} sons_killed={} supernovas={} blasts={} walls={} seed_hits={} "
-                "meteor_touches={} meteors_thrown={} meteors_broken={} lined_up={} led={}", _f.stage, _f.smashes,
-                _f.waveHits, _f.trapsLaid, _f.trapsTripped, _f.trapsCleared, _f.throws, _f.lavaLandings, _f.flameHits,
-                _f.splits, _f.sonsKilled, _f.novas, _f.blasts, _f.walls, _f.seedHits, _f.touches, _f.meteorsThrown,
-                _f.meteorsBroken, _f.linedUp, _f.meteorsLed);
+                "meteor_touches={} meteors_thrown={} meteors_broken={} lined_up={} named_again={} led={}", _f.stage,
+                _f.smashes, _f.waveHits, _f.trapsLaid, _f.trapsTripped, _f.trapsCleared, _f.throws, _f.lavaLandings,
+                _f.flameHits, _f.splits, _f.sonsKilled, _f.novas, _f.blasts, _f.walls, _f.seedHits, _f.touches,
+                _f.meteorsThrown, _f.meteorsBroken, _f.linedUp, _f.aimedAgain, _f.meteorsLed);
         }
 
         FightState _f;
