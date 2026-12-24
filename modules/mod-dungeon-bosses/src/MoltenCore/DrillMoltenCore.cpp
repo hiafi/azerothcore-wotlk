@@ -14,7 +14,8 @@
  *   brands  a BrandDirector of its own, each brand fired once. With Marked (drill) on the driver nobody can answer
  *           them: the Firesworn cannot be hit and the standard cannot be pulled, so every hold must end by itself.
  *
- * Every shape belongs to the stand-in's encounter (the pack's: to its stalker's) and goes with it.
+ * Every shape belongs to the stand-in's encounter (the pack's: to its stalker's) and goes with it. Rows 3 to 10 are
+ * DrillMoltenCoreBosses.cpp; the base of all drivers is DrillMoltenCore.h.
  * Mirrored stock code (AGENTS.md credit rule): none.
  */
 
@@ -22,6 +23,7 @@
 #include "Brands.h"
 #include "Config.h"
 #include "Creature.h"
+#include "DrillMoltenCore.h"
 #include "DungeonKit.h"
 #include "GameTime.h"
 #include "Map.h"
@@ -56,14 +58,9 @@
 
 namespace
 {
-    namespace Mc = BossMechanics::Drill::MoltenCore;
-    namespace Kit = MoltenCoreKit;
-    using BossMechanics::FailureEvent;
+    using namespace MoltenCoreDrill;
     using BossMechanics::Registry;
 
-    constexpr uint32 NPC_MARKER = 300400;       // mod-boss-mechanics: an invisible stalker, on every world
-    constexpr uint32 NPC_DRILL_BODY = 300405;   // mod-boss-mechanics: the Drill Add
-    constexpr uint32 kTickMs = 250;
     constexpr float kBossYdS = 7.f;             // as the `chase` drill step moves the rooted stand-in
 
     // The kit's numbers behind BrandLimitMs.
@@ -82,96 +79,6 @@ namespace
         && Mc::BrandOfTag(Kit::TAG_BRAND_ZETH) == Kit::BRAND_ZETH
         && Mc::BrandOfTag(Kit::TAG_BRAND_KORO_PULL) == Kit::BRAND_KORO
         && Mc::BrandOfTag(Kit::TAG_BRAND_THERI_PAIR) == Kit::BRAND_THERI);
-
-    Milliseconds Ms(uint32 ms)
-    {
-        return Milliseconds(ms);
-    }
-
-    // "mc drill <row> ..." in module.dungeonbosses: what G0-RUN-PLAN reads.
-    void Say(char const* row, std::string const& detail)
-    {
-        DungeonKit::LogMechanic(MoltenCoreRework::kLogDungeon, "drill", row, detail);
-    }
-
-    // A failure of the whole raid: no player to blame.
-    void PostGroupFailure(Creature* owner, uint32 tag)
-    {
-        FailureEvent e;
-        e.encounter = owner->GetGUID();
-        e.tag = tag;
-        e.kind = BossMechanics::Kind::Zone;
-        e.type = FailureEvent::Type::MissedSoak;
-        e.at = GameTime::GetGameTimeMS();
-        Registry::GetOrCreate(owner->GetMap()).PostFailure(e);
-    }
-
-    BossMechanics::Flee::Vec2 Flat(WorldObject const* o)
-    {
-        return { o->GetPositionX(), o->GetPositionY() };
-    }
-
-    Position Ground(WorldObject const* on, float x, float y)
-    {
-        float const z = on->GetMap()->GetHeight(on->GetPhaseMask(), x, y, on->GetPositionZ() + 5.f, true, 15.f);
-        return Position(x, y, z > INVALID_HEIGHT ? z : on->GetPositionZ(), 0.f);
-    }
-
-    std::vector<Player*> Raid(Creature* owner)
-    {
-        std::vector<Player*> out;
-        for (auto const& ref : owner->GetMap()->GetPlayers())
-            if (Player* p = ref.GetSource(); p && p->IsAlive() && p->IsWithinDist(owner, 80.f))
-                out.push_back(p);
-        return out;
-    }
-
-    // The base of the three: it finds the stand-in that summoned it, stands out of everyone's way and ticks.
-    class DriverAI : public ScriptedAI
-    {
-    public:
-        explicit DriverAI(Creature* c) : ScriptedAI(c)
-        {
-            me->SetReactState(REACT_PASSIVE);
-            me->SetCombatMovement(false);
-            me->SetUnitFlag(UNIT_FLAG_NON_ATTACKABLE | UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_IMMUNE_TO_PC);
-        }
-
-        void AttackStart(Unit* /*who*/) override { }
-        void MoveInLineOfSight(Unit* /*who*/) override { }
-        void EnterEvadeMode(EvadeReason /*why*/) override { }
-
-        void UpdateAI(uint32 diff) final
-        {
-            TempSummon* const summon = me->ToTempSummon();
-            Creature* const boss = summon ? summon->GetSummonerCreatureBase() : nullptr;
-            if (!boss || !boss->IsAlive() || _over)
-                return;
-            if (!_begun)
-            {
-                _begun = true;
-                // The program puts the aura on after the summon: read here, never in the constructor.
-                _otherMode = me->HasAura(Mc::kDriverModeAura);
-                Begin(boss);
-            }
-            _ms += diff;
-            Tick(boss, diff);
-        }
-
-    protected:
-        virtual void Begin(Creature* boss) = 0;
-        virtual void Tick(Creature* boss, uint32 diff) = 0;
-
-        uint32 Clock() const { return _ms; }
-        bool OtherMode() const { return _otherMode; }
-        void Over() { _over = true; }
-
-    private:
-        uint32 _ms = 0;
-        bool _begun = false;
-        bool _otherMode = false;
-        bool _over = false;
-    };
 
     // ----------------------------------------------------------------------------------------------------------------
     // Row 2: the kite
@@ -858,4 +765,5 @@ void AddSC_mcore_drills()
     RegisterCreatureAI(npc_mcore_drill_pack);
     RegisterCreatureAI(npc_mcore_drill_firesworn);
     RegisterCreatureAI(npc_mcore_drill_brands);
+    MoltenCoreDrill::RegisterBossDrills();
 }
