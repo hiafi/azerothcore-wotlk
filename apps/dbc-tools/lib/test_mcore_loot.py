@@ -596,8 +596,7 @@ class BuildTest(unittest.TestCase):
 class BossCodeTest(unittest.TestCase):
     """The bosses' `OnKill` loot calls: `AddLoot(BossListRef(kSlot, Heroic()))` and nothing else."""
 
-    WRITTEN = (LUCIFRON, MAGMADAR, GEHENNAS, SHAZZRAH, GEDDON, SULFURON, GOLEMAGG, RAGNAROS)
-    NOT_YET = (GARR,)  # his `OnKill` is not written yet (the L report names it)
+    WRITTEN = (LUCIFRON, MAGMADAR, GEHENNAS, GARR, SHAZZRAH, GEDDON, SULFURON, GOLEMAGG, RAGNAROS)
 
     def _on_kill(self, name: str) -> tuple[str, str]:
         text = _read(MC / name)
@@ -615,19 +614,19 @@ class BossCodeTest(unittest.TestCase):
                 self.assertEqual(len(re.findall(r"BossListRef\(", text)), 1, name)
                 self.assertIn("AddLoot(BossListRef(kSlot, Heroic()));", body)
                 slot_header = {LUCIFRON: "LucifronLogic.h", MAGMADAR: "MagmadarLogic.h",
-                               GEHENNAS: "GehennasLogic.h", SHAZZRAH: "ShazzrahLogic.h",
-                               GEDDON: "GeddonLogic.h", SULFURON: "SulfuronLogic.h", GOLEMAGG: "GolemaggLogic.h",
+                               GEHENNAS: "GehennasLogic.h", GARR: "GarrLogic.h",
+                               SHAZZRAH: "ShazzrahLogic.h", GEDDON: "GeddonLogic.h",
+                               SULFURON: "SulfuronLogic.h", GOLEMAGG: "GolemaggLogic.h",
                                RAGNAROS: "RagnarosLogic.h"}[boss]
-                slot_names = {0: "LUCIFRON", 1: "MAGMADAR", 2: "GEHENNAS", 4: "SHAZZRAH", 5: "GEDDON", 6: "SULFURON",
-                              7: "GOLEMAGG", 9: "RAGNAROS"}
+                slot_names = {0: "LUCIFRON", 1: "MAGMADAR", 2: "GEHENNAS", 3: "GARR", 4: "SHAZZRAH", 5: "GEDDON",
+                              6: "SULFURON", 7: "GOLEMAGG", 9: "RAGNAROS"}
                 self.assertRegex(_read(MC / slot_header), rf"kSlot = SLOT_{slot_names[BOSS[boss][0]]};")
 
-    def test_only_garr_has_no_draw_yet(self):
+    def test_every_killable_boss_draws(self):
         if not _read(MC / "boss_lucifron_rework.cpp"):
             self.skipTest("modules/mod-dungeon-bosses is not in this checkout")
         for boss in KILLABLE:
-            if boss not in self.NOT_YET:
-                self.assertIn("AddLoot(", _read(MC / BOSS[boss][4]), boss)
+            self.assertIn("AddLoot(", _read(MC / BOSS[boss][4]), boss)
 
     def test_ragnaros_adds_the_hard_mode_list_one_per_ten_players_on_top(self):
         text = _read(MC / "boss_ragnaros_rework.cpp")
