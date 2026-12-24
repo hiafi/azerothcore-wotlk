@@ -37,16 +37,20 @@
 #include "GehennasLogic.h"
 #include "Map.h"
 #include "MoltenCoreKit.h"
+#include "MoltenCoreKitIds.h"
 #include "MoltenCoreRework.h"
 #include "MoltenCoreShared.h"
 #include "MoltenCoreTestCommand.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "ScriptedCreature.h"
+#include "SpawnedAdds.h"
 #include "StringFormat.h"
 #include <algorithm>
+#include <array>
 #include <limits>
 #include <map>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -71,6 +75,8 @@ namespace
         bool fist = false;
         bool storm = false;                     // a Rain of the Drought
         bool looked = false;                    // the fire is on the ground
+        bool shut = false;                      // registered with the cure shut
+        float pct = Tune::kFirePct;             // a tick, the same for whoever flees it and whoever stands in it
         Position at;                            // a Rain's
         ObjectGuid guard;                       // a Fist's Flamewaker
         std::vector<MechanicHandle> handles;
@@ -82,6 +88,7 @@ namespace
     {
         ObjectGuid player;
         bool fist = false;
+        float pct = 0.f;
     };
 
     struct OwnHits
@@ -99,6 +106,7 @@ namespace
         std::vector<Cure> cures;
         std::map<ObjectGuid, OwnHits> own;      // Fire hits of this fight not paid yet
         std::vector<MechanicHandle> parks;
+        std::array<ObjectGuid, 2> joined;       // the Flamewakers of this fight
         uint32 parkAtMs = 0;
         uint32 swapPollMs = 0;
         SwapPlan swap;
@@ -177,11 +185,18 @@ namespace
         {
             _arena.Reset();
             _f = FightState{};
-            if (!me->IsInWorld() || !me->IsAlive())
+            _idleMs = 0;
+            RaiseGuards();
+        }
+
+        // A restart in the middle of a fight: he loads whole, and a Flamewaker who had died stays away.
+        void UpdateIdle(uint32 diff) override
+        {
+            _idleMs += diff;
+            if (_idleMs < kRaisePollMs || InFight() || Won())
                 return;
-            for (uint32 spawn : kGuardSpawns)
-                if (Creature* guard = BySpawn(spawn); guard && !guard->IsAlive())
-                    guard->Respawn(true);
+            _idleMs = 0;
+            RaiseGuards();
         }
 
         void OnPull(Unit* who) override
@@ -189,13 +204,8 @@ namespace
             _f = FightState{};
             Mechanic::BeginEncounter(me, { .bossStateId = kSlot });
             _arena.Engage(me);
-            uint32 const perPlayer = Heroic() ? Tune::kGuardHealthHeroic : Tune::kGuardHealth;
-            for (std::size_t i = 0; i < kGuardSpawns.size(); ++i)
-                if (Creature* guard = Guard(i))
-                {
-                    ApplyAddHealth(guard, perPlayer * Clamped());
-                    DungeonKit::LinkPull(guard, who);
-                }
+            RaiseGuards();
+            Join(who);
             _curse.Clear(me);
             Describe();
             RenewParks();
@@ -222,6 +232,11 @@ namespace
 
         void OnBeat() override
         {
+            if (uint32 const late = Join(me->GetVictim()))
+            {
+                LogCycle("late", Acore::StringFormat("joined={} guards={}", late, GuardsAlive()));
+                RenewParks();
+            }
             if (_f.phase == Phase::Drought)
                 Wither();
         }
@@ -311,20 +326,37 @@ namespace
 
         // ---- the Flamewakers ----
 
-        Creature* BySpawn(uint32 spawn) const
+        void RaiseGuards()
         {
-            auto const range = me->GetMap()->GetCreatureBySpawnIdStore().equal_range(spawn);
-            for (auto it = range.first; it != range.second; ++it)
-                if (it->second && it->second->GetEntry() == NPC_FLAMEWAKER)
-                    return it->second;
-            return nullptr;
+            if (!me->IsInWorld() || !me->IsAlive())
+                return;
+            if (uint32 const asked = RaiseSpawns(me->GetMap(), kGuardSpawns, NPC_FLAMEWAKER))
+                Log("raise", Acore::StringFormat("asked={}", asked));
+        }
+
+        // A Flamewaker who stands and is not in the fight yet: both at the pull, and one that had to be raised first
+        // (or was still on its way home) as soon as it can. How many joined.
+        uint32 Join(Unit* who)
+        {
+            uint32 joined = 0;
+            for (std::size_t i = 0; i < kGuardSpawns.size(); ++i)
+            {
+                Creature* guard = Guard(i);
+                if (!guard || guard->IsInEvadeMode() || _f.joined[i] == guard->GetGUID())
+                    continue;
+                _f.joined[i] = guard->GetGUID();
+                ApplyAddHealth(guard, (Heroic() ? Tune::kGuardHealthHeroic : Tune::kGuardHealth) * Clamped());
+                DungeonKit::LinkPull(guard, who);
+                ++joined;
+            }
+            return joined;
         }
 
         // Alive, or nullptr.
         Creature* Guard(std::size_t i) const
         {
-            Creature* guard = BySpawn(kGuardSpawns[i]);
-            return guard && guard->IsInWorld() && guard->IsAlive() ? guard : nullptr;
+            Creature* guard = FindSpawn(me->GetMap(), kGuardSpawns[i], NPC_FLAMEWAKER);
+            return guard && guard->IsAlive() ? guard : nullptr;
         }
 
         uint32 GuardsAlive() const
@@ -386,9 +418,11 @@ namespace
             }
             if (phase == Phase::Dark)
                 Talk(EMOTE_DARK);
+            // A Fist raised before a Drought it lands in is shut already and keeps its circle.
             if (locked != wasLocked)
                 for (Fire& fire : _f.fires)
-                    Register(fire, now);
+                    if (fire.shut != ShutAtNext(fire, now))
+                        Register(fire, now);
             LogCycle(PhaseName(phase), Acore::StringFormat("n={} clock={}s players={}", _f.droughts, now / 1000,
                 Everyone().size()));
         }
@@ -422,6 +456,12 @@ namespace
 
         // ---- a scripted hit ----
 
+        // The brand of Koro Inspires whoever stands near a standard, and no percent hit reads the aura (rule 3).
+        static float Grown(Unit const* dealer, float pct)
+        {
+            return InspiredPct(pct, dealer->HasAura(MoltenCoreKit::SPELL_BRAND_INSPIRE));
+        }
+
         void Hit(Player* player, uint32 spell, float pct)
         {
             int32 const damage = int32(DungeonKit::RefFlatOn(me, player, pct));
@@ -439,7 +479,7 @@ namespace
                     continue;
                 ++_f.cured;
                 NoteOwn(cure.player);
-                Hit(p, cure.fist ? SPELL_FIST_CURE : SPELL_RAIN_CURE, Tune::kFirePct);
+                Hit(p, cure.fist ? SPELL_FIST_CURE : SPELL_RAIN_CURE, cure.pct);
                 if (cure.fist && p->IsAlive())
                     me->CastSpell(p, SPELL_FIST_STUN, true);
             }
@@ -460,8 +500,9 @@ namespace
                 return false;
             ++_f.volleys;
             me->CastSpell(me, SPELL_VOLLEY_CAST, true);
+            float const pct = Grown(me, Tune::kVolleyPct);
             for (Player* p : targets)
-                Hit(p, SPELL_VOLLEY, Tune::kVolleyPct);
+                Hit(p, SPELL_VOLLEY, pct);
             LogCycle("volley", Acore::StringFormat("n={} players={} phase={}", _f.volleys, targets.size(),
                 PhaseName(_f.phase)));
             return true;
@@ -480,6 +521,7 @@ namespace
                 Fire fire;
                 fire.landMs = now + Tune::kRainWarnMs;
                 fire.storm = storm;
+                fire.pct = Grown(me, Tune::kFirePct);
                 fire.at = p->GetPosition();
                 Register(fire, now);
                 _f.fires.push_back(std::move(fire));
@@ -501,11 +543,12 @@ namespace
             fire.landMs = now + Tune::kFistWindupMs;
             fire.fist = true;
             fire.guard = guard->GetGUID();
+            fire.pct = Grown(guard, Tune::kFirePct);
             guard->CastSpell(guard, SPELL_FIST_BAR, false);     // it stands still for its own bar
             Register(fire, now);
             _f.fires.push_back(std::move(fire));
             ++_f.fists;
-            LogCycle("fist", Acore::StringFormat("n={} guard={} cure={}", _f.fists, i, _f.phase != Phase::Drought));
+            LogCycle("fist", Acore::StringFormat("n={} guard={} cure={}", _f.fists, i, _f.fires.back().shut ? 0 : 1));
             return true;
         }
 
@@ -526,17 +569,28 @@ namespace
             return who;
         }
 
-        // `fire` as the cure stands now (open, or shut by a Drought), from its next tick on.
+        static std::optional<uint32> NextTick(Fire const& fire, uint32 now)
+        {
+            return fire.fist ? std::optional<uint32>(fire.landMs) : NextRainTick(fire.landMs, now);
+        }
+
+        bool ShutAtNext(Fire const& fire, uint32 now) const
+        {
+            std::optional<uint32> const next = NextTick(fire, now);
+            return next && CureShut(*next, Heroic());
+        }
+
+        // `fire` as the cure will stand at its next tick (open, or shut by a Drought), from that tick on.
         void Register(Fire& fire, uint32 now)
         {
             Drop(fire);
             Creature* guard = fire.fist ? ObjectAccessor::GetCreature(*me, fire.guard) : nullptr;
             if (fire.fist && (!guard || !guard->IsAlive() || now >= fire.landMs))
                 return;
-            std::optional<uint32> const next = fire.fist ? std::optional<uint32>(fire.landMs)
-                : NextRainTick(fire.landMs, now);
+            std::optional<uint32> const next = NextTick(fire, now);
             if (!next)
                 return;
+            fire.shut = CureShut(*next, Heroic());
             BossMechanics::Anchor const at = guard ? BossMechanics::Anchor(guard) : BossMechanics::Anchor(fire.at);
             float const radius = fire.fist ? Tune::kFistRadiusYd : Tune::kRainRadiusYd;
             Ms const warn(*next - now);
@@ -545,9 +599,9 @@ namespace
             auto zone = [&](BossMechanics::Eligibility const& who, bool shown)
             {
                 MechanicRef ref = Mechanic::Circle(me, at, radius, warn);
-                ref.Damage(Tune::kFirePct).TankDamage(Tune::kFirePct).School(SPELL_SCHOOL_FIRE)
+                ref.Damage(fire.pct).TankDamage(fire.pct).School(SPELL_SCHOOL_FIRE)
                     .Spell(fire.fist ? SPELL_FIST : SPELL_RAIN).Eligible(who).Within(FloorBounds(kSlot))
-                    .Tag(fire.fist ? TAG_FIST : _f.phase == Phase::Drought ? TAG_FIRESTORM : TAG_RAIN)
+                    .Tag(fire.fist ? TAG_FIST : fire.shut ? TAG_FIRESTORM : TAG_RAIN)
                     .OnHit([this](Unit* hit)
                     {
                         if (hit && hit->IsPlayer())
@@ -562,7 +616,7 @@ namespace
                 fire.handles.push_back(ref.Handle());
             };
 
-            if (_f.phase == Phase::Drought)
+            if (fire.shut)
             {
                 zone(BossMechanics::Eligibility{}, true);
                 return;
@@ -575,14 +629,15 @@ namespace
             BossMechanics::Ordering order;
             order.mostHealthBandPct = Tune::kCureHealthBandPct;
             bool const fist = fire.fist;
+            float const pct = fire.pct;
             MechanicRef soak = Mechanic::Soak(me, at, radius,
                 uint8(std::min<uint32>(Targets(Tune::kCurePerPlayers), 40)), warn);
             soak.Eligible(Cursed(Tune::kCureAtStacks, 255, fist ? Role::Melee | Role::Tank : Role::Any)).Order(order)
                 .OneClaimPerBot().MissedSoak(BossMechanics::MissedSoakMode::Never).Within(FloorBounds(kSlot))
-                .NoTelegraph().Tag(TAG_CURE).OnResolve([this, fist](BossMechanics::ResolveResult const& r)
+                .NoTelegraph().Tag(TAG_CURE).OnResolve([this, fist, pct](BossMechanics::ResolveResult const& r)
                 {
                     for (ObjectGuid const& guid : r.hits)
-                        _f.cures.push_back({ guid, fist });
+                        _f.cures.push_back({ guid, fist, pct });
                 });
             if (fist)
                 soak.HealerWithinTankReach();
@@ -724,6 +779,7 @@ namespace
         FightState _f;
         MoltenCoreKit::HealingCurse _curse;
         DungeonKit::ArenaGuard _arena;
+        uint32 _idleMs = 0;
     };
 
     // ---- the Flamewakers (11661; both spawns are his) ----

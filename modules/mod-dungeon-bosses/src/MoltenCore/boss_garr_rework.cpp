@@ -17,7 +17,7 @@
  *
  * The bots (section 10 #28 A, the kite's plan A): a Flee circle on the called one, for his own tank alone, toward a
  * marker in the pack's middle. KiteWalks says when. Between two calls a Park brings him back to 25 yd from the pack,
- * and another holds the pack 22 yd east of his spawn. The lines "garr trace" and "garr kite" are the drill's
+ * and another holds the pack 12 yd east of his spawn. The lines "garr trace" and "garr kite" are the drill's
  * (molten-core-kite-a, DrillMoltenCore.cpp), once a second of a call and once at its end: they judge the walk's lead on
  * the real fight.
  *
@@ -27,7 +27,7 @@
  * Mirrored stock code (AGENTS.md credit rule): Separation Anxiety cast on himself at the pull and the stock emote at a
  * call come from src/server/scripts/EasternKingdoms/BlackrockMountain/MoltenCore/boss_garr.cpp (untouched; authors from
  * its git history: Andrius Peleckas, T1ti, Kitzunu, Nefertumm, Maelthyr, Winfidonarleyan, Kargatum, Francesco Borzi,
- * Jelle Meeus, IntelligentQuantum, Yehonal, Andrew, sogladev, Grimdhex).
+ * Jelle Meeus, IntelligentQuantum, Yehonal, Andrew, sogladev, Grimdhex, 天鹭).
  */
 
 #include "ArenaGuard.h"
@@ -58,6 +58,7 @@
 #include "Random.h"
 #include "ScriptedCreature.h"
 #include "SharedDefines.h"
+#include "SpawnedAdds.h"
 #include "SpellAuras.h"
 #include "StringFormat.h"
 #include "TemporarySummon.h"
@@ -175,12 +176,19 @@ namespace
         {
             Forget();
             _arena.Reset();
-            if (!me->IsInWorld() || !me->IsAlive())
+            _idleMs = 0;
+            RaiseSworn();
+        }
+
+        // A restart in the middle of a fight: he loads whole, and those who had died stay away.
+        void UpdateIdle(uint32 diff) override
+        {
+            _idleMs += diff;
+            if (_idleMs < kRaisePollMs || InFight() || Won())
                 return;
 
-            for (uint32 spawn : kFireswornSpawns)
-                if (Creature* unit = BySpawn(spawn); unit && !unit->IsAlive())
-                    unit->Respawn(true);
+            _idleMs = 0;
+            RaiseSworn();
         }
 
         void OnPull(Unit* who) override
@@ -192,12 +200,8 @@ namespace
             options.bossStateId = kSlot;
             Mechanic::BeginEncounter(me, options);
 
-            for (uint32 spawn : kFireswornSpawns)
-                if (Creature* unit = BySpawn(spawn); unit && unit->IsAlive())
-                {
-                    Enlist(unit);
-                    DungeonKit::LinkPull(unit, who);
-                }
+            RaiseSworn();
+            Join(who);
 
             // Stock: whoever strays past 40 yd from him hits four times as hard.
             DoCastSelf(SPELL_SEPARATION_ANXIETY, true);
@@ -287,6 +291,14 @@ namespace
 
         void OnBeat() override
         {
+            if (uint32 const late = Join(me->GetVictim()))
+            {
+                DoCastSelf(SPELL_SEPARATION_ANXIETY, true);     // the fence, for them too
+                DropPackHold();
+                Fire("late", Acore::StringFormat("joined={} sworn={}", late, uint32(Living().size())));
+                Describe();
+            }
+
             FollowPack();
             if (_f.packHold && FightMs() - _f.packHoldAt >= Tune::kHoldRenewMs)
                 DropPackHold();
@@ -447,14 +459,32 @@ namespace
 
         // ---- the Firesworn ----
 
-        Creature* BySpawn(uint32 spawn) const
+        void RaiseSworn()
         {
-            auto const range = me->GetMap()->GetCreatureBySpawnIdStore().equal_range(spawn);
-            for (auto it = range.first; it != range.second; ++it)
-                if (it->second && it->second->GetEntry() == NPC_FIRESWORN)
-                    return it->second;
+            if (!me->IsInWorld() || !me->IsAlive())
+                return;
 
-            return nullptr;
+            if (uint32 const asked = RaiseSpawns(me->GetMap(), kFireswornSpawns, NPC_FIRESWORN))
+                Fire("raise", Acore::StringFormat("asked={}", asked));
+        }
+
+        // Every spawn of his that stands and is not in the fight yet: all eight at the pull, and one that had to be
+        // raised first, or was still on its way home, as soon as it can. How many joined.
+        uint32 Join(Unit* who)
+        {
+            uint32 joined = 0;
+            for (uint32 spawn : kFireswornSpawns)
+            {
+                Creature* unit = FindSpawn(me->GetMap(), spawn, NPC_FIRESWORN);
+                if (!unit || !unit->IsAlive() || unit->IsInEvadeMode()
+                    || std::find(_sworn.begin(), _sworn.end(), unit->GetGUID()) != _sworn.end())
+                    continue;
+
+                Enlist(unit);
+                DungeonKit::LinkPull(unit, who);
+                ++joined;
+            }
+            return joined;
         }
 
         void Enlist(Creature* unit)
@@ -1140,7 +1170,15 @@ namespace
             flee.Toward({ _marker.GetRawValue() });
             _k.hint = Mechanic::Circle(me, BossMechanics::Anchor(unit), Tune::kTouchYd + 3.f, 0ms)
                 .Persistent(Ms(Tune::kFuseMs), 500ms).Eligible(tank).NoTelegraph().Flee(flee)
-                .Within(BossMechanics::SpotBounds().Circle(_pack, Tune::kKiteBoundYd)).Tag(TAG_KITE).Handle();
+                .Within(KiteBounds()).Tag(TAG_KITE).Handle();
+        }
+
+        // One area: a second one would add to it, not cut it down (KiteFloor).
+        BossMechanics::SpotBounds KiteBounds() const
+        {
+            Vec2 const pack{ _pack.GetPositionX(), _pack.GetPositionY() };
+            return BoundsOf(Arena(ArenaRegion::Polygon(KiteFloor(_room, pack), _room.regions.front().zMin,
+                _room.regions.front().zMax)));
         }
 
         void StopWalk()
@@ -1249,6 +1287,7 @@ namespace
         ObjectGuid _called;
         ObjectGuid _marker;
         Position _pack;                         // the pack's middle
+        uint32 _idleMs = 0;
         bool _holds = false;
     };
 

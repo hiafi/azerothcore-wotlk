@@ -163,6 +163,22 @@ class GarrDataTest(unittest.TestCase):
                 with self.subTest(spell=spell_id):
                     self.assertFalse(int(row.get("dispel") or 0))
 
+    def test_the_kite_has_one_floor(self):
+        """R-1-3 M-1: two areas are a union, and a second Within replaces the first."""
+        walk = re.search(r"void Walk\(.*?\n        }", self.cpp, re.S).group(0)
+        self.assertEqual(re.findall(r"\.Within\((.*?\))\)", walk), ["KiteBounds()"])
+        bounds = re.search(r"SpotBounds KiteBounds\(.*?\n        }", self.cpp, re.S).group(0)
+        self.assertIn("KiteFloor(_room, pack)", bounds)
+        self.assertNotIn(".Circle(", bounds)
+
+    def test_the_dead_are_raised_and_late_ones_join(self):
+        """R-1-3 M-2, m-1: a corpse may be gone, and a forced spawn may appear only after the next pull."""
+        for hook in ("OnReset", "UpdateIdle", "OnPull"):
+            body = re.search(rf"void {hook}\(.*?\n        }}", self.cpp, re.S).group(0)
+            self.assertIn("RaiseSworn();", body, hook)
+        self.assertIn("Join(me->GetVictim())", re.search(r"void OnBeat\(.*?\n        }", self.cpp, re.S).group(0))
+        self.assertIn("RaiseSpawns(me->GetMap(), kFireswornSpawns", self.cpp)
+
     def test_inspire_is_the_brands(self):
         self.assertEqual(self._number("kInspiredPct"), _constants(BRANDS_DT).INSPIRE_DAMAGE_PCT)
 

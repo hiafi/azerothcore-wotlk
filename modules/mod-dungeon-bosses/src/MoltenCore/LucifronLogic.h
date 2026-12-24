@@ -105,6 +105,7 @@ namespace McLucifron
         static constexpr std::uint32_t kShockFirstMs = 5000;
         static constexpr std::uint32_t kShockEveryMs = 5000;
         static constexpr float kShockPct = 8.f;
+        static constexpr float kInspiredPct = 25.f;             // the brand of Koro (brands.py INSPIRE_DAMAGE_PCT)
         static constexpr float kRaidYd = 120.f;             // "the whole raid": the room and its doors
         // N1, H1 the curse round
         static constexpr std::uint32_t kCurseFirstMs = 15000;
@@ -255,10 +256,11 @@ namespace McLucifron
         return sum;
     }
 
-    // What a captive hits for; one who stood when the next wave was sent hits a quarter harder (once, never stacking).
-    constexpr float HitPct(float pct, bool empowered)
+    // What he or a captive hits for: a captive who stood when the next wave was sent hits a quarter harder (once, never
+    // stacking), and the brand of Koro Inspires whoever is near a standard.
+    constexpr float HitPct(float pct, bool empowered, bool inspired)
     {
-        return empowered ? pct * Tune::kEmpowerFactor : pct;
+        return pct * (empowered ? Tune::kEmpowerFactor : 1.f) * (inspired ? 1.f + Tune::kInspiredPct / 100.f : 1.f);
     }
 
     // N2d, H5: the Heal's percent of its target's health.

@@ -2,12 +2,14 @@
 // one dimension, the registry's budget and the brand beats against his busy window.
 #include "../src/MoltenCore/BrandsLogic.h"
 #include "../src/MoltenCore/GarrLogic.h"
+#include "../src/MoltenCore/SpawnedAddsLogic.h"
 #include "check.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <set>
 #include <string>
+#include <vector>
 
 using namespace McGarr;
 
@@ -17,6 +19,7 @@ namespace
     constexpr Vec2 kHome{ 691.018f, -498.387f };        // creature 56609, live
     constexpr float kHomeZ = -214.266f;
     constexpr Vec2 kPack{ Tune::kPackX, Tune::kPackY };
+    constexpr float kWanderYd = 10.f;                   // his idle wander, live
 
     void TestSlot()
     {
@@ -123,8 +126,20 @@ namespace
         Arena const room = ArenaFor(kSlot);
         auto const ok = [&room](Vec2 at) { return room.Contains(at, kHomeZ); };
         CHECK(ok(kHome) && ok(kPack));
-        CHECK(std::fabs(Distance(kHome, kPack) - 22.f) < 0.1f);
-        CHECK(!BossRest(kPack, kHome, kHome, ok));                  // he stands well at his spawn
+        CHECK(std::fabs(Distance(kHome, kPack) - 12.f) < 0.1f);
+        // Pulled anywhere in his 10 yd idle wander he stands too near the pack's spot, never on it: his tank has a
+        // place to take him to, in the room, and is there before the first call.
+        for (float yd = 0.f; yd <= kWanderYd; yd += 1.f)
+            for (int step = 0; step < 72; ++step)
+            {
+                Vec2 const pulled = Advance(kHome, static_cast<float>(step) * 3.14159265f / 36.f, yd);
+                CHECK(Distance(pulled, kPack) >= 1.9f);
+                std::optional<Vec2> const at = BossRest(kPack, pulled, kHome, ok);
+                bool const well = Distance(pulled, kPack) >= Tune::kBossRestNearYd;
+                CHECK(at.has_value() != well);
+                if (at)
+                    CHECK(ok(*at) && Distance(pulled, *at) / 7.f * 1000.f < float(Tune::kCallFirstMs) / 2.f);
+            }
         for (Vec2 const boss : { kPack, Advance(kPack, 1.f, 8.f), Advance(kPack, 3.f, 15.f), Advance(kPack, 4.f, 38.f),
             Advance(kPack, 0.f, 12.f), Advance(kPack, 5.f, 18.f) })
         {
@@ -145,6 +160,100 @@ namespace
 
         Vec2 const land = KnockLanding(kPack, { kPack.x + 3.f, kPack.y });
         CHECK(std::fabs(land.x - kPack.x - 13.f) < 0.01f && std::fabs(land.y - kPack.y) < 0.01f);
+    }
+
+    float EdgeYd(std::vector<Vec2> const& polygon, Vec2 p)
+    {
+        float best = 1000.f;
+        for (std::size_t i = 0; i < polygon.size(); ++i)
+        {
+            Vec2 const a = polygon[i];
+            Vec2 const b = polygon[(i + 1) % polygon.size()];
+            float const len = Distance(a, b);
+            float const u = std::clamp(((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (len * len), 0.f, 1.f);
+            best = std::min(best, Distance(p, { a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u }));
+        }
+        return best;
+    }
+
+    // The kite's floor: one polygon, and every point of it in the room and near the pack, wherever the pack stands.
+    void TestKiteFloor()
+    {
+        Arena const room = ArenaFor(kSlot);
+        CHECK(room.regions.size() == 1 && room.regions.front().kind == ArenaRegion::Kind::Polygon);
+        std::vector<Vec2> const& walls = room.regions.front().polygon;
+        // Why: the circle alone leaves the room, from the pack's spot and more so from where HANDOFF 3.7 had it.
+        constexpr Vec2 kOldPack{ 713.f, -498.f };
+        CHECK(!room.Contains(Advance(kPack, 0.f, Tune::kKiteBoundYd), kHomeZ));
+        CHECK(!room.Contains(Advance(kOldPack, 0.f, Tune::kKiteFleeFarYd), kHomeZ));
+
+        // The design's ring is 20 to 35 yd. Its near side lies in the floor all the way round, with room for a leg
+        // outside it. The old spot had 0.1 yd to spare in the east.
+        auto const nearSide = [&room](Vec2 pack)
+        {
+            std::vector<Vec2> const floor = KiteFloor(room, pack);
+            Arena const kite(ArenaRegion::Polygon(floor, room.regions.front().zMin, room.regions.front().zMax));
+            float least = 1000.f;
+            for (int deg = 0; deg < 360; ++deg)
+            {
+                float yd = 0.f;
+                while (yd < 40.f && kite.Contains(Advance(pack, float(deg) * 3.14159265f / 180.f, yd + 0.1f), kHomeZ))
+                    yd += 0.1f;
+                least = std::min(least, yd);
+            }
+            return least;
+        };
+        std::printf("garr kite floor: %.1f yd from the pack at its narrowest (%.1f from the old spot)\n",
+            nearSide(kPack), nearSide(kOldPack));
+        CHECK(Tune::kKiteFleeNearYd == 20.f && nearSide(kPack) > Tune::kKiteFleeNearYd);
+        CHECK(nearSide(kPack) > Tune::kBossRestYd && nearSide(kOldPack) < Tune::kBossRestYd);
+
+        for (Vec2 const pack : { kPack, kOldPack, kHome, Vec2{ 720.f, -490.f }, Vec2{ 705.f, -510.f },
+            Vec2{ 690.f, -480.f }, Vec2{ 670.f, -520.f }, Vec2{ 731.f, -498.f } })
+        {
+            std::vector<Vec2> const floor = KiteFloor(room, pack);
+            Arena const kite(ArenaRegion::Polygon(floor, room.regions.front().zMin, room.regions.front().zMax));
+            CHECK(floor.size() >= 3);
+            std::uint32_t cells = 0;
+            std::uint32_t bad = 0;
+            std::uint32_t lost = 0;
+            for (float x = 640.f; x <= 750.f; x += 0.5f)
+                for (float y = -550.f; y <= -450.f; y += 0.5f)
+                {
+                    Vec2 const p{ x, y };
+                    bool const in = room.Contains(p, kHomeZ);
+                    if (kite.Contains(p, kHomeZ))
+                    {
+                        ++cells;
+                        bad += !in || Distance(p, pack) > Tune::kKiteBoundYd + 0.01f
+                            || EdgeYd(walls, p) < Tune::kKiteEdgeYd - 0.8f;     // only at the skipped stub
+                    }
+                    // And no more is lost than the edge and the circle's 48 chords (and what a stub costs).
+                    else
+                        lost += in && Distance(p, pack) < Tune::kKiteBoundYd - 0.2f
+                            && EdgeYd(walls, p) > Tune::kKiteEdgeYd + 0.8f;
+                }
+            CHECK(cells > 1000 && bad == 0 && lost == 0);
+            for (Vec2 const& corner : floor)
+                CHECK(EdgeYd(walls, corner) > 1.f && room.Contains(corner, kHomeZ));
+        }
+
+        // A pack nowhere near: the room, never an empty floor (no bounds at all).
+        CHECK(KiteFloor(room, { 0.f, 0.f }).size() == walls.size());
+    }
+
+    void TestRaise()
+    {
+        constexpr std::int64_t kNow = 1000000;
+        CHECK(NeedOf(true, true, 0, kNow) == AddNeed::None);
+        CHECK(NeedOf(true, false, kNow + 7200, kNow) == AddNeed::Raise);
+        // The corpse is gone, or a restart loaded the room without it.
+        CHECK(NeedOf(false, false, kNow + 6900, kNow) == AddNeed::Force);
+        // Forced: its time is now, and the map looks every 5 s. Not asked again.
+        for (std::int64_t t = 0; t <= 6; ++t)
+            CHECK(NeedOf(false, false, kNow, kNow + t) == AddNeed::None);
+        // Never died: its grid is not loaded yet.
+        CHECK(NeedOf(false, false, 0, kNow) == AddNeed::None);
     }
 
     struct Ended
@@ -287,6 +396,8 @@ int main()
     TestNumbers();
     TestForecast();
     TestSpots();
+    TestKiteFloor();
+    TestRaise();
     TestKite();
     TestBudget();
     TestBrandBeats();

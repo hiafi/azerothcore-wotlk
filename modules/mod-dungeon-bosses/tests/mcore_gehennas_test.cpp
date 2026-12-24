@@ -108,6 +108,33 @@ namespace
         CHECK(heroic == want);
     }
 
+    // The cure is shut for exactly the hits that fall into a Drought, whenever their warning began.
+    void TestCureShut()
+    {
+        std::uint32_t across = 0;
+        for (std::uint32_t const offset : Tune::kFistOffsetMs)
+            for (std::uint32_t at = offset; at < 600000; at += Tune::kFistEveryMs)
+            {
+                std::uint32_t const land = at + Tune::kFistWindupMs;
+                CHECK(!CureShut(land, false));
+                std::uint32_t const loop = land % Tune::kLoopMs;
+                CHECK(CureShut(land, true) == (land >= Tune::kLoopMs && loop < Tune::kDroughtMs));
+                across += PhaseAt(at, true) != Phase::Drought && CureShut(land, true);
+                CHECK(!(PhaseAt(at, true) == Phase::Drought && !CureShut(land, true)));
+            }
+        CHECK(across == 10);        // 58 to 61, 118 to 121 ... 598 to 601
+        CHECK(!CureShut(59900, true) && CureShut(60000, true) && CureShut(79999, true) && !CureShut(80000, true));
+
+        // No Rain of the fight's own clock burns as a Drought begins: the last lands at 52 and hits last at 58.
+        for (std::uint32_t drought = Tune::kLoopMs; drought < 600000; drought += Tune::kLoopMs)
+            for (std::uint32_t t = 100; t < drought; t += 100)
+                if (std::optional<RainBeat> const rain = RainDue(t - 100, t, true); rain && !rain->storm)
+                    CHECK(!NextRainTick(rain->at + Tune::kRainWarnMs, drought - 1)
+                        || rain->at + Tune::kRainWarnMs > drought);
+
+        CHECK(InspiredPct(20.f, false) == 20.f && InspiredPct(20.f, true) == 25.f);
+    }
+
     void TestRainTicks()
     {
         std::uint32_t const land = 12000;
@@ -230,6 +257,7 @@ int main()
     TestSchedule();
     TestPhases();
     TestRains();
+    TestCureShut();
     TestRainTicks();
     TestBurn();
     TestSwaps();

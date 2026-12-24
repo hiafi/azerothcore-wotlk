@@ -239,7 +239,8 @@ protected:
     void OnFightEnd(DungeonKit::Raid::FightEnd why) override
     {
         _runner.Stop(me);
-        for (MechanicHandle const& h : { _f.leap.mark, _f.strike.mark, _f.burn[0], _f.burn[1], _f.apart, _f.park })
+        for (MechanicHandle const& h : { _f.leap.mark, _f.strike.mark, _f.burn[0], _f.burn[1], _f.burn[2],
+            _f.burn[3], _f.apart, _f.park })
             if (h)
                 Mechanic::Cancel(me, h);
         if (why == DungeonKit::Raid::FightEnd::Kill)
@@ -340,6 +341,7 @@ private:
         Position spot;
         uint32 landAtMs = 0;        // 0: none under way
         bool empowered = false;
+        bool inspired = false;      // of the mage, as he began
     };
 
     enum class HealEnd : uint8
@@ -403,7 +405,7 @@ private:
         StrikeRun strike;
         HealRun heal;
         HuntRun hunt;
-        std::array<MechanicHandle, 2> burn;     // the burning grounds: as designed, and of a mage bound again
+        std::array<MechanicHandle, 4> burn;     // the burning grounds: bit 0 a mage bound again, bit 1 Inspired
         MechanicHandle apart;       // bots: off a slowed player
         MechanicHandle park;        // bots: the warrior's place
         uint32 parkUntilMs = 0;
@@ -430,6 +432,12 @@ private:
     void Fired(char const* mechanic, std::string const& detail = {}) const
     {
         LogFiring(me, kBossKeys[kSlot], mechanic, FightMs(), detail);
+    }
+
+    // The brand of Koro Inspires whoever stands near a standard, and no percent hit reads the aura (rule 3).
+    static bool Inspired(Unit const* dealer)
+    {
+        return dealer->HasAura(MoltenCoreKit::SPELL_BRAND_INSPIRE);
     }
 
     // A percent of the reference row on one player (the tank row on a tank), whoever deals it.
@@ -699,7 +707,7 @@ private:
         ++_f.n.shocks;
         std::vector<Player*> const raid = MoltenCoreKit::LivingPlayers(me, Tune::kRaidYd);
         for (Player* p : raid)
-            Hit(me, p, SPELL_SHADOW_SHOCK, Tune::kShockPct);
+            Hit(me, p, SPELL_SHADOW_SHOCK, HitPct(Tune::kShockPct, false, Inspired(me)));
         Fired("shock", Acore::StringFormat("hit={}", raid.size()));
     }
 
@@ -792,7 +800,7 @@ private:
                 p->RemoveAurasDueToSpell(SPELL_CURSE_OF_DOOM);
                 Fired("doom", Acore::StringFormat("target={} weakness={} reckless={}", p->GetName(),
                     DungeonKit::Stacks(p, SPELL_WEAKNESS), p->HasAura(SPELL_CURSE_OF_RECKLESSNESS) ? 1 : 0));
-                Hit(me, p, SPELL_DOOM_HIT, Tune::kDoomPct);
+                Hit(me, p, SPELL_DOOM_HIT, HitPct(Tune::kDoomPct, false, Inspired(me)));
             }
     }
 
@@ -899,7 +907,7 @@ private:
 
         ++_f.n.leaps;
         bool const empowered = _f.party[KIND_WARRIOR].empowered;
-        float const pct = HitPct(Tune::kLeapPct, empowered);
+        float const pct = HitPct(Tune::kLeapPct, empowered, Inspired(warrior));
         Drop(_f.leap.mark);
         _f.leap.spot = target->GetPosition();
         _f.leap.jumpAtMs = now + Tune::kLeapWarnMs - Tune::kLeapFlightMs;
@@ -915,7 +923,7 @@ private:
     {
         ++_f.n.claps;
         warrior->CastSpell(warrior, SPELL_THUNDER_CLAP, true);
-        float const pct = HitPct(Tune::kClapPct, _f.party[KIND_WARRIOR].empowered);
+        float const pct = HitPct(Tune::kClapPct, _f.party[KIND_WARRIOR].empowered, Inspired(warrior));
         std::vector<Player*> const near = MoltenCoreKit::LivingPlayers(warrior, Tune::kClapYd);
         for (Player* p : near)
             Hit(warrior, p, SPELL_THUNDER_CLAP_HIT, pct);
@@ -930,7 +938,7 @@ private:
     {
         if (_f.strike.landAtMs && now >= _f.strike.landAtMs)
         {
-            Burn(_f.strike.spot, _f.strike.empowered);
+            Burn(_f.strike);
             _f.strike = StrikeRun();
         }
         Creature* mage = Standing(KIND_MAGE);
@@ -964,9 +972,10 @@ private:
         ++_f.n.strikes;
         Drop(_f.strike.mark);
         _f.strike.empowered = _f.party[KIND_MAGE].empowered;
+        _f.strike.inspired = Inspired(mage);
         _f.strike.spot = target->GetPosition();
         _f.strike.landAtMs = now + Tune::kStrikeCastMs;
-        float const pct = HitPct(Tune::kStrikePct, _f.strike.empowered);
+        float const pct = HitPct(Tune::kStrikePct, _f.strike.empowered, _f.strike.inspired);
         _f.strike.mark = Mechanic::Circle(me, BossMechanics::Anchor(_f.strike.spot), Tune::kStrikeYd,
             Ms(Tune::kStrikeCastMs)).Damage(pct).TankDamage(pct).Spell(SPELL_FLAMESTRIKE_HIT)
             .Color(BossMechanics::Color::Orange).Tag(TAG_FLAMESTRIKE).Handle();
@@ -976,13 +985,13 @@ private:
         return true;
     }
 
-    // The ground under a landed Flamestrike: one ZoneSet for every patch (a second for a mage bound again).
-    void Burn(Position const& at, bool empowered)
+    // The ground under a landed Flamestrike: one ZoneSet for every patch of one strength.
+    void Burn(StrikeRun const& strike)
     {
-        MechanicHandle& set = _f.burn[empowered ? 1 : 0];
+        MechanicHandle& set = _f.burn[(strike.empowered ? 1 : 0) + (strike.inspired ? 2 : 0)];
         if (!set)
         {
-            float const pct = HitPct(Tune::kBurnPct, empowered);
+            float const pct = HitPct(Tune::kBurnPct, strike.empowered, strike.inspired);
             set = Mechanic::ZoneSet(me, BossMechanics::ZoneSets::Spec().Tick(Ms(Tune::kBurnTickMs))).Damage(pct)
                 .TankDamage(pct).School(kSchoolFire).Spell(SPELL_FLAMESTRIKE_BURN)
                 .Color(BossMechanics::Color::Orange).Tag(TAG_FLAMESTRIKE_BURN).Handle();
@@ -990,8 +999,8 @@ private:
         if (!set)
             return;
 
-        Mechanic::ZoneSetAdd(me, set, at, Tune::kStrikeYd, Ms(Tune::kBurnGraceMs), Ms(Tune::kBurnMs));
-        if (Creature* look = me->SummonCreature(MoltenCoreKit::NPC_KIT_STALKER, at, TEMPSUMMON_TIMED_DESPAWN,
+        Mechanic::ZoneSetAdd(me, set, strike.spot, Tune::kStrikeYd, Ms(Tune::kBurnGraceMs), Ms(Tune::kBurnMs));
+        if (Creature* look = me->SummonCreature(MoltenCoreKit::NPC_KIT_STALKER, strike.spot, TEMPSUMMON_TIMED_DESPAWN,
             Tune::kBurnGraceMs + Tune::kBurnMs))
         {
             look->SetReactState(REACT_PASSIVE);
@@ -1179,7 +1188,7 @@ private:
         _runner.Start(me, rogue, prey, std::move(spec));
         if (rogue->IsAIEnabled)
             rogue->AI()->AttackStart(prey);
-        float const pct = HitPct(Tune::kAmbushPct, _f.party[KIND_ROGUE].empowered);
+        float const pct = HitPct(Tune::kAmbushPct, _f.party[KIND_ROGUE].empowered, Inspired(rogue));
         Fired("ambush", Acore::StringFormat("target={} pct={:.0f}", prey->GetName(), pct));
         Hit(rogue, prey, SPELL_AMBUSH, pct);
     }

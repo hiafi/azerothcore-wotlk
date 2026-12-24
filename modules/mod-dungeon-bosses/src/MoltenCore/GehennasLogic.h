@@ -88,6 +88,7 @@ namespace McGehennas
         constexpr std::uint32_t kRainTickMs = 2000;
         constexpr float kRainRadiusYd = 10.f;
         constexpr float kFirePct = 20.f;                    // a Rain tick and a Fist
+        constexpr float kInspiredPct = 25.f;                // the brand of Koro (brands.py INSPIRE_DAMAGE_PCT)
 
         constexpr std::uint32_t kVolleyEveryMs = 5000;
         constexpr std::uint32_t kVolleyOffsetMs = 2500;
@@ -162,6 +163,19 @@ namespace McGehennas
         if (ms >= Tune::kLoopMs && loop < Tune::kDroughtMs)
             return Phase::Drought;
         return loop >= Tune::kDarkFromMs ? Phase::Dark : Phase::Burning;
+    }
+
+    // Nobody is let into a fire that hits in a Drought: it could cure nothing and nobody heals its damage. Asked for
+    // the tick, not for the moment of the warning: the Fist raised at 58 of a loop lands at 61.
+    constexpr bool CureShut(std::uint32_t hitMs, bool heroic)
+    {
+        return PhaseAt(hitMs, heroic) == Phase::Drought;
+    }
+
+    // What an Inspired unit hits for.
+    constexpr float InspiredPct(float pct, bool inspired)
+    {
+        return inspired ? pct * (1.f + Tune::kInspiredPct / 100.f) : pct;
     }
 
     constexpr char const* PhaseName(Phase p)

@@ -195,6 +195,23 @@ class LucifronDataTest(unittest.TestCase):
                      "SPELL_HUNTED", "SPELL_FLAMESTRIKE_GROUND"):
             self.assertEqual([aura for aura, _ in self._auras(name)], [DUMMY], name)
 
+    def test_the_marks_end_with_the_map(self):
+        """The core drops these at a logout, before it saves, and at a login: a mark without an end cannot stay."""
+        for name in ("SPELL_CURSE_OF_DOOM", "SPELL_CURSE_OF_ELEMENTS", "SPELL_WEAKNESS", "SPELL_CURSE_OF_EXHAUSTION",
+                     "SPELL_CURSE_OF_RECKLESSNESS", "SPELL_HUNTED"):
+            self.assertTrue(self._raw(name)["AuraInterruptFlags"] & 0x00080000, name)
+
+    def test_inspire_reaches_every_hit(self):
+        """R-1-3 m-4: no percent hit reads the brand's aura (HANDOFF 3.5 rule 3)."""
+        brands = (PACKAGE / "brands.py").read_text(encoding="utf-8")
+        self.assertEqual(self._number("kInspiredPct"),
+                         int(re.search(r"^INSPIRE_DAMAGE_PCT = (\d+)", brands, re.M).group(1)))
+        self.assertEqual(self.cpp.count("HitPct("), self.cpp.count("HitPct(Tune::"))
+        for call in re.findall(r"HitPct\(Tune::.*?;", self.cpp):
+            self.assertRegex(call, "[Ii]nspired")
+        for call in re.findall(r"Hit\((?:me|warrior|rogue), .*?;", self.cpp):
+            self.assertRegex(call, r"HitPct\(|, pct\);")
+
     def test_the_clocks(self):
         self.assertEqual(int(self._spell("SPELL_CURSE_OF_DOOM")["duration_ms"]),
                          self._number("kDoomMs") + self._number("kDoomSlackMs"))

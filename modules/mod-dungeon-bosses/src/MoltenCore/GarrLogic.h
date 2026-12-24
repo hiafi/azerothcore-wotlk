@@ -19,6 +19,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 namespace McGarr
 {
@@ -121,7 +122,9 @@ namespace McGarr
         static constexpr float kInspiredPct = 25.f;
 
         // ---- the bots ----
-        static constexpr float kPackX = 713.f;                              // HANDOFF 3.7: 22 yd east of his spawn
+        // 12 yd east of his spawn: the kite's floor reaches 29 yd from here on every side. From HANDOFF 3.7's spot,
+        // 10 yd nearer the east wall, it was 20, and a kite cut through the ring (orchestrator's ruling, 2026-12-23).
+        static constexpr float kPackX = 703.f;
         static constexpr float kPackY = -498.f;
         static constexpr float kPackHoldYd = 4.f;
         static constexpr float kReforgeRingYd = 3.f;
@@ -146,7 +149,10 @@ namespace McGarr
         static constexpr float kKiteRestYd = 2.5f;                          // walking, he stops this much farther out
         static constexpr float kKiteFleeNearYd = 20.f;
         static constexpr float kKiteFleeFarYd = 28.f;
-        static constexpr float kKiteBoundYd = 33.f;                         // his tank's spots; he trails a few yards
+        // His tank's spots: this far from the pack at most (he trails a few yards) and in the room (KiteFloor).
+        static constexpr float kKiteBoundYd = 33.f;
+        static constexpr float kKiteEdgeYd = 2.5f;                         // a bot ends a leg up to 2 yd beside it
+        static constexpr float kKiteStubYd = 2.f;                          // walls shorter than this are not set in
         static constexpr float kKiteLegYd = 8.f;
         // The forecast of the kill: the raid's design pace until it has shown its own, and stretched, since a guess
         // too short lets the marcher touch him and one too long only walks him a little farther.
@@ -284,6 +290,60 @@ namespace McGarr
     {
         return gapYd < Tune::kTouchYd + Tune::kKiteSpareYd + speed * std::min(Tune::kWalkLeadS, leftS)
             + (walking ? Tune::kKiteRestYd : 0.f);
+    }
+
+    // `floor` cut down to the left side of the line from `a` to `b` (Sutherland-Hodgman).
+    inline std::vector<Vec2> CutLeft(std::vector<Vec2> const& floor, Vec2 a, Vec2 b)
+    {
+        auto const side = [&a, &b](Vec2 p) { return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x); };
+        std::vector<Vec2> kept;
+        for (std::size_t i = 0; i < floor.size(); ++i)
+        {
+            Vec2 const from = floor[i];
+            Vec2 const to = floor[(i + 1) % floor.size()];
+            float const s = side(from);
+            float const e = side(to);
+            if (s >= 0.f)
+                kept.push_back(from);
+            if ((s >= 0.f) != (e >= 0.f))
+            {
+                float const t = s / (s - e);
+                kept.push_back({ from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t });
+            }
+        }
+        return kept;
+    }
+
+    // The kite's floor, as ONE polygon: his room, kKiteEdgeYd in from its edge, cut down to the circle of kKiteBoundYd
+    // round the pack. Two bounds cannot say that (the registry reads two areas as "either" and a second Within replaces
+    // the first), and the circle alone reaches 10 yd past the room's east edge: his tank would leave the room and he
+    // after him. A pack so far off that nothing is left gives the whole room.
+    inline std::vector<Vec2> KiteFloor(Arena const& room, Vec2 pack, float edgeYd = Tune::kKiteEdgeYd)
+    {
+        constexpr int kSides = 48;
+        if (room.regions.empty())
+            return {};
+
+        std::vector<Vec2> const& walls = room.regions.front().polygon;
+        std::vector<Vec2> floor = walls;
+        for (std::size_t i = 0; i < walls.size(); ++i)
+        {
+            // The polygons run counterclockwise: the room is on each wall's left. A stub's line would cut the room.
+            Vec2 const a = walls[i];
+            Vec2 const b = walls[(i + 1) % walls.size()];
+            if (Distance(a, b) < Tune::kKiteStubYd)
+                continue;
+
+            float const in = BearingTo(a, b) + 3.14159265f / 2.f;
+            floor = CutLeft(floor, Advance(a, in, edgeYd), Advance(b, in, edgeYd));
+        }
+        for (int i = 0; i < kSides; ++i)
+        {
+            float const turn = 2.f * 3.14159265f / float(kSides);
+            floor = CutLeft(floor, Advance(pack, turn * float(i), Tune::kKiteBoundYd),
+                Advance(pack, turn * float(i + 1), Tune::kKiteBoundYd));
+        }
+        return floor.size() >= 3 ? floor : walls;
     }
 
     // Where his tank holds him between two calls: kBossRestYd from the pack, on the side he is on, turned to the

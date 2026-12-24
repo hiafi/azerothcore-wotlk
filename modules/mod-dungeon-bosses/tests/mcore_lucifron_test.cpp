@@ -179,8 +179,11 @@ namespace
         CHECK(kCaptives[KIND_MAGE].still && kCaptives[KIND_PRIEST].still);
         CHECK(!kCaptives[KIND_WARRIOR].still && !kCaptives[KIND_ROGUE].still);
 
-        CHECK(Near(HitPct(60.f, false), 60.f));
-        CHECK(Near(HitPct(60.f, true), 75.f));
+        CHECK(Near(HitPct(60.f, false, false), 60.f));
+        CHECK(Near(HitPct(60.f, true, false), 75.f));
+        // Koro's standard: a quarter more, on top of the other quarter.
+        CHECK(Near(HitPct(60.f, false, true), 75.f));
+        CHECK(Near(HitPct(60.f, true, true), 93.75f));
         CHECK(HealPct(false, 0) == 5 && HealPct(false, 3) == 5);
         CHECK(HealPct(true, 0) == 5 && HealPct(true, 3) == 20);     // the design's "20% back"
 

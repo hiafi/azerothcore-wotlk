@@ -20,6 +20,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace McMagmadar
@@ -90,6 +91,7 @@ namespace McMagmadar
         static constexpr std::uint32_t kBreathAtMs = 18000;
         static constexpr std::uint32_t kBreathCastMs = 2000;
         static constexpr float kBreathAngleDeg = 54.f;
+        static constexpr std::uint32_t kBreathLateMs = 500;     // a cone that never answered: the tank's part anyway
         static constexpr float kBreathYd = 35.f;
         static constexpr float kBreathPct = 60.f;
         static constexpr float kBurstPct = 4.f;
@@ -241,6 +243,56 @@ namespace McMagmadar
     {
         return { kBossSpots[kSlot].x, kBossSpots[kSlot].y };
     }
+
+    // The breath hits twice over: the registry's cone takes everyone but his victim, and the script the victim, who is
+    // also the one the taunt relieves. Both have to mean the same player, so the cone's resolve names him (and where
+    // the cone lay) and the script's part waits for it. On two clocks, a taunt between them would burn the old tank
+    // twice, the second time Scorched.
+    class BreathBlow
+    {
+    public:
+        struct Aim
+        {
+            std::uint64_t victim = 0;   // raw guid; 0: nobody
+            Vec2 at;
+            float facing = 0.f;
+        };
+
+        // `cone`: the registry took it, so a resolve will come.
+        void Cast(bool cone)
+        {
+            *this = BreathBlow();
+            _cone = cone;
+        }
+
+        // From the cone's resolve: a note only (rule 11). The first one counts.
+        void Resolved(Aim const& aim)
+        {
+            if (_cone && !_aim)
+                _aim = aim;
+        }
+
+        // The clock's landing. Before it nothing lands, even with the cone gone a tick early.
+        void Due(std::uint32_t nowMs) { _dueMs = nowMs; }
+
+        bool Lands(std::uint32_t nowMs) const
+        {
+            return _dueMs && (!_cone || _aim || nowMs >= *_dueMs + Tune::kBreathLateMs);
+        }
+
+        // Once: whom it hit; nullopt: no cone told.
+        std::optional<Aim> Take()
+        {
+            std::optional<Aim> const aim = _aim;
+            *this = BreathBlow();
+            return aim;
+        }
+
+    private:
+        std::optional<Aim> _aim;
+        std::optional<std::uint32_t> _dueMs;
+        bool _cone = false;
+    };
 
     // The circle of `radius` round `at` meets his cone.
     inline bool ConeTouches(Vec2 source, float facing, Vec2 at, float radius)

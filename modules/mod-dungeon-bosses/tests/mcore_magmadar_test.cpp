@@ -152,6 +152,44 @@ namespace
         CHECK(Burned(pools, {}, true).empty());
     }
 
+    // The breath's two halves mean one tank, whichever of the two clocks is first.
+    void TestBreathBlow()
+    {
+        constexpr std::uint64_t kOld = 11;
+        BreathBlow b;
+        CHECK(!b.Lands(0) && !b.Lands(100000));     // no breath
+
+        // The cone resolves a tick before the clock, a taunt comes between: still the old tank, once.
+        b.Cast(true);
+        b.Resolved({ kOld, { 1.f, 2.f }, 3.f });
+        CHECK(!b.Lands(19900));
+        b.Due(20000);
+        CHECK(b.Lands(20000));
+        std::optional<BreathBlow::Aim> aim = b.Take();
+        CHECK(aim && aim->victim == kOld && aim->at.x == 1.f && aim->facing == 3.f);
+        CHECK(!b.Lands(20100) && !b.Lands(60000));
+
+        // The clock first: it waits for the cone.
+        b.Cast(true);
+        b.Due(40000);
+        CHECK(!b.Lands(40000) && !b.Lands(40400));
+        b.Resolved({ kOld, {}, 0.f });
+        b.Resolved({ 12, {}, 0.f });                // only the first tells
+        CHECK(b.Lands(40100));
+        aim = b.Take();
+        CHECK(aim && aim->victim == kOld);
+
+        // A cone that never tells: half a second, then without it. One the registry refused: at once.
+        b.Cast(true);
+        b.Due(60000);
+        CHECK(!b.Lands(60499) && b.Lands(60500) && !b.Take());
+        b.Cast(false);
+        b.Due(80000);
+        CHECK(b.Lands(80000) && !b.Take());
+        // Well before the next marks look at the lane.
+        CHECK(Tune::kBreathLateMs < Tune::kMarksAtMs);
+    }
+
     void TestNextLane()
     {
         Vec2 const source = Post();
@@ -224,6 +262,7 @@ int main()
     TestCounts();
     TestCone();
     TestChain();
+    TestBreathBlow();
     TestNextLane();
     TestSpots();
     return Report("mcore_magmadar_test");

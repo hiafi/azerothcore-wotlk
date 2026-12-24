@@ -106,6 +106,7 @@ namespace
         std::vector<MechanicHandle> marks;
         MechanicHandle hint;
         MechanicHandle cone;
+        BreathBlow breath;
         MechanicHandle tankSpot;
 
         uint32 bombs = 0;
@@ -235,8 +236,10 @@ namespace
             if (now >= _f.testLandAt)
             {
                 _f.testLandAt = kNever;
-                Land();
+                _f.breath.Due(now);
             }
+            if (_f.breath.Lands(now))
+                Land();
 
             RunBursts(now);
             FaceTank(diff);
@@ -329,7 +332,7 @@ namespace
                 case Beat::Frenzy: Frenzy(); break;
                 case Beat::NextLane: PickNextLane(); break;
                 case Beat::Breath: Breath(); break;
-                case Beat::Land: Land(); break;
+                case Beat::Land: _f.breath.Due(FightMs()); break;
             }
         }
 
@@ -618,7 +621,18 @@ namespace
                 {
                     if (serial == _serial && hit && hit->IsPlayer())
                         ++_f.breathHits;
+                }).OnResolve([this, serial](BossMechanics::ResolveResult const& /*result*/)
+                {
+                    if (serial != _serial)
+                        return;
+
+                    BreathBlow::Aim aim;
+                    aim.victim = me->GetVictim() ? me->GetVictim()->GetGUID().GetRawValue() : 0;
+                    aim.at = DungeonKit::PlaneOf(me);
+                    aim.facing = me->GetOrientation();
+                    _f.breath.Resolved(aim);
                 }).Handle();
+            _f.breath.Cast(bool(_f.cone));
             LogCycle("breath", Acore::StringFormat("lane={} facing={:.0f} tank={}", _f.lane,
                 me->GetOrientation() * 180.f / DungeonKit::kPi,
                 me->GetVictim() ? me->GetVictim()->GetName() : std::string("-")));
@@ -626,16 +640,28 @@ namespace
 
         void Land()
         {
+            std::optional<BreathBlow::Aim> aim = _f.breath.Take();
+            if (!aim)
+            {
+                // The cone never told: it may not burn anyone after this.
+                if (_f.cone)
+                    Mechanic::Cancel(me, _f.cone);
+                Log("landed", "no resolve");
+                aim = BreathBlow::Aim{ me->GetVictim() ? me->GetVictim()->GetGUID().GetRawValue() : 0,
+                    DungeonKit::PlaneOf(me), me->GetOrientation() };
+            }
             _f.cone = {};
             ++_f.breaths;
-            Vec2 const at = DungeonKit::PlaneOf(me);
-            float const facing = me->GetOrientation();
+            Vec2 const at = aim->at;
+            float const facing = aim->facing;
             // The pools first: the tank takes their burst before Scorched is on it.
             Light(PoolsInCone(_pools.All(), at, facing), "breath");
             RunBursts(FightMs());
 
-            Player* tank = me->GetVictim() ? me->GetVictim()->ToPlayer() : nullptr;
-            bool const hit = tank && ConeTouches(at, facing, DungeonKit::PlaneOf(tank), tank->GetCombatReach());
+            // Whom the cone left out, whoever holds him by now.
+            Player* tank = aim->victim ? ObjectAccessor::GetPlayer(*me, ObjectGuid(aim->victim)) : nullptr;
+            bool const hit = tank && tank->IsAlive() && ConeTouches(at, facing, DungeonKit::PlaneOf(tank),
+                tank->GetCombatReach());
             if (hit)
             {
                 DungeonKit::RegistryHitSpec spec;

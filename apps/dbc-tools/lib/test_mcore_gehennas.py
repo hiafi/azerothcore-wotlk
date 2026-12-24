@@ -154,6 +154,24 @@ class GehennasDataTest(unittest.TestCase):
                 self.assertTrue(self._spell(name)["raw_overrides"]["AuraInterruptFlags"] & CHANGE_MAP)
                 self.assertIn(name, re.search(r"void FightAuras.*?\n        }", self.cpp, re.S).group(0))
 
+    def test_inspire_reaches_every_hit(self):
+        """R-1-3 m-4: no percent hit reads the brand's aura (HANDOFF 3.5 rule 3)."""
+        brands = (PACKAGE / "brands.py").read_text(encoding="utf-8")
+        self.assertEqual(self._tune("kInspiredPct"),
+                         int(re.search(r"^INSPIRE_DAMAGE_PCT = (\d+)", brands, re.M).group(1)))
+        for percent in ("kFirePct", "kVolleyPct"):
+            uses = [line for line in self.cpp.splitlines() if f"Tune::{percent}" in line
+                    and not line.startswith("        float pct = ")]     # Fire's own default
+            self.assertTrue(uses and all("Grown(" in line for line in uses), percent)
+
+    def test_the_dead_are_raised_and_late_ones_join(self):
+        """R-1-3 M-2, m-1: a corpse may be gone, and a forced spawn may appear only after the next pull."""
+        for hook in ("OnReset", "UpdateIdle", "OnPull"):
+            body = re.search(rf"void {hook}\(.*?\n        }}", self.cpp, re.S).group(0)
+            self.assertIn("RaiseGuards();", body, hook)
+        self.assertIn("Join(me->GetVictim())", re.search(r"void OnBeat\(.*?\n        }", self.cpp, re.S).group(0))
+        self.assertIn("RaiseSpawns(me->GetMap(), kGuardSpawns", self.cpp)
+
     def test_the_hits(self):
         # The shared curse counts Fire hits by school: all four fires are Fire, the bolt is not.
         for name, school, resolve in (("SPELL_RAIN", FIRE, True), ("SPELL_RAIN_CURE", FIRE, False),
