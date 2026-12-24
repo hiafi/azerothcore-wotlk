@@ -90,7 +90,8 @@ during a fight.
 - A ghost that leaves the raid is raised where it arrives, at half health.
 - A ghost that logs out has no body, so the core loads it alive at half health: outside the raid while the fight runs
   (nobody enters a raid with an encounter in progress), and also when the fight is over by then.
-- A resurrection offered before the release can still be accepted; none can be cast on a released player.
+- Combat resurrections still work on a released player and put them back in the fight: Rebirth, a soulstone,
+  Reincarnation, and any resurrection offered before the release. Bot druids cast Rebirth on ghosts too.
 
 Threads: the reached check runs from `AllMapScript::OnMapUpdate` and reads the manager's per-instance maps without a
 lock. That is safe only with `MapUpdate.Threads = 1` (the live setting); with more map threads, guard the manager's
