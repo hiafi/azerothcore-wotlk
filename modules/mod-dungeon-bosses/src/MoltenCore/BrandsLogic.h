@@ -257,6 +257,7 @@ namespace MoltenCoreKit
         static constexpr std::uint32_t kKoroLifeMs = 60000;
         // Theri: a burning chain
         static constexpr std::uint32_t kTheriLifeMs = 10000;
+        static constexpr std::uint32_t kTheriWarnMs = 2000;     // of its life: it is seen, but burns nobody yet
         static constexpr float kTheriWidth = 2.f;
         static constexpr float kTheriPct = 40.f;
         static constexpr float kTheriTogetherYd = 6.f;          // the pair's bots gather within this

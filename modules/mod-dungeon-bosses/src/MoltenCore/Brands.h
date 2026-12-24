@@ -19,7 +19,7 @@
  *   Mazj   a portal pair on two players; 3 s later 40% Arcane within 10 yd of each, Weakened
  *   Zeth   one Living Bomb, 8 s: 60% within 15 yd, 30% to its carrier. Its own spell id, never Geddon's
  *   Koro   a flame spear, 8 yd, 2 s, 40%, Weakened; then a standard for 60 s: Standards
- *   Theri  a burning chain between two players for 10 s: 40% to anyone else who crosses it, Weakened
+ *   Theri  a chain between two players for 10 s, burning after 2 s: 40% to anyone else who crosses it, Weakened
  *
  * The hard mode phase (D10H) switches the running director over with BeginTurning: the fixed order from 0:05 every
  * 20 s, and `onTurned(brand)` when the raid turned one on him; that brand never fires again.

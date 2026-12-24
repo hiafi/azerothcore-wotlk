@@ -26,25 +26,39 @@ namespace DungeonKit
         _b = b->GetGUID();
         _judge = CrossingJudge(_spec.width / 2.f);
         _active = true;
-        SetLit(owner, true);
+        if (_spec.warn.count() > 0)
+        {
+            _warning = true;
+            Light(owner, a, b, _spec.warn);
+        }
+        else
+            SetLit(owner, true);
         return true;
     }
 
-    void LiveChain::Light(Creature* owner, Unit* a, Unit* b)
+    void LiveChain::Light(Creature* owner, Unit* a, Unit* b, Milliseconds warn)
     {
         Milliseconds const left = _spec.life.count() > 0
-            ? std::max(Milliseconds(kPollMs), _spec.life - Milliseconds(_ageMs)) : kWholeFight;
+            ? std::max(Milliseconds(kPollMs), _spec.life - Milliseconds(_ageMs) - warn) : kWholeFight;
         BossMechanics::Eligibility who;
         who.excludeAuras = _spec.excludeAuras;
-        _zone = Mechanic::Line(owner, BossMechanics::Anchor(a), BossMechanics::Anchor(b), _spec.width, 0ms)
+        _zone = Mechanic::Line(owner, BossMechanics::Anchor(a), BossMechanics::Anchor(b), _spec.width, warn)
             .LiveLength().Persistent(left, 1000ms).Eligible(who).NoTelegraph().NoCross().Tag(_spec.tag);
     }
 
     void LiveChain::SetLit(Creature* owner, bool lit)
     {
-        if (!_active || lit == _lit || !owner)
+        if (!_active || !owner || (lit == _lit && !_warning))
             return;
+        if (_warning)       // the script decides before the warning is over
+        {
+            _warning = false;
+            if (_zone)
+                Mechanic::Cancel(owner, _zone);
+            _zone = {};
+        }
         _lit = lit;
+        _acrossAtMs = _ageMs;
         _judge.Clear();     // whoever stands in it as it lights is hit by the next poll
         _across.Reset();
         if (!lit)
@@ -57,7 +71,7 @@ namespace DungeonKit
         Unit* a = ObjectAccessor::GetUnit(*owner, _a);
         Unit* b = ObjectAccessor::GetUnit(*owner, _b);
         if (a && b)
-            Light(owner, a, b);
+            Light(owner, a, b, 0ms);
     }
 
     void LiveChain::Update(Creature* owner, uint32 diff)
@@ -81,6 +95,12 @@ namespace DungeonKit
         {
             Finish(owner, false);
             return;
+        }
+        if (_warning && _ageMs >= static_cast<uint32>(_spec.warn.count()))
+        {
+            _warning = false;       // the bots' line stays: it was registered with this warning
+            _lit = true;
+            _acrossAtMs = _ageMs;
         }
         if (!_lit)
             return;
@@ -147,6 +167,7 @@ namespace DungeonKit
         _acrossAtMs = 0;
         _active = false;
         _lit = false;
+        _warning = false;
     }
 
     uint32 LiveChain::AcrossMs(Creature* owner, Position const& center, float radius)

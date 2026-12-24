@@ -241,6 +241,9 @@ namespace
         CHECK(BrandTune::kBlazHealthPerPlayer == 5000 && BrandTune::kBlazTouchPct == 60.f
             && BrandTune::kBlazKillPct == 40.f);
         CHECK(BrandTune::kZethPct == 60.f && BrandTune::kZethCarrierPct == 30.f && BrandTune::kZethFuseMs == 8000);
+        // The chain warns before it burns, and burns long enough to be turned on Ragnaros.
+        CHECK(BrandTune::kTheriWarnMs == 2000);
+        CHECK(BrandTune::kTheriWarnMs + TurnTune::kChainMs < BrandTune::kTheriLifeMs);
         CHECK(BrandTune::kMazjPct == 40.f && BrandTune::kTheriPct == 40.f && BrandTune::kKressPct == 25.f);
     }
 }

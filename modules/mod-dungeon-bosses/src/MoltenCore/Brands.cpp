@@ -594,6 +594,7 @@ namespace MoltenCoreKit
         DungeonKit::ChainSpec spec;
         spec.width = BrandTune::kTheriWidth;
         spec.life = Ms(BrandTune::kTheriLifeMs);
+        spec.warn = Ms(BrandTune::kTheriWarnMs);
         spec.pct = BrandTune::kTheriPct;
         spec.tankPct = BrandTune::kTheriPct;
         spec.school = kSchoolFire;

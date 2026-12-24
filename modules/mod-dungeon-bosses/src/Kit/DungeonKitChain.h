@@ -11,6 +11,8 @@
  *           both ends carry).
  *   lit     SetLit(false) leaves the chain cold: no hit, no bot zone (Golemagg's slack chain). Its look is the
  *           script's.
+ *   warn    with spec.warn the chain is there but cold for that long after Start: no hit, while the bots already see
+ *           its line and step out. Then it is lit; whoever still stands in it is hit. Part of its life.
  *   ends    a chain whose end dies or leaves the map is over (onEnd), as is one past its life.
  *
  *     DungeonKit::LiveChain _chain;
@@ -41,6 +43,7 @@ namespace DungeonKit
         float width = 2.f;                  // yd, the whole line
         float zBand = 6.f;                  // yd above or below the line's height that still cross it
         Milliseconds life{ 0 };             // 0: until Stop or an end is gone
+        Milliseconds warn{ 0 };             // from Start to the first judged poll; 0: lit at once
         float pct = 40.f;                   // % of the reference non-tank row
         float tankPct = -1.f;               // >= 0: the tank takes this % of tank health instead
         uint8 school = 2;                   // SPELL_SCHOOL_FIRE
@@ -59,7 +62,8 @@ namespace DungeonKit
         static constexpr uint32 kPollMs = 100;
         static constexpr Milliseconds kWholeFight{ 4 * 3600 * 1000 };
 
-        // Between `a` and `b` (either may be a player or a creature), lit at once. False: a side is missing.
+        // Between `a` and `b` (either may be a player or a creature), lit at once or after spec.warn. False:
+        // a side is missing.
         bool Start(Creature* owner, Unit* a, Unit* b, ChainSpec spec);
         void SetLit(Creature* owner, bool lit);
         void Update(Creature* owner, uint32 diff);
@@ -74,7 +78,7 @@ namespace DungeonKit
         uint32 AcrossMs(Creature* owner, Position const& center, float radius);
 
     private:
-        void Light(Creature* owner, Unit* a, Unit* b);
+        void Light(Creature* owner, Unit* a, Unit* b, Milliseconds warn);
         void Finish(Creature* owner, bool gone);
 
         ChainSpec _spec;
@@ -88,6 +92,7 @@ namespace DungeonKit
         uint32 _acrossAtMs = 0;
         bool _active = false;
         bool _lit = false;
+        bool _warning = false;              // spec.warn is running: the bots' line is up, nothing is judged
     };
 }
 
