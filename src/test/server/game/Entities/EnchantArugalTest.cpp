@@ -21,6 +21,7 @@
 #include "EnchantArugal.h"
 #include "MysticEnchants.h"
 #include "gtest/gtest.h"
+#include <limits>
 
 namespace
 {
@@ -29,5 +30,29 @@ using namespace MysticEnchants;
 TEST(EnchantArugalTest, TheAurasStartTheirIdBlocks)
 {
     EXPECT_EQ(Arugal::SPELL_ARUGAL_AURA, 226220u + 20u * (ENCHANT_ARUGAL - ENCHANT_PURE_SHADOW));
+}
+
+TEST(EnchantArugalTest, OnlyTheThreeDotsSpendATaint)
+{
+    EXPECT_TRUE(Arugal::SpendsTaint(Arugal::SPELL_UNSTABLE_AFFLICTION));
+    EXPECT_TRUE(Arugal::SpendsTaint(Arugal::SPELL_BANE_OF_AGONY));
+    EXPECT_TRUE(Arugal::SpendsTaint(Arugal::SPELL_BANE_OF_DOOM));
+    EXPECT_FALSE(Arugal::SpendsTaint(172));     // Corruption
+    EXPECT_FALSE(Arugal::SpendsTaint(Arugal::SPELL_SHADOW_BOLT));
+    EXPECT_FALSE(Arugal::SpendsTaint(0));
+}
+
+TEST(EnchantArugalTest, ATaintedTickDealsThePercentMore)
+{
+    EXPECT_EQ(Arugal::TaintedTickDamage(1000, 20), 1200u);
+    EXPECT_EQ(Arugal::TaintedTickDamage(0, 20), 0u);
+    EXPECT_EQ(Arugal::TaintedTickDamage(1000, 0), 1000u);
+    EXPECT_EQ(Arugal::TaintedTickDamage(1000, -20), 1000u);
+}
+
+TEST(EnchantArugalTest, AHugeTickStopsAtTheLimit)
+{
+    uint32 const limit = std::numeric_limits<uint32>::max();
+    EXPECT_EQ(Arugal::TaintedTickDamage(limit, 20), limit);
 }
 }
