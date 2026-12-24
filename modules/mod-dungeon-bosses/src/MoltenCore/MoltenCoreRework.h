@@ -202,7 +202,10 @@ namespace MoltenCoreRework
         DATA_DOUSE_RUNE         = 108,  // Set: a boss slot 1 to 7: douse its rune (the click and DC's rune step)
         DATA_LAST_DOUSE         = 109,  // Get: the DouseVerdict of the last DATA_DOUSE_RUNE
         DATA_CACHE_LOOT         = 110,  // Get / Set: the list items the unopened Cache of the Firelord owes (saved)
-        // `.dbtest mc` only
+        // `.dbtest mc` and mod-dungeon-clear's test runs (94 and 95 as Zul'Gurub numbers them; DC sets 190 too)
+        DATA_TEST_HEALTH        = 94,   // Set(pct 1-100): RaidTest::ArmHealth on this map (100 clears); Get: the
+                                        // armed percent, 0 none
+        DATA_TEST_COUNT         = 95,   // Set(n 0-80): RaidTest::ArmCount (0 clears); Get: the armed count, 0 none
         DATA_GM_SLOT            = 190,  // Set: (slot << 8) | state, past the DONE guard
         DATA_GM_BRANDS          = 191,  // Set: a brand mask in force until the next boss fight ends; kGmBrandsClear
         DATA_GM_RUNE            = 192,  // Set: (slot << 8) | 1 burning again, 0 doused

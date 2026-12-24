@@ -276,6 +276,12 @@ public:
                     _cacheLoot = data;
                     SaveToDB();
                     return;
+                case DATA_TEST_HEALTH:
+                    DungeonKit::RaidTest::ArmHealth(instance, data);
+                    return;
+                case DATA_TEST_COUNT:
+                    DungeonKit::RaidTest::ArmCount(instance, data);
+                    return;
                 case DATA_GM_SLOT:
                 {
                     uint32 const slot = data >> 8;
@@ -323,6 +329,13 @@ public:
                     return _lastDouse;
                 case DATA_CACHE_LOOT:
                     return _cacheLoot;
+                case DATA_TEST_HEALTH:
+                {
+                    DungeonKit::Raid::TestKnobs const k = DungeonKit::RaidTest::Armed(instance);
+                    return k.Scaled() ? k.healthPct : 0;
+                }
+                case DATA_TEST_COUNT:
+                    return DungeonKit::RaidTest::Armed(instance).count;
                 default:
                     return 0;
             }
