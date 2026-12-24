@@ -261,6 +261,18 @@ namespace McRagnaros
         constexpr float kMeteorFleeYd = 12.f;
         constexpr std::uint32_t kMeteorRestMs = 2000;       // after a touch, before it rolls on
         constexpr float kLineUpAsideYd = 4.5f;              // the carrier stands beside the meteor, off its line
+        // The chased bot leads its meteor in front of a trap for the next Wrath (section 7 #29 A).
+        constexpr float kLeadInsideYd[] = { 13.f, 10.f, 16.f };     // the meteor's place, on his side of the trap
+        constexpr float kLeadGapYd = 8.f;                   // the bot waits this far past that place and runs from it
+        constexpr float kLeadStartYd = 12.f;                // a meteor nearer than this is only run from
+        constexpr std::uint32_t kLeadLongestMs = 12000;     // before the Wrath lands
+        constexpr std::uint32_t kLeadEarlyMs = 500;         // the meteor may be there this long before
+        constexpr float kLeadRaidYd = kMeteorYd + 1.f;      // nobody else this near to where the bot waits
+        constexpr float kLeadTrapClearYd = kTrapYd + 1.f;   // its way passes every trap this wide
+        constexpr float kLeadMovedYd = 2.f;                 // the place is named again when it moved this far
+        constexpr float kLeadSpotYd = 2.f;
+        constexpr float kLeadWalkShare = 0.75f;             // of the time left, the most the bot may walk
+        constexpr float kBotSpeed = 7.f;
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -491,6 +503,135 @@ namespace McRagnaros
     }
 
     // ----------------------------------------------------------------------------------------------------------------
+    // H8, H9: the chased bot leads its meteor (section 7 #29 A). The meteor walks straight at whoever it hunts, so the
+    // bot waits on the far side of the place where the meteor should be when the next Wrath lands: on his side of a
+    // trap, so that the throw straight away from him carries it over the trap. As the meteor gets there the bot runs
+    // again, as it always does.
+    // ----------------------------------------------------------------------------------------------------------------
+
+    struct LeadView
+    {
+        Vec2 boss;
+        Vec2 meteor;
+        Vec2 prey;
+        std::uint32_t landsInMs = kNever;   // the next Wrath's throws
+        std::vector<TrapSpot> traps;        // kept clear of, every one
+        std::vector<Vec2> others;           // the living players but the prey
+        std::uint32_t barred = 0;           // the trap that is no goal (0: none)
+    };
+
+    struct LeadPlan
+    {
+        std::uint32_t trap = 0;
+        float inside = 0.f;                 // the meteor's place, seen from the trap
+        Vec2 rest;                          // ... and on the floor
+        Vec2 wait;                          // where the bot draws it from
+    };
+
+    // The lead over one trap, or nothing: the trap is too near to him, too early or too late for this Wrath, through a
+    // trap or past the meteor, or among the raid.
+    inline std::optional<LeadPlan> LeadOver(LeadView const& v, TrapSpot const& trap, float inside)
+    {
+        float const out = DungeonKit::Distance(v.boss, trap.at);
+        if (out <= inside)
+            return std::nullopt;
+
+        LeadPlan plan;
+        plan.trap = trap.id;
+        plan.inside = inside;
+        plan.rest = DungeonKit::Advance(v.boss, DungeonKit::BearingTo(v.boss, trap.at), out - inside);
+        float const way = DungeonKit::Distance(v.meteor, plan.rest);
+        float const bearing = way > 0.5f ? DungeonKit::BearingTo(v.meteor, plan.rest)
+            : DungeonKit::BearingTo(v.meteor, v.prey);
+        plan.wait = DungeonKit::Advance(plan.rest, bearing, Tune::kLeadGapYd);
+
+        float const rolls = Tune::kMeteorSpeed * float(v.landsInMs) / 1000.f;
+        if (way + Tune::kMeteorSpeed * float(Tune::kLeadEarlyMs) / 1000.f < rolls)
+            return std::nullopt;
+        // Where it will be as they land: the throw must carry it over this trap.
+        Vec2 const then = DungeonKit::Advance(v.meteor, bearing, std::min(way, rolls));
+        if (!FirstTrapOnFlight(then, v.boss, Tune::kThrowYd, { trap }, Tune::kTrapYd))
+            return std::nullopt;
+        // The bot is there well before, or the meteor follows it off the line.
+        if (DungeonKit::Distance(v.prey, plan.wait) / Tune::kBotSpeed * 1000.f
+            > float(v.landsInMs) * Tune::kLeadWalkShare)
+            return std::nullopt;
+        if (DungeonKit::SegmentDistance(v.prey, plan.wait, v.meteor) < Tune::kLeadGapYd)
+            return std::nullopt;
+        for (TrapSpot const& t : v.traps)
+            if (DungeonKit::SegmentDistance(v.prey, plan.wait, t.at) < Tune::kLeadTrapClearYd)
+                return std::nullopt;
+        for (Vec2 const& p : v.others)
+            if (DungeonKit::Distance(p, plan.wait) < Tune::kLeadRaidYd)
+                return std::nullopt;
+        return plan;
+    }
+
+    // One meteor's lead. `clear(from, to)`: dry floor all the way. The bot is sent on Go, runs again on Stop.
+    class MeteorLead
+    {
+    public:
+        enum class Step : std::uint8_t
+        {
+            None,           // it runs, as ever
+            Keep,           // on its way or waiting
+            Go,             // to Plan().wait
+            Stop
+        };
+
+        bool Active() const { return _plan.has_value(); }
+        LeadPlan const& Plan() const { return *_plan; }
+        void Reset() { _plan.reset(); }
+
+        // `view` empty: nobody may be led now (a person is hunted, or the floor is about to burn).
+        template <typename Clear>
+        Step Update(std::optional<LeadView> const& view, Clear const& clear)
+        {
+            std::optional<LeadPlan> const next = view ? Next(*view, clear) : std::nullopt;
+            if (!next)
+                return std::exchange(_plan, std::nullopt) ? Step::Stop : Step::None;
+
+            bool const go = !_plan || !Same(*_plan, *next)
+                || DungeonKit::Distance(_plan->wait, next->wait) > Tune::kLeadMovedYd;
+            if (go)
+                _plan = next;
+            return go ? Step::Go : Step::Keep;
+        }
+
+    private:
+        static bool Same(LeadPlan const& a, LeadPlan const& b) { return a.trap == b.trap && a.inside == b.inside; }
+
+        template <typename Clear>
+        std::optional<LeadPlan> Next(LeadView const& v, Clear const& clear) const
+        {
+            float const gap = DungeonKit::Distance(v.meteor, v.prey);
+            if (v.landsInMs > Tune::kLeadLongestMs || gap <= (_plan ? Tune::kLeadGapYd : Tune::kLeadStartYd))
+                return std::nullopt;
+
+            // The place it is led to stays the one; else the one whose waiting place is the nearest to the bot.
+            std::vector<LeadPlan> plans;
+            for (TrapSpot const& t : v.traps)
+                for (float const inside : Tune::kLeadInsideYd)
+                    if (std::optional<LeadPlan> const plan = t.id == v.barred ? std::nullopt : LeadOver(v, t, inside))
+                        plans.push_back(*plan);
+            std::sort(plans.begin(), plans.end(), [this, &v](LeadPlan const& a, LeadPlan const& b)
+            {
+                bool const hadA = _plan && Same(*_plan, a);
+                bool const hadB = _plan && Same(*_plan, b);
+                if (hadA != hadB)
+                    return hadA;
+                return DungeonKit::Distance(v.prey, a.wait) < DungeonKit::Distance(v.prey, b.wait);
+            });
+            for (LeadPlan const& plan : plans)
+                if (clear(v.prey, plan.wait))
+                    return plan;
+            return std::nullopt;
+        }
+
+        std::optional<LeadPlan> _plan;
+    };
+
+    // ----------------------------------------------------------------------------------------------------------------
     // N2: clearing
     // ----------------------------------------------------------------------------------------------------------------
 
@@ -612,6 +753,19 @@ namespace McRagnaros
         std::vector<std::uint64_t> out;
         for (SonView const& s : sons)
             out.push_back(s.guid);
+        return out;
+    }
+
+    // What a bot may spend on a Son: its feet are all it has (BossMechanics::ControlKind's Slow and Stun bits).
+    constexpr std::uint8_t kSonControls = (1u << 0) | (1u << 2);
+
+    // The Sons nearest to the hammer, as many as one bot looks at (BossMechanics::Control::kMaxUnits): an entry for
+    // each of 16 would go round that cap, and every bot would weigh every other for each.
+    constexpr std::size_t kSonsControlled = 6;
+    inline std::vector<std::uint64_t> SonsToControl(std::vector<SonView> sons)
+    {
+        std::vector<std::uint64_t> out = SonOrder(std::move(sons), false);
+        out.resize(std::min(out.size(), kSonsControlled));
         return out;
     }
 

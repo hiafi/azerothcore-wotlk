@@ -446,9 +446,12 @@ namespace MoltenCoreKit
         return pack ? pack->me : me;
     }
 
+    // The engine calls it once more on a spawn's first tick (JustRespawned), and a mob may be pulled before that tick:
+    // while its pack fights, the timers that OnPackPulled set stay. End clears them itself.
     void McTrashAI::Reset()
     {
-        events.Reset();
+        if (!Pack())
+            events.Reset();
     }
 
     DungeonKit::PickRule McTrashAI::FightRule(float maxRange) const

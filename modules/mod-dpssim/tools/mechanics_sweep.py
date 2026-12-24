@@ -916,7 +916,7 @@ DRILL_BARS: dict[str, dict] = {
         # land on, 1759 the Wrath itself, which its carrier always takes.
         "gated": {1762: 4, 1764: 2}, "reported": {1757, 1759}, "cross_specs": None,
         "references": {1762: 4, 1764: 2}, "group": {1776: 7, 1777: 2, 1778: 7, 1779: 0},
-        "groups": {20}, "cycle_ms": 268000, "default_cycles": 1,
+        "groups": {20}, "cycle_ms": 360000, "default_cycles": 1,
     },
     "molten-core-golemagg": {
         # Row 8: ten hunts an iteration, four with the fight's 2 s warning on the chains, four without it (they burn at

@@ -145,6 +145,23 @@ namespace
         CHECK(!ChainTaut(false, 30.f) && ChainTaut(false, 30.1f));
         CHECK(ChainTaut(true, 27.5f) && !ChainTaut(true, 27.f));
         CHECK(BotsCrack(false, 9) && BotsCrack(true, 0) && BotsCrack(true, 1) && !BotsCrack(true, 2));
+        // The melee bots wait only in a heroic Crusted that nobody cracks, and past the ring as wide as it is then.
+        CHECK(MeleeWaitYd(true, false, 2) == QuakeRadius(2) + Tune::kMeleeWaitYd);
+        CHECK(MeleeWaitYd(true, false, 4) > QuakeRadius(4));
+        CHECK(MeleeWaitYd(true, true, 2) == 0.f && MeleeWaitYd(true, false, 1) == 0.f);
+        // Their places: where each stands if it can, never near the dogs' hold, and all the way round.
+        CHECK(MeleeWaitBearings(2.f, 0.f).front() == 2.f);
+        for (float own = -3.1f; own < 3.2f; own += 0.1f)
+        {
+            std::vector<float> const all = MeleeWaitBearings(own, 1.05f);
+            CHECK(all.size() >= 12);
+            for (float const b : all)
+                CHECK(std::fabs(std::remainder(b - 1.05f, 6.2831853f)) >= Tune::kMeleeAsideRad);
+        }
+        // No bot can go to him and be back in the time a renewed call leaves.
+        CHECK(2.f * (QuakeRadius(2) - 5.f) / 7.f * 1000.f > float(Tune::kMeleeSpotMs)
+            && Tune::kMeleeSpotRenewMs < Tune::kMeleeSpotMs);
+        CHECK(MeleeWaitYd(false, false, 0) == 0.f && MeleeWaitYd(false, false, 9) == 0.f);
         CHECK(Tune::kSicSpeed < 7.f);
         CHECK(Tune::kSicAtMs + Tune::kSicMs < Tune::kMoltenMs);
     }
@@ -169,6 +186,20 @@ namespace
     }
 
     // User ruling: 2 s of warning before a chain burns, and a dog that hovers at 30 yd does not start it over.
+    void TestPrey()
+    {
+        // 0 beside the dog, 1 and 3 far, 2 a spared one far off.
+        std::vector<PreyView> const all{ { 4.f, false }, { 10.f, false }, { 30.f, true }, { 22.f, false } };
+        std::array<int, 4> hits{};
+        for (std::uint32_t roll = 0; roll < 100; ++roll)
+            ++hits[*PreyOf(all, roll)];
+        CHECK(hits[0] == 0 && hits[1] == 50 && hits[2] == 0 && hits[3] == 50);
+        // Nobody far enough: whoever is not spared, near as they stand; then the spared; then nobody.
+        CHECK(PreyOf({ { 4.f, false }, { 30.f, true }, { 9.9f, false } }, 1) == std::size_t(2));
+        CHECK(PreyOf({ { 4.f, true }, { 30.f, true } }, 0) == std::size_t(0));
+        CHECK(!PreyOf({}, 5));
+    }
+
     void TestChain()
     {
         CHECK(Tune::kChainWarnMs == 2000);
@@ -285,6 +316,7 @@ int main()
     TestCrack();
     TestCeiling();
     TestNumbers();
+    TestPrey();
     TestChain();
     TestHold();
     TestBudget();

@@ -7,6 +7,7 @@
 #define MOD_DUNGEON_BOSSES_MOLTEN_CORE_DRILL_MOLTEN_CORE_H
 
 #include "BossMechanics.h"
+#include "Config.h"
 #include "Creature.h"
 #include "DungeonKit.h"
 #include "GameTime.h"
@@ -37,6 +38,12 @@ namespace MoltenCoreDrill
     inline void Say(char const* row, std::string const& detail)
     {
         DungeonKit::LogMechanic(MoltenCoreRework::kLogDungeon, "drill", row, detail);
+    }
+
+    // The iterations of this sweep; they run in one process, so a static count lasts from the first to the last.
+    inline uint32 Iterations()
+    {
+        return sConfigMgr->GetOption<uint32>("DpsSim.Iterations", 0, false);
     }
 
     // A failure of the whole raid: no player to blame.

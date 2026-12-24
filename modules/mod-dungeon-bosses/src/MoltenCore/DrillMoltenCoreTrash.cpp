@@ -22,11 +22,14 @@
 #include "DrillMoltenCore.h"
 #include "MoltenCoreDrill.h"
 #include "ScriptMgr.h"
+#include <array>
 #include <set>
+#include <vector>
 
 namespace
 {
     namespace Mc = MoltenCoreDrill::Mc;
+    using MoltenCoreDrill::Iterations;
     using MoltenCoreDrill::PostGroupFailure;
     using MoltenCoreDrill::Raid;
     using MoltenCoreDrill::Say;
@@ -80,7 +83,7 @@ namespace
 
     struct npc_mcore_drill_pulls : public MoltenCoreDrill::DriverAI
     {
-        explicit npc_mcore_drill_pulls(Creature* c) : DriverAI(c) { }
+        explicit npc_mcore_drill_pulls(Creature* c) : DriverAI(c), _run(s_run++) { }
 
         void Begin(Creature* boss) override
         {
@@ -103,6 +106,7 @@ namespace
             }
             if (_next >= std::size(Mc::kPulls))
             {
+                JudgeProof(boss);
                 Say("pulls", Acore::StringFormat("end pulls={} size_bad={} packs_bad={} resets={} unseen={}", _done,
                     _sizeBad, _packsBad, _resets, _unseen));
                 Over();
@@ -114,6 +118,8 @@ namespace
 
     private:
         static constexpr uint32 kPollMs = 100;
+        static inline uint32 s_run = 0;
+        static inline std::array<uint32, std::size(Mc::kPulls)> s_proven{};     // of the sweep, by pull
 
         Mc::Pull const& Now() const { return Mc::kPulls[_next]; }
 
@@ -147,6 +153,40 @@ namespace
                         out.insert(u->GetGUID());
             return out;
         }
+
+        // The pack fights the tank and the puller alone: whoever else a raised mob saw, or a pet, is let go. 40 players
+        // stand close enough together for that.
+        static uint32 LetOthersGo(McTrashPackAI const& pack, Player const* tank, Player const* puller)
+        {
+            uint32 gone = 0;
+            for (Creature* c : pack.Living())
+            {
+                std::vector<CombatReference*> others;
+                for (auto const& [guid, ref] : c->GetCombatManager().GetPvECombatRefs())
+                    if (guid != tank->GetGUID() && guid != puller->GetGUID())
+                        others.push_back(ref);
+                for (CombatReference* const ref : others)
+                    ref->EndCombat();
+                gone += uint32(others.size());
+            }
+            return gone;
+        }
+
+        // A pull that proves nothing is no pass: each kind with a bar has to prove itself once a sweep.
+        void JudgeProof(Creature* boss)
+        {
+            if (!Mc::LastRun(_run, Iterations()))
+                return;
+            for (std::size_t i = 0; i < std::size(Mc::kPulls); ++i)
+            {
+                bool const none = Barred(Mc::kPulls[i].kind) && !s_proven[i];
+                Say("pulls", Acore::StringFormat("sweep pull={} proven={}{}", Mc::PullName(Mc::kPulls[i].kind),
+                    s_proven[i], none ? " NEVER PROVEN" : ""));
+                Fail(boss, none, Mc::TAG_PULL_SIZE, _sizeBad);
+            }
+        }
+
+        static bool Barred(Mc::PullCase kind) { return kind != Mc::PullCase::NobodyHolds; }
 
         // The scripts the scratch schema gave the creature, and its open pack.
         static McTrashPackAI* PackOf(Creature* mob)
@@ -219,13 +259,17 @@ namespace
 
             if (KillsPuller(kind))
             {
+                uint32 gone = 0;
                 if (pack && kind == Mc::PullCase::TankHolds)
+                {
                     pack->Living().back()->EngageWithTarget(tank);
+                    gone = LetOthersGo(*pack, tank, puller);
+                }
                 // With others in the fight too, the pack would stay without being sent on to the tank.
                 std::set<ObjectGuid> const fighters = pack ? Fighters(*pack, puller) : std::set<ObjectGuid>();
                 _tankAlone = fighters.size() == 1 && fighters.count(tank->GetGUID());
-                Say("pulls", Acore::StringFormat("pull={} puller dies: others_in_combat={} tank_alone={}",
-                    Mc::PullName(kind), fighters.size(), _tankAlone ? 1 : 0));
+                Say("pulls", Acore::StringFormat("pull={} puller dies: others_in_combat={} tank_alone={} "
+                    "let_go={}", Mc::PullName(kind), fighters.size(), _tankAlone ? 1 : 0, gone));
                 Unit::Kill(mob, puller);
             }
             Watch(boss);
@@ -235,8 +279,10 @@ namespace
         {
             std::list<Creature*> owners;
             boss->GetCreatureListWithEntryInGrid(owners, MoltenCoreKit::NPC_PACK_OWNER, 150.f);
-            for (Creature const* c : owners)
-                if (!_known.count(c->GetGUID()))
+            // The sim never empties a map's remove list: the owners of the iterations before still lie in the grid.
+            for (Creature* c : owners)
+                if (McTrashPackAI const* ai = c->IsInWorld() ? dynamic_cast<McTrashPackAI const*>(c->AI()) : nullptr;
+                    ai && ai->Open() && !_known.count(c->GetGUID()))
                     _owners.insert(c->GetGUID());
             if (BossMechanics::Registry const* reg = BossMechanics::Registry::Get(boss->GetMap()))
                 reg->ForEachEncounter([this, boss](BossMechanics::Encounter const& e)
@@ -271,7 +317,7 @@ namespace
         void Close(Creature* boss)
         {
             Mc::PullCase const kind = Now().kind;
-            bool const barred = kind != Mc::PullCase::NobodyHolds;
+            bool const barred = Barred(kind);
             bool const sizeOk = _held == _raid && _most == _want && (kind != Mc::PullCase::Split
                 || (_oneSpawn == 1 && _spawns.size() == Mc::kPullSpawnsEnd));
             bool const packsOk = _owners.size() == 1 && _encounters.size() == 1;
@@ -279,7 +325,8 @@ namespace
             if (barred)
             {
                 ++_done;
-                _unseen += _seen.empty() ? 1 : 0;
+                _unseen += proves ? 0 : 1;
+                s_proven[_next] += proves ? 1 : 0;
                 Fail(boss, !sizeOk, Mc::TAG_PULL_SIZE, _sizeBad);
                 Fail(boss, !packsOk, Mc::TAG_PULL_PACKS, _packsBad);
                 Fail(boss, _home, Mc::TAG_PULL_RESET, _resets);
@@ -287,7 +334,8 @@ namespace
             Say("pulls", Acore::StringFormat("over={} raid={} held={} members={}/{} spawns={}:{} owners={} "
                 "encounters={} home={} seen={} evidence={}{}", Mc::PullName(kind), _raid, _held, _most, _want,
                 _oneSpawn, _spawns.size(), _owners.size(), _encounters.size(), _home ? 1 : 0, _seen.size(),
-                proves ? 1 : 0, !barred ? " (no bar)" : sizeOk && packsOk && !_home ? " ok" : " BAD"));
+                proves ? 1 : 0, !barred ? " (no bar)" : !sizeOk || !packsOk || _home ? " BAD"
+                : proves ? " ok" : " UNPROVEN"));
 
             // A pack that went home may have been pulled again by its first mob.
             Creature* const mob = ObjectAccessor::GetCreature(*boss, _mob);
@@ -331,7 +379,8 @@ namespace
         uint32 _sizeBad = 0;
         uint32 _packsBad = 0;
         uint32 _resets = 0;
-        uint32 _unseen = 0;                 // pulls with a bar and nothing seen
+        uint32 _unseen = 0;                 // pulls with a bar that proved nothing
+        uint32 _run;
         bool _tankAlone = true;
         bool _open = false;
         bool _home = false;

@@ -194,6 +194,12 @@ namespace
         CHECK((SonOrder(sons, false) == std::vector<std::uint64_t>{ 12, 13, 11 }));
         CHECK((SonOrder(sons, true) == std::vector<std::uint64_t>{ 13, 11, 12 }));
         CHECK(SonOrder({}, true).empty());
+        // The controls: the nearest six, whatever their health.
+        CHECK((SonsToControl(sons) == SonOrder(sons, false)) && SonsToControl({}).empty());
+        std::vector<SonView> many;
+        for (std::uint64_t g = 1; g <= 16; ++g)
+            many.push_back({ g, 100.f, 100.f - float(g) });
+        CHECK((SonsToControl(many) == std::vector<std::uint64_t>{ 16, 15, 14, 13, 12, 11 }));
         // An untouched Son is at the hammer long before he is back.
         CHECK(80.f / Tune::kSonRunSpeed * 1000.f < Tune::kSubmergedMs);
     }
@@ -339,6 +345,162 @@ namespace
                 }
     }
 
+    // A meteor hunts a bot that is led by the rule, or only runs, until a Wrath lands 12 s on. The bot answers a word
+    // after 0.75 s. Out: the throw would carry it over a trap / it reached its bot.
+    struct Hunt
+    {
+        bool overTrap = false;
+        bool touched = false;
+        bool led = false;
+    };
+
+    Hunt RunHunt(Vec2 meteor, Vec2 prey, std::vector<TrapSpot> const& traps, std::vector<Vec2> const& others, bool lead)
+    {
+        constexpr std::uint32_t kStep = 50;
+        constexpr std::uint32_t kDelay = 750;
+        Hunt out;
+        MeteorLead led;
+        std::vector<std::pair<std::uint32_t, std::optional<Vec2>>> words;   // when heard: a place, or run
+        std::optional<Vec2> goal;
+        for (std::uint32_t now = 0; now < 12000; now += kStep)
+        {
+            if (lead && now % 250 == 0)
+            {
+                MeteorLead::Step const step = led.Update(LeadView{ kHim, meteor, prey, 12000 - now, traps, others },
+                    [](Vec2, Vec2) { return true; });
+                if (step == MeteorLead::Step::Go)
+                    words.push_back({ now + kDelay, led.Plan().wait });
+                else if (step == MeteorLead::Step::Stop)
+                    words.push_back({ now + kDelay, std::nullopt });
+                out.led = out.led || step == MeteorLead::Step::Go;
+            }
+            while (!words.empty() && words.front().first <= now)
+            {
+                goal = words.front().second;
+                words.erase(words.begin());
+            }
+            float const yards = 7.f * kStep / 1000.f;
+            if (goal)
+                prey = DungeonKit::Advance(prey, DungeonKit::BearingTo(prey, *goal),
+                    std::min(yards, DungeonKit::Distance(prey, *goal)));
+            else if (DungeonKit::Distance(meteor, prey) < Tune::kMeteorFleeYd)
+            {
+                // Away from it, but round him where that way ends in the lava.
+                float bearing = DungeonKit::BearingTo(meteor, prey);
+                for (float turn = 0.f; turn < 3.f; turn += 0.2f)
+                    for (float const side : { turn, -turn })
+                    {
+                        float const at = DungeonKit::Distance(kHim, DungeonKit::Advance(prey, bearing + side, 10.f));
+                        if (at < 58.f && at > 15.f)
+                        {
+                            bearing += side;
+                            turn = 3.f;
+                            break;
+                        }
+                    }
+                prey = DungeonKit::Advance(prey, bearing, yards);
+            }
+            meteor = DungeonKit::Advance(meteor, DungeonKit::BearingTo(meteor, prey),
+                Tune::kMeteorSpeed * kStep / 1000.f);
+            out.touched = out.touched || DungeonKit::Distance(meteor, prey) <= Tune::kMeteorReachYd;
+        }
+        out.overTrap = FirstTrapOnFlight(meteor, kHim, Tune::kThrowYd, traps, Tune::kTrapYd).has_value();
+        return out;
+    }
+
+    void TestLead()
+    {
+        auto at = [](float bearing, float yards) { return DungeonKit::Advance(kHim, bearing, yards); };
+        std::vector<TrapSpot> const one{ { 7, at(0.f, 45.f) } };
+        auto clear = [](Vec2, Vec2) { return true; };
+        // 24 yd round him, the Wrath as far off in time as the meteor's way: the bot waits past the place before it.
+        LeadView v{ kHim, at(0.8f, 32.f), at(0.35f, 32.f), 0, one, {} };
+        v.landsInMs = std::uint32_t(DungeonKit::Distance(v.meteor, at(0.f, 32.f)) / Tune::kMeteorSpeed * 1000.f);
+        std::optional<LeadPlan> const plan = LeadOver(v, one[0], 13.f);
+        CHECK(plan && plan->trap == 7 && Near(DungeonKit::Distance(plan->rest, at(0.f, 32.f)), 0.f, 0.05f));
+        CHECK(plan && Near(DungeonKit::Distance(plan->rest, plan->wait), Tune::kLeadGapYd, 0.05f));
+        CHECK(plan && Near(DungeonKit::Distance(v.meteor, plan->wait),
+            DungeonKit::Distance(v.meteor, plan->rest) + Tune::kLeadGapYd, 0.05f));
+        // Too early; too late; somebody where it would wait; a trap there; on the wrong side of the meteor; a trap
+        // that leaves no room before it.
+        LeadView w = v;
+        w.landsInMs += 1500;
+        CHECK(!LeadOver(w, one[0], 13.f));
+        w.landsInMs = 1500;
+        CHECK(!LeadOver(w, one[0], 13.f));
+        w = v;
+        w.others.push_back(DungeonKit::Advance(plan->wait, 1.f, 8.f));
+        CHECK(!LeadOver(w, one[0], 13.f));
+        w.others = { DungeonKit::Advance(plan->wait, 1.f, 9.5f) };
+        CHECK(LeadOver(w, one[0], 13.f).has_value());
+        w = v;
+        w.traps.push_back({ 8, DungeonKit::Advance(plan->wait, 1.f, 3.5f) });
+        CHECK(!LeadOver(w, one[0], 13.f));
+        w = v;
+        w.prey = at(1.2f, 32.f);
+        CHECK(!LeadOver(w, one[0], 13.f));
+        CHECK(!LeadOver(v, { 9, at(0.f, 12.f) }, 13.f));
+
+        // The steps: sent once, kept while the place stands, sent again when it moves, and run again as it is near, as
+        // the floor is no good or as nobody may be led.
+        MeteorLead lead;
+        CHECK(lead.Update(v, [](Vec2, Vec2) { return false; }) == MeteorLead::Step::None && !lead.Active());
+        CHECK(lead.Update(v, clear) == MeteorLead::Step::Go && lead.Active());
+        CHECK(lead.Update(v, clear) == MeteorLead::Step::Keep);
+        w = v;
+        w.prey = DungeonKit::Advance(v.meteor, DungeonKit::BearingTo(v.meteor, v.prey), 7.5f);
+        CHECK(lead.Update(w, clear) == MeteorLead::Step::Stop && !lead.Active());
+        CHECK(lead.Update(w, clear) == MeteorLead::Step::None);
+        w.prey = DungeonKit::Advance(v.meteor, DungeonKit::BearingTo(v.meteor, v.prey), 11.f);
+        CHECK(lead.Update(w, clear) == MeteorLead::Step::None);     // it starts with more room than it ends with
+        CHECK(lead.Update(v, clear) == MeteorLead::Step::Go);
+        CHECK(lead.Update(std::nullopt, clear) == MeteorLead::Step::Stop);
+        // The off tank's trap is no goal, but one that lies in the way of another still counts.
+        w = v;
+        w.barred = 7;
+        CHECK(lead.Update(w, clear) == MeteorLead::Step::None);
+        w.traps.push_back({ 8, DungeonKit::Advance(plan->wait, 1.f, 3.5f) });
+        w.barred = 8;
+        CHECK(!LeadOver(w, one[0], 13.f));
+        LeadView far = v;
+        far.landsInMs = kNever;
+        CHECK(lead.Update(far, clear) == MeteorLead::Step::None);
+
+        // What it is worth: the same hunts led and not, 4 traps (two for each of two meteors), 18 others in his room.
+        std::uint32_t state = 12345;
+        auto unit = [&state]
+        {
+            state = state * 1664525u + 1013904223u;
+            return float(state >> 8) / 16777216.f;
+        };
+        constexpr int kHunts = 2000;
+        int over[2] = {}, touched[2] = {}, led = 0;
+        for (int n = 0; n < kHunts; ++n)
+        {
+            std::vector<TrapSpot> traps;
+            for (std::uint32_t i = 0; i < 4; ++i)
+                traps.push_back({ i + 1, at(unit() * 6.28f, 25.f + unit() * 30.f) });
+            std::vector<Vec2> others;
+            for (int i = 0; i < 18; ++i)
+                others.push_back(at(unit() * 6.28f, i < 8 ? 15.f + unit() * 8.f : 30.f + unit() * 20.f));
+            Vec2 const meteor = at(unit() * 6.28f, 25.f + unit() * 25.f);
+            Vec2 const prey = at(unit() * 6.28f, 25.f + unit() * 25.f);
+            if (DungeonKit::Distance(meteor, prey) < 8.f)
+                continue;
+            for (int lead2 = 0; lead2 < 2; ++lead2)
+            {
+                Hunt const h = RunHunt(meteor, prey, traps, others, lead2 != 0);
+                over[lead2] += h.overTrap;
+                touched[lead2] += h.touched;
+                led += h.led;
+            }
+        }
+        std::printf("ragnaros lead: over a trap %d led, %d not; touched %d led, %d not; %d of %d hunts led\n", over[1],
+            over[0], touched[1], touched[0], led, kHunts);
+        CHECK(over[1] > over[0] * 3);
+        CHECK(touched[1] <= touched[0] + kHunts / 100);
+    }
+
     void TestSeeds()
     {
         std::vector<Vec2> const seeds{ { 0.f, 0.f }, { 1.f, 0.f }, { 20.f, 0.f } };
@@ -374,6 +536,7 @@ int main()
     TestSons();
     TestSonGroups();
     TestSonPace();
+    TestLead();
     TestSeeds();
     TestNumbers();
     return Report("mcore_ragnaros_test");

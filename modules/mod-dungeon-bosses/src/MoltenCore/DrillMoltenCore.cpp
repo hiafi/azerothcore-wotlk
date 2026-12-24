@@ -725,6 +725,8 @@ namespace
                 uint32(Kit::NPC_BRAND_STANDARD) }, 100.f);
             for (Creature* const c : units)
             {
+                if (!c->IsInWorld())        // despawned: the sim's map never empties its remove list
+                    continue;
                 if (c->GetEntry() == Kit::NPC_BRAND_STANDARD)
                     c->RemoveNpcFlag(UNIT_NPC_FLAG_SPELLCLICK);
                 else

@@ -45,6 +45,7 @@
 #include "InstanceScript.h"
 #include "Map.h"
 #include "MechanicClearBehind.h"
+#include "MechanicControlRules.h"
 #include "MechanicDescriptor.h"
 #include "MechanicProviders.h"
 #include "MoltenCoreKit.h"
@@ -55,6 +56,7 @@
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "RagnarosFight.h"
+#include "RagnarosLead.h"
 #include "RagnarosLogic.h"
 #include "Random.h"
 #include "ScriptedCreature.h"
@@ -83,6 +85,7 @@ namespace
     constexpr uint32 kSonPollMs = 250;
     constexpr uint32 kLookMs = 3000;
     constexpr uint32 kSonPoint = 1;
+    constexpr uint32 kLeadPollMs = 250;
     constexpr uint32 kTrapBusyMs = 3000;            // no trap is offered this close before a Smash
     constexpr float kTrapZYd = 4.f;
     // A named cast with InterruptFlags 0 that a school lockout does not refuse.
@@ -98,6 +101,11 @@ namespace
     {
         return unit->GetMotionMaster()->GetMotionSlotType(MOTION_SLOT_CONTROLLED) == EFFECT_MOTION_TYPE;
     }
+
+    static_assert(kSonControls == (BossMechanics::ControlBit(BossMechanics::ControlKind::Slow)
+        | BossMechanics::ControlBit(BossMechanics::ControlKind::Stun)));
+
+    static_assert(kSonsControlled <= BossMechanics::Control::kMaxUnits);
 
     enum class Pose : uint8
     {
@@ -127,6 +135,7 @@ namespace
     {
         ObjectGuid body;
         std::unique_ptr<MoltenCoreKit::FixatedRunner> run = std::make_unique<MoltenCoreKit::FixatedRunner>();
+        LedMeteor led;                              // a hunted bot leads it in front of a trap
         ObjectGuid last;                            // whom it touched last
         uint32 restUntil = 0;
         uint32 doomedAt = kNever;                   // thrown onto a trap: it reaches it then
@@ -189,6 +198,7 @@ namespace
         std::vector<MechanicHandle> wrath;          // N3
         std::vector<WrathLanding> landed;
         uint32 wrathUntil = 0;
+        GuidSet wrathOn;                            // who carries the last Wrath's circles
         MechanicHandle handHint;
         MechanicHandle handDrawn;
         bool handWarned = false;
@@ -227,6 +237,7 @@ namespace
         std::vector<MechanicHandle> falls;
         uint32 fallsAt = kNever;
         std::vector<Meteor> meteors;
+        uint32 leadMs = 0;
         std::vector<std::pair<ObjectGuid, ObjectGuid>> touched;     // a meteor and whom it reached
 
         uint32 faceMs = 0;
@@ -246,6 +257,7 @@ namespace
         uint32 touches = 0;
         uint32 meteorsThrown = 0;
         uint32 meteorsBroken = 0;
+        uint32 meteorsLed = 0;
         uint32 linedUp = 0;
         uint32 walls = 0;
     };
@@ -581,7 +593,10 @@ namespace
         {
             LogSummary(me, kBossKeys[kSlot], Counters());
             for (Meteor& m : _f.meteors)
+            {
+                m.led.Drop(me);
                 m.run->Stop(me);
+            }
             for (std::vector<MechanicHandle>* all : { &_f.waves, &_f.wrath, &_f.flames, &_f.falls, &_f.tracked })
                 DropAll(*all);
             for (MechanicHandle* one : { &_f.smash, &_f.trapSet, &_f.offer, &_f.handHint, &_f.handDrawn, &_f.split,
@@ -1241,8 +1256,10 @@ namespace
             std::optional<std::pair<ObjectGuid, Position>> const aimed = LineUp(picks);
             uint32 const serial = _serial;
             _f.wrath.clear();
+            _f.wrathOn.clear();
             for (Player* p : picks)
             {
+                _f.wrathOn.insert(p->GetGUID());
                 DungeonKit::ImpactSpec impact;
                 impact.pct = Grown(Tune::kWrathPct);
                 impact.tankPct = impact.pct;
@@ -1868,6 +1885,10 @@ namespace
             if (_f.meteors.empty())
                 return;
 
+            _f.leadMs += diff;
+            bool const look = _f.leadMs >= kLeadPollMs;
+            if (look)
+                _f.leadMs = 0;
             GuidSet hunted;
             for (Meteor const& m : _f.meteors)
                 if (m.run->Active())
@@ -1877,6 +1898,7 @@ namespace
                 Creature* body = ObjectAccessor::GetCreature(*me, m.body);
                 if (!body)
                 {
+                    m.led.Drop(me);
                     m.run->Stop(me);
                     m.body.Clear();
                     continue;
@@ -1894,6 +1916,10 @@ namespace
                     m.run->Update(me, diff);
                 else if (now >= m.restUntil)
                     Send(m, body, hunted);
+                if (!m.run->Active() || m.doomedAt != kNever)
+                    m.led.Drop(me);
+                else if (look)
+                    Lead(m, body, now);
             }
             std::erase_if(_f.meteors, [](Meteor const& m) { return m.body.IsEmpty(); });
 
@@ -1932,28 +1958,51 @@ namespace
             if (one.empty())
                 return;
 
-            uint32 const serial = _serial;
-            MoltenCoreKit::RunnerSpec spec;
-            spec.chase.speed = Tune::kMeteorSpeed;
-            spec.chase.honorSlows = false;
-            spec.chase.reach = Tune::kMeteorReachYd;
-            spec.chase.pauseOnControl = 0ms;
-            spec.chase.endOnArrive = true;
-            spec.chase.fixate = false;
-            spec.fleeYd = Tune::kMeteorFleeYd;
-            spec.markAura = SPELL_METEOR_MARK;
-            spec.tag = TAG_METEOR;
-            spec.onArrive = [this, serial](Creature* chaser, Unit* target)
+            if (m.run->Start(me, body, one.front(), MeteorRun(Tune::kMeteorFleeYd, SPELL_METEOR_MARK, Touched())))
+                hunted.insert(one.front()->GetGUID());
+        }
+
+        MeteorTouched Touched()
+        {
+            return [this, serial = _serial](Creature* chaser, Unit* target)
             {
                 if (serial == _serial && chaser)
                     _f.touched.emplace_back(chaser->GetGUID(), target ? target->GetGUID() : ObjectGuid::Empty);
             };
-            if (m.run->Start(me, body, one.front(), std::move(spec)))
-                hunted.insert(one.front()->GetGUID());
+        }
+
+        // Section 7 #29 A: a hunted bot draws its meteor in front of a trap for the next Wrath (RagnarosLead.h). Not
+        // while anything else is about to burn or calls the raid, nor when that bot carries the Wrath itself or is the
+        // one sent to clear a trap.
+        void Lead(Meteor& m, Creature* body, uint32 now)
+        {
+            ObjectGuid const prey = m.run->Target();
+            bool const falling = now < _f.wrathUntil;
+            uint32 const next = _f.clock.NextAt(Beat::Wrath);
+            LedMeteor::Scene scene;
+            scene.landsInMs = falling ? _f.wrathUntil - now : next == kNever ? kNever
+                : (next > now ? next - now : 0) + Tune::kWrathMs;
+            scene.allowed = Heroic() && _f.pose == Pose::Up && _f.burnsAt == kNever && _f.smashLocksAt == kNever
+                && _f.smashLandsAt == kNever && !_f.seedsCalled && _f.seedsAt == kNever && !InTheAir(prey)
+                && !Tossed(body) && !(falling && _f.wrathOn.count(prey)) && !(_f.offered && prey == _f.offeredTo);
+            if (scene.allowed && scene.landsInMs <= Tune::kLeadLongestMs)
+                scene.traps = TrapSpots();
+            scene.barred = _f.offered;      // the off tank's to clear: no goal, but still to be kept clear of
+            scene.markAura = SPELL_METEOR_MARK;
+            scene.bounds = FloorBounds(kSlot);
+            scene.touched = Touched();
+            bool const led = m.led.Active();
+            MeteorLead::Step const step = m.led.Update(me, body, *m.run, scene, Raid());
+            if (step == MeteorLead::Step::Go && !led)
+            {
+                ++_f.meteorsLed;
+                LogCycle("meteor-lead", Acore::StringFormat("trap={} lands_in={}", m.led.Trap(), scene.landsInMs));
+            }
         }
 
         void BurnOut(Meteor& m)
         {
+            m.led.Drop(me);
             m.run->Stop(me);
             if (Creature* body = ObjectAccessor::GetCreature(*me, m.body))
             {
@@ -2041,6 +2090,10 @@ namespace
                         ? BossMechanics::Who::Ranged : BossMechanics::Who::Melee).AoeOk());
             }
             DescribeGroups(d, sons);
+            // The bots slow and stun the nearest to the hammer, one bot at a time. No HoldEntry with it: Frostbolt and
+            // the like slow too, and the rotations would lose them.
+            for (uint64 const guid : SonsToControl(sons))
+                d.controls.push_back(BossMechanics::ControlEntry::Kinds(NPC_SON_OF_FLAME, kSonControls).OnUnit(guid));
             if (_package)
                 _package->DescribeExtra(*this, d);
             Mechanic::Describe(me, std::move(d));
@@ -2050,10 +2103,10 @@ namespace
         {
             return Acore::StringFormat("stage={} smashes={} wave_hits={} traps={} tripped={} cleared={} throws={} "
                 "lava={} flame_hits={} splits={} sons_killed={} supernovas={} blasts={} walls={} seed_hits={} "
-                "meteor_touches={} meteors_thrown={} meteors_broken={} lined_up={}", _f.stage, _f.smashes, _f.waveHits,
-                _f.trapsLaid, _f.trapsTripped, _f.trapsCleared, _f.throws, _f.lavaLandings, _f.flameHits, _f.splits,
-                _f.sonsKilled, _f.novas, _f.blasts, _f.walls, _f.seedHits, _f.touches, _f.meteorsThrown,
-                _f.meteorsBroken, _f.linedUp);
+                "meteor_touches={} meteors_thrown={} meteors_broken={} lined_up={} led={}", _f.stage, _f.smashes,
+                _f.waveHits, _f.trapsLaid, _f.trapsTripped, _f.trapsCleared, _f.throws, _f.lavaLandings, _f.flameHits,
+                _f.splits, _f.sonsKilled, _f.novas, _f.blasts, _f.walls, _f.seedHits, _f.touches, _f.meteorsThrown,
+                _f.meteorsBroken, _f.linedUp, _f.meteorsLed);
         }
 
         FightState _f;

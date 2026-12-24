@@ -17,6 +17,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
+#include <vector>
 
 namespace McGolemagg
 {
@@ -112,6 +114,7 @@ namespace McGolemagg
         static constexpr float kSicSpeed = 6.3f;            // yd/s; a player runs 7
         static constexpr float kSicReachYd = 4.f;
         static constexpr float kSicFleeYd = 8.f;
+        static constexpr float kSicFromYd = 10.f;           // rather a prey this far from the dog, and more
         // H8
         static constexpr std::uint32_t kHeatTakenPct = 20;
         static constexpr std::uint32_t kHeatSplashPer = 20;
@@ -123,6 +126,13 @@ namespace McGolemagg
         static constexpr float kInspiredPct = 25.f;
         // Bots (section 7 #26): crack up to this many stacks, then let one Crusted run out.
         static constexpr std::uint32_t kBotHeat = 2;
+        // Bots: in a Crusted they let run out, the melee wait this far outside the Earthquake.
+        static constexpr float kMeleeWaitYd = 2.f;
+        static constexpr float kMeleeSpotYd = 3.f;              // each one's place, its middle this much further out
+        static constexpr float kMeleeAsideRad = 0.6f;           // off the dogs' hold: 15 yd and more from their tank
+        // Due as the first Earthquake lands, renewed with half left: too little time to go back to him and return.
+        static constexpr std::uint32_t kMeleeSpotMs = 5000;
+        static constexpr std::uint32_t kMeleeSpotRenewMs = 2500;
         // Bots: both dogs are held here, seen from him. Outside a two-stack Earthquake (24 yd), and near enough that a
         // dog brought back after a Sic lets its chain go slack wherever in the hold it stands.
         static constexpr float kHoldYd = 25.f;
@@ -171,6 +181,48 @@ namespace McGolemagg
     constexpr bool BotsCrack(bool heroic, std::uint32_t heat)
     {
         return !heroic || heat < Tune::kBotHeat;
+    }
+
+    // Bots: the melee stand this far from him and more, until he is Molten again. 0: they stay on their target.
+    constexpr float MeleeWaitYd(bool heroic, bool molten, std::uint32_t heat)
+    {
+        return molten || BotsCrack(heroic, heat) ? 0.f : QuakeRadius(heat) + Tune::kMeleeWaitYd;
+    }
+
+    // The bearings a waiting melee bot tries: `own`, where it stands, then ever further to both sides, but none near
+    // the dogs' hold (`hold`), where their tank and the chains are.
+    inline std::vector<float> MeleeWaitBearings(float own, float hold)
+    {
+        constexpr float kPi = 3.14159265f;
+        std::vector<float> out;
+        for (float off = 0.f; off <= kPi; off += 0.35f)
+            for (float const side : { 1.f, -1.f })
+                if ((off > 0.f || side > 0.f)
+                    && std::fabs(std::remainder(own + side * off - hold, 2.f * kPi)) >= Tune::kMeleeAsideRad)
+                    out.push_back(own + side * off);
+        return out;
+    }
+
+    struct PreyView
+    {
+        float yards = 0.f;          // to the dog that will hunt
+        bool spared = false;        // a tank who holds nothing now, a brand's carrier: only when nobody else is left
+    };
+
+    // The dog's prey (section 7, 2026-12-23): anyone not spared who stands 10 yd and more from it, else anyone not
+    // spared, else anyone. `roll` is any random number.
+    inline std::optional<std::size_t> PreyOf(std::vector<PreyView> const& all, std::uint32_t roll)
+    {
+        for (int step = 0; step < 3; ++step)
+        {
+            std::vector<std::size_t> pool;
+            for (std::size_t i = 0; i < all.size(); ++i)
+                if ((step == 2 || !all[i].spared) && (step > 0 || all[i].yards >= Tune::kSicFromYd))
+                    pool.push_back(i);
+            if (!pool.empty())
+                return pool[roll % pool.size()];
+        }
+        return std::nullopt;
     }
 
     enum class Slag : std::uint8_t

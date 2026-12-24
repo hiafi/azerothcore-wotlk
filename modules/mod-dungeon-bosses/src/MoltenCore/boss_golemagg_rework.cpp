@@ -46,7 +46,9 @@
 #include <array>
 #include <cmath>
 #include <list>
+#include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 using namespace Acore::ChatCommands;
@@ -60,6 +62,7 @@ namespace
     float constexpr kRagerSearchYd = 200.f;
     float constexpr kRagerZoneYd = 150.f;       // the instance script's own (kRagerZoneYd)
     float constexpr kNoPickYd = 100000.f;       // no player qualifies: a hunt whose prey is gone just ends
+    uint32 constexpr kAllPlayers = 80;
     float constexpr kQuakeZYd = 14.f;           // the floor falls and rises inside a wide Earthquake
     char constexpr kKey[] = "golemagg";
 
@@ -175,6 +178,7 @@ namespace
 
             for (MechanicHandle const& hold : _f.holds)
                 Mechanic::Cancel(me, hold);
+            Mechanic::Cancel(me, _f.meleeSpots);
 
             LogSummary(me, kKey, Counters());
             me->SetControlled(false, UNIT_STATE_ROOT);
@@ -265,6 +269,10 @@ namespace
             if (_f.holdMs >= Tune::kHoldRenewMs)
                 RenewHold();
 
+            _f.meleeMs += diff;
+            if (_f.meleeYd > 0.f && _f.meleeMs >= Tune::kMeleeSpotRenewMs)
+                PlaceMelee();
+
             if (_f.pyroMs <= diff)
             {
                 Pyroblast();
@@ -295,6 +303,10 @@ namespace
             std::vector<Refusal> refusals;
             std::vector<MechanicHandle> holds;
             MechanicHandle quake;
+            MechanicHandle meleeSpots;          // bots: where the melee wait, outside the Earthquake
+            std::unordered_map<ObjectGuid, Position> meleeAt;
+            float meleeYd = 0.f;                // 0: they do not wait
+            uint32 meleeMs = 0;
             float tankQuakeYd = 0.f;            // an Earthquake landed: his tank's share is due
             uint32 pyroMs = 0;
             uint32 holdMs = 0;
@@ -371,8 +383,7 @@ namespace
         }
 
         // N5, N6: each dog that was brought to half stands up whole, and he takes 2% of his health for it
-        // (heroic 1.25%), exactly and
-        // with no threat to the player. False: he died of it.
+        // (heroic 1.25%), exactly and with no threat to the player. False: he died of it.
         bool TakeWounds()
         {
             std::vector<Refusal> refusals;
@@ -607,7 +618,7 @@ namespace
 
         // ---- Sic ----
 
-        // N7: the dogs take turns; a random player who tanks nothing.
+        // N7: the dogs take turns; a random player who tanks nothing, rather 10 yd and more from the dog.
         void StartSic()
         {
             if (_sic.Active())
@@ -615,7 +626,7 @@ namespace
 
             std::size_t const first = _f.sics % 2;
             Creature* dog = Dog(first) ? Dog(first) : Dog(1 - first);
-            Player* prey = dog ? PickPrey() : nullptr;
+            Player* prey = dog ? PickPrey(dog) : nullptr;
             if (!prey)
             {
                 Fire("sic-skipped", dog ? "no-prey" : "no-dog");
@@ -645,7 +656,8 @@ namespace
             Describe();
         }
 
-        Player* PickPrey()
+        // Rather one who does not stand beside the dog (PreyOf).
+        Player* PickPrey(Creature const* hunter)
         {
             DungeonKit::PickRule rule = RandomPlayerRule(me, kSlot, true);
             for (std::size_t i = 0; i < _dogs.size(); ++i)
@@ -654,18 +666,14 @@ namespace
                         rule.exclude.push_back(victim->GetGUID().GetRawValue());
 
             // Tanks who hold nothing now, and a brand's carriers: only when nobody else is left.
-            DungeonKit::PickRule strict = rule;
-            for (MapReference const& ref : me->GetMap()->GetPlayers())
-                if (Player* player = ref.GetSource())
-                    if (player->HasTankSpec() || player->HasAura(MoltenCoreKit::SPELL_BRAND_BOMB)
-                        || player->HasAura(MoltenCoreKit::SPELL_BRAND_CHAIN_BOND)
-                        || player->HasAura(MoltenCoreKit::SPELL_BRAND_FIRESWORN_MARK))
-                        strict.exclude.push_back(player->GetGUID().GetRawValue());
+            std::vector<Player*> const players = DungeonKit::PickPlayers(me, rule, kAllPlayers);
+            std::vector<PreyView> views;
+            for (Player* player : players)
+                views.push_back({ hunter->GetExactDist2d(player), player->HasTankSpec() || HasBrandJob(player) });
+            if (std::optional<std::size_t> const prey = PreyOf(views, urand(0, 1000)))
+                return players[*prey];
 
-            if (Player* prey = DungeonKit::PickPlayer(me, strict))
-                return prey;
-
-            return DungeonKit::PickPlayer(me, rule);
+            return nullptr;
         }
 
         // It reached its prey: one Mangle a hunt.
@@ -749,6 +757,74 @@ namespace
 
             d.phase = _loop.Molten() ? 1 : crack ? 2 : 3;
             Mechanic::Describe(me, std::move(d));
+            KeepMeleeOut(MeleeWaitYd(Heroic(), _loop.Molten(), _loop.Heat()));
+        }
+
+        // The melee bots' places outside `yd` round him in a Crusted that nobody cracks; 0: none. A place of its own
+        // for each, never ground to keep off: a lasting ring round him sends tanks off to drag him and the dogs out.
+        void KeepMeleeOut(float yd)
+        {
+            if (yd == _f.meleeYd)
+                return;
+
+            _f.meleeYd = yd;
+            _f.meleeAt.clear();
+            PlaceMelee();
+            if (yd > 0.f)
+                Fire("melee-wait", Acore::StringFormat("yards={:.0f} bots={}", yd, _f.meleeAt.size()));
+        }
+
+        // Called anew before it falls due, so they stay. Whoever has a place keeps it.
+        void PlaceMelee()
+        {
+            Mechanic::Cancel(me, _f.meleeSpots);
+            _f.meleeSpots = {};
+            _f.meleeMs = 0;
+            if (_f.meleeYd <= 0.f)
+                return;
+
+            BossMechanics::RoleProvider const& roles = BossMechanics::GetRoleProvider();
+            std::unordered_map<ObjectGuid, Position> spots;
+            for (MapReference const& ref : me->GetMap()->GetPlayers())
+            {
+                // Only the one who has him is a tank to the role provider: the dogs' tank is told by his spec.
+                Player* p = ref.GetSource();
+                if (!p || !p->IsAlive() || !IsBotPlayer(p) || p->HasTankSpec() || HasBrandJob(p)
+                    || roles.Get(me, p) != BossMechanics::Role::Damage || !BossMechanics::IsMeleeDamageDealer(p))
+                    continue;
+
+                auto const had = _f.meleeAt.find(p->GetGUID());
+                std::optional<Position> const at = had != _f.meleeAt.end() ? had->second : MeleePlace(p);
+                if (at)
+                    spots.emplace(p->GetGUID(), *at);
+            }
+            _f.meleeAt = spots;
+            if (!spots.empty())
+                _f.meleeSpots = Mechanic::Spot(me, spots, Ms(Tune::kMeleeSpotMs), Tune::kMeleeSpotYd).NoTelegraph()
+                    .Within(FloorBounds(kSlot)).Handle();
+        }
+
+        std::optional<Position> MeleePlace(Player* p) const
+        {
+            Vec2 const him = DungeonKit::PlaneOf(me);
+            float const yd = _f.meleeYd + Tune::kMeleeSpotYd;
+            for (float const bearing : MeleeWaitBearings(DungeonKit::BearingTo(him, DungeonKit::PlaneOf(p)),
+                DungeonKit::BearingTo(him, HoldSpot(him))))
+            {
+                Vec2 const at = DungeonKit::Advance(him, bearing, yd);
+                float z = me->GetPositionZ();
+                me->UpdateGroundPositionZ(at.x, at.y, z);
+                std::optional<Position> const dry = Mechanic::DryFloorNear(p, Position(at.x, at.y, z, 0.f), 2.f, 0.f);
+                if (dry && _room.Contains({ dry->GetPositionX(), dry->GetPositionY() }, dry->GetPositionZ()))
+                    return dry;
+            }
+            return std::nullopt;
+        }
+
+        static bool HasBrandJob(Player const* p)
+        {
+            return p->HasAura(MoltenCoreKit::SPELL_BRAND_BOMB) || p->HasAura(MoltenCoreKit::SPELL_BRAND_CHAIN_BOND)
+                || p->HasAura(MoltenCoreKit::SPELL_BRAND_FIRESWORN_MARK);
         }
 
         Fight _f;

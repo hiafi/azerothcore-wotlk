@@ -170,7 +170,7 @@ namespace MoltenCoreKit
         // The living players in combat within `yd`: who a hit on "everyone" takes.
         std::vector<Player*> Fighters(float yd) const;
 
-        EventMap events;                        // reset at every pull and end
+        EventMap events;                        // empty at every pull, cleared at its end
 
     private:
         friend class McTrashPackAI;
