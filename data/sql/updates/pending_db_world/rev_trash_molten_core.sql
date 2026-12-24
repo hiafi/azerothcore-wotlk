@@ -103,6 +103,19 @@ UPDATE `creature` SET `position_x` = 709.5, `position_y` = -486.52, `position_z`
 WHERE `id` = 11665 AND `guid` = 56778;
 UPDATE `creature_addon` SET `path_id` = 0 WHERE `guid` IN (56662, 56670, 56674, 56664, 56675, 56676);
 
+-- Pull 25: the Surger 56666 is linked to the Annihilators 56735 and 56789, who stand still, and its stock patrol led
+-- up to 190 yd from them, past pulls 21 and 26. It keeps the stretch beside them, on stock points only, and walks the
+-- same way back: 31 yd from either of them at most.
+DELETE FROM `waypoint_data` WHERE `id` = 566660;
+INSERT INTO `waypoint_data` (`id`, `point`, `position_x`, `position_y`, `position_z`, `orientation`, `velocity`,
+    `delay`, `smoothTransition`, `move_type`, `action`, `action_chance`, `wpguid`) VALUES
+(566660, 1, 679.195, -847.384, -208.248, NULL, 0, 0, 0, 1, 0, 100, 0),
+(566660, 2, 676.705, -829.851, -208.835, NULL, 0, 0, 0, 1, 0, 100, 0),
+(566660, 3, 679.195, -847.384, -208.248, NULL, 0, 0, 0, 1, 0, 100, 0),
+(566660, 4, 696.548, -855.461, -206.095, NULL, 0, 0, 0, 1, 0, 100, 0),
+(566660, 5, 697.054, -866.182, -204.085, NULL, 0, 0, 0, 1, 0, 100, 0),
+(566660, 6, 696.548, -855.461, -206.095, NULL, 0, 0, 0, 1, 0, 100, 0);
+
 -- Formations. The stock rows of kept creatures stay (the imp swarms, hound packs, Giant and Destroyer pairs: assist
 -- rows with no follow offsets, flag 3). Four moved creatures join their pack's row; the four followers walk behind
 -- their leader (flags: 0x200 follow, 0x4 evade together, 0x3 assist; the leader's own row carries the same assist

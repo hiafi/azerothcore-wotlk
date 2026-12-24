@@ -119,6 +119,13 @@ namespace McTrashB
         return yards >= kBlossomBreakYd;
     }
 
+    // The channel has ended before its time (no kit code does that; a stray stop would): the Blossom ends with it.
+    constexpr std::uint32_t kBlossomSlackMs = 250;
+    constexpr bool BlossomCutShort(bool channels, std::uint32_t channelMs)
+    {
+        return !channels && channelMs + kBlossomSlackMs < kBlossomMs;
+    }
+
     // The first tick (1 to 6) that finds a target who runs straight away from `startYd` out of reach; 0: never.
     constexpr std::uint32_t BlossomBreaksAt(float startYd, float speed)
     {

@@ -61,6 +61,10 @@ namespace
         // Standing still costs 42%; nobody picked within 28 yd is more than 3 s of running from free.
         CHECK(BlossomBreaksAt(kBlossomPickYd, kRunnerSpeed) <= 1);
         CHECK(kBlossomEveryMs > kBlossomMs + kBlossomRetryMs);  // a channel is over before the next one is due
+        // It ends with its channel, but the channel's own end at 6 s is no early one.
+        CHECK(!BlossomCutShort(true, 0) && !BlossomCutShort(true, 9000));
+        CHECK(BlossomCutShort(false, 50) && BlossomCutShort(false, 5700));
+        CHECK(!BlossomCutShort(false, 5750) && !BlossomCutShort(false, 6000) && !BlossomCutShort(false, 6400));
     }
 
     void TestCone()

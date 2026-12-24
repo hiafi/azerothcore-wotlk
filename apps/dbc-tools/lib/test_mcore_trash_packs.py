@@ -149,6 +149,13 @@ MOVED = {91256: 56604, 56675: 56648, 56662: 56779, 56748: 91285, 91282: 56708, 9
 FOLLOWERS = {56674: 56669, 56664: 56657, 56676: 56744, 56778: 56672}
 PATROL_LOST = {56662, 56670, 56675, 56674, 56664, 56676}
 LEADER_PATHS = {56669: 566690, 56657: 566570, 56744: 567440, 56672: 566720}
+PATROL_PATH = 566660        # the Surger of pull 25
+PATROL_PAIR = {56735: (690.012, -843.639), 56789: (696.688, -852.352)}
+PATROL_NEIGHBORS = {         # pulls 21, 24 and 26 where they stand in stock; a moved one is read from the rev
+    91277: (679.887, -801.288), 91263: (637.097, -798.358), 56724: (644.141, -855.789), 56722: (661.078, -863.043),
+    56723: (651.842, -862.057), 56670: (640.346, -838.716), 56787: (721.228, -945.115), 91265: (729.186, -906.097),
+    91266: (726.876, -917.076), 91267: (733.841, -924.863),
+}
 KEPT_PATHS = {566560, 566570, 566600, 566660, 566690, 566720, 567420, 567430, 567440}
 JOINS = {91256: 56604, 56675: 56648, 91282: 56708, 91285: 56748}        # member -> leader of an existing formation
 BOSS_GUIDS = {56605, 56608, 56609, 56655, 56677, 56683, 56684, 56737}
@@ -317,6 +324,27 @@ class CutSqlTest(unittest.TestCase):
             self.assertTrue(guid in REMOVED or guid in PATROL_LOST, "path %d: its creature walks no more" % path)
         self.assertLessEqual({p * 10 for p in PATROL_LOST}, paths, "the six paths of the creatures that lost theirs")
 
+    def test_the_surger_of_pull_25_keeps_to_its_pair(self):
+        """Its stock path led up to 190 yd from the two Annihilators, past two other pulls (Q-1, 2026-12-23)."""
+        self.assertEqual(numbers(deletes("waypoint_data")[1].split("=")[1]), [PATROL_PATH])
+        insert = next(s for s in statements() if s.startswith("INSERT INTO `waypoint_data`"))
+        head, tail = insert.split("VALUES", 1)
+        columns = re.findall(r"`(\w+)`", head)[1:]
+        rows = [dict(zip(columns, (v.strip() for v in row.split(",")), strict=True))
+                for row in re.findall(r"\(([^()]*)\)", tail)]
+        self.assertEqual({int(r["id"]) for r in rows}, {PATROL_PATH})
+        self.assertEqual([int(r["point"]) for r in rows], list(range(1, 7)))
+        spots = [(float(r["position_x"]), float(r["position_y"])) for r in rows]
+        self.assertEqual((spots[2], spots[5]), (spots[0], spots[3]), "there and back, no shortcut through a wall")
+        pair = [PATROL_PAIR[guid] for guid in PULLS[25] if guid in PATROL_PAIR]
+        self.assertEqual(len(pair), 2)
+        for spot in spots:
+            self.assertLessEqual(max(math.dist(spot, p) for p in pair), 31.0, spot)
+        ups = updates()
+        for guid, stock in PATROL_NEIGHBORS.items():
+            place = (ups[guid][1]["position_x"], ups[guid][1]["position_y"]) if guid in ups else stock
+            self.assertGreaterEqual(min(math.dist(spot, place) for spot in spots), 22.0, "wakes %d" % guid)
+
     def test_the_moves(self):
         ups = updates()
         self.assertEqual(set(ups), set(MOVED) | set(FOLLOWERS))
@@ -386,7 +414,7 @@ class StyleTest(unittest.TestCase):
 
     def test_inserts_follow_a_delete(self):
         text = sql_text()
-        for table in ("creature_formations", "linked_respawn"):
+        for table in ("waypoint_data", "creature_formations", "linked_respawn"):
             self.assertLess(text.index("DELETE FROM `%s`" % table), text.index("INSERT INTO `%s`" % table))
 
 

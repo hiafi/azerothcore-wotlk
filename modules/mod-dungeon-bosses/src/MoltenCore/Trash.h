@@ -13,6 +13,8 @@
  *                 evades (not one that only lost its last enemy: it takes the others'): the whole pack goes home and
  *                 its dead stand up again. On both ends the owner despawns, and its encounter, its shapes, its
  *                 summons, the brands and the pack's auras go with it.
+ *   a summon      of a member is in the pack before it can aggro (IsSummonedBy: the engine calls it before the new
+ *                 creature looks around), and a summon never opens a pack of its own
  *
  *     struct npc_mcore_molten_giant : public MoltenCoreKit::McTrashAI
  *     {
@@ -42,6 +44,7 @@
 class Creature;
 class Player;
 class Unit;
+class WorldObject;
 
 namespace MoltenCoreKit
 {
@@ -72,8 +75,11 @@ namespace MoltenCoreKit
         // The members, dead ones too. `kind` 0: all.
         std::vector<Creature*> Members(uint32 kind = 0) const;
         std::vector<Creature*> Living(uint32 kind = 0) const;
-        // An add of a member joins the pack: health per player x the count (0: untouched), tracked, in combat, gone at
-        // the end. `counts`: the pack is not dead before it is.
+        // `add` is a member from now on, once; false when the pack is over. The base does it for every summon of a
+        // member.
+        bool Adopt(Creature* add);
+        // An add of a member, set up: health per player x the count (0: untouched), tracked, in combat, gone at the
+        // end. `counts`: the pack is not dead before it is.
         void AddMember(Creature* add, uint32 healthPerPlayer = 0, bool counts = true);
         // Auras taken off every player when the pack is over.
         void StripAtEnd(uint32 aura) { _strip.push_back(aura); }
@@ -102,6 +108,7 @@ namespace MoltenCoreKit
         };
 
         void End(bool killed, char const* why);
+        void EndAbsent(bool killed, std::vector<Member> const& members);
         void Center();
         std::vector<uint32> MarkAuras() const;
 
@@ -149,6 +156,7 @@ namespace MoltenCoreKit
 
         // ---- the frame's order: a kind uses the hooks above ----
         void Reset() final;
+        void IsSummonedBy(WorldObject* summoner) final;
         void JustEngagedWith(Unit* who) final;
         void EnterEvadeMode(EvadeReason why = EVADE_REASON_OTHER) final;
         void JustDied(Unit* killer) final;
@@ -157,6 +165,11 @@ namespace MoltenCoreKit
         bool CanRespawn() override { return !Pack(); }
 
     protected:
+        // A pick among the players it fights, `maxRange` yd at most: in its sight, nobody a knock carries.
+        DungeonKit::PickRule FightRule(float maxRange) const;
+        // The living players in combat within `yd`: who a hit on "everyone" takes.
+        std::vector<Player*> Fighters(float yd) const;
+
         EventMap events;                        // reset at every pull and end
 
     private:
@@ -168,6 +181,8 @@ namespace MoltenCoreKit
     };
 
     McTrashAI* TrashAIOf(Creature* c);
+    // In the air by a knock, not by a jump of his own.
+    bool IsThrown(Player const* player);
 }
 
 // npc_mcore_pack_owner and `.dbtest mc trash <pull>` (called by AddSC_mcore_kit: no loader line of its own).

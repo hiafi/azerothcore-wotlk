@@ -179,6 +179,16 @@ class TrashADataTest(unittest.TestCase):
                     self.assertGreaterEqual(float(row["range_yards"]), 100.0)
                 self.assertNotRegex(row["raw_overrides"]["AuraDescription_Lang_enUS"], r"[0-9$]")
 
+    def test_the_kit_only_takes_who_fights(self):
+        """The picks, the chorus and the detonation pass over a player out of the fight (Q-3, m-1, m-3)."""
+        self.assertNotIn("DungeonKit::PickRule rule;", self.cpp)
+        self.assertEqual(self.cpp.count("PickRule rule = FightRule("), 4)
+        self.assertIn("Fighters(kChorusYards)", self.cpp)
+        self.assertIn("Fighters(kDetonateYards)", self.cpp)
+
+    def test_a_raised_mob_drops_nothing(self):
+        self.assertEqual(self.cpp.count("add->SetLootMode(0);"), 1)
+
     # --- the rev
 
     def test_the_rev(self):

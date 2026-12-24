@@ -96,7 +96,8 @@ namespace
         }
 
         // One more of `entry` beside `me`, on dry floor, in the pack and in the fight. The corpse stays 10 s.
-        // `healthPerPlayer` 0: the caller sets its health.
+        // `healthPerPlayer` 0: the caller sets its health. A player near enough pulls it inside SummonCreature: it is a
+        // member by then (McTrashAI::IsSummonedBy), and AddMember sets the rest up.
         Creature* Raise(uint32 entry, uint32 healthPerPlayer)
         {
             McTrashPackAI* pack = Pack();
@@ -127,8 +128,11 @@ namespace
             for (std::size_t i = stood; i < wanted; ++i)
             {
                 KitA* beside = dynamic_cast<KitA*>(MoltenCoreKit::TrashAIOf(all[i % stood]));
-                if (Creature* add = beside ? beside->Raise(me->GetEntry(), 0) : nullptr)
-                    all.push_back(add);
+                Creature* const add = beside ? beside->Raise(me->GetEntry(), 0) : nullptr;
+                if (!add)
+                    continue;
+                add->SetLootMode(0);        // no gold: a big raid earns what stands there
+                all.push_back(add);
             }
             for (Creature* c : all)
                 DungeonKit::RaidCount::ApplyHealth(c, uint32(std::max<uint64>(1, whole / all.size())));
@@ -315,9 +319,8 @@ namespace
         // On anyone, his tank too; never on one who still burns.
         void SoulBurn()
         {
-            DungeonKit::PickRule rule;
+            DungeonKit::PickRule rule = FightRule(kSoulBurnYards);
             rule.nonTank = false;
-            rule.maxRange = kSoulBurnYards;
             for (Player* p : MoltenCoreKit::LivingPlayers(me, kSoulBurnYards))
                 if (p->HasAura(SPELL_SOUL_BURN))
                     rule.exclude.push_back(p->GetGUID().GetRawValue());
@@ -365,9 +368,8 @@ namespace
                 else
                 {
                     events.ScheduleEvent(EVENT_FIREBALL, Milliseconds(kFireballEveryMs));
-                    DungeonKit::PickRule rule;
+                    DungeonKit::PickRule rule = FightRule(kFireballYards);
                     rule.nonTank = false;
-                    rule.maxRange = kFireballYards;
                     if (Player* target = DungeonKit::PickPlayer(me, rule))
                     {
                         me->CastSpell(target, SPELL_FIREBALL, false);
@@ -452,9 +454,8 @@ namespace
 
         Player* Prey() const
         {
-            DungeonKit::PickRule rule;
+            DungeonKit::PickRule rule = FightRule(kPathPickYards);
             rule.tankIfAlone = true;
-            rule.maxRange = kPathPickYards;
             for (Player* p : MoltenCoreKit::LivingPlayers(me, kPathPickYards))
                 if (p->HasAura(SPELL_PATH_MARK))        // another Annihilator's
                     rule.exclude.push_back(p->GetGUID().GetRawValue());
@@ -512,7 +513,8 @@ namespace
         void OnPackPulled(Unit* who) override
         {
             _beat = 0;
-            _sang = false;
+            _sung = 0;
+            _winds = false;
             uint32 const swarm = SwarmSize(Held());
             ScaleMelee(SwarmMelee(swarm));
             if (Index() == 0)
@@ -528,24 +530,29 @@ namespace
             if (uint32 const beat = ChorusBeat(now); beat != _beat)
             {
                 _beat = beat;
-                _sang = false;
-                if (Leads(*pack))
-                    Chorus(*pack);
+                _winds = false;
             }
-            if (!_sang && ChorusWindsUp(now))
+            if (_sung < _beat && Leads(*pack))
+                Chorus(*pack);
+            if (!_winds && ChorusWindsUp(now))
             {
-                _sang = true;
+                _winds = true;
                 DungeonKit::CastBar(me, SPELL_NOVA_BAR);
             }
             DoMeleeAttackIfReady();
         }
 
-        // The hit is one, whatever the swarm: the leader deals it for all.
+        // The hit is one, whatever the swarm: the leader deals it for all, and the whole swarm knows the beat is sung,
+        // so the next leader neither sings it again nor misses it when this one dies.
         void Chorus(McTrashPackAI const& pack)
         {
-            std::size_t const alive = pack.Living(NPC_FLAME_IMP).size();
+            std::vector<Creature*> const swarm = pack.Living(NPC_FLAME_IMP);
+            for (Creature* c : swarm)
+                if (auto* imp = dynamic_cast<npc_mcore_flame_imp*>(MoltenCoreKit::TrashAIOf(c)))
+                    imp->_sung = _beat;
+            std::size_t const alive = swarm.size();
             float const pct = ChorusPct(alive, SwarmSize(pack.Held()));
-            std::vector<Player*> const players = MoltenCoreKit::LivingPlayers(me, kChorusYards);
+            std::vector<Player*> const players = Fighters(kChorusYards);
             for (Player* p : players)
                 Hit(p, SPELL_NOVA_HIT, pct);
             Log("chorus", Acore::StringFormat("imps={} pct={:.1f} hit={}", alive, pct, players.size()));
@@ -573,8 +580,9 @@ namespace
             me->UpdateDamagePhysical(BASE_ATTACK);
         }
 
-        uint32 _beat = 0;
-        bool _sang = false;
+        uint32 _beat = 0;           // the last this imp saw, and the last the swarm sang
+        uint32 _sung = 0;
+        bool _winds = false;
         float _swingMin = 0.f;
         float _swingMax = 0.f;
     };
@@ -787,9 +795,8 @@ namespace
 
         void Kindling()
         {
-            DungeonKit::PickRule rule;
+            DungeonKit::PickRule rule = FightRule(kBreathYards + 10.f);     // where the breath can still take the pool
             rule.tankIfAlone = true;
-            rule.maxRange = kBreathYards + 10.f;        // where the breath can still take the pool
             Player* const target = DungeonKit::PickPlayer(me, rule);
             if (!target)
                 return;
@@ -845,7 +852,7 @@ namespace
                 }
             }
             if (burnt)
-                for (Player* p : MoltenCoreKit::LivingPlayers(me, kDetonateYards))
+                for (Player* p : Fighters(kDetonateYards))
                     Hit(p, SPELL_DETONATE_HIT, kDetonatePct * float(burnt));
             Log("breath-land", Acore::StringFormat("burnt={} left={}", burnt, _pools.Count()));
         }

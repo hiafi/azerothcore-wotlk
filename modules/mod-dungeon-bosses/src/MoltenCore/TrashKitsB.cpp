@@ -29,6 +29,8 @@
 #include "MoltenCoreShared.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
+#include "Spell.h"
+#include "SpellInfo.h"
 #include "StringFormat.h"
 #include "Trash.h"
 #include "TrashKitsBLogic.h"
@@ -164,7 +166,8 @@ namespace
             DoMeleeAttackIfReady();
         }
 
-        // The farthest player, if anyone is 8 yd or more off; one already marked by another Surger is never the aim.
+        // The farthest player it fights and sees, if anyone is 8 yd or more off; one another Surger has marked is never
+        // the aim. The wall ray is as long as the lane.
         bool Surge()
         {
             MoltenCoreKit::FarthestChargeSpec spec;
@@ -181,10 +184,15 @@ namespace
             strike.tag = TAG_SURGE;
             strike.onHit = [this](Unit* hit) { Knock(hit); };
             spec.lane.speed = kSurgeSpeed;
+            spec.lane.rayYd = kSurgeMaxYd + kSurgeOverrunYd;
             spec.minYd = kSurgeMinYd;
             spec.maxYd = kSurgeMaxYd;
             spec.markAura = SPELL_SURGE_MARK;
-            spec.skip = [](Player const* player) { return player->HasAura(SPELL_SURGE_MARK); };
+            spec.skip = [this](Player const* player)
+            {
+                return player->HasAura(SPELL_SURGE_MARK) || !player->IsInCombat() || MoltenCoreKit::IsThrown(player)
+                    || !me->IsWithinLOSInMap(player);
+            };
             Player* const aim = _charge.Start(ShapeOwner(), me, std::move(spec));
             if (!aim)
                 return false;
@@ -321,9 +329,8 @@ namespace
         // bots read: the target alone is eligible, and it must be out of the 30 yd.
         bool Blossom()
         {
-            DungeonKit::PickRule rule;
+            DungeonKit::PickRule rule = FightRule(kBlossomPickYd);
             rule.tankIfAlone = true;
-            rule.maxRange = kBlossomPickYd;
             for (Player* p : MoltenCoreKit::LivingPlayers(me, kBlossomPickYd))
                 if (p->HasAura(SPELL_BLOSSOM_CHANNEL))      // another Firewalker's
                     rule.exclude.push_back(p->GetGUID().GetRawValue());
@@ -339,6 +346,7 @@ namespace
             _target = target->GetGUID();
             _tick = 0;
             _tickInMs = kBlossomTickMs;
+            _channelMs = 0;
             _channeling = true;
             BossMechanics::Eligibility who;
             who.carriers.insert(target->GetGUID());
@@ -355,6 +363,13 @@ namespace
         {
             if (!_channeling)
                 return;
+            _channelMs += diff;
+            Spell const* const cast = me->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+            if (BlossomCutShort(cast && cast->GetSpellInfo()->Id == SPELL_BLOSSOM_CHANNEL, _channelMs))
+            {
+                EndBlossom("cut-short", true);
+                return;
+            }
             _tickInMs = _tickInMs > diff ? _tickInMs - diff : 0;
             if (_tickInMs)
                 return;
@@ -413,6 +428,7 @@ namespace
         MechanicHandle _circle;
         uint32 _tick = 0;
         uint32 _tickInMs = 0;
+        uint32 _channelMs = 0;
         bool _channeling = false;
     };
 
@@ -468,9 +484,8 @@ namespace
         // 2 s. Its own tank is spared, as in any frontal.
         bool Cone()
         {
-            DungeonKit::PickRule rule;
+            DungeonKit::PickRule rule = FightRule(kConeYd);
             rule.tankIfAlone = true;
-            rule.maxRange = kConeYd;
             Player* const target = DungeonKit::PickPlayer(me, rule);
             if (!target)
                 return false;
@@ -544,9 +559,8 @@ namespace
         // A rock on the spot of 1 player in 5, the tank among them: a 5 yd circle that lands in 2 s. Weakened.
         bool Barrage()
         {
-            DungeonKit::PickRule rule;
+            DungeonKit::PickRule rule = FightRule(kBarrageYd);
             rule.nonTank = false;
-            rule.maxRange = kBarrageYd;
             std::vector<Player*> const targets = DungeonKit::PickPlayers(me, rule, BarrageTargets(Held()));
             if (targets.empty())
                 return false;

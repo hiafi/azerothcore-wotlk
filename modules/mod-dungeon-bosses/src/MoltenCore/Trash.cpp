@@ -26,6 +26,12 @@ namespace MoltenCoreKit
         TrashTable gPacks;                          // written at load only
         constexpr uint32 kDownForGood = MONTH;      // past any lockout: looting shortens what is written
 
+        static_assert(uint32(EvadeKind::NoHostiles) == CreatureAI::EVADE_REASON_NO_HOSTILES);
+        static_assert(uint32(EvadeKind::Boundary) == CreatureAI::EVADE_REASON_BOUNDARY);
+        static_assert(uint32(EvadeKind::SequenceBreak) == CreatureAI::EVADE_REASON_SEQUENCE_BREAK);
+        static_assert(uint32(EvadeKind::NoPath) == CreatureAI::EVADE_REASON_NO_PATH);
+        static_assert(uint32(EvadeKind::Other) == CreatureAI::EVADE_REASON_OTHER);
+
         void Say(char const* mechanic, std::string const& detail)
         {
             DungeonKit::LogMechanic(kLogDungeon, kTrashKey, mechanic, detail);
@@ -34,6 +40,30 @@ namespace MoltenCoreKit
         McTrashPackAI* PackAIOf(Creature* c)
         {
             return c && c->IsAIEnabled ? dynamic_cast<McTrashPackAI*>(c->AI()) : nullptr;
+        }
+
+        // The spawn `guid` as it stands on `map`: the living one, else a corpse, else null.
+        Creature* SpawnOn(Map* map, uint32 guid)
+        {
+            Creature* found = nullptr;
+            auto const range = map->GetCreatureBySpawnIdStore().equal_range(guid);
+            for (auto it = range.first; it != range.second; ++it)
+                if (Creature* c = it->second; c && c->IsInWorld() && (!found || c->IsAlive()))
+                    found = c;
+            return found;
+        }
+
+        void KeepDown(Map* map, uint32 guid, Creature* c)
+        {
+            if (c)
+            {
+                c->SetRespawnTime(kDownForGood);
+                c->SaveRespawnTime();
+                return;
+            }
+
+            time_t never = GameTime::GetGameTime().count() + kDownForGood;
+            map->SaveCreatureRespawnTime(guid, never);
         }
     }
 
@@ -53,6 +83,13 @@ namespace MoltenCoreKit
         return c && c->IsAIEnabled ? dynamic_cast<McTrashAI*>(c->AI()) : nullptr;
     }
 
+    bool IsThrown(Player const* player)
+    {
+        // Unit::IsFalling is the movement flag; Player::IsFalling compares heights and is false on the way up.
+        return player && ThrownInTheAir(player->HasUnitState(UNIT_STATE_JUMPING), player->Unit::IsFalling(),
+            player->m_movementInfo.jump.zspeed);
+    }
+
     // ----------------------------------------------------------------------------------------------------------------
     // The pack
     // ----------------------------------------------------------------------------------------------------------------
@@ -70,17 +107,9 @@ namespace MoltenCoreKit
         std::vector<Creature*> out;
         if (!on || !pull)
             return out;
-        auto const& store = on->GetMap()->GetCreatureBySpawnIdStore();
         for (uint32 const guid : gPacks.GuidsOf(pull))
-        {
-            auto const range = store.equal_range(guid);
-            for (auto it = range.first; it != range.second; ++it)
-                if (Creature* c = it->second; c && c->IsInWorld() && c->IsAlive())
-                {
-                    out.push_back(c);
-                    break;
-                }
-        }
+            if (Creature* c = SpawnOn(on->GetMap(), guid); c && c->IsAlive())
+                out.push_back(c);
         return out;
     }
 
@@ -176,13 +205,25 @@ namespace MoltenCoreKit
         return out;
     }
 
-    void McTrashPackAI::AddMember(Creature* add, uint32 healthPerPlayer, bool counts)
+    bool McTrashPackAI::Adopt(Creature* add)
     {
         if (!_open || !add)
-            return;
-        _members.push_back({ add->GetGUID(), 0, counts, true });
+            return false;
+        ObjectGuid const guid = add->GetGUID();
+        if (std::none_of(_members.begin(), _members.end(), [guid](Member const& m) { return m.guid == guid; }))
+            _members.push_back({ guid, 0, true, true });
         if (McTrashAI* ai = TrashAIOf(add))
             ai->Join(me->GetGUID());
+        return true;
+    }
+
+    void McTrashPackAI::AddMember(Creature* add, uint32 healthPerPlayer, bool counts)
+    {
+        if (!Adopt(add))
+            return;
+        for (Member& m : _members)
+            if (m.guid == add->GetGUID())
+                m.counts = counts;
         if (healthPerPlayer)
             DungeonKit::RaidCount::ApplyHealth(add, DungeonKit::Raid::ScaledPerPlayer(
                 _count.Health(healthPerPlayer), _scalePct));
@@ -195,8 +236,11 @@ namespace MoltenCoreKit
     {
         for (Creature* c : Living())
         {
-            Unit* victim = c != member && c->IsEngaged() ? c->GetVictim() : nullptr;
-            if (!victim || !victim->IsAlive())
+            if (c == member)
+                continue;
+            // Asked now, as SelectVictim would: GetVictim() still names one who vanished, feigned death or left.
+            Unit* const victim = c->IsEngaged() ? c->GetThreatMgr().GetCurrentVictim() : nullptr;
+            if (!HandsOn(c->IsEngaged(), c->IsCharmed(), victim && victim->IsAlive()))
                 continue;
             member->EngageWithTarget(victim);       // it may count as engaged still, with nobody left to fight
             return true;
@@ -309,7 +353,6 @@ namespace MoltenCoreKit
             _count.Held(), why));
 
         Map* const map = me->GetMap();
-        time_t never = GameTime::GetGameTime().count() + kDownForGood;
         std::vector<Member> const members = _members;
         _members.clear();
         for (Member const& m : members)
@@ -330,15 +373,10 @@ namespace MoltenCoreKit
             if (killed)
             {
                 // Down for good: the instance is saved (section 7.7 q).
-                if (c)
-                {
-                    if (c->IsAlive())
-                        c->KillSelf();          // a body that waited for the others
-                    c->SetRespawnTime(kDownForGood);
-                    c->SaveRespawnTime();
-                }
-                else if (m.spawn)
-                    map->SaveCreatureRespawnTime(m.spawn, never);
+                if (c && c->IsAlive())
+                    c->KillSelf();              // a body that waited for the others
+                if (c || m.spawn)
+                    KeepDown(map, m.spawn, c);
                 continue;
             }
             if (c && c->IsAlive())
@@ -351,7 +389,39 @@ namespace MoltenCoreKit
             else if (m.spawn)
                 map->ForceCreatureRespawn(m.spawn);
         }
+        EndAbsent(killed, members);
         me->DespawnOrUnsummon(500ms);
+    }
+
+    // The spawns of the pull that were not there at the pull: the pack carried the whole pull's health without them, so
+    // they end as it does and never come back later as a pull of their own.
+    void McTrashPackAI::EndAbsent(bool killed, std::vector<Member> const& members)
+    {
+        Map* const map = me->GetMap();
+        for (uint32 const guid : gPacks.GuidsOf(_pull))
+        {
+            if (std::any_of(members.begin(), members.end(), [guid](Member const& m) { return m.spawn == guid; }))
+                continue;
+            Creature* const c = SpawnOn(map, guid);
+            McTrashAI const* const ai = TrashAIOf(c);
+            time_t const due = c ? c->GetRespawnTime() : map->GetCreatureRespawnTime(guid);
+            AbsentSpawn now;
+            now.alive = c && c->IsAlive();
+            now.otherPack = ai && ai->Pack();
+            now.dead = !now.alive && due && due < GameTime::GetGameTime().count() + time_t(DAY);
+            AbsentFate const fate = JudgeAbsent(now, killed);
+            if (fate == AbsentFate::Leave)
+                continue;
+            Say("absent", Acore::StringFormat("pull={} spawn={} fate={}", _pull, guid, uint32(fate)));
+            if (fate == AbsentFate::StayDown)
+                KeepDown(map, guid, c);
+            else if (fate == AbsentFate::TakeAway)
+                c->DespawnOrUnsummon(0ms, Seconds(kDownForGood));
+            else if (c)
+                c->Respawn(true);
+            else
+                map->ForceCreatureRespawn(guid);
+        }
     }
 
     // ----------------------------------------------------------------------------------------------------------------
@@ -381,10 +451,39 @@ namespace MoltenCoreKit
         events.Reset();
     }
 
+    DungeonKit::PickRule McTrashAI::FightRule(float maxRange) const
+    {
+        DungeonKit::PickRule rule;
+        rule.maxRange = maxRange;
+        rule.requireLos = true;
+        for (Player const* p : LivingPlayers(me, maxRange))
+            if (IsThrown(p))
+                rule.exclude.push_back(p->GetGUID().GetRawValue());
+        return rule;
+    }
+
+    std::vector<Player*> McTrashAI::Fighters(float yd) const
+    {
+        std::vector<Player*> out = LivingPlayers(me, yd);
+        std::erase_if(out, [](Player const* p) { return !p->IsInCombat(); });
+        return out;
+    }
+
+    // Before the engine lets a new creature look around (Map::SummonCreature: InitSummon, then the relocation notifier,
+    // which can pull it inside SummonCreature): it is in its summoner's pack by then.
+    void McTrashAI::IsSummonedBy(WorldObject* summoner)
+    {
+        McTrashAI* const by = TrashAIOf(summoner ? summoner->ToCreature() : nullptr);
+        if (McTrashPackAI* pack = by ? by->Pack() : nullptr)
+            pack->Adopt(me);
+    }
+
     void McTrashAI::JustEngagedWith(Unit* who)
     {
-        // Linked in by the pack, or an add it holds already.
-        if (Pack() || _joining || !who)
+        EngageStep const step = StepOnEngage(Pack() != nullptr, _joining, me->IsSummon());
+        if (step == EngageStep::Alone)
+            Say("no-pack", Acore::StringFormat("summon={}", me->GetEntry()));
+        if (step != EngageStep::OpenPack || !who)
             return;
         _joining = true;
         if (TempSummon* owner = me->GetMap()->SummonCreature(NPC_PACK_OWNER, me->GetPosition()))
@@ -405,8 +504,11 @@ namespace MoltenCoreKit
         // enemy died, while the rest of the pack fights on, takes theirs.
         if (McTrashPackAI* pack = Pack())
         {
-            if (why == EVADE_REASON_NO_HOSTILES && pack->Relink(me))
+            if (AsksTheOthers(EvadeKind(why)) && pack->Relink(me))
+            {
+                me->AttackStop();       // the one it lost; the next tick picks the new one
                 return;
+            }
             pack->Evade("member-evades");
             return;
         }

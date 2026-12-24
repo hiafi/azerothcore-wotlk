@@ -210,6 +210,17 @@ class TrashBDataTest(unittest.TestCase):
         self.assertEqual((self._cpp("kReavePct"), self._cpp("kReavePctHeroic")), (50.0, 60.0))
         self.assertIn("ReavePct(Heroic())", self.cpp)
 
+    def test_the_kit_only_takes_who_fights(self):
+        """The picks and the Surge pass over a player out of the fight, in the air or behind a wall (Q-3, m-1, m-2)."""
+        self.assertNotIn("DungeonKit::PickRule rule;", self.cpp)
+        self.assertEqual(self.cpp.count("PickRule rule = FightRule("), 3)
+        self.assertIn("spec.lane.rayYd = kSurgeMaxYd + kSurgeOverrunYd;", self.cpp)
+        for test in ("!player->IsInCombat()", "MoltenCoreKit::IsThrown(player)", "!me->IsWithinLOSInMap(player)"):
+            self.assertIn(test, self.cpp)
+
+    def test_a_blossom_cut_short_ends(self):
+        self.assertIn("if (BlossomCutShort(", self.cpp)
+
     # --- the rev
 
     def test_the_rev(self):
