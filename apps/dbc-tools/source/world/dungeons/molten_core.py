@@ -59,22 +59,22 @@ CREATURES = (
     creature(12118, "Lucifron", "boss", spawns=1),  # L63 boss paladin
     creature(12259, "Gehennas", "boss", spawns=1),  # L63 boss paladin
     creature(12264, "Shazzrah", "boss", spawns=1),  # L63 boss paladin
-    creature(11658, "Molten Giant", "trash", spawns=13),  # L62 elite warrior
-    creature(11659, "Molten Destroyer", "trash", spawns=9),  # L63 elite warrior
+    creature(11658, "Molten Giant", "trash", spawns=6),  # L62 elite warrior
+    creature(11659, "Molten Destroyer", "trash", spawns=5),  # L63 elite warrior
     creature(11661, "Flamewaker", "trash", spawns=2),  # L62 elite paladin
     creature(11662, "Flamewaker Priest", "trash", spawns=4),  # L62 elite mage
-    creature(11665, "Lava Annihilator", "trash", spawns=19),  # L61-62 elite warrior
-    creature(11666, "Firewalker", "trash", spawns=13),  # L61-62 elite warrior
-    creature(11667, "Flameguard", "trash", spawns=13),  # L61-62 elite warrior
-    creature(11668, "Firelord", "trash", spawns=18),  # L61-62 elite warrior
-    creature(11669, "Flame Imp", "trash", spawns=50),  # L61-62 elite warrior
-    creature(11671, "Core Hound", "trash", spawns=25),  # L61 elite warrior
+    creature(11665, "Lava Annihilator", "trash", spawns=8),  # L61-62 elite warrior
+    creature(11666, "Firewalker", "trash", spawns=9),  # L61-62 elite warrior
+    creature(11667, "Flameguard", "trash", spawns=8),  # L61-62 elite warrior
+    creature(11668, "Firelord", "trash", spawns=10),  # L61-62 elite warrior
+    creature(11669, "Flame Imp", "trash", spawns=20),  # L61-62 elite warrior
+    creature(11671, "Core Hound", "trash", spawns=10),  # L61 elite warrior
     creature(11672, "Core Rager", "trash", spawns=2),  # L62 elite warrior
-    creature(11673, "Ancient Core Hound", "trash", spawns=15),  # L62 elite warrior
-    creature(12076, "Lava Elemental", "trash", spawns=14),  # L61-62 elite warrior
+    creature(11673, "Ancient Core Hound", "trash", spawns=9),  # L62 elite warrior
+    creature(12076, "Lava Elemental", "trash", spawns=7),  # L61-62 elite warrior
     creature(12099, "Firesworn", "trash", spawns=8),  # L60 elite warrior
-    creature(12100, "Lava Reaver", "trash", spawns=6),  # L62-63 elite warrior
-    creature(12101, "Lava Surger", "trash", spawns=12),  # L61-62 elite warrior
+    creature(12100, "Lava Reaver", "trash", spawns=4),  # L62-63 elite warrior
+    creature(12101, "Lava Surger", "trash", spawns=6),  # L61-62 elite warrior
 )
 # END GENERATED CREATURES
 
