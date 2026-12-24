@@ -99,6 +99,10 @@ public:
     // these spells out of the actor's and its pet's spellbooks, so the bot and the pet's autocast never use them.
     void SetDisabledSpells(std::vector<uint32> const& spellIds) { _disabledSpells = spellIds; }
 
+    // DpsSim.Enchants (RunConfig::Enchants): set before Create(), which turns them on for the actor before the bot AI
+    // exists, so its strategies see the taught spells.
+    void SetEnchants(std::vector<uint32> const& enchantIds) { _enchants = enchantIds; }
+
     // Drives the real Engine/Strategy selector for one tick - call this from the SimClock loop
     // instead of a hardcoded RotationTick(). `diff` is not a wall-clock read: PlayerbotAIBase's
     // own throttling (PlayerbotAIConfig.reactDelay - how often a bot actually "thinks") is driven
@@ -203,6 +207,9 @@ private:
 
     // DpsSim.DisableSpells
     std::vector<uint32> _disabledSpells;
+
+    // DpsSim.Enchants
+    std::vector<uint32> _enchants;
 
     // Non-combat strategies BeginBuffPhase() removed, restored by EndBuffPhase()
     std::vector<std::string> _removedStrategies;

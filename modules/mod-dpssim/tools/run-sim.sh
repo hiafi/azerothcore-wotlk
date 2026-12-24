@@ -98,6 +98,8 @@
 #                       aura still lands, the aura does not. For an aura whose spell is not in a spellbook, e.g. a
 #                       family's owner-only debuff such as Boar's Gore debuff 201665 (DisableSpells would take the
 #                       whole ability out). Adds ".imm<ids>" to the names.
+#   DPSSIM_ENCHANTS     Classless enchant ids turned on for the actor (DpsSim.Enchants, world table mystic_enchant),
+#                       e.g. "2,3" for Pure Shadow with Deepening Shadow. Adds ".ench2-3" to the names.
 #   DPSSIM_HERO=1       Run the profile as its Classless Hero twin (DpsSim.HeroProfile, Classless Hero HC10): a Hero
 #                       (class 10) bot whose profile class is the profile's Class, same talents, gear and race, through
 #                       the Hero paths. Adds ".hero" to the names. DPSSIM_HERO=0 forces the stock actor for a profile
@@ -601,13 +603,13 @@ fi
 
 # --- hunter pet family, buff set, disabled spells (the names carry them, so never via DPSSIM_EXTRA_CONF) -------------
 EXTRA_KEYS_RE='^[[:space:]]*DpsSim\.(PetCreatureEntry|BuffSet|RaidBuffs|RaidDebuffs|RaidPullBuffs|RaidFlasks|'
-EXTRA_KEYS_RE+='StandardBuffs|StandardDebuffs|StandardPullBuffs|DisableSpells|DummyImmuneAuras|HeroProfile)\b'
+EXTRA_KEYS_RE+='StandardBuffs|StandardDebuffs|StandardPullBuffs|DisableSpells|DummyImmuneAuras|Enchants|HeroProfile)\b'
 if printf '%b' "${DPSSIM_EXTRA_CONF:-}" | grep -qiE "$EXTRA_KEYS_RE"; then
     die "DPSSIM_EXTRA_CONF sets DpsSim.PetCreatureEntry / BuffSet / Raid*Buffs / RaidFlasks / Standard*Buffs /" \
-        "DisableSpells / DummyImmuneAuras / HeroProfile: use DPSSIM_PET_ENTRY, DPSSIM_PET_FAMILY, DPSSIM_BUFF_SET," \
+        "DisableSpells / DummyImmuneAuras / Enchants / HeroProfile: use DPSSIM_PET_ENTRY, DPSSIM_PET_FAMILY, DPSSIM_BUFF_SET," \
         "DPSSIM_RAID_BUFFS / DPSSIM_RAID_DEBUFFS / DPSSIM_RAID_PULL_BUFFS / DPSSIM_RAID_FLASKS," \
         "DPSSIM_STANDARD_BUFFS / DPSSIM_STANDARD_DEBUFFS / DPSSIM_STANDARD_PULL_BUFFS, DPSSIM_DISABLE_SPELLS or" \
-        "DPSSIM_DUMMY_IMMUNE_AURAS / DPSSIM_HERO" \
+        "DPSSIM_DUMMY_IMMUNE_AURAS / DPSSIM_ENCHANTS / DPSSIM_HERO" \
         "instead, so the report file names carry the setting"
 fi
 PET_FAMILIES_TSV="$REPO_ROOT/modules/mod-dpssim/tools/pet_families.tsv"
@@ -724,6 +726,15 @@ if [[ -n "${DPSSIM_DUMMY_IMMUNE_AURAS:-}" ]]; then
     EXTRA_DPS_CONF+="DpsSim.DummyImmuneAuras = \"${DPSSIM_DUMMY_IMMUNE_AURAS}\""$'\n'
     # ".imm201665"
     EXTRA_NAME+=".imm$(printf '%s' "$DPSSIM_DUMMY_IMMUNE_AURAS" | tr -s ', ' '-' | sed -E 's/^-+|-+$//g')"
+fi
+
+if [[ -n "${DPSSIM_ENCHANTS:-}" ]]; then
+    if ! [[ "$DPSSIM_ENCHANTS" =~ ^[0-9,\ ]+$ && "$DPSSIM_ENCHANTS" =~ [0-9] ]]; then
+        die "DPSSIM_ENCHANTS must be enchant ids, comma separated, got '$DPSSIM_ENCHANTS'"
+    fi
+    EXTRA_DPS_CONF+="DpsSim.Enchants = \"${DPSSIM_ENCHANTS}\""$'\n'
+    # ".ench2-3"
+    EXTRA_NAME+=".ench$(printf '%s' "$DPSSIM_ENCHANTS" | tr -s ', ' '-' | sed -E 's/^-+|-+$//g')"
 fi
 
 # Classless Hero twin (HC10 WP-D): DPSSIM_HERO=1 runs the profile as a Hero with the profile's class as its profile

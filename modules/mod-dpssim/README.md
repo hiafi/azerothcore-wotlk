@@ -90,6 +90,10 @@ arrows. The run log shows what ran: "tamed pet ...", and "strategies resolved: c
   `DpsSim.DummyImmuneAuras` (`DPSSIM_DUMMY_IMMUNE_AURAS`, ".imm<ids>") makes every dummy immune to the listed spell
   ids instead, so the hit that applies an owner-only debuff lands and the debuff does not (Boar's Gore debuff
   201665 once F2 is live).
+- **Enchants.** `DpsSim.Enchants` (`DPSSIM_ENCHANTS`, ".ench<ids>" in the names) turns classless enchants on for the
+  actor by id (world table `mystic_enchant`): their auras and taught spells, with no level, library or slot check. A
+  clause still needs its talents, off-hand weapon or other enchant; the log prints each enchant's usable clause mask.
+  It works with the Classic realm settings the sims use. DPS, heal and tank runs.
 - **The sweep.** `tools/pet_family_sweep.py run` runs the BM profile for every family at 1, 3 and 5 targets under
   `full_raid` (120 s x 5, 100 ms step, at most 6 sims at once; `--families`, `--targets`, `--dry-run`), then writes
   `reports/petsweep-<sweep>/sweep.csv` and `summary.md`: DPS per target count, the pet's damage share, the distance

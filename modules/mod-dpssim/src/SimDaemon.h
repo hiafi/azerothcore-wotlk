@@ -176,6 +176,9 @@ namespace SimDaemon
         // DpsSim.DisableSpells: spell ids taken out of the actor's and its pet's spellbooks for the run (SimBot), to
         // measure what one ability is worth. A spell another spell triggers still lands.
         std::vector<uint32> DisableSpells;
+        // DpsSim.Enchants: classless enchant ids (world table mystic_enchant) turned on for the actor (SimBot): their
+        // auras and taught spells. DPS, heal and tank modes.
+        std::vector<uint32> Enchants;
         // DpsSim.DummyImmuneAuras: spell ids every dummy is immune to for the run (Unit::ApplySpellImmune by id), so
         // the hit that applies an aura still lands and the aura does not (an owner-only debuff measured on its own).
         std::vector<uint32> DummyImmuneAuras;
