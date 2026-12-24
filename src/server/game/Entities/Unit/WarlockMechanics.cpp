@@ -18,6 +18,7 @@
 #include "WarlockMechanics.h"
 #include "CreatureAI.h"
 #include "DBCStores.h"
+#include "EnchantFrozenChaos.h"
 #include "GameTime.h"
 #include "ObjectAccessor.h"
 #include "ObjectGuid.h"
@@ -841,6 +842,8 @@ namespace Warlock
         // No-op when Chaos Bolt isn't currently cooling down (SpellHistory::ModifyCooldown returns early
         // when the spell has no cooldown entry to modify).
         player->GetSpellHistory()->ModifyCooldown(SPELL_CHAOS_BOLT, -int32(ms));
+        // Custom: classless enchants P1 - while Frozen Chaos charges are up the cooldown is set aside, not running.
+        MysticEnchants::FrozenChaos::ReduceHeldCooldown(player, ms);
     }
 
     // ------------------------------------------------------------------
