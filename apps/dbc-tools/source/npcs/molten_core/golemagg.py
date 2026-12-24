@@ -7,7 +7,7 @@ lib/test_mcore_golemagg.py pins both sides. The texts and the two addon rows are
 (data/sql/updates/pending_db_world/rev_golemagg_molten_core.sql).
 
 Kept as stock and cast by the scripts: Pyroblast 20228, Golemagg's Trust 20556 / 20553, Mangle 19820, Full Heal 17683.
-The burning chain itself is the kit's channel (brands.py 224843).
+The chain itself is the kit's channel (brands.py): 224844 while it is slack, 224843 from its 2 s warning on.
 
   225480  Molten              the state's look
   225481  Crusted             the state: half damage taken

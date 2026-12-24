@@ -229,6 +229,27 @@ namespace McGeddon
         bool outOfPlay = false;
     };
 
+    // Whether `who` has a bomb, asked while the one that `old` carried jumps. Two bombs of one update: the second's
+    // carrier has no aura any more and is not Scorched yet, but still holds a line (`holders`), and is passed over.
+    template <class Id>
+    bool HasBomb(Id const& who, Id const& old, bool armed, std::vector<Id> const& holders)
+    {
+        return armed || (who != old && std::find(holders.begin(), holders.end(), who) != holders.end());
+    }
+
+    // The Explosions of one update: every jump first, so that whoever takes a bomb is not given a mistake's on top,
+    // then what each Explosion did. A lost carrier's bomb jumps but never exploded.
+    template <class Blast, class JumpFn, class HitFn>
+    void ResolveBlasts(std::vector<Blast> const& blasts, JumpFn&& jump, HitFn&& hit)
+    {
+        for (Blast const& blast : blasts)
+            if (!blast.mistake)
+                jump(blast);
+        for (Blast const& blast : blasts)
+            if (!blast.lost)
+                hit(blast);
+    }
+
     // The nearest within 40 yd who may take it (nullopt: it goes to a random player).
     inline std::optional<std::size_t> PickNearest(std::vector<JumpCandidate> const& all)
     {

@@ -139,6 +139,19 @@ class GolemaggDataTest(unittest.TestCase):
             dt.SPELL_CRACK_LOOK: visuals.GOL_SV_CRUST_BREAK, dt.SPELL_SIC_MARK: visuals.GOL_SV_SIC,
         })
 
+    def test_the_chains_warn_and_show_while_slack(self):
+        self.assertEqual(self._number("kChainWarnMs"), 2000)
+        self.assertIn("chain.line.SetLit(me, taut, Ms(Tune::kChainWarnMs));", self.cpp)
+        self.assertIn("spec.cold = true;", self.cpp)
+        self.assertIn("chain.look.Show(me, dog, me, false);", self.cpp)
+        self.assertIn("chain.look.Burn(me, chain.line.Lit() || chain.line.Warning());", self.cpp)
+        # Two end paths: a dog that is gone, and the end of the fight.
+        self.assertEqual(self.cpp.count("chain.look.Drop(me);"), 2)
+
+    def test_the_hold_names_no_role(self):
+        # An off tank is no Tank to the role provider, so a role would hide its Park from the bots' debug lines.
+        self.assertNotRegex(self.cpp, r"\.Park\([^;]*\.Eligible\(")
+
     def test_the_rev(self):
         c = self.common
         emotes = {n: int(v) for n, v in re.findall(r"\b(EMOTE_[A-Z]+)\s*=\s*(\d+),", self.logic)}

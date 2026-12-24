@@ -1,10 +1,12 @@
 // Host tests for GolemaggLogic.h (D8, Golemagg): the slag clock, the crack and the heat, the shapes, the spots on his
 // floor, the registry's budget and the brand beats against his busy window.
+#include "../src/Kit/DungeonKitCrossingLogic.h"
 #include "../src/MoltenCore/BrandsLogic.h"
 #include "../src/MoltenCore/GolemaggLogic.h"
 #include "check.h"
 #include <cmath>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace McGolemagg;
@@ -141,10 +143,44 @@ namespace
         CHECK(WoundOf(24000000) == 480000);
         CHECK(RagerHealth(false, 20) == 250000 && RagerHealth(true, 20) == 300000);
         CHECK(!ChainTaut(false, 30.f) && ChainTaut(false, 30.1f));
-        CHECK(ChainTaut(true, 29.5f) && !ChainTaut(true, 29.f));
+        CHECK(ChainTaut(true, 27.5f) && !ChainTaut(true, 27.f));
         CHECK(BotsCrack(false, 9) && BotsCrack(true, 0) && BotsCrack(true, 1) && !BotsCrack(true, 2));
         CHECK(Tune::kSicSpeed < 7.f);
         CHECK(Tune::kSicAtMs + Tune::kSicMs < Tune::kMoltenMs);
+    }
+
+    // The chain's light over a dog that walks between `lowYd` and `highYd` for 20 s, 1 s each way: {warnings, ms lit}.
+    std::pair<std::uint32_t, std::uint32_t> Hover(float lowYd, float highYd)
+    {
+        DungeonKit::ChainLight light;
+        bool taut = false;
+        std::uint32_t warnings = 0;
+        std::uint32_t litMs = 0;
+        for (std::uint32_t t = 0; t < 20000; t += kTick)
+        {
+            float const part = static_cast<float>(t % 1000) / 1000.f;
+            float const yd = lowYd + (highYd - lowYd) * (t / 1000 % 2 ? 1.f - part : part);
+            taut = ChainTaut(taut, yd);
+            warnings += light.Set(taut, t, Tune::kChainWarnMs) == DungeonKit::ChainLight::Change::Warning;
+            light.Poll(t);
+            litMs += light.Lit() ? kTick : 0;
+        }
+        return { warnings, litMs };
+    }
+
+    // User ruling: 2 s of warning before a chain burns, and a dog that hovers at 30 yd does not start it over.
+    void TestChain()
+    {
+        CHECK(Tune::kChainWarnMs == 2000);
+        auto const [warnings, litMs] = Hover(28.f, 32.f);
+        CHECK(warnings == 1);
+        CHECK(litMs >= 17000 && litMs <= 18000);
+        CHECK(Hover(20.f, 29.9f).first == 0);
+        CHECK(Hover(20.f, 32.f).second == 0);           // in and out again within the warning: it never burns
+        // A bots' dog anywhere in its hold (1 yd deep: BossMechanics.Bots.Park.DepthYd) has a slack chain.
+        CHECK(!ChainTaut(true, Tune::kHoldYd + Tune::kHoldRadius - 1.f));
+        // A Sic's chain, taut at once, still burns most of the hunt.
+        CHECK(Tune::kSicMs >= 4 * Tune::kChainWarnMs);
     }
 
     // The bots' dog spot: on his floor with room round it, within Trust, outside an Earthquake at the bots' heat.
@@ -249,6 +285,7 @@ int main()
     TestCrack();
     TestCeiling();
     TestNumbers();
+    TestChain();
     TestHold();
     TestBudget();
     TestBrandBeats();

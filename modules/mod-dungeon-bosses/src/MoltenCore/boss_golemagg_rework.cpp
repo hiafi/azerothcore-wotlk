@@ -113,9 +113,11 @@ namespace
 
         std::string TestState() const
         {
-            return Acore::StringFormat("state={} ms={} heat={} halved={}{} sic={} taut={}{}", _loop.Molten() ? "molten"
-                : "crusted", _loop.StateMs(), _loop.Heat(), _loop.WasHalved(0) ? 1 : 0, _loop.WasHalved(1) ? 1 : 0,
-                _sic.Active() ? 1 : 0, _chains[0].line.Lit() ? 1 : 0, _chains[1].line.Lit() ? 1 : 0);
+            return Acore::StringFormat("state={} ms={} heat={} halved={}{} sic={} taut={}{} lit={}{}",
+                _loop.Molten() ? "molten" : "crusted", _loop.StateMs(), _loop.Heat(),
+                _loop.WasHalved(0) ? 1 : 0, _loop.WasHalved(1) ? 1 : 0, _sic.Active() ? 1 : 0,
+                _chains[0].taut ? 1 : 0, _chains[1].taut ? 1 : 0,
+                _chains[0].line.Lit() ? 1 : 0, _chains[1].line.Lit() ? 1 : 0);
         }
 
         // ---- the frame's hooks ----
@@ -168,7 +170,7 @@ namespace
             for (Chain& chain : _chains)
             {
                 chain.line.Stop(me);
-                DropLook(chain);
+                chain.look.Drop(me);
             }
 
             for (MechanicHandle const& hold : _f.holds)
@@ -284,8 +286,8 @@ namespace
         struct Chain
         {
             DungeonKit::LiveChain line;
-            bool taut = false;
-            std::array<ObjectGuid, 2> ends;     // the look's stalkers, only while it burns
+            MoltenCoreKit::ChainLook look;
+            bool taut = false;                  // past the Trust: it warns, then burns
         };
 
         struct Fight
@@ -561,6 +563,7 @@ namespace
             spec.spellId = SPELL_CHAIN_HIT;
             spec.weakened = true;
             spec.tag = TAG_CHAIN;
+            spec.cold = true;       // until its dog is pulled off him
             spec.onCross = [this, i](Unit* hit)
             {
                 ++_f.crossed;
@@ -569,9 +572,11 @@ namespace
             Chain& chain = _chains[i];
             chain.taut = false;
             if (chain.line.Start(me, dog, me, std::move(spec)))
-                chain.line.SetLit(me, false);
+                chain.look.Show(me, dog, me, false);
         }
 
+        // Slack: the faint iron line, harmless. Taut: it catches fire at once and hurts nobody for `kChainWarnMs`. That
+        // is the warning: the faint line was there all along and would tell a player nothing.
         void UpdateChain(std::size_t i, uint32 diff)
         {
             Chain& chain = _chains[i];
@@ -579,7 +584,7 @@ namespace
             if (!dog)
             {
                 chain.line.Stop(me);
-                DropLook(chain);
+                chain.look.Drop(me);
                 return;
             }
 
@@ -587,47 +592,16 @@ namespace
             if (taut != chain.taut)
             {
                 chain.taut = taut;
-                chain.line.SetLit(me, taut);
+                chain.line.SetLit(me, taut, Ms(Tune::kChainWarnMs));
                 Fire(taut ? "chain-taut" : "chain-slack", Acore::StringFormat("dog={}", i));
-                if (taut)
-                    ShowLook(chain, dog);
-                else
-                    DropLook(chain);
             }
 
+            bool const lit = chain.line.Lit();
             chain.line.Update(me, diff);
-        }
+            if (!lit && chain.line.Lit())
+                Fire("chain-lit", Acore::StringFormat("dog={}", i));
 
-        // Two stalkers hold the burning line, so neither his casts nor the dog's touch the channel.
-        void ShowLook(Chain& chain, Creature* dog)
-        {
-            DropLook(chain);
-            std::array<Creature*, 2> ends{};
-            std::array<Unit*, 2> const on{ dog, me };
-            for (std::size_t i = 0; i < 2; ++i)
-                if (Creature* end = me->SummonCreature(MoltenCoreKit::NPC_KIT_STALKER, on[i]->GetPosition(),
-                    TEMPSUMMON_MANUAL_DESPAWN))
-                {
-                    end->SetReactState(REACT_PASSIVE);
-                    end->SetSpeed(MOVE_RUN, 2.f);
-                    end->GetMotionMaster()->MoveFollow(on[i], 0.f, 0.f);
-                    ends[i] = end;
-                    chain.ends[i] = end->GetGUID();
-                }
-
-            if (ends[0] && ends[1])
-                ends[0]->CastSpell(ends[1], MoltenCoreKit::SPELL_CHAIN_LOOK, true);
-        }
-
-        void DropLook(Chain& chain)
-        {
-            for (ObjectGuid& guid : chain.ends)
-            {
-                if (Creature* end = guid ? ObjectAccessor::GetCreature(*me, guid) : nullptr)
-                    end->DespawnOrUnsummon();
-
-                guid.Clear();
-            }
+            chain.look.Burn(me, chain.line.Lit() || chain.line.Warning());
         }
 
         // ---- Sic ----
@@ -721,7 +695,7 @@ namespace
         // ---- the bots ----
 
         // Both dogs on one spot. Only the bot a dog is on takes the task, so a hunting dog's prey never does (its tank
-        // has none meanwhile).
+        // has none meanwhile). No role on it: the off tank does not count as his tank.
         void RenewHold()
         {
             for (MechanicHandle const& hold : _f.holds)
@@ -732,14 +706,12 @@ namespace
             Vec2 const spot = HoldSpot({ me->GetPositionX(), me->GetPositionY() });
             float z = me->GetPositionZ();
             me->UpdateGroundPositionZ(spot.x, spot.y, z);
-            BossMechanics::Eligibility tankOnly;
-            tankOnly.roles = BossMechanics::Role::Tank;
             for (std::size_t i = 0; i < _dogs.size(); ++i)
                 if (Creature* dog = Dog(i))
                 {
                     MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(Position(spot.x, spot.y, z, 0.f)),
                         Tune::kHoldRadius, Ms(Tune::kHoldMs));
-                    ref.Park(dog).NoTelegraph().Eligible(tankOnly).Within(FloorBounds(kSlot)).Tag(TAG_DOG_HOLD);
+                    ref.Park(dog).NoTelegraph().Within(FloorBounds(kSlot)).Tag(TAG_DOG_HOLD);
                     _f.holds.push_back(ref.Handle());
                 }
         }

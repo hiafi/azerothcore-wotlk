@@ -139,6 +139,84 @@ namespace
         CHECK(!PickCatcher(b, 8000));
     }
 
+    struct Burst
+    {
+        int carrier = -1;
+        std::vector<int> hits;
+        bool mistake = false;
+        bool lost = false;
+    };
+
+    // Two bombs that explode in one update, with one player in reach of both, as the boss file resolves them: the
+    // jumps through HasBomb and PickNearest, then the mistakes' bombs.
+    void TestTwoBursts()
+    {
+        // 0 his tank, 1 and 2 the carriers side by side, 3 the one both would take, 4 farther off, 5 out of reach.
+        std::array<float, 6> constexpr at{ { 0.f, 1.f, 3.f, 6.f, 12.f, 70.f } };
+        for (bool const swapped : { false, true })
+        {
+            std::vector<int> lines{ 1, 2 };             // each line's carrier
+            std::array<bool, 6> armed{};                // both bombs are gone off: no aura on 1 or 2
+            std::array<bool, 6> mistakes{};
+            std::array<bool, 6> scorched{};
+            std::vector<Burst> blasts{ { 1, { 0, 2, 3, 4 }, false, false }, { 2, { 0, 1, 3, 4 }, false, false } };
+            if (swapped)
+                std::swap(blasts[0], blasts[1]);
+            std::vector<int> order;
+            ResolveBlasts(blasts, [&](Burst const& b)
+            {
+                order.push_back(b.carrier);
+                auto const line = std::find(lines.begin(), lines.end(), b.carrier);
+                CHECK(line != lines.end());
+                scorched[std::size_t(b.carrier)] = true;
+                std::vector<JumpCandidate> pool;
+                for (int i = 0; i < 6; ++i)
+                {
+                    JumpCandidate c;
+                    c.yd = std::fabs(at[std::size_t(i)] - at[std::size_t(b.carrier)]);
+                    c.scorched = i == b.carrier || scorched[std::size_t(i)];
+                    c.carries = HasBomb(i, b.carrier, armed[std::size_t(i)] || mistakes[std::size_t(i)], lines);
+                    c.hisTank = i == 0;
+                    pool.push_back(c);
+                }
+                std::optional<std::size_t> const next = PickNearest(pool);
+                CHECK(next.has_value());
+                if (!next)
+                    return;
+                *line = int(*next);
+                armed[*next] = true;
+            }, [&](Burst const& b)
+            {
+                order.push_back(10 + b.carrier);
+                for (int const i : b.hits)
+                    if (!armed[std::size_t(i)] && !mistakes[std::size_t(i)])
+                        mistakes[std::size_t(i)] = true;
+            });
+            int const first = blasts[0].carrier;
+            int const second = blasts[1].carrier;
+            CHECK((order == std::vector<int>{ first, second, 10 + first, 10 + second }));
+            // The first takes the shared one, the second the next: never each other's carrier, never one player twice.
+            CHECK(lines[std::size_t(first - 1)] == 3 && lines[std::size_t(second - 1)] == 4);
+            // The mistakes' bombs go to the others that were hit, not to the two new carriers.
+            CHECK(!mistakes[3] && !mistakes[4] && mistakes[0] && mistakes[1] && mistakes[2] && !mistakes[5]);
+        }
+
+        // Alone in reach of both: one of them goes astray and never lands on the same player.
+        std::vector<int> const lines{ 3, 2 };
+        std::vector<JumpCandidate> pool(1);
+        pool[0].yd = 3.f;
+        pool[0].carries = HasBomb(3, 2, true, lines);
+        CHECK(!PickNearest(pool));
+        CHECK(HasBomb(2, 1, false, std::vector<int>{ 1, 2 }) && !HasBomb(1, 1, false, std::vector<int>{ 1, 2 }));
+
+        // A mistake's bomb and a lost one: the first never jumps, the second never exploded.
+        std::uint32_t jumps = 0;
+        std::uint32_t hits = 0;
+        ResolveBlasts(std::vector<Burst>{ { 1, {}, true, false }, { 2, {}, false, true } },
+            [&jumps](Burst const& b) { jumps += b.carrier == 2; }, [&hits](Burst const& b) { hits += b.carrier; });
+        CHECK(jumps == 1 && hits == 1);
+    }
+
     void TestLava()
     {
         for (std::uint32_t last = 0; last < 3; ++last)
@@ -567,6 +645,7 @@ int main()
     TestNumbers();
     TestClocks();
     TestJump();
+    TestTwoBursts();
     TestLava();
     TestWalk();
     TestLines();

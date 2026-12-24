@@ -91,7 +91,8 @@ namespace McGolemagg
         static constexpr float kQuakePct = 30.f;
         // N4
         static constexpr float kTautYd = 30.f;          // Trust's own reach
-        static constexpr float kSlackYd = 29.f;         // 1 yd back before it goes cold
+        static constexpr float kSlackYd = 27.f;         // a dog that hovers at 30 warns once, not again and again
+        static constexpr std::uint32_t kChainWarnMs = 2000;     // seen to burn, and harmless, this long (user ruling)
         static constexpr float kChainWidth = 2.f;
         static constexpr float kChainPct = 40.f;
         // N5
@@ -121,8 +122,9 @@ namespace McGolemagg
         static constexpr float kInspiredPct = 25.f;
         // Bots (section 7 #26): crack up to this many stacks, then let one Crusted run out.
         static constexpr std::uint32_t kBotHeat = 2;
-        // Bots: both dogs are held here, seen from him. Outside a two-stack Earthquake (24 yd), inside Trust.
-        static constexpr float kHoldYd = 26.f;
+        // Bots: both dogs are held here, seen from him. Outside a two-stack Earthquake (24 yd), and near enough that a
+        // dog brought back after a Sic lets its chain go slack wherever in the hold it stands.
+        static constexpr float kHoldYd = 25.f;
         static constexpr float kHoldBearingDeg = 60.f;
         static constexpr float kHoldRadius = 3.f;
         static constexpr std::uint32_t kHoldMs = 20000;
@@ -150,7 +152,7 @@ namespace McGolemagg
         return static_cast<std::uint32_t>(static_cast<double>(maxHealth) * Tune::kWoundPct / 100.0);
     }
 
-    // The chain burns past 30 yd and goes cold within 29.
+    // The chain is taut past 30 yd (it burns `kChainWarnMs` later) and goes cold within 27.
     constexpr bool ChainTaut(bool taut, float yd)
     {
         return yd > (taut ? Tune::kSlackYd : Tune::kTautYd);

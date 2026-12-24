@@ -443,7 +443,6 @@ namespace
             std::vector<Player*> const targets = RandomPlayers(me, kSlot, Targets(Tune::kSpearPerPlayers));
             if (targets.empty())
                 return;
-            Talk(EMOTE_SPEAR);
             float const pct = Inspired(Tune::kSpearPct, IsInspired(me));
             uint32 thrown = 0;
             std::string kinds;
@@ -458,6 +457,8 @@ namespace
                 Arm(kind, pct);
                 if (!Of(kind).Throw(me, target))
                     continue;
+                if (!thrown)
+                    Talk(EMOTE_SPEAR);      // never at the ceiling, where none flies
                 ++_f.spears;
                 ++thrown;
                 kinds += Acore::StringFormat("{}{}", kinds.empty() ? "" : "+", NameOf(kind));
@@ -785,8 +786,11 @@ namespace
             bool const halved = me->HasAura(SPELL_VOICE_BOUND);
             me->RemoveAurasDueToSpell(SPELL_VOICE_BOUND);
             GuidSet raid;
+            // The room's edge is no shelter for whoever fights him; one who does not (running back from a death) is
+            // left alone out there.
             for (Player* p : MoltenCoreKit::LivingPlayers(me, 150.f))
-                raid.insert(p->GetGUID());      // the room's edge is no shelter
+                if (!OutOfPlay(p) || me->IsInCombatWith(p))
+                    raid.insert(p->GetGUID());
             DungeonKit::RegistryHitSpec hit;
             hit.pct = Inspired(ShoutPct(_f.planted.size(), halved), IsInspired(me));
             hit.tankPct = hit.pct;
@@ -845,12 +849,14 @@ namespace
             LogCycle("turn", Acore::StringFormat("t={}s first_impale={}s", FightMs() / 1000, _f.impaleAt / 1000));
         }
 
+        // On whoever he fights now, at any distance: a tank who steps back during the bar would else never be hit, and
+        // the tanks would never trade.
         void ImpaleLands()
         {
             Unit* tank = me->GetVictim();
-            if (!tank || !me->IsWithinMeleeRange(tank))
+            if (!tank)
             {
-                LogCycle("impale", "missed=out-of-reach");
+                LogCycle("impale", "missed=no-victim");
                 return;
             }
             bool const impaled = tank->HasAura(SPELL_IMPALED);
@@ -891,15 +897,14 @@ namespace
             Mechanic::Describe(me, std::move(d));
         }
 
+        // No role on it: only the bot the unit is on takes a Park, and an off tank does not count as his tank.
         MechanicHandle ParkAt(Unit const* unit, Vec2 const& spot, float yd, uint32 tag)
         {
-            BossMechanics::Eligibility tanks;
-            tanks.roles = BossMechanics::Role::Tank;
             float const ground = me->GetMapHeight(spot.x, spot.y, me->GetPositionZ() + 5.f);
             float const z = ground > INVALID_HEIGHT ? ground : kHisSpot.z;
             MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(Position(spot.x, spot.y, z)), yd,
                 Ms(Tune::kParkMs));
-            ref.Park(unit).ParkClear().NoTelegraph().Eligible(tanks).Within(FloorBounds(kSlot)).Tag(tag);
+            ref.Park(unit).ParkClear().NoTelegraph().Within(FloorBounds(kSlot)).Tag(tag);
             return ref.Handle();
         }
 

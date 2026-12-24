@@ -489,17 +489,16 @@ namespace
         std::vector<JumpCandidate> Candidates(std::vector<Player*> const& players, Position const& at,
             ObjectGuid old) const
         {
+            std::vector<ObjectGuid> holders;
+            for (Line const& line : _f.lines)
+                holders.push_back(line.carrier);
             std::vector<JumpCandidate> out;
             for (Player const* p : players)
             {
                 JumpCandidate c;
                 c.yd = p->GetExactDist2d(&at);
                 c.scorched = p->GetGUID() == old || p->HasAura(SPELL_SCORCHED);
-                // Two bombs of one update: the second's carrier is not Scorched yet, and has no aura any more.
-                c.carries = Carries(p) || std::any_of(_f.lines.begin(), _f.lines.end(), [p, old](Line const& l)
-                {
-                    return l.carrier == p->GetGUID() && l.carrier != old;
-                });
+                c.carries = HasBomb(p->GetGUID(), old, Carries(p), holders);
                 c.hisTank = p == me->GetVictim();
                 c.outOfPlay = OutOfPlay(p);
                 out.push_back(c);
@@ -566,14 +565,8 @@ namespace
         {
             std::vector<Blast> const blasts = std::move(_f.blasts);
             _f.blasts.clear();
-            // The jumps first: whoever takes one is not given a mistake's bomb on top.
-            for (Blast const& blast : blasts)
-                if (!blast.mistake)
-                    Jump(blast, now);
-            for (Blast const& blast : blasts)
+            ResolveBlasts(blasts, [this, now](Blast const& blast) { Jump(blast, now); }, [this](Blast const& blast)
             {
-                if (blast.lost)
-                    continue;
                 ++_f.blastCount;
                 uint32 hit = 0;
                 for (ObjectGuid const& guid : blast.hits)
@@ -592,7 +585,7 @@ namespace
                     carrier->CastSpell(carrier, SPELL_BOMB_LOOK, true);
                     carrier->KnockbackFrom(blast.at.GetPositionX(), blast.at.GetPositionY(), 0.f, Tune::kThrowSpeedZ);
                 }
-            }
+            });
         }
 
         // N2. The Explosion's 5%, the burn on the old carrier, and the next one.

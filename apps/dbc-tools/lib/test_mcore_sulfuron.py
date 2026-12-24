@@ -237,6 +237,27 @@ class SulfuronDataTest(unittest.TestCase):
         for group, name in enumerate(("EMOTE_SPEAR", "EMOTE_HAND", "EMOTE_SHOUT", "EMOTE_IMPALE", "EMOTE_FALL")):
             self.assertRegex(self.logic, rf"\b{name}\s*=\s*{group},")
 
+    def _function(self, head: str) -> str:
+        start = self.cpp.index(f"        void {head}")
+        return self.cpp[start:self.cpp.index("\n        }\n", start)]
+
+    def test_impale_lands_at_any_distance(self):
+        body = self._function("ImpaleLands()")
+        self.assertNotIn("MeleeRange", body)
+        self.assertIn("if (!tank)\n", body)
+
+    def test_the_spear_emote_needs_a_spear(self):
+        body = self._function("Volley(")
+        self.assertEqual(body.count("Talk(EMOTE_SPEAR)"), 1)
+        self.assertLess(body.index(".Throw(me, target)"), body.index("Talk(EMOTE_SPEAR)"))
+
+    def test_the_shout_leaves_out_who_does_not_fight(self):
+        self.assertIn("if (!OutOfPlay(p) || me->IsInCombatWith(p))", self._function("ShoutLands()"))
+
+    def test_the_parks_name_no_role(self):
+        # An off tank is no Tank to the role provider, so a role would hide its Park from the bots' debug lines.
+        self.assertNotRegex(self.cpp, r"\.Park\([^;]*\.Eligible\(")
+
     def test_the_looks(self):
         for name, visual in (("SPELL_INSPIRED", visuals.SUL_SV_INSPIRE),
                              ("SPELL_SHOUT_CAST", visuals.SUL_SV_RALLYING_SHOUT),
