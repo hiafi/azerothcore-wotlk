@@ -4,10 +4,11 @@
 -- spawn bit on every kept spawn, the two immunity sets the Fire removal needs, and the Fire resistance that replaces
 -- the Fire immunity. lib/test_mcore_heroic.py pins every statement against the reports that asked for it.
 --
--- Order and re-runs. The file sorts after the write run's generated rev_17... files and before the other
--- rev_*_molten_core.sql, none of which touches a column or key written here (checked: no later rev sets spawnMask,
--- CreatureImmunitiesId, creature_template_resistance or creature_immunities 1983 and 1984; the trash cut only deletes
--- and moves spawns by id and guid, and D1's rev only deletes the Protectors, so the bit is set on the survivors).
+-- Order and re-runs. The file sorts after the write run's generated rev_17... files. Its place among the other
+-- rev_*_molten_core.sql does not matter: none touches a column or key written here (checked: no other rev sets
+-- spawnMask, CreatureImmunitiesId, creature_template_resistance or creature_immunities 1983 and 1984; the trash cut
+-- only deletes and moves spawns by id and guid, and D1's rev only deletes the Protectors, so the bit is set on the
+-- survivors).
 -- Every statement is safe to run twice: DELETE then INSERT for rows, an UPDATE that names the value it replaces, and
 -- `spawnMask | 4`. The write run replays this file, so it emits no spawn UPDATE for a row set here.
 

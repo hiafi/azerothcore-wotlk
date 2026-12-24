@@ -937,9 +937,14 @@ class DisplayTableTest(unittest.TestCase):
             slice_ = reservation[table]
             self.assertEqual((slice_["start"], slice_["end"]), (pbm.FIRST_ID, pbm.BLOCK_LAST_ID), table)
             self.assertLessEqual(slice_["end"], ids[table]["end"], table)
-            # the old slice is free again: no reservation of any owner covers it
+            # the old slice is free again: no other reservation covers it
             for owner, tables in ids["reservations"].items():
                 if table in tables:
+                    if owner == "molten_core":
+                        # the Molten Core build's visuals took 90500-90519 of the freed slice, and no more (as in
+                        # test_id_blocks.py); the cleanup only drops rows there that carry a marker's name
+                        self.assertEqual((tables[table]["start"], tables[table]["end"]), (90500, 90519), table)
+                        continue
                     self.assertFalse(tables[table]["start"] <= pbm.OLD_LAST_ID
                                      and pbm.OLD_FIRST_ID <= tables[table]["end"], (owner, table))
 

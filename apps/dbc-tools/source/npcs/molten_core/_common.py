@@ -201,7 +201,8 @@ def _sql_str(text: str) -> str:
 
 def creature_text_sql(entry: int, lines: list[dict], comment: str) -> str:
     """The DELETE and INSERT of one creature's new texts for a hand rev (every group the lines name is deleted first,
-    so a rerun is clean). Probability 100, BroadcastTextId 0, TextRange 3."""
+    so a rerun is clean). Probability 100, BroadcastTextId 0, TextRange 3. A line past 120 columns breaks after
+    `Emote` (the column list) or after the text (a row)."""
     if not lines:
         raise ValueError(f"creature_text_sql({entry}): no lines")
     groups = sorted({line['group'] for line in lines})
@@ -210,10 +211,16 @@ def creature_text_sql(entry: int, lines: list[dict], comment: str) -> str:
         raise ValueError(f"creature_text_sql({entry}): a (GroupID, ID) pair repeats")
     where = (f"`GroupID` = {groups[0]}" if len(groups) == 1
              else f"`GroupID` IN ({', '.join(str(g) for g in groups)})")
-    columns = ', '.join(f'`{c}`' for c in CREATURE_TEXT_COLUMNS)
-    values = ',\n'.join(
-        f"({entry}, {line['group']}, {line['id']}, {_sql_str(line['text'])}, {line['type']}, {LANG_UNIVERSAL}, "
-        f"100, {line['emote']}, 0, {line['sound']}, 0, {TEXT_RANGE_MAP}, {_sql_str(comment)})"
-        for line in lines)
+    names = [f'`{c}`' for c in CREATURE_TEXT_COLUMNS]
+    cut = CREATURE_TEXT_COLUMNS.index('Emote') + 1
+    columns = f"{', '.join(names[:cut])},\n    {', '.join(names[cut:])}"
+    rows = []
+    for line in lines:
+        head = f"({entry}, {line['group']}, {line['id']}, {_sql_str(line['text'])},"
+        tail = (f"{line['type']}, {LANG_UNIVERSAL}, 100, {line['emote']}, 0, {line['sound']}, 0, {TEXT_RANGE_MAP}, "
+                f"{_sql_str(comment)})")
+        gap = ' ' if len(head) + len(tail) + 2 <= 120 else '\n    '    # 2: the space and the row's own comma
+        rows.append(f'{head}{gap}{tail}')
+    values = ',\n'.join(rows)
     return (f"DELETE FROM `creature_text` WHERE `CreatureID` = {entry} AND {where};\n"
             f"INSERT INTO `creature_text` ({columns}) VALUES\n{values};\n")

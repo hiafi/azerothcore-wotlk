@@ -781,6 +781,36 @@ class BarTableMatchesTheModule(unittest.TestCase):
             self.assertEqual(set(bars["references"]), self.array(prefix + "ReferenceTags"), drill)
             self.assertEqual(set(bars["group"]), self.array(prefix + "GroupTags"), drill)
             self.assertEqual(bars["reported"], self.array(prefix + "ReportedTags"), drill)
+        # Molten Core G0: three Defs (one a plan) and five program drills (MechanicDrill.h kMcore*)
+        for drill, gated, reported, group in (
+                ("molten-core-flight-rule", "kMcoreRuleBarTags", "kMcoreFlightReportedTags", None),
+                ("molten-core-flight-spots", "kMcoreSpotsBarTags", "kMcoreFlightReportedTags", None),
+                ("molten-core-flight-none", None, "kMcoreNoneReportedTags", None),
+                ("molten-core-kite-a", None, "kMcoreKiteReportedTags", "kMcoreKiteAGroupTags"),
+                ("molten-core-kite-b", None, "kMcoreKiteReportedTags", "kMcoreKiteBGroupTags"),
+                ("molten-core-pack", "kMcorePackBarTags", None, "kMcorePackGroupTags"),
+                ("molten-core-brands", "kMcoreBrandBarTags", "kMcoreBrandReportedTags", "kMcoreBrandGroupTags")):
+            bars = ms.DRILL_BARS[drill]
+            self.assertEqual(set(bars["gated"]), self.array(gated) if gated else set(), drill)
+            self.assertEqual(set(bars["references"]), set(bars["gated"]), drill)
+            self.assertEqual(bars["reported"], self.array(reported) if reported else set(), drill)
+            self.assertEqual(set(bars["group"]), self.array(group) if group else set(), drill)
+            self.assertEqual(bars["groups"], {20}, drill)
+        # Molten Core G1: six program drills, one a boss
+        for drill, name in (("shazzrah", "Shaz"), ("geddon", "Ged"), ("ragnaros", "Rag"), ("golemagg", "Gol"),
+                            ("majordomo", "Maj"), ("gehennas", "Geh")):
+            bars = ms.DRILL_BARS["molten-core-" + drill]
+            self.assertIn("molten-core-" + drill, ms.PROGRAM_DRILL_BARS)
+            gated = set() if name == "Maj" else self.array(f"kMcore{name}BarTags")
+            self.assertEqual(set(bars["gated"]), gated, drill)
+            self.assertEqual(set(bars["references"]), gated, drill)
+            self.assertEqual(bars["reported"], self.array(f"kMcore{name}ReportedTags"), drill)
+            self.assertEqual(set(bars["group"]), self.array(f"kMcore{name}GroupTags"), drill)
+            self.assertEqual(bars["groups"], {20}, drill)
+        uncured = ms.DRILL_BARS["molten-core-brands-uncured"]
+        self.assertEqual(set(uncured["group"]), self.array("kMcoreUncuredGroupTags"))
+        self.assertEqual(uncured["reported"],
+                         self.array("kMcoreBrandBarTags") | self.array("kMcoreBrandReportedTags"))
 
     def test_every_tag_and_cycle(self):
         seen = set()

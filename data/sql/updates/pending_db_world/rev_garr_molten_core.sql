@@ -8,7 +8,8 @@
 -- The reforge and the close (heroic). Group 0 stays the stock emote: it is said at every call.
 -- lib/test_mcore_garr.py renders the same text.
 DELETE FROM `creature_text` WHERE `CreatureID` = 12057 AND `GroupID` IN (1, 2);
-INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`, `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
+INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`,
+    `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
 (12057, 1, 0, '%s begins to forge his Firesworn anew!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D4: Garr'),
 (12057, 2, 0, '%s begins to close his cracks!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D4: Garr');
 

@@ -6,9 +6,11 @@
 
 -- The six raid emotes (type 41, TextRange 3). He says nothing at the pull or at his death, as stock.
 DELETE FROM `creature_text` WHERE `CreatureID` = 12264 AND `GroupID` IN (0, 1, 2, 3, 4, 5);
-INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`, `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
+INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`,
+    `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
 (12264, 0, 0, '%s begins to gather the room''s arcane power!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D5 Shazzrah'),
-(12264, 1, 0, '%s begins to pour a stream of missiles into a gate!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D5 Shazzrah'),
+(12264, 1, 0, '%s begins to pour a stream of missiles into a gate!',
+    41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D5 Shazzrah'),
 (12264, 2, 0, '%s begins to hurl an orb into a gate!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D5 Shazzrah'),
 (12264, 3, 0, '%s begins to step through a gate!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D5 Shazzrah'),
 (12264, 4, 0, '%s begins to ward off every spell!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D5 Shazzrah'),

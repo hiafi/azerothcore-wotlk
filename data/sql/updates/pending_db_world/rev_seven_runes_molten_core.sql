@@ -7,7 +7,8 @@
 DELETE FROM `creature_text` WHERE `CreatureID` = 11502 AND `GroupID` IN (16, 17, 18);
 INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`,
     `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
-(11502, 16, 0, 'YOU HAVE BURNED A FIRELORD''S PATIENCE TO ASH! BEHOLD ME, AT MY FULL HEIGHT!', 14, 0, 100, 0, 0, 0, 0, 3, 'Ragnaros - seven runes'),
+(11502, 16, 0, 'YOU HAVE BURNED A FIRELORD''S PATIENCE TO ASH! BEHOLD ME, AT MY FULL HEIGHT!',
+    14, 0, 100, 0, 0, 0, 0, 3, 'Ragnaros - seven runes'),
 (11502, 17, 0, '%s begins to draw the brands out of the raid!', 41, 0, 100, 0, 0, 0, 0, 3, 'Ragnaros - seven runes'),
 (11502, 18, 0, '%s begins to burn the world around him!', 41, 0, 100, 0, 0, 0, 0, 3, 'Ragnaros - seven runes');
 

@@ -6,7 +6,8 @@
 
 -- The five raid emotes (type 41, TextRange 3). He says nothing at the pull or at his death, as stock.
 DELETE FROM `creature_text` WHERE `CreatureID` = 12098 AND `GroupID` IN (0, 1, 2, 3, 4);
-INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`, `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
+INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`,
+    `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
 (12098, 0, 0, '%s begins to hurl a flaming spear!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D7 Sulfuron Harbinger'),
 (12098, 1, 0, '%s begins to raise his spear!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D7 Sulfuron Harbinger'),
 (12098, 2, 0, '%s begins to rally the flamewakers!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D7 Sulfuron Harbinger'),

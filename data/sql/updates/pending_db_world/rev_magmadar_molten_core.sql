@@ -6,7 +6,8 @@
 
 -- Raid emotes: 1 the howl, 2 the breath, 3 the bombs.
 DELETE FROM `creature_text` WHERE `CreatureID` = 11982 AND `GroupID` IN (1, 2, 3);
-INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`, `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
+INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`,
+    `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
 (11982, 1, 0, '%s begins to howl!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core build: Magmadar'),
 (11982, 2, 0, '%s begins to breathe fire!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core build: Magmadar'),
 (11982, 3, 0, '%s begins to spit molten rock!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core build: Magmadar');

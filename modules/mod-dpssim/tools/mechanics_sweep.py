@@ -819,12 +819,131 @@ DRILL_BARS: dict[str, dict] = {
         "gated": {}, "reported": set(), "cross_specs": None, "references": {}, "group": {},
         "cycle_ms": 52000, "default_cycles": 1,
     },
+    "molten-core-flight-rule": {
+        # Molten Core G0 (HANDOFF section 4.4 row 1, decides section 7 #27; tags in mod-boss-mechanics
+        # src/MoltenCoreDrill.h, arrays kMcore* in src/MechanicDrill.h): 20 bots sent 21 and 28 yd straight away and
+        # thrown 20 yd over 12, 24 and 40 pools, prepared by the solver's clean floor rule (plan A). Five runs and one
+        # throw an iteration. Run the three plans as one sweep, one an iteration, nine iterations (`--programs
+        # 'molten-core-flight-rule;molten-core-flight-spots;molten-core-flight-none' --group 20 --duration 180
+        # --iterations 9 --no-baseline`): a member then has fifteen runs and three throws a plan. Zone/1647 a run that
+        # met a pool, Zone/1767 a throw that landed on one; 1646 a pool's own tick (reported). The bars are one
+        # member's; the plans are compared on the `Drill flight` lines (G0-RUN-PLAN).
+        "gated": {1647: 4, 1767: 1}, "reported": {1646}, "cross_specs": None, "references": {1647: 4, 1767: 1},
+        "group": {}, "groups": {20}, "cycle_ms": 60000, "default_cycles": 3,
+    },
+    "molten-core-flight-spots": {
+        # The same flights over the same pools with spots handed out by the script (plan B): Zone/1648 and Zone/1768.
+        "gated": {1648: 4, 1768: 1}, "reported": {1646}, "cross_specs": None, "references": {1648: 4, 1768: 1},
+        "group": {}, "groups": {20}, "cycle_ms": 60000, "default_cycles": 3,
+    },
+    "molten-core-flight-none": {
+        # The same again with no preparation: the measure the two plans are read against, so nothing is gated.
+        "gated": {}, "reported": {1646, 1649, 1769}, "cross_specs": None, "references": {}, "group": {},
+        "groups": {20}, "cycle_ms": 60000, "default_cycles": 3,
+    },
+    "molten-core-kite-a": {
+        # Molten Core G0 row 2 (decides section 7 #28), a program drill with a driver creature that only the build's
+        # scratch world schema has: a tank walks a boss round a held pack ahead of a marcher, three calls at 2.5 yd a
+        # second and three at 4, by the Flee rule (plan A). Group failures, at most one of each a call, eighteen calls
+        # in three iterations: 1674 past the pack's 40 yd fence, 1675 touched before the raid's kill (60% to everyone),
+        # 1676 not between 5 and 15 yd of him at the kill. Reported: 1672 the marcher's own circle, 1673 its burst.
+        "gated": {}, "reported": {1672, 1673}, "cross_specs": None, "references": {},
+        "group": {1674: 0, 1675: 1, 1676: 3}, "groups": {20}, "cycle_ms": 269000, "default_cycles": 1,
+    },
+    "molten-core-kite-b": {
+        # The same calls with a Park that the script moves every 2 s (plan B): 1677, 1678 and 1679.
+        "gated": {}, "reported": {1672, 1673}, "cross_specs": None, "references": {},
+        "group": {1677: 0, 1678: 1, 1679: 3}, "groups": {20}, "cycle_ms": 269000, "default_cycles": 1,
+    },
+    "molten-core-pack": {
+        # Molten Core G0 row 11 (T1), a program drill with a driver creature as row 2: five members under one stalker,
+        # two killed at 22 and 40 s. 1611 and 1614 the warned circles before and after the first death, Zone/1612 the
+        # members' lasting circles (ticks: 2); group: 1613 a living member's shape or the pack's encounter vanished.
+        "gated": {1611: 1, 1612: 2, 1614: 1}, "reported": set(), "cross_specs": None,
+        "references": {1611: 1, 1612: 2, 1614: 1}, "group": {1613: 0},
+        "groups": {20}, "cycle_ms": 64000, "default_cycles": 1,
+    },
+    "molten-core-brands": {
+        # Molten Core G0 row 12, a program drill with a driver creature as row 2: the seven carried brands, one every
+        # 30 s, on the kit's live tags. Zone/1601 Kress's pools and Zone/1607 the standard's fire (ticks: 2), 1603 the
+        # Firesworn's burst, 1604 Zeth's bomb, 1605 Mazj's portals, 1606 Koro's spear, 1609 Theri's chain, 1610 its
+        # pair; group: 1608 the standard's pull, 1615 a brand that found nobody, 1616 a shape past its longest life.
+        # Reported: 1600 Kress's marks, 1602 the circle on the marcher. Three iterations: a brand fires three times.
+        "gated": {1601: 2, 1603: 1, 1604: 1, 1605: 1, 1606: 1, 1607: 2, 1609: 1, 1610: 1}, "reported": {1600, 1602},
+        "cross_specs": None,
+        "references": {1601: 2, 1603: 1, 1604: 1, 1605: 1, 1606: 1, 1607: 2, 1609: 1, 1610: 1},
+        "group": {1608: 1, 1615: 0, 1616: 0}, "groups": {20}, "cycle_ms": 264000, "default_cycles": 1,
+    },
+    "molten-core-brands-uncured": {
+        # The same brands with nobody able to answer the two that wait for the raid (the Firesworn takes no damage, the
+        # standard cannot be pulled): what holds must end by itself. Only the group bars decide, so the standard's
+        # missed pull (1608) is not one of them.
+        "gated": {}, "reported": {1600, 1601, 1602, 1603, 1604, 1605, 1606, 1607, 1609, 1610}, "cross_specs": None,
+        "references": {}, "group": {1615: 0, 1616: 0}, "groups": {20}, "cycle_ms": 264000, "default_cycles": 1,
+    },
+    "molten-core-shazzrah": {
+        # Molten Core G1 (HANDOFF section 4.4 rows 3 to 10; drivers in mod-dungeon-bosses
+        # src/MoltenCore/DrillMoltenCoreBosses.cpp, tags in mod-boss-mechanics src/MoltenCoreDrill.h). Row 3, three
+        # iterations, 18 casts named at their start and 6 named 4 s late (the control). Group: 1690 a cast that left a
+        # player outside the portals, 1691 no tank behind one of the ends, 1692 the control saw nothing. Member: 1681
+        # the orb, 1682 the landing, 1683 the curse's burst. Reported: 1680 the bots' way out.
+        "gated": {1681: 2, 1682: 3, 1683: 3}, "reported": {1680}, "cross_specs": None,
+        "references": {1681: 2, 1682: 3, 1683: 3}, "group": {1690: 2, 1691: 1, 1692: 0},
+        "groups": {20}, "cycle_ms": 254000, "default_cycles": 1,
+    },
+    "molten-core-geddon": {
+        # Row 4: bombs passed on every 8 s, two with a third of the floor under lava, then four. Group: 1705 and 1706 a
+        # blast that hit anybody but its carrier (about 72 and 144), 1707 a jump to another than the named catcher
+        # (about 216), 1708 the control (bombs nobody is told of) saw nothing. Member: 1704 the lava's ticks.
+        "gated": {1704: 3}, "reported": {1695, 1696, 1697, 1698}, "cross_specs": None,
+        "references": {1704: 3}, "group": {1705: 7, 1706: 21, 1707: 21, 1708: 0},
+        "groups": {20}, "cycle_ms": 266000, "default_cycles": 1,
+    },
+    "molten-core-ragnaros": {
+        # Rows 5 to 7. Group: 1776 a carrier thrown onto a trap, into the burning band or off the floor (72 throws),
+        # 1777 a Son at the hammer (48), 1778 a lined up throw that broke no meteor (at most 15), 1779 a control saw
+        # nothing or no throw was lined up. Member: 1762 the burning band, 1764 a meteor's touch. Reported: 1757 the
+        # traps the thrown land on, 1759 the Wrath itself, which its carrier always takes.
+        "gated": {1762: 4, 1764: 2}, "reported": {1757, 1759}, "cross_specs": None,
+        "references": {1762: 4, 1764: 2}, "group": {1776: 7, 1777: 5, 1778: 7, 1779: 0},
+        "groups": {20}, "cycle_ms": 268000, "default_cycles": 1,
+    },
+    "molten-core-golemagg": {
+        # Row 8: ten hunts an iteration, four with a 2 s warning on the chains, four as built (they burn at once), two
+        # whose prey is told nothing (the control). Group: 1731 a warned hunt whose chain hit somebody (12), 1732 a bite
+        # (24), 1733 a dog off its spot as a hunt starts (30), 1734 the control saw nothing. Member: 1726 the quake.
+        # Reported: 1728 the chains of both kinds together, which are read on the hunt lines.
+        "gated": {1726: 2}, "reported": {1728, 1729, 1730}, "cross_specs": None,
+        "references": {1726: 2}, "group": {1731: 2, 1732: 2, 1733: 3, 1734: 0},
+        "groups": {20}, "cycle_ms": 266000, "default_cycles": 1,
+    },
+    "molten-core-majordomo": {
+        # Row 9: two parked wings trade their shields every 30 s. Group: 1750 a trade with more than a tenth of the
+        # raid's damage in the wrong shield (18), 1751 an Elite off its park (24), 1752 a coal not carried to a guard in
+        # 15 s (36), 1753 the control (two trades nobody is told of) saw nothing. No member bar: the carriers are drawn
+        # at random.
+        "gated": {}, "reported": {1740, 1747, 1748, 1749}, "cross_specs": None,
+        "references": {}, "group": {1750: 2, 1751: 2, 1752: 4, 1753: 0},
+        "groups": {20}, "cycle_ms": 266000, "default_cycles": 1,
+    },
+    "molten-core-gehennas": {
+        # Row 10: sixteen fires an iteration, a Zone below 5 stacks and a Soak from there on; three are shut to all mid-
+        # burn, three are told to nobody (the control). Group: 1660 a fire that burned one player twice (39), 1661 one
+        # that cured under half of those it could (30), 1662 the control saw nothing. Member: 1650 the fire, 1653 the
+        # fire once shut: one tick on the way out of a cure is the design's own.
+        "gated": {1650: 4, 1653: 3}, "reported": {1651}, "cross_specs": None,
+        "references": {1650: 4, 1653: 3}, "group": {1660: 4, 1661: 3, 1662: 0},
+        "groups": {20}, "cycle_ms": 254000, "default_cycles": 1,
+    },
 }
 # The DRILL_BARS entries that are descriptor program drills (mod-boss-mechanics MechanicDescriptorDrills.h), not
 # MechanicDrill.h Defs: test_mechanics_sweep.py checks them against that file instead.
 PROGRAM_DRILL_BARS = {"zul-gurub-together", "zul-gurub-killspot", "zul-gurub-pass", "stockade-risen",
                       "stockade-duels", "dire-maul-pimgib", "dire-maul-die-together", "dire-maul-kalendris",
-                      "dire-maul-kromcrush", "razorfen-kraul-banner", "blackfathom-deeps-static"}
+                      "dire-maul-kromcrush", "razorfen-kraul-banner", "blackfathom-deeps-static",
+                      "molten-core-kite-a", "molten-core-kite-b", "molten-core-pack", "molten-core-brands",
+                      "molten-core-brands-uncured", "molten-core-shazzrah", "molten-core-geddon",
+                      "molten-core-ragnaros", "molten-core-golemagg", "molten-core-majordomo", "molten-core-gehennas"}
 # Drill::kProgramGapMs: the quiet time after each comma entry of a program
 PROGRAM_GAP_MS = 4000
 

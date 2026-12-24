@@ -6,10 +6,13 @@
 
 -- His lines. lib/test_mcore_majordomo.py renders the same text.
 DELETE FROM `creature_text` WHERE `CreatureID` = 12018 AND `GroupID` IN (12, 13, 14);
-INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`, `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
+INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`,
+    `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
 (12018, 12, 0, '%s begins to trade the wing shields!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D9: Majordomo Executus'),
-(12018, 13, 0, '%s begins to hurl a mortal into the coals!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D9: Majordomo Executus'),
-(12018, 14, 0, '%s begins to pass a fallen guard''s duty to the living!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D9: Majordomo Executus');
+(12018, 13, 0, '%s begins to hurl a mortal into the coals!',
+    41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D9: Majordomo Executus'),
+(12018, 14, 0, '%s begins to pass a fallen guard''s duty to the living!',
+    41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D9: Majordomo Executus');
 
 -- The guards are scripted (npc_mcore_majordomo_guard), and his script summons them: two of each of the four kinds.
 DELETE FROM `smart_scripts` WHERE `entryorguid` IN (11663, 11664) AND `source_type` = 0;

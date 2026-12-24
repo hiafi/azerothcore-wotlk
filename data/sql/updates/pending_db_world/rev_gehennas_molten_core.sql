@@ -5,7 +5,8 @@
 
 -- His lines (heroic). lib/test_mcore_gehennas.py renders the same text.
 DELETE FROM `creature_text` WHERE `CreatureID` = 12259 AND `GroupID` IN (0, 1, 2);
-INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`, `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
+INSERT INTO `creature_text` (`CreatureID`, `GroupID`, `ID`, `Text`, `Type`, `Language`, `Probability`, `Emote`,
+    `Duration`, `Sound`, `BroadcastTextId`, `TextRange`, `comment`) VALUES
 (12259, 0, 0, '%s begins to wither the raid''s life!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D3: Gehennas'),
 (12259, 1, 0, '%s releases his curse!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D3: Gehennas'),
 (12259, 2, 0, '%s begins to gather the dark!', 41, 0, 100, 0, 0, 0, 0, 3, 'Molten Core D3: Gehennas');
