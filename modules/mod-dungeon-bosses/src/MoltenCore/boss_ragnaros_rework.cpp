@@ -1820,7 +1820,10 @@ namespace
         {
             std::vector<std::pair<Player*, Position>> const under = PickDry(count, true);
             if (under.empty())
+            {
+                LogCycle("meteors", "none: nobody near dry floor");
                 return;
+            }
 
             Talk(EMOTE_METEORS);
             _f.falls.clear();

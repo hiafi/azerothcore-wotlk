@@ -148,9 +148,12 @@ class GolemaggDataTest(unittest.TestCase):
         # Two end paths: a dog that is gone, and the end of the fight.
         self.assertEqual(self.cpp.count("chain.look.Drop(me);"), 2)
 
-    def test_the_hold_names_no_role(self):
-        # An off tank is no Tank to the role provider, so a role would hide its Park from the bots' debug lines.
-        self.assertNotRegex(self.cpp, r"\.Park\([^;]*\.Eligible\(")
+    def test_the_parks_are_for_tanks(self):
+        # Without the role every other bot sees the circle as ground to leave; who parks never asks it.
+        parks = re.findall(r"\.Park\([^;]*;", self.cpp)
+        self.assertTrue(parks)
+        for park in parks:
+            self.assertIn(".Eligible(tanks)", park)
 
     def test_the_rev(self):
         c = self.common

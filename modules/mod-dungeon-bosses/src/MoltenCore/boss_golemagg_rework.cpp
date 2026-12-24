@@ -695,7 +695,7 @@ namespace
         // ---- the bots ----
 
         // Both dogs on one spot. Only the bot a dog is on takes the task, so a hunting dog's prey never does (its tank
-        // has none meanwhile). No role on it: the off tank does not count as his tank.
+        // has none meanwhile). The tank role keeps it from being ground that the others leave; who parks never asks it.
         void RenewHold()
         {
             for (MechanicHandle const& hold : _f.holds)
@@ -706,12 +706,14 @@ namespace
             Vec2 const spot = HoldSpot({ me->GetPositionX(), me->GetPositionY() });
             float z = me->GetPositionZ();
             me->UpdateGroundPositionZ(spot.x, spot.y, z);
+            BossMechanics::Eligibility tanks;
+            tanks.roles = BossMechanics::Role::Tank;
             for (std::size_t i = 0; i < _dogs.size(); ++i)
                 if (Creature* dog = Dog(i))
                 {
                     MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(Position(spot.x, spot.y, z, 0.f)),
                         Tune::kHoldRadius, Ms(Tune::kHoldMs));
-                    ref.Park(dog).NoTelegraph().Within(FloorBounds(kSlot)).Tag(TAG_DOG_HOLD);
+                    ref.Park(dog).NoTelegraph().Eligible(tanks).Within(FloorBounds(kSlot)).Tag(TAG_DOG_HOLD);
                     _f.holds.push_back(ref.Handle());
                 }
         }

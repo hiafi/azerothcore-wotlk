@@ -897,14 +897,17 @@ namespace
             Mechanic::Describe(me, std::move(d));
         }
 
-        // No role on it: only the bot the unit is on takes a Park, and an off tank does not count as his tank.
+        // Only the bot the unit is on takes a Park, whatever its role; the tank role keeps the circle from being ground
+        // that the others leave.
         MechanicHandle ParkAt(Unit const* unit, Vec2 const& spot, float yd, uint32 tag)
         {
             float const ground = me->GetMapHeight(spot.x, spot.y, me->GetPositionZ() + 5.f);
             float const z = ground > INVALID_HEIGHT ? ground : kHisSpot.z;
             MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(Position(spot.x, spot.y, z)), yd,
                 Ms(Tune::kParkMs));
-            ref.Park(unit).ParkClear().NoTelegraph().Within(FloorBounds(kSlot)).Tag(tag);
+            BossMechanics::Eligibility tanks;
+            tanks.roles = BossMechanics::Role::Tank;
+            ref.Park(unit).ParkClear().NoTelegraph().Eligible(tanks).Within(FloorBounds(kSlot)).Tag(tag);
             return ref.Handle();
         }
 

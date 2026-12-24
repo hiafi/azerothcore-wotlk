@@ -1036,9 +1036,12 @@ namespace
             });
         }
 
-        // One Firesworn's tank walks the pack: all of them follow him. Both holds end by themselves.
+        // One Firesworn's tank walks the pack: all of them follow him. Both holds end by themselves. The tank role
+        // keeps them from being ground that the others leave; who parks never asks it.
         void RenewHolds()
         {
+            BossMechanics::Eligibility tanks;
+            tanks.roles = BossMechanics::Role::Tank;
             if (!_f.packHold)
                 for (Creature* unit : Uncalled())
                 {
@@ -1048,7 +1051,7 @@ namespace
 
                     MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(Ground({ Tune::kPackX,
                         Tune::kPackY })), Tune::kPackHoldYd, Ms(Tune::kHoldMs));
-                    ref.Park(unit).NoTelegraph().Within(FloorBounds(kSlot)).Tag(TAG_PACK_HOLD);
+                    ref.Park(unit).NoTelegraph().Eligible(tanks).Within(FloorBounds(kSlot)).Tag(TAG_PACK_HOLD);
                     _f.packHold = ref.Handle();
                     _f.packHoldAt = FightMs();
                     break;
@@ -1059,7 +1062,7 @@ namespace
                 {
                     MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(Ground(*at)), Tune::kBossHoldYd,
                         Ms(Tune::kHoldMs));
-                    ref.Park(me).NoTelegraph().Within(FloorBounds(kSlot)).Tag(TAG_BOSS_HOLD);
+                    ref.Park(me).NoTelegraph().Eligible(tanks).Within(FloorBounds(kSlot)).Tag(TAG_BOSS_HOLD);
                     _f.bossHold = ref.Handle();
                     _f.bossHoldAt = FightMs();
                 }
@@ -1173,12 +1176,12 @@ namespace
                 .Within(KiteBounds()).Tag(TAG_KITE).Handle();
         }
 
-        // One area: a second one would add to it, not cut it down (KiteFloor).
+        // One area: a second one would add to it, not cut it down (KiteFloor). His tank only: the others keep the room.
         BossMechanics::SpotBounds KiteBounds() const
         {
             Vec2 const pack{ _pack.GetPositionX(), _pack.GetPositionY() };
             return BoundsOf(Arena(ArenaRegion::Polygon(KiteFloor(_room, pack), _room.regions.front().zMin,
-                _room.regions.front().zMax)));
+                _room.regions.front().zMax))).For(BossMechanics::BoundsFor::Tank);
         }
 
         void StopWalk()

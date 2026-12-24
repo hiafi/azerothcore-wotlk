@@ -205,6 +205,17 @@ class GehennasDataTest(unittest.TestCase):
             with self.subTest(spell=name):
                 self.assertEqual(self._spell(name)["raw_overrides"]["SpellVisualID_1"], visual)
 
+    def test_the_parks_are_for_tanks(self):
+        # Without the role every other bot sees the circle as ground to leave; who parks never asks it.
+        parks = re.findall(r"\.Park\([^;]*;", self.cpp)
+        self.assertTrue(parks)
+        for park in parks:
+            self.assertIn(".Eligible(tanks)", park)
+
+    def test_the_flamewakers_are_tracked(self):
+        join = re.search(r"uint32 Join\(.*?\n        }", self.cpp, re.S).group(0)
+        self.assertIn("Mechanic::TrackUnit(me, guard);", join)
+
     def test_the_rev(self):
         texts = {"EMOTE_DROUGHT": "%s begins to wither the raid's life!",
                  "EMOTE_DROUGHT_ENDS": "%s releases his curse!", "EMOTE_DARK": "%s begins to gather the dark!"}

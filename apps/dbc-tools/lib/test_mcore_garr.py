@@ -210,6 +210,13 @@ class GarrDataTest(unittest.TestCase):
             f"(16399, {GARR_SPAWN}, 0), (56619, {GARR_SPAWN}, 0)",
         ])
 
+    def test_the_parks_are_for_tanks(self):
+        # Without the role every other bot sees the circle as ground to leave; who parks never asks it.
+        parks = re.findall(r"\.Park\([^;]*;", self.cpp)
+        self.assertTrue(parks)
+        for park in parks:
+            self.assertIn(".Eligible(tanks)", park)
+
     def test_the_header_lists_the_eight_spawns(self):
         found = re.search(r"kFireswornSpawns\{ \{([\d,\s]+)\} \}", self.logic)
         self.assertEqual(sorted(int(n) for n in found[1].split(",")),

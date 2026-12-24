@@ -1657,10 +1657,12 @@ namespace
         void Hold(Creature* boss)
         {
             DropAll(boss, _holds);
+            Eligibility tanks;
+            tanks.roles = BossMechanics::Role::Tank;
             for (ObjectGuid const guid : _dogs)
                 if (Creature* const dog = ObjectAccessor::GetCreature(*boss, guid))
                     _holds.push_back(Mechanic::Circle(boss, Anchor(On(boss, HoldAt())), Tune::kHoldRadius,
-                        Ms(Tune::kHoldMs)).Park(dog).NoTelegraph().Within(Bounds(boss))
+                        Ms(Tune::kHoldMs)).Park(dog).NoTelegraph().Eligible(tanks).Within(Bounds(boss))
                         .Tag(McGolemagg::TAG_DOG_HOLD).Handle());
         }
 

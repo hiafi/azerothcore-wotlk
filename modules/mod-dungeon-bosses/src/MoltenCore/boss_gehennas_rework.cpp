@@ -347,6 +347,7 @@ namespace
                 _f.joined[i] = guard->GetGUID();
                 ApplyAddHealth(guard, (Heroic() ? Tune::kGuardHealthHeroic : Tune::kGuardHealth) * Clamped());
                 DungeonKit::LinkPull(guard, who);
+                Mechanic::TrackUnit(me, guard);     // the bots' trade and heal ranks look at tracked units only
                 ++joined;
             }
             return joined;
@@ -745,17 +746,20 @@ namespace
             _f.parks.clear();
         }
 
-        // Bots only: whoever holds a Flamewaker keeps it east of him.
+        // Bots only: whoever holds a Flamewaker keeps it east of him. The tank role keeps the spot from being ground
+        // that the others leave.
         void RenewParks()
         {
             DropParks();
             Position const spot(kGuardSpot.x, kGuardSpot.y, kGuardSpotZ, 0.f);
+            BossMechanics::Eligibility tanks;
+            tanks.roles = BossMechanics::Role::Tank;
             for (std::size_t i = 0; i < kGuardSpawns.size(); ++i)
                 if (Creature* guard = Guard(i))
                 {
                     MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(spot), Tune::kParkRadiusYd,
                         Ms(Tune::kParkMs));
-                    ref.Park(guard).NoTelegraph().Within(FloorBounds(kSlot)).Tag(TAG_GUARD_PARK);
+                    ref.Park(guard).NoTelegraph().Eligible(tanks).Within(FloorBounds(kSlot)).Tag(TAG_GUARD_PARK);
                     _f.parks.push_back(ref.Handle());
                 }
             _f.parkAtMs = Now() + Tune::kParkRenewMs;
@@ -771,7 +775,8 @@ namespace
             // Events only (UpdateSwap): a count alone would strand the trade after its first taunt.
             d.tauntSwaps.emplace_back(uint32(NPC_GEHENNAS), uint32(SPELL_SUNDER), uint8(0));
             d.tauntSwaps.emplace_back(uint32(NPC_FLAMEWAKER), uint32(SPELL_SUNDER), uint8(0));
-            // His victim keeps full priority at any stack (tankWeight 0); everyone else ranks by what a heal is worth.
+            // Whoever holds him or a Flamewaker keeps full priority at any stack (tankWeight 0); everyone else ranks by
+            // what a heal is worth.
             d.healWeights.emplace_back(uint32(SPELL_CURSE), float(Tune::kCurseHealingPct));
             Mechanic::Describe(me, std::move(d));
         }

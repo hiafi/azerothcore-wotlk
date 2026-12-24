@@ -254,9 +254,12 @@ class SulfuronDataTest(unittest.TestCase):
     def test_the_shout_leaves_out_who_does_not_fight(self):
         self.assertIn("if (!OutOfPlay(p) || me->IsInCombatWith(p))", self._function("ShoutLands()"))
 
-    def test_the_parks_name_no_role(self):
-        # An off tank is no Tank to the role provider, so a role would hide its Park from the bots' debug lines.
-        self.assertNotRegex(self.cpp, r"\.Park\([^;]*\.Eligible\(")
+    def test_the_parks_are_for_tanks(self):
+        # Without the role every other bot sees the circle as ground to leave; who parks never asks it.
+        parks = re.findall(r"\.Park\([^;]*;", self.cpp)
+        self.assertTrue(parks)
+        for park in parks:
+            self.assertIn(".Eligible(tanks)", park)
 
     def test_the_looks(self):
         for name, visual in (("SPELL_INSPIRED", visuals.SUL_SV_INSPIRE),
