@@ -25,8 +25,11 @@
 #include "DungeonKit.h"
 #include "GameTime.h"
 #include "Map.h"
+#include "MechanicBotGuard.h"
+#include "MechanicBotView.h"
 #include "MoltenCoreDrill.h"
 #include "MoltenCoreKit.h"
+#include "MoveSpline.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "ScriptMgr.h"
@@ -44,6 +47,12 @@
 #include <set>
 #include <string>
 #include <vector>
+
+#if BOSS_MECHANICS_WITH_BOTS
+#include "MechanicBotBrain.h"
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#endif
 
 namespace
 {
@@ -197,13 +206,27 @@ namespace
 
         void Begin(Creature* boss) override
         {
-            // The pack stands behind him, away from his tank. This driver is its middle: Flee keeps toward it.
+            // The pack stands where the whole ring round it can be walked, asked of the bots' own navmesh. This driver
+            // is its middle: Flee keeps toward it. He is put on his tank's side of it.
             Unit const* const tank = boss->GetVictim();
-            float const away = tank ? tank->GetAngle(boss) : boss->GetOrientation() + float(M_PI);
-            _pack = Ground(boss, boss->GetPositionX() + std::cos(away) * Mc::kKitePackYd,
-                boss->GetPositionY() + std::sin(away) * Mc::kKitePackYd);
+            BossMechanics::NavOracleStats stats;
+            BossMechanics::NavOracle nav(tank ? tank : boss, &stats);
+            float const z = boss->GetPositionZ();
+            Mc::KiteGround const ground = Mc::FindKiteGround(Flat(boss), [&nav, z](BossMechanics::Flee::Vec2 p)
+            {
+                BossMechanics::Geo::Vec3 spot{ p.x, p.y, z };
+                return nav.Walkable(spot) && std::hypot(spot.x - p.x, spot.y - p.y) <= Mc::kKiteSnapYd;
+            });
+            _pack = Ground(boss, ground.pack.x, ground.pack.y);
             me->NearTeleportTo(_pack.GetPositionX(), _pack.GetPositionY(), _pack.GetPositionZ(), 0.f);
-            Say("kite", Acore::StringFormat("begin plan={}", OtherMode() ? "B" : "A"));
+            float const side = tank ? _pack.GetAngle(tank) : boss->GetOrientation();
+            Position const at = Ground(boss, _pack.GetPositionX() + std::cos(side) * Mc::kKitePackYd,
+                _pack.GetPositionY() + std::sin(side) * Mc::kKitePackYd);
+            boss->NearTeleportTo(at.GetPositionX(), at.GetPositionY(), at.GetPositionZ(), at.GetAngle(&_pack));
+            Say("kite", Acore::StringFormat("begin plan={} pack=({:.1f},{:.1f},{:.1f}) gaps={} of {}{}",
+                OtherMode() ? "B" : "A", _pack.GetPositionX(), _pack.GetPositionY(), _pack.GetPositionZ(),
+                ground.gaps, ground.cells, stats.probeNoMesh ? " NO NAVMESH: this run does not count"
+                : ground.gaps ? " THE RING IS CUT: this run does not count" : ""));
         }
 
         void Tick(Creature* boss, uint32 diff) override
@@ -220,7 +243,8 @@ namespace
             uint32 const step = _tickMs;
             _tickMs = 0;
 
-            Follow(boss, step);
+            if (Clock() >= Mc::kKiteSettleMs)
+                Follow(boss, step);
             if (_call < Mc::kKiteCalls && Clock() >= Mc::kKiteFirstMs + _call * Mc::kKitePeriodMs)
                 Call(boss);
             if (_running)
@@ -290,6 +314,7 @@ namespace
             _nearest = 1000.f;
             _packNearest = 1000.f;
             _walkMs = 0;
+            _tracedAt = 0;
             _walking = false;
             _running = true;
         }
@@ -336,6 +361,77 @@ namespace
                 return;
             }
             Walk(boss, unit, gap);
+            Trace(boss, unit, at, gap);
+        }
+
+        // Once a second of a call: where he, his tank and the marcher are (from the pack's middle), what the tank was
+        // told, what his brain made of it, and whether the floor carries it.
+        void Trace(Creature* boss, Creature* unit, uint32 at, float gap)
+        {
+            if (_tracedAt && at < _tracedAt + 1000)
+                return;
+
+            _tracedAt = std::max<uint32>(at, 1);
+            Unit* const victim = boss->GetVictim();
+            if (!victim)
+            {
+                Say("kite", Acore::StringFormat("trace call={} t={:.1f} gap={:.1f} no victim", _call, at / 1000.f,
+                    gap));
+                return;
+            }
+            auto off = [this](float x, float y)
+            {
+                return Acore::StringFormat("({:.1f},{:.1f})", x - _pack.GetPositionX(), y - _pack.GetPositionY());
+            };
+            bool const moving = victim->movespline->Initialized() && !victim->movespline->Finalized();
+            std::string line = Acore::StringFormat("trace call={} t={:.1f} gap={:.1f} walk={} boss={} marcher={} "
+                "tank={} {} lead={:.1f} told={} moving={}", _call, at / 1000.f, gap, _walking ? 1 : 0,
+                off(boss->GetPositionX(), boss->GetPositionY()), off(unit->GetPositionX(), unit->GetPositionY()),
+                victim->GetName(), off(victim->GetPositionX(), victim->GetPositionY()),
+                boss->GetExactDist2d(victim), _hint && _told == victim->GetGUID() ? 1 : 0, moving ? 1 : 0);
+            if (moving)
+            {
+                G3D::Vector3 const end = victim->movespline->FinalDestination();
+                line += Acore::StringFormat(" to={}", off(end.x, end.y));
+            }
+            std::optional<BossMechanics::Geo::Vec3> order;
+            if (_hint && OtherMode())
+                order = BossMechanics::Geo::Vec3{ _parkSpot.GetPositionX(), _parkSpot.GetPositionY(),
+                    _parkSpot.GetPositionZ() };
+#if BOSS_MECHANICS_WITH_BOTS
+            Player* const player = victim->ToPlayer();
+            PlayerbotAI* const botAI = player ? GET_PLAYERBOT_AI(player) : nullptr;
+            if (BossMechanics::MechanicBotState const* st = botAI ? BossMechanics::BotBrain::StateOf(botAI) : nullptr)
+            {
+                static constexpr char const* kOutcomes[] = { "safe", "move", "grace", "fallback", "nopath" };
+                std::size_t const outcome = std::size_t(st->plan.outcome);
+                line += Acore::StringFormat(" bot={} plan={} violated={} target={}", BossMechanics::ModeName(st->mode),
+                    outcome < std::size(kOutcomes) ? kOutcomes[outcome] : "?", uint32(st->plan.violated),
+                    off(st->plan.target.x, st->plan.target.y));
+                // Plan A's order is the bot's own pick: the leg it was given.
+                if (_hint && !OtherMode())
+                    for (BossMechanics::Solver::Region const& region : st->input.regions)
+                        if (region.id == _hint.id && !region.poses.empty())
+                            order = BossMechanics::Geo::Vec3{ region.poses.front().x, region.poses.front().y,
+                                region.poses.front().z };
+            }
+#endif
+            if (order)
+            {
+                BossMechanics::Geo::Vec3 const from{ victim->GetPositionX(), victim->GetPositionY(),
+                    victim->GetPositionZ() };
+                BossMechanics::NavOracle nav(victim);
+                BossMechanics::Geo::Vec3 spot = *order;
+                std::vector<BossMechanics::Geo::Vec3> path;
+                bool const floor = nav.Walkable(spot);
+                float way = 0.f;
+                if (floor && nav.Find(from, spot, path))
+                    for (std::size_t i = 1; i < path.size(); ++i)
+                        way += std::hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y);
+                line += Acore::StringFormat(" order={} away={:.1f} floor={} way={:.1f}", off(order->x, order->y),
+                    std::hypot(order->x - from.x, order->y - from.y), floor ? 1 : 0, way);
+            }
+            Say("kite", line);
         }
 
         void EndCall(Creature* boss, char const* how, float gap)
@@ -376,6 +472,8 @@ namespace
             {
                 if (_hint)
                     return;
+
+                _told = victim->GetGUID();
                 BossMechanics::Flee::Spec flee = Mc::KiteFlee();
                 flee.toward = { me->GetGUID().GetRawValue() };
                 _hint = Mechanic::Circle(boss, BossMechanics::Anchor(unit), Mc::kKiteTouchYd + 3.f, 0ms)
@@ -394,7 +492,10 @@ namespace
             _hint = {};
             if (!next)
                 return;
-            _hint = Mechanic::Circle(boss, Ground(boss, next->x, next->y), Mc::kKiteParkYd, Ms(Mc::kKiteParkLifeMs))
+
+            _told = victim->GetGUID();
+            _parkSpot = Ground(boss, next->x, next->y);
+            _hint = Mechanic::Circle(boss, _parkSpot, Mc::kKiteParkYd, Ms(Mc::kKiteParkLifeMs))
                 .Park(boss).NoTelegraph().Eligible(tank).Tag(Mc::TAG_KITE_FLEE).Handle();
         }
 
@@ -402,11 +503,14 @@ namespace
         BossMechanics::MechanicHandle _hint;    // plan A's Flee circle, plan B's Park
         Mc::KiteJudge _judge;
         Position _pack;
+        Position _parkSpot;                     // plan B's last order
         ObjectGuid _unit;
+        ObjectGuid _told;                       // whom the last order was for
         uint32 _tickMs = 0;
         uint32 _call = 0;
         uint32 _calledAt = 0;
         uint32 _parkedAt = 0;
+        uint32 _tracedAt = 0;
         uint32 _walkMs = 0;
         uint32 _fences = 0;
         uint32 _touches = 0;
