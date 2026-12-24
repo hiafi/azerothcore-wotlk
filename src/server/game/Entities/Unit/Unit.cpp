@@ -39,6 +39,7 @@
 #include "DynamicVisibility.h"
 #include "EnchantAtonement.h" // Custom: classless enchants P1, Atonement
 #include "EnchantHarbinger.h" // Custom: classless enchants P1 (Plague takes one school's modifiers)
+#include "EnchantIceLash.h" // Custom: classless enchants P1 (Ice Lash always crits with Fingers of Frost)
 #include "Errors.h"
 #include "GameObjectAI.h"
 #include "GameTime.h"
@@ -9159,6 +9160,8 @@ float Unit::SpellDoneCritChance(Unit const* /*victim*/, SpellInfo const* spellPr
     // crit, same "absolute override, applied last" shape as Mage's above. See PriestMechanics.cpp.
     if (spellProto->SpellFamilyName == SPELLFAMILY_PRIEST)
         Priest::ApplySpellCritChanceMods(this, spellProto, crit_chance);
+
+    MysticEnchants::IceLash::ApplyCritChance(this, spellProto, crit_chance); // Custom: Ice Lash, Fingers of Frost
 
     // xinef: can be negative!
     return crit_chance;

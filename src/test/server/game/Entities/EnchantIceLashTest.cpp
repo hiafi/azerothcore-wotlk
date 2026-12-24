@@ -29,4 +29,27 @@ TEST(EnchantIceLashTest, TheAurasStartTheirIdBlocks)
 {
     EXPECT_EQ(IceLash::SPELL_ICE_LASH_AURA, 226220u + 20u * (ENCHANT_ICE_LASH - ENCHANT_PURE_SHADOW));
 }
+
+TEST(EnchantIceLashTest, FrostbrandRaisesTheHitByThePercent)
+{
+    EXPECT_EQ(IceLash::HitDamage(1000, true, 40), 1400);
+    EXPECT_EQ(IceLash::HitDamage(7, true, 40), 9);
+}
+
+TEST(EnchantIceLashTest, WithoutFrostbrandTheHitStays)
+{
+    EXPECT_EQ(IceLash::HitDamage(1000, false, 40), 1000);
+}
+
+TEST(EnchantIceLashTest, NothingRaisesAMissOrLowersAHit)
+{
+    EXPECT_EQ(IceLash::HitDamage(0, true, 40), 0);
+    EXPECT_EQ(IceLash::HitDamage(-5, true, 40), -5);
+    EXPECT_EQ(IceLash::HitDamage(1000, true, -40), 1000);
+}
+
+TEST(EnchantIceLashTest, AHugeHitDoesNotOverflowOnTheWay)
+{
+    EXPECT_EQ(IceLash::HitDamage(1'000'000'000, true, 40), 1'400'000'000);
+}
 }

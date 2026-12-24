@@ -17,6 +17,7 @@
 
 #include "GridNotifiers.h"
 #include "HeroMechanics.h"
+#include "MysticEnchants.h" // Custom: classless enchants P1 (Ice Lash)
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "SpellAuraEffects.h"
@@ -1310,7 +1311,8 @@ class spell_sha_flurry_proc : public AuraScript
         if (SpellInfo const* spellInfo = eventInfo.GetSpellInfo())
         {
             constexpr std::array<uint32, 2> spellIcons = {SPELL_SHAMAN_STORMSTRIKE, SPELL_SHAMAN_LAVA_LASH};
-            const auto found = std::find(std::begin(spellIcons), std::end(spellIcons), spellInfo->Id);
+            const auto found = std::find(std::begin(spellIcons), std::end(spellIcons),
+                MysticEnchants::OriginalOf(spellInfo->Id)); // Custom: Ice Lash is a Lava Lash
 
             if ((spellInfo->SpellFamilyName == SPELLFAMILY_SHAMAN && (spellInfo->SpellFamilyFlags[0] & 0x00800000) != 0) || found != std::end(spellIcons))
             {
