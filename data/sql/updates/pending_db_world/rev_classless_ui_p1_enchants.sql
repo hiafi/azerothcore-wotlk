@@ -57,22 +57,58 @@ INSERT INTO `mystic_enchant` (`id`, `name`, `item`, `aura`, `clauses`) VALUES
 (4, 'Piercing Shadow', 79202, 226260, 1),
 (5, 'Quickened Fury', 79203, 226280, 1),
 (6, 'Frozen Chaos', 79204, 226300, 1),
-(7, 'Disciple of Arugal', 79205, 226320, 1),
-(8, 'Harbinger of Pestilence', 79206, 226340, 1),
-(9, 'Ice Lash', 79207, 226360, 1),
-(10, 'Atonement', 79208, 226380, 1);
+(7, 'Disciple of Arugal', 79205, 226320, 3),
+(8, 'Harbinger of Pestilence', 79206, 226340, 3),
+(9, 'Ice Lash', 79207, 226360, 2),
+(10, 'Atonement', 79208, 226380, 2);
 DELETE FROM `mystic_enchant_clause`;
 INSERT INTO `mystic_enchant_clause` (`enchant`, `clause`, `group`, `kind`, `requirement`) VALUES
 (1, 1, 1, 0, 44404),
 (1, 1, 1, 0, 44546),
 (1, 2, 1, 0, 44546),
 (1, 3, 1, 0, 44404),
+(2, 1, 1, 0, 30283),
+(2, 1, 2, 0, 686),
+(2, 1, 2, 0, 17877),
+(2, 1, 2, 0, 32379),
 (3, 1, 1, 2, 2),
 (4, 1, 1, 2, 2),
 (5, 1, 1, 2, 2),
-(9, 1, 1, 1, 0);
+(5, 1, 2, 0, 17877),
+(5, 1, 3, 0, 30283),
+(6, 1, 1, 0, 50796),
+(6, 1, 2, 0, 116),
+(6, 1, 2, 0, 120),
+(6, 1, 2, 0, 8056),
+(6, 1, 2, 0, 30455),
+(7, 2, 1, 0, 686),
+(7, 2, 2, 0, 44404),
+(7, 3, 1, 0, 980),
+(7, 3, 1, 0, 30108),
+(7, 3, 1, 0, 200825),
+(8, 2, 1, 0, 48181),
+(8, 3, 1, 0, 48181),
+(8, 3, 2, 0, 5176),
+(9, 1, 1, 1, 0),
+(9, 2, 1, 1, 0),
+(9, 2, 2, 0, 31687),
+(9, 2, 2, 0, 44543),
+(9, 2, 2, 0, 200007),
+(10, 1, 1, 0, 47516),
+(10, 2, 1, 0, 47516),
+(10, 2, 2, 0, 585),
+(10, 2, 2, 0, 14914),
+(10, 2, 2, 0, 47540);
 DELETE FROM `mystic_enchant_clause_aura`;
+INSERT INTO `mystic_enchant_clause_aura` (`enchant`, `clause`, `aura`) VALUES
+(7, 2, 226323);
 DELETE FROM `mystic_enchant_spell`;
+INSERT INTO `mystic_enchant_spell` (`enchant`, `spell`, `original`, `taught`, `class`) VALUES
+(7, 226321, 5143, 1, 8),
+(7, 226322, 7268, 0, 0),
+(8, 226341, 5570, 1, 11),
+(8, 226342, 200352, 0, 0),
+(9, 226361, 60103, 1, 7);
 
 -- The scrolls (194A, H4 ruling 203A): epic, Bind on Pickup, used up on use (spellcharges -1), a vendor price;
 -- their use is 222223 (spell_custom_mystic_scroll). The class, subclass, display, material and sheath match the
