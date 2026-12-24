@@ -162,6 +162,11 @@ namespace
             return Acore::StringFormat("guards={}", GuardsAlive());
         }
 
+        void OnKill(Unit* /*killer*/) override
+        {
+            AddLoot(BossListRef(kSlot, Heroic()));
+        }
+
         std::string KillDetail() const override
         {
             return Acore::StringFormat("guards={}", GuardsAlive());
