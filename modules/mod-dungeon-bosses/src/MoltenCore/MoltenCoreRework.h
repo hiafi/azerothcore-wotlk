@@ -201,6 +201,7 @@ namespace MoltenCoreRework
         DATA_GEDDON_WALKED      = 107,  // Get / Set 0|1: Geddon has walked to Shazzrah's room (saved; D6 sets it)
         DATA_DOUSE_RUNE         = 108,  // Set: a boss slot 1 to 7: douse its rune (the click and DC's rune step)
         DATA_LAST_DOUSE         = 109,  // Get: the DouseVerdict of the last DATA_DOUSE_RUNE
+        DATA_CACHE_LOOT         = 110,  // Get / Set: the list items the unopened Cache of the Firelord owes (saved)
         // `.dbtest mc` only
         DATA_GM_SLOT            = 190,  // Set: (slot << 8) | state, past the DONE guard
         DATA_GM_BRANDS          = 191,  // Set: a brand mask in force until the next boss fight ends; kGmBrandsClear

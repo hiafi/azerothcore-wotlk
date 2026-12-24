@@ -24,6 +24,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <vector>
 
 namespace McMajordomo
@@ -573,6 +574,38 @@ namespace McMajordomo
     {
         auto const per = [raid](std::uint32_t k) { return std::max(1u, (raid + k / 2) / k); };
         return 1 + per(Tune::kStrikePer) + 2 + 1 + per(Tune::kThrowPer) + 2 + (heroic ? 3 : 0);
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // The Cache of the Firelord (instance_molten_core_rework.cpp fills it: his items join the chest's own table when it
+    // is first opened)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    constexpr std::uint32_t kCacheItemsMax = 40;    // no raid is owed more: a save that says so is not believed
+
+    // The items owed at his win: the frame's count (1 per 5 of the raid held at the pull). A slot set DONE by hand has
+    // none, so it counts the players there are.
+    constexpr std::uint32_t CacheItems(std::uint32_t counted, std::uint32_t players)
+    {
+        return std::min(counted ? counted : std::max(1u, players / 5), kCacheItemsMax);
+    }
+
+    // The end of the instance's save string: " L <items owed>". The states' reader stops before it.
+    inline std::string FormatCacheSave(std::uint32_t owed)
+    {
+        return " L " + std::to_string(owed);
+    }
+
+    // What the string says is still owed; 0 for a save without it (the stock script's, an older one).
+    inline std::uint32_t ReadCacheSave(std::string const& save)
+    {
+        std::size_t const at = save.rfind(" L ");
+        std::uint32_t owed = 0;
+        if (at == std::string::npos)
+            return 0;
+        for (std::size_t i = at + 3; i < save.size() && save[i] >= '0' && save[i] <= '9' && owed <= kCacheItemsMax; ++i)
+            owed = owed * 10 + std::uint32_t(save[i] - '0');
+        return owed <= kCacheItemsMax ? owed : 0;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

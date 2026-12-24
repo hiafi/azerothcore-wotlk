@@ -532,6 +532,14 @@ protected:
             _f.n.thrown, _f.n.kicked, _f.n.returned);
     }
 
+    // The Cache is his loot: the instance is told how much before the frame lets go of the raid's count. It fills the
+    // chest when it is first opened, and hands out the encounter's credit.
+    void OnKill(Unit* /*killer*/) override
+    {
+        if (instance)
+            instance->SetData(DATA_CACHE_LOOT, LootCount());
+    }
+
     // The last guard fell: he gives up (stock's lines and times).
     void OnWon() override
     {
@@ -1932,8 +1940,9 @@ public:
                 guards += Acore::StringFormat(" {}={:.0f}%/{}{}{}{}", NameOf(i), guard->GetHealthPct(),
                     _f.guards[i].wears & WEARS_WHITE ? "w" : "", _f.guards[i].wears & WEARS_PURPLE ? "p" : "",
                     _f.guards[i].wears & WEARS_WARD ? "W" : "", _f.guards[i].burnedUntilMs ? "b" : "");
-        return Acore::StringFormat("{}{} trade_in={}s throw_in={}s carriers={} {}", StateLine(), guards,
-            left(_f.tradeAtMs), left(_f.throwAtMs), _f.carriers.size(), Counters());
+        return Acore::StringFormat("{}{} trade_in={}s throw_in={}s carriers={} cache={} {}", StateLine(), guards,
+            left(_f.tradeAtMs), left(_f.throwAtMs), _f.carriers.size(),
+            instance ? instance->GetData(DATA_CACHE_LOOT) : 0, Counters());
     }
 
     // One mechanic now, on `who` when it takes a player. False: out of a fight, nobody to cast it, or no target.

@@ -33,28 +33,37 @@
 // What is new: every boss answers GetGuidData by its slot; Majordomo comes when all eight are dead, Lucifron included;
 // the seven runes (normal: doused at the kill; heroic: they burn on until a living player clicks them, through wipes,
 // resets and reloads); the brands held, their kill order and cycle position; the latch and the hard mode verdict at
-// Ragnaros's pull; Geddon's walk; the respawn veto on the eight spawned bosses; a DONE kill stays DONE; the "RMC1"
-// save with the stock "MC" reader. Gone: the forwarding of the Lava Burst objects (178088) to Ragnaros.
+// Ragnaros's pull; Geddon's walk; the respawn veto on the eight spawned bosses; a DONE kill stays DONE; Majordomo's
+// list items in the Cache, owed until it is first opened, through a restart too; the "RMC1" save with the stock "MC"
+// reader. Gone: the forwarding of the Lava Burst objects (178088) to Ragnaros.
 
 #include "Chat.h"
 #include "Creature.h"
 #include "CreatureAI.h"
+#include "DatabaseEnv.h"
 #include "DungeonKit.h"
+#include "DungeonKitLoot.h"
 #include "DungeonKitRaid.h"
 #include "GameObject.h"
 #include "GameObjectAI.h"
 #include "InstanceMapScript.h"
 #include "InstanceScript.h"
 #include "Log.h"
+#include "LootMgr.h"
+#include "MajordomoLogic.h"
 #include "Map.h"
+#include "MiscScript.h"
 #include "MoltenCoreRework.h"
 #include "MoltenCoreShared.h"
+#include "ObjectMgr.h"
 #include "Player.h"
+#include "Random.h"
 #include "StringFormat.h"
 #include "TemporarySummon.h"
 #include <array>
 #include <optional>
 #include <string>
+#include <vector>
 
 using namespace MoltenCoreRework;
 
@@ -114,6 +123,41 @@ namespace
     {
         return Position(p.x, p.y, p.z, p.o);
     }
+
+    // `count` different items of a boss's list into a chest the engine is filling.
+    void DrawInto(Loot& loot, uint32 listRef, uint32 count)
+    {
+        std::vector<uint32> pool;
+        if (QueryResult result = WorldDatabase.Query("SELECT Item FROM reference_loot_template WHERE Entry = {} AND "
+            "Reference = 0 ORDER BY Item", listRef))
+        {
+            do
+            {
+                uint32 const item = result->Fetch()[0].Get<uint32>();
+                if (sObjectMgr->GetItemTemplate(item))
+                    pool.push_back(item);
+            }
+            while (result->NextRow());
+        }
+
+        std::string added;
+        uint32 n = 0;
+        for (uint32 const item : DungeonKit::PickDistinct(pool, count,
+            [](std::size_t left) { return std::size_t(urand(0, uint32(left - 1))); }))
+        {
+            std::size_t const before = loot.items.size();
+            loot.AddItem(LootStoreItem(item, 0, 100.f, false, LOOT_MODE_DEFAULT, 0, 1, 1));
+            if (loot.items.size() == before)
+                break;      // the engine's 18 rows
+            ++n;
+            added += Acore::StringFormat("{}{}", added.empty() ? "" : ",", item);
+        }
+        if (n < count)
+            LOG_ERROR(kLog, "mc instance cache: only {} of {} items from list {} (it holds {}, the chest {} rows)", n,
+                count, listRef, pool.size(), loot.items.size());
+        LOG_INFO(kLog, "mc instance cache opened: ref={} asked={} pool={} added={} rows={} items=[{}]", listRef, count,
+            pool.size(), n, loot.items.size(), added);
+    }
 }
 
 class instance_molten_core_rework : public InstanceMapScript
@@ -139,6 +183,7 @@ public:
         void OnPlayerEnter(Player* /*player*/) override
         {
             BringMajordomo();
+            LetIntoCache();
         }
 
         void OnCreatureCreate(Creature* creature) override
@@ -227,6 +272,10 @@ public:
                 case DATA_DOUSE_RUNE:
                     _lastDouse = Douse(data);
                     return;
+                case DATA_CACHE_LOOT:
+                    _cacheLoot = data;
+                    SaveToDB();
+                    return;
                 case DATA_GM_SLOT:
                 {
                     uint32 const slot = data >> 8;
@@ -272,6 +321,8 @@ public:
                     return _geddonWalked;
                 case DATA_LAST_DOUSE:
                     return _lastDouse;
+                case DATA_CACHE_LOOT:
+                    return _cacheLoot;
                 default:
                     return 0;
             }
@@ -285,6 +336,9 @@ public:
             InstanceScript::Update(diff);
             if (!_settled)
                 Settle();
+            // After a restart: the engine forgot the chest, the save did not.
+            if (_cacheLoot && !_cacheShown && Slot(SLOT_MAJORDOMO) == DONE)
+                ShowCache();
         }
 
         // ------------------------------------------------------------------------------------------------------------
@@ -292,7 +346,7 @@ public:
         // ------------------------------------------------------------------------------------------------------------
         std::string GetSaveData() override
         {
-            return FormatMcSave(Current());
+            return FormatMcSave(Current()) + McMajordomo::FormatCacheSave(_cacheLoot);
         }
 
         // Reads this script's "R M C 1" string, or the stock "M C" one.
@@ -308,11 +362,13 @@ public:
                 return;
             }
             Adopt(save);
+            _cacheLoot = save.states[SLOT_MAJORDOMO] == DONE ? McMajordomo::ReadCacheSave(in) : 0;
+            _cacheReloaded = _cacheLoot != 0;
             // Loading: each slot is TO_BE_DECIDED, so the base stores the state and nothing below runs.
             for (uint32 i = 0; i < kBossCount; ++i)
                 InstanceScript::SetBossState(i, EncounterState(save.states[i]));
-            LOG_INFO(kLog, "mc instance loaded: done brands {:#x}, doused {:#x}, held {:#x}, last {}, walked {}",
-                DoneBrands(save.states), _doused, Held(), _brandLast, _geddonWalked);
+            LOG_INFO(kLog, "mc instance loaded: done brands {:#x}, doused {:#x}, held {:#x}, last {}, walked {}, "
+                "cache owes {}", DoneBrands(save.states), _doused, Held(), _brandLast, _geddonWalked, _cacheLoot);
         }
 
     private:
@@ -402,6 +458,8 @@ public:
             else if (before == DONE)
             {
                 // Reopened by a GM: what hung on the kill goes with it.
+                if (id == SLOT_MAJORDOMO)
+                    CloseCache();
                 McSave save = Current();
                 SanitizeMcSave(save);
                 Adopt(save);
@@ -461,14 +519,61 @@ public:
                 _ragers.clear();
         }
 
-        // Stock: the Cache of the Firelord is the raid's loot of Majordomo's defeat, for the week.
+        // Stock: the Cache of the Firelord is the raid's loot of Majordomo's defeat, for the week. It has a loot table
+        // of its own, and the engine wipes a chest and fills it from its table at the first open: so his list items are
+        // owed (and saved) until then, and mcore_cache_loot adds them to that fill.
         void FillCache()
         {
-            if (GameObject* cache = GetGameObject(kGuidCache))
-            {
-                cache->SetRespawnTime(7 * DAY);
-                cache->SetLootRecipient(instance);
-            }
+            uint32 players = 0;
+            for (MapReference const& ref : instance->GetPlayers())
+                if (Player const* player = ref.GetSource(); player && !player->IsGameMaster())
+                    ++players;
+            _cacheLoot = McMajordomo::CacheItems(_cacheLoot, players);
+            _cacheReloaded = false;
+            SaveToDB();
+            LOG_INFO(kLog, "mc instance cache owes {} items of list {}", _cacheLoot,
+                BossListRef(SLOT_MAJORDOMO, Heroic()));
+            if (!ShowCache())
+                LOG_ERROR(kLog, "mc instance cache: gameobject {} is not here (its spawnMask?)",
+                    uint32(GO_CACHE_OF_THE_FIRELORD));
+        }
+
+        bool ShowCache()
+        {
+            GameObject* cache = GetGameObject(kGuidCache);
+            if (!cache)
+                return false;
+
+            _cacheShown = true;
+            cache->SetRespawnTime(7 * DAY);
+            GiveCacheTo(cache);
+            return true;
+        }
+
+        // The raid that is here now, and nobody from before.
+        void GiveCacheTo(GameObject* cache)
+        {
+            cache->SetLootRecipient(static_cast<Creature*>(nullptr));
+            cache->SetLootRecipient(instance);
+            cache->ForceValuesUpdateAtIndex(GAMEOBJECT_FLAGS);      // who may click it
+        }
+
+        // Who was here at the win may loot, as with a corpse. A restart or a disbanded raid leaves nobody it belongs
+        // to: then it goes to those who come back, until it is opened.
+        void LetIntoCache()
+        {
+            GameObject* cache = _cacheLoot && _cacheShown ? GetGameObject(kGuidCache) : nullptr;
+            if (cache && (_cacheReloaded || !cache->GetLootRecipientGroup()))
+                GiveCacheTo(cache);
+        }
+
+        void CloseCache()
+        {
+            _cacheLoot = 0;
+            GameObject* cache = _cacheShown ? GetGameObject(kGuidCache) : nullptr;
+            _cacheShown = false;
+            if (cache && cache->isSpawned())
+                cache->SetLootState(GO_JUST_DEACTIVATED);       // gone at its next update, its items with it
         }
 
         // Encounter 671 credits his kill, and he never dies: the credit is handed out at his win. The stock script does
@@ -603,8 +708,11 @@ public:
         uint32 _brandLast = 0;          // Brand + 1, 0 none
         uint32 _geddonWalked = 0;
         uint32 _hardModeKill = 0;
+        uint32 _cacheLoot = 0;          // the list items the unopened Cache owes
 
         // Not saved
+        bool _cacheShown = false;
+        bool _cacheReloaded = false;        // owed since before this map was loaded
         std::optional<uint32> _latched;     // from Ragnaros's pull to the end of that attempt
         std::optional<uint32> _gmBrands;
         uint32 _lastDouse = DOUSE_OK;
@@ -651,8 +759,34 @@ struct go_mcore_rune : public GameObjectAI
     }
 };
 
+// Majordomo's items in the Cache of the Firelord. Loot::FillLoot runs this between the chest's own table and the
+// group's rights and rolls, so they are shared out like everything else in it. Once: the instance owes them no longer.
+class mcore_cache_loot : public MiscScript
+{
+public:
+    mcore_cache_loot() : MiscScript("mcore_cache_loot", { MISCHOOK_ON_AFTER_LOOT_TEMPLATE_PROCESS }) { }
+
+    void OnAfterLootTemplateProcess(Loot* loot, LootTemplate const* /*tab*/, LootStore const& store, Player* owner,
+        bool /*personal*/, bool /*noEmptyError*/, uint16 /*lootMode*/) override
+    {
+        if (!loot || !owner || &store != &LootTemplates_Gameobject || owner->GetMapId() != kMapMoltenCore)
+            return;
+        InstanceScript* instance = McInstance(owner);
+        GameObject const* cache = instance ? instance->GetGameObject(kGuidCache) : nullptr;
+        if (!cache || &cache->loot != loot)
+            return;
+        uint32 const owed = instance->GetData(DATA_CACHE_LOOT);
+        if (!owed)
+            return;
+
+        DrawInto(*loot, BossListRef(SLOT_MAJORDOMO, owner->GetMap()->IsHeroic()), owed);
+        instance->SetData(DATA_CACHE_LOOT, 0);
+    }
+};
+
 void AddSC_instance_molten_core_rework()
 {
     new instance_molten_core_rework();
+    new mcore_cache_loot();
     RegisterDungeonReworkGameObjectAI(go_mcore_rune, kInstanceScriptName);
 }

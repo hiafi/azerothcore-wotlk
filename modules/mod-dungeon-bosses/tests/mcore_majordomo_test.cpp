@@ -1,11 +1,15 @@
 // Host tests for MajordomoLogic.h (D9, Majordomo Executus): the ids and slices, the wings on the room's floor, the
 // shields and what they return, the type timers and who inherits them, the coals, the brands' beats and the kill time
 // the numbers add up to.
+#include "../src/Kit/DungeonKitLoot.h"
 #include "../src/MoltenCore/MajordomoLogic.h"
 #include "check.h"
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <set>
+#include <sstream>
 #include <string>
 
 using namespace McMajordomo;
@@ -380,6 +384,57 @@ namespace
         CHECK(PeakMechanics(20, false) < PeakMechanics(20, true));
     }
 
+    std::string Source(char const* name)
+    {
+        std::ifstream in(std::filesystem::path(__FILE__).parent_path().parent_path() / "src/MoltenCore" / name);
+        std::stringstream text;
+        text << in.rdbuf();
+        return text.str();
+    }
+
+    void TestCache()
+    {
+        // 1 item per 5 players as the frame counted them; a slot set by hand counts who is there.
+        CHECK(CacheItems(4, 0) == 4 && CacheItems(4, 40) == 4 && CacheItems(8, 40) == 8);
+        CHECK(CacheItems(0, 0) == 1 && CacheItems(0, 4) == 1 && CacheItems(0, 20) == 4 && CacheItems(0, 40) == 8);
+        CHECK(CacheItems(1000, 0) == kCacheItemsMax);
+        // Beside the ten items of his list the chest's own table gives four rows at most: Fiery Core, Narain's, a
+        // recipe, the Eye or the Leaf. The engine holds 18.
+        CHECK(DungeonKit::kLootRowCap >= 10 + 4);
+
+        // The save: owed items through a reload, with every slot and extra of the instance's own string untouched.
+        McSave save;
+        save.states[SLOT_MAJORDOMO] = DungeonKit::State::Done;
+        save.states[SLOT_LUCIFRON] = DungeonKit::State::Done;
+        save.brandLast = 3;
+        save.hardModeKill = 0;
+        for (std::uint32_t owed : { 0u, 1u, 4u, 8u, 16u, kCacheItemsMax })
+        {
+            std::string const text = FormatMcSave(save) + FormatCacheSave(owed);
+            CHECK(ReadCacheSave(text) == owed);
+            McSave back;
+            CHECK(ParseMcSave(text, back) && back.states == save.states && back.brandLast == 3);
+            CHECK(FormatMcSave(back) == FormatMcSave(save));
+        }
+        // Saves without it owe nothing: the stock script's, this build's older ones, a damaged tail.
+        CHECK(ReadCacheSave("M C 3 3 3 3 3 3 3 3 3 0 ") == 0 && ReadCacheSave("") == 0);
+        CHECK(ReadCacheSave(FormatMcSave(save)) == 0);
+        CHECK(ReadCacheSave(FormatMcSave(save) + " L") == 0 && ReadCacheSave(FormatMcSave(save) + " L x") == 0);
+        CHECK(ReadCacheSave(FormatMcSave(save) + " L 41") == 0 && ReadCacheSave(" L 99999999999999999999") == 0);
+
+        // His lists, and what only the engine can prove, pinned in the source: the count is handed over at the kill
+        // hook (the frame drops it before the slot is DONE), and one open settles the debt.
+        CHECK(BossListRef(kSlot, false) == 1702018 && BossListRef(kSlot, true) == 1702028);
+        std::string const boss = Source("boss_majordomo_rework.cpp");
+        std::size_t const kill = boss.find("void OnKill(Unit*");
+        CHECK(kill != std::string::npos && boss.find("SetData(DATA_CACHE_LOOT, LootCount())", kill) < boss.find("void "
+            "OnWon()", kill));
+        std::string const place = Source("instance_molten_core_rework.cpp");
+        std::size_t const draw = place.find("DrawInto(*loot");
+        CHECK(draw != std::string::npos && place.find("SetData(DATA_CACHE_LOOT, 0)", draw) != std::string::npos);
+        CHECK(place.find("new mcore_cache_loot();") != std::string::npos);
+    }
+
     void TestScene()
     {
         // Stock's clock from the last guard to the teleport, and from the word to the fire.
@@ -406,6 +461,7 @@ int main()
     TestCoalCalls();
     TestPace();
     TestPeak();
+    TestCache();
     TestScene();
     return Report("mcore_majordomo_test");
 }
