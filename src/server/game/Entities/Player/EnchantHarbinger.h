@@ -65,6 +65,12 @@ namespace MysticEnchants::Harbinger
     constexpr uint8 MAX_STACKS = 5;
     constexpr std::size_t BURST_NEARBY = 5; // enemies the burst hits besides Haunt's target
 
+    // How many enemies the burst hits: 5 near Haunt's target, and the target itself while it lives.
+    constexpr std::size_t BurstTargets(bool targetAlive)
+    {
+        return std::size_t(BURST_NEARBY) + (targetAlive ? 1 : 0);
+    }
+
     // ---- pure rules ----
 
     // The spells that take the better of the Shadow and the Nature modifiers.

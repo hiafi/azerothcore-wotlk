@@ -24,6 +24,8 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellScript.h"
+#include <algorithm>
+#include <list>
 
 using namespace MysticEnchants;
 
@@ -133,7 +135,10 @@ class spell_custom_shadow_crash : public SpellScript
 
     void HandleHit()
     {
-        SetHitDamage(GetHitDamage() / PureShadow::SplitDivisor(GetSpell()->GetUniqueTargetInfo()->size()));
+        std::list<TargetInfo> const& targets = *GetSpell()->GetUniqueTargetInfo();
+        auto const hit = std::count_if(targets.begin(), targets.end(),
+            [](TargetInfo const& target) { return target.missCondition == SPELL_MISS_NONE; });
+        SetHitDamage(PureShadow::SplitDamage(GetHitDamage(), targets.size(), std::size_t(hit)));
     }
 
     void Register() override
@@ -149,7 +154,7 @@ class spell_custom_quickened_fury : public SpellScript
 
     bool _hit = false;
 
-    // AfterHit does not know a miss from a hit.
+    // A reflected Shadowburn reaches AfterHit too, with the caster as its target.
     void HandleBeforeHit(SpellMissInfo missInfo)
     {
         _hit = missInfo == SPELL_MISS_NONE;

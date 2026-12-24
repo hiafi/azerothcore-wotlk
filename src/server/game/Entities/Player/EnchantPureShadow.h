@@ -63,11 +63,12 @@ namespace MysticEnchants::PureShadow
         return stacks >= MAX_STACKS;
     }
 
-    // What to divide each target's finished Shadow Crash damage by, so that all targets together take one full hit:
-    // the target count, less what the engine's own scaling already took off.
-    constexpr int32 SplitDivisor(std::size_t targets)
+    // One target's share of Shadow Crash, so that the `hit` targets it hits together take one full hit. `damage` is the
+    // target's finished damage; the engine scaled it by `all` targets of the area, missed ones included.
+    constexpr int32 SplitDamage(int32 damage, std::size_t all, std::size_t hit)
     {
-        return int32(std::clamp<std::size_t>(targets, 1, AREA_DAMAGE_CAP_TARGETS));
+        int64 const full = int64(damage) * int64(std::max(all, AREA_DAMAGE_CAP_TARGETS));
+        return int32(full / int64(AREA_DAMAGE_CAP_TARGETS * std::max<std::size_t>(hit, 1)));
     }
 
     // ---- the player side (EnchantPureShadow.cpp) ----

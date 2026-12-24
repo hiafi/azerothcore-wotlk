@@ -18,7 +18,7 @@
 #include "WarlockMechanics.h"
 #include "CreatureAI.h"
 #include "DBCStores.h"
-#include "EnchantFrozenChaos.h"
+#include "EnchantFrozenChaos.h" // Custom: classless enchants P1
 #include "GameTime.h"
 #include "ObjectAccessor.h"
 #include "ObjectGuid.h"

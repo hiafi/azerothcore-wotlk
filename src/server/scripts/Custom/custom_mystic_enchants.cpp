@@ -51,7 +51,9 @@
 // 21 malformed, 30 not in the library, 31 the slot opens at a higher level, 32 not a slot number, 33 the enchant is in
 // another slot (H4 ruling 207A), 34 enchants are off (never sent: the realm or the switch gives no answer at all).
 //
-// All of this runs on the world thread (CMSG_MESSAGECHAT is PROCESS_THREADUNSAFE; spell effects, login, logout).
+// The protocol, commands, login and logout run on the world thread (CMSG_MESSAGECHAT is PROCESS_THREADUNSAFE). A refresh
+// from the player's events and a level up from a kill run in the map update: they may only look up the account's
+// Libraries entry, which the login made, and must never insert or erase one.
 
 #include "Chat.h"
 #include "ChatCommand.h"

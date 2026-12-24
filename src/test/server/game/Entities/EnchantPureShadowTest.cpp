@@ -42,17 +42,22 @@ TEST(EnchantPureShadowTest, OnlyTenStacksAreSpent)
     EXPECT_TRUE(PureShadow::CanSpend(10));
 }
 
+// The targets hit take one full hit together, missed targets in the area or not.
 TEST(EnchantPureShadowTest, ShadowCrashDealsOneHitInTotal)
 {
     // Each target's damage as the engine hands it over: scaled by 10 / targets above 10 targets.
-    auto const total = [](std::size_t targets)
+    auto const total = [](std::size_t all, std::size_t hit)
     {
-        int32 const hit = targets > 10 ? int32(12000 * 10 / targets) : 12000;
-        return int32(targets) * (hit / PureShadow::SplitDivisor(targets));
+        int32 const damage = all > 10 ? int32(12000 * 10 / all) : 12000;
+        return int32(hit) * PureShadow::SplitDamage(damage, all, hit);
     };
 
-    EXPECT_EQ(PureShadow::SplitDivisor(0), 1);
     for (std::size_t targets : { 1, 2, 3, 5, 10, 12, 20 })
-        EXPECT_EQ(total(targets), 12000) << targets;
+        EXPECT_EQ(total(targets, targets), 12000) << targets;
+
+    EXPECT_EQ(total(2, 1), 12000);
+    EXPECT_EQ(total(10, 4), 12000);
+    EXPECT_EQ(total(20, 5), 12000);
+    EXPECT_EQ(PureShadow::SplitDamage(12000, 1, 0), 12000);
 }
 }

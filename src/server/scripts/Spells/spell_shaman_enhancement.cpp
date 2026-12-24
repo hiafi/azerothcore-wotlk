@@ -41,8 +41,8 @@
 #include "GridNotifiersImpl.h"
 #include "Item.h"
 #include "ItemTemplate.h"
-#include "MysticEnchants.h" // Custom
 #include "Log.h"
+#include "MysticEnchants.h" // Custom
 #include "Player.h"
 #include "PlayerScript.h"
 #include "ScriptMgr.h"

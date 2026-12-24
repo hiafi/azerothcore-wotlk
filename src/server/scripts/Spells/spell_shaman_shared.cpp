@@ -34,8 +34,8 @@
 #include "EngagementMechanics.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
-#include "Player.h"
 #include "MysticEnchants.h" // Custom
+#include "Player.h"
 #include "ScriptMgr.h"
 #include "ShamanMechanics.h"
 #include "Spell.h"

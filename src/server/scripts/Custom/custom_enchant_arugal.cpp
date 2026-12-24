@@ -76,7 +76,7 @@ class spell_custom_arugal_taint : public SpellScript
 
     bool _hit = false;
 
-    // AfterHit does not know a miss from a hit.
+    // A reflected spell reaches AfterHit too, with the caster as its target.
     void HandleBeforeHit(SpellMissInfo missInfo)
     {
         _hit = missInfo == SPELL_MISS_NONE;

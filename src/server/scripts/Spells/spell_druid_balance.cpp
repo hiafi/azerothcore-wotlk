@@ -39,7 +39,7 @@
 #include "Cell.h"
 #include "CellImpl.h"
 #include "DruidMechanics.h"
-#include "EnchantHarbinger.h"
+#include "EnchantHarbinger.h" // Custom: classless enchants P1
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"

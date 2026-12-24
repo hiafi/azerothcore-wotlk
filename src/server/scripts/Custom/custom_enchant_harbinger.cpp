@@ -29,6 +29,7 @@
 #include "SpellScriptLoader.h"
 #include "Unit.h"
 #include "WarlockMechanics.h"
+#include <cstddef>
 #include <list>
 
 using namespace MysticEnchants;
@@ -116,6 +117,7 @@ class spell_enchant_harbinger_haunt : public SpellScript
         targets.SetDst(*target);
         CustomSpellValues values;
         values.AddSpellMod(SPELLVALUE_BASE_POINT1, _stacks);
+        values.AddSpellMod(SPELLVALUE_BASE_POINT2, target->IsAlive() ? 1 : 0);
         caster->CastSpell(targets, sSpellMgr->AssertSpellInfo(SPELL_BILE_BURST), &values, TRIGGERED_FULL_MASK);
     }
 
@@ -149,8 +151,9 @@ class spell_enchant_harbinger_burst : public SpellScript
         {
             return a->GetExactDistSq(*dest) < b->GetExactDistSq(*dest);
         });
-        if (targets.size() > BURST_NEARBY + 1)
-            targets.resize(BURST_NEARBY + 1);
+        std::size_t const limit = BurstTargets(GetSpellValue()->EffectBasePoints[EFFECT_2] > 0);
+        if (targets.size() > limit)
+            targets.resize(limit);
     }
 
     void HandleDamage(SpellEffIndex /*effIndex*/)

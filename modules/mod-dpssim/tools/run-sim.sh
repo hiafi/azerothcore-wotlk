@@ -606,7 +606,8 @@ EXTRA_KEYS_RE='^[[:space:]]*DpsSim\.(PetCreatureEntry|BuffSet|RaidBuffs|RaidDebu
 EXTRA_KEYS_RE+='StandardBuffs|StandardDebuffs|StandardPullBuffs|DisableSpells|DummyImmuneAuras|Enchants|HeroProfile)\b'
 if printf '%b' "${DPSSIM_EXTRA_CONF:-}" | grep -qiE "$EXTRA_KEYS_RE"; then
     die "DPSSIM_EXTRA_CONF sets DpsSim.PetCreatureEntry / BuffSet / Raid*Buffs / RaidFlasks / Standard*Buffs /" \
-        "DisableSpells / DummyImmuneAuras / Enchants / HeroProfile: use DPSSIM_PET_ENTRY, DPSSIM_PET_FAMILY, DPSSIM_BUFF_SET," \
+        "DisableSpells / DummyImmuneAuras / Enchants / HeroProfile: use DPSSIM_PET_ENTRY," \
+        "DPSSIM_PET_FAMILY, DPSSIM_BUFF_SET," \
         "DPSSIM_RAID_BUFFS / DPSSIM_RAID_DEBUFFS / DPSSIM_RAID_PULL_BUFFS / DPSSIM_RAID_FLASKS," \
         "DPSSIM_STANDARD_BUFFS / DPSSIM_STANDARD_DEBUFFS / DPSSIM_STANDARD_PULL_BUFFS, DPSSIM_DISABLE_SPELLS or" \
         "DPSSIM_DUMMY_IMMUNE_AURAS / DPSSIM_ENCHANTS / DPSSIM_HERO" \

@@ -74,6 +74,12 @@ TEST(EnchantHarbingerTest, TheBurstGrowsWithTheStacksHeld)
     EXPECT_EQ(BurstDamage(100, 0), 100);    // a burst cast without its value is one stack's
 }
 
+TEST(EnchantHarbingerTest, TheBurstHitsFiveEnemiesBesidesALivingTarget)
+{
+    EXPECT_EQ(BurstTargets(true), 6u);
+    EXPECT_EQ(BurstTargets(false), 5u);
+}
+
 TEST(EnchantHarbingerTest, HauntAndSoulburnMultiply)
 {
     EXPECT_FLOAT_EQ(HauntMultiplier(0, 0), 1.0f);
