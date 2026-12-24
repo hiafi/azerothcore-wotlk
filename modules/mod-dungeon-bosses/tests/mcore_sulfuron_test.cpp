@@ -89,6 +89,9 @@ namespace
         CHECK(Near(ShoutPct(0, false), 5.f));
         CHECK(Near(ShoutPct(12, false), 29.f));     // the design's own figure for a floor nobody cleans
         CHECK(Near(ShoutPct(4, true), 6.5f));
+        CHECK(Near(ShoutPerStandard(true, 10), 2.f) && Near(ShoutPerStandard(true, 20), 2.f));
+        CHECK(Near(ShoutPerStandard(true, 40), 1.f) && Near(ShoutPerStandard(false, 40), 2.f));
+        CHECK(Near(ShoutPct(19, false, ShoutPerStandard(true, 40)), 24.f));
         CHECK(Near(ImpalePct(false), 60.f) && Near(ImpalePct(true), 120.f));
         CHECK(Near(PierceLossPct(false), 10.f) && Near(PierceLossPct(true), 5.f));
         // One tank cannot take two thrusts in a row; two tanks trading never carry the last one into the next.

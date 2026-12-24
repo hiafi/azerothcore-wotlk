@@ -34,7 +34,7 @@ namespace McGeddon
         SPELL_BOMB              = 225320,   // the fuse on a carrier
         SPELL_BOMB_BLAST        = 225321,   // 60% to everyone else within 15 yd
         SPELL_BOMB_SELF         = 225322,   // 30% to the carrier
-        SPELL_BOMB_RAID         = 225323,   // 5% to the raid
+        SPELL_BOMB_RAID         = 225323,   // 5% to the raid (BombRaidPct)
         SPELL_BOMB_LOOK         = 225324,   // the Explosion, on the carrier
         SPELL_BOMB_JUMP         = 225325,   // the bomb's flight to the next carrier
         SPELL_SCORCHED          = 225326,
@@ -87,13 +87,14 @@ namespace McGeddon
         static constexpr std::uint32_t kBombPer = 20;           // 1 per 20 players, each time
         static constexpr std::uint32_t kBombFirstMs = 10000;
         static constexpr std::uint32_t kBombEveryMs = 75000;
+        static constexpr std::uint32_t kEveryWaveFrom = 16;     // fewer players: a new bomb every second wave only
         static constexpr std::uint32_t kStaggerMs = 4000;       // the second bomb of a wave lands this much later
         static constexpr std::uint32_t kFuseMs = 8000;
         static constexpr std::uint32_t kArrivalFuseMs = 3000;   // nobody in reach: 60% wants 3 s of warning
         static constexpr float kBombYd = 15.f;
         static constexpr float kBombPct = 60.f;
         static constexpr float kBombSelfPct = 30.f;
-        static constexpr float kBombRaidPct = 5.f;
+        static constexpr float kBombRaidPct = 5.f;              // shared by the bombs of a wave: 2.5% each at 40
         static constexpr float kJumpYd = 40.f;
         static constexpr std::uint32_t kScorchedMs = 20000;
         static constexpr float kThrowSpeedZ = 15.f;             // 5.8 yd up: a fall that short hurts nobody
@@ -175,11 +176,21 @@ namespace McGeddon
         std::uint32_t index = 0;        // in its wave
     };
 
-    // The bombs that land in `(from, to]` with `perWave` a wave.
-    inline std::vector<NewBomb> NewBombs(std::uint32_t from, std::uint32_t to, std::uint32_t perWave)
+    // A bomb needs four carriers in turn: under 16 players only every second wave brings one.
+    constexpr std::uint32_t WaveStep(std::uint32_t players) { return players < Tune::kEveryWaveFrom ? 2 : 1; }
+
+    // The raid's damage a second stays that of 20 players, however many bombs are up.
+    constexpr float BombRaidPct(std::uint32_t perWave)
+    {
+        return Tune::kBombRaidPct / static_cast<float>(std::max<std::uint32_t>(perWave, 1));
+    }
+
+    // The bombs that land in `(from, to]` with `perWave` a wave, in every `step`-th wave.
+    inline std::vector<NewBomb> NewBombs(std::uint32_t from, std::uint32_t to, std::uint32_t perWave,
+        std::uint32_t step = 1)
     {
         std::vector<NewBomb> out;
-        for (std::uint32_t wave = 0; Tune::kBombFirstMs + wave * Tune::kBombEveryMs <= to; ++wave)
+        for (std::uint32_t wave = 0; Tune::kBombFirstMs + wave * Tune::kBombEveryMs <= to; wave += step)
             for (std::uint32_t k = 0; k < perWave; ++k)
             {
                 std::uint32_t const at = Tune::kBombFirstMs + wave * Tune::kBombEveryMs + k * Tune::kStaggerMs;

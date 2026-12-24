@@ -370,7 +370,8 @@ namespace
             return static_cast<std::size_t>(std::find(_dogs.begin(), _dogs.end(), dog) - _dogs.begin());
         }
 
-        // N5, N6: each dog that was brought to half stands up whole, and he takes 2% of his health for it, exactly and
+        // N5, N6: each dog that was brought to half stands up whole, and he takes 2% of his health for it
+        // (heroic 1.25%), exactly and
         // with no threat to the player. False: he died of it.
         bool TakeWounds()
         {
@@ -389,7 +390,7 @@ namespace
                 DoCastSelf(SPELL_WOUND_LOOK, true);
 
                 std::size_t const index = IndexOf(r.dog);
-                uint32 const wound = WoundOf(me->GetMaxHealth());
+                uint32 const wound = WoundOf(me->GetMaxHealth(), Heroic());
                 Player* by = ObjectAccessor::GetPlayer(*me, r.by);
                 ++_f.wounds;
                 Fire("refuse", Acore::StringFormat("dog={} by={} wound={} state={}", index, by ? by->GetName() : "-",

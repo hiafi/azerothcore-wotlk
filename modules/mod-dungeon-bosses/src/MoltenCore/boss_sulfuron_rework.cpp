@@ -9,7 +9,7 @@
  *       cast speed, +25% damage) until 5 s after they leave.
  *   N3  The pull: a 2 s click for 30%; the spear flies at the puller's target, else the nearest priest. A priest loses
  *       a tenth of its health, cannot cast for 10 s and takes 50% more; he takes 10% more.
- *   N4  Rallying Shout: every 10 s, 5% to everyone and 2% more a standing standard.
+ *   N4  Rallying Shout: every 10 s, 5% to everyone and 2% more a standing standard (heroic at 40: 1%).
  *   N5  Hand of Ragnaros: every 30 s, 2 s, 30% and a throw within 10 yd, his tank spared.
  *   N6  Shadow Word: Pain: every 15 s, 1 per 5 players between the priests; it ends with the last of them.
  *   N7  Impale: after the last priest, every 20 s, 60% on his tank, double while Impaled; the tanks trade each time.
@@ -792,7 +792,8 @@ namespace
                 if (!OutOfPlay(p) || me->IsInCombatWith(p))
                     raid.insert(p->GetGUID());
             DungeonKit::RegistryHitSpec hit;
-            hit.pct = Inspired(ShoutPct(_f.planted.size(), halved), IsInspired(me));
+            hit.pct = Inspired(ShoutPct(_f.planted.size(), halved, ShoutPerStandard(Heroic(), Held())),
+                IsInspired(me));
             hit.tankPct = hit.pct;
             hit.school = kSchoolPhysical;
             hit.spellId = SPELL_SHOUT_HIT;

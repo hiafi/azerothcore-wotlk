@@ -5,7 +5,8 @@
  * (MoltenCoreKit.h) does the health per player, the pull, evade and kill lines, the reset, the carried brands and the
  * embers.
  *
- *   N1  Living Bomb: 8 s, then 60% within 15 yd, 30% to its carrier (thrown up), 5% to the raid.
+ *   N1  Living Bomb: 8 s, then 60% within 15 yd, 30% to its carrier (thrown up), 5% to the raid (2.5% from 30
+ *       players on).
  *   N2  It jumps to the nearest player within 40 yd who is not Scorched (20 s) and not his tank; with nobody in reach
  *       to a random one, where it explodes 3 s later.
  *   N3  Another bomb per 20 players every 75 s, each on its own second.
@@ -242,7 +243,8 @@ namespace
 
             if (!_f.ending)
             {
-                std::vector<NewBomb> const fresh = NewBombs(before, now, Targets(Tune::kBombPer));
+                std::vector<NewBomb> const fresh = NewBombs(before, now, Targets(Tune::kBombPer),
+                    WaveStep(Held()));
                 for (NewBomb const& bomb : fresh)
                     LightFuse(now, !bomb.index);
 
@@ -588,7 +590,7 @@ namespace
             });
         }
 
-        // N2. The Explosion's 5%, the burn on the old carrier, and the next one.
+        // N2. The Explosion's hit on the raid, the burn on the old carrier, and the next one.
         void Jump(Blast const& blast, uint32 now)
         {
             auto const it = std::find_if(_f.lines.begin(), _f.lines.end(), [&blast](Line const& l)
@@ -611,7 +613,7 @@ namespace
                 GuidSet all;
                 for (Player const* p : players)
                     all.insert(p->GetGUID());
-                Hit(all, Tune::kBombRaidPct, SPELL_BOMB_RAID, TAG_BOMB_RAID);
+                Hit(all, BombRaidPct(Targets(Tune::kBombPer)), SPELL_BOMB_RAID, TAG_BOMB_RAID);
                 if (old && old->IsAlive())
                     me->CastSpell(old, SPELL_SCORCHED, true);
             }

@@ -70,6 +70,15 @@ namespace
         CHECK(BombsBy(9999, 1) == 0 && BombsBy(10000, 1) == 1 && BombsBy(285000, 1) == 4 && BombsBy(310000, 1) == 5);
         CHECK(BombsBy(13999, 2) == 1 && BombsBy(14000, 2) == 2 && BombsBy(285000, 2) == 8);
         CHECK(PerWave(10) == 1 && PerWave(20) == 1 && PerWave(29) == 1 && PerWave(30) == 2 && PerWave(40) == 2);
+        // Under 16 players every second wave only: 0:10, 2:40, and the third bomb, his wall there, at 5:10.
+        CHECK(WaveStep(10) == 2 && WaveStep(15) == 2 && WaveStep(16) == 1 && WaveStep(40) == 1);
+        std::vector<std::uint32_t> few;
+        for (std::uint32_t t = 0; t < 320000; t += kTick)
+            for (NewBomb const& b : NewBombs(t, t + kTick, 1, 2))
+                few.push_back(b.at);
+        CHECK((few == std::vector<std::uint32_t>{ 10000, 160000, 310000 }));
+        // A wave's bombs share the raid's damage.
+        CHECK(BombRaidPct(1) == 5.f && BombRaidPct(2) == 2.5f && BombRaidPct(0) == 5.f);
         // A long step loses none.
         CHECK(NewBombs(0, 100000, 2).size() == 4);
 
@@ -467,7 +476,7 @@ namespace
                 if (InRoom(room, to, 15.f))
                     him = to;
             }
-            for (NewBomb const& b : NewBombs(t - kStep, t, PerWave(players)))
+            for (NewBomb const& b : NewBombs(t - kStep, t, PerWave(players), WaveStep(players)))
             {
                 std::vector<JumpCandidate> all;
                 for (Bot const& bot : bots)

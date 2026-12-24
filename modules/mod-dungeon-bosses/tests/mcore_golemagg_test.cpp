@@ -139,8 +139,8 @@ namespace
         CHECK(SplashCount(2, 1, 0) == 2 && SplashCount(4, 2, 0) == 4);
         CHECK(SplashCount(2, 1, 2) == 4 && SplashCount(4, 2, 2) == 8);
         CHECK(QuakeRadius(0) == 18.f && QuakeRadius(2) == 24.f);
-        CHECK(WoundOf(6600000) == 132000 && WoundOf(12000000) == 240000);
-        CHECK(WoundOf(24000000) == 480000);
+        CHECK(WoundOf(6600000, false) == 132000 && WoundOf(12000000, true) == 150000);
+        CHECK(WoundOf(24000000, true) == 300000);
         CHECK(RagerHealth(false, 20) == 250000 && RagerHealth(true, 20) == 300000);
         CHECK(!ChainTaut(false, 30.f) && ChainTaut(false, 30.1f));
         CHECK(ChainTaut(true, 27.5f) && !ChainTaut(true, 27.f));

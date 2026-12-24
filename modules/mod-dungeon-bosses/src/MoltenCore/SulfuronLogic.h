@@ -140,7 +140,7 @@ namespace McSulfuron
         constexpr std::uint32_t kShoutEveryMs = 10000;
         constexpr std::uint32_t kShoutCastMs = 1000;            // (default)
         constexpr float kShoutPct = 5.f;
-        constexpr float kShoutPerStandardPct = 2.f;
+        constexpr float kShoutPerStandardPct = 2.f;             // heroic above 20 players: ShoutPerStandard
 
         // N5 Hand of Ragnaros
         constexpr std::uint32_t kHandFirstMs = 12000;
@@ -254,9 +254,18 @@ namespace McSulfuron
         return inspired ? pct * (1.f + Tune::kInspireDamagePct / 100.f) : pct;
     }
 
-    constexpr float ShoutPct(std::size_t standing, bool halved)
+    // Heroic never loses a standard and their number follows the raid's size: above 20 players each one adds less, 1%
+    // at 40.
+    constexpr float ShoutPerStandard(bool heroic, std::uint32_t players)
     {
-        float const pct = Tune::kShoutPct + Tune::kShoutPerStandardPct * float(standing);
+        if (!heroic || players <= 20)
+            return Tune::kShoutPerStandardPct;
+        return Tune::kShoutPerStandardPct * 20.f / float(std::min<std::uint32_t>(players, 40));
+    }
+
+    constexpr float ShoutPct(std::size_t standing, bool halved, float perStandard = Tune::kShoutPerStandardPct)
+    {
+        float const pct = Tune::kShoutPct + perStandard * float(standing);
         return halved ? pct / 2.f : pct;
     }
 

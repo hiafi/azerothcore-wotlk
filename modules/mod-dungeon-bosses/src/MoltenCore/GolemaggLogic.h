@@ -98,6 +98,7 @@ namespace McGolemagg
         // N5
         static constexpr std::int32_t kRefusePct = 50;
         static constexpr float kWoundPct = 2.f;
+        static constexpr float kWoundPctHeroic = 1.25f;         // half a dog costs about as much as it wounds him
         static constexpr std::uint32_t kRagerHealth = 12500;
         static constexpr std::uint32_t kRagerHealthHeroic = 15000;
         static constexpr float kLeashYd = 100.f;
@@ -147,9 +148,10 @@ namespace McGolemagg
         return Tune::kQuakeRadius + Tune::kHeatQuakeYd * static_cast<float>(heat);
     }
 
-    constexpr std::uint32_t WoundOf(std::uint32_t maxHealth)
+    constexpr std::uint32_t WoundOf(std::uint32_t maxHealth, bool heroic)
     {
-        return static_cast<std::uint32_t>(static_cast<double>(maxHealth) * Tune::kWoundPct / 100.0);
+        double const pct = heroic ? Tune::kWoundPctHeroic : Tune::kWoundPct;
+        return static_cast<std::uint32_t>(static_cast<double>(maxHealth) * pct / 100.0);
     }
 
     // The chain is taut past 30 yd (it burns `kChainWarnMs` later) and goes cold within 27.
