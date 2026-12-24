@@ -1,20 +1,645 @@
 /*
  * mod-dungeon-bosses, Molten Core: Ragnaros's pure rules and numbers (D10;
- * docs/dungeons/molten-core-ragnaros-rework.md). No engine header: tests/mcore_ragnaros_test.cpp includes it as it is.
- * A stub by WP-S0; D10 owns it.
+ * docs/dungeons/molten-core-ragnaros-rework.md; HANDOFF 3.6, 3.7, section 7 #16 to #29). No engine header:
+ * tests/mcore_ragnaros_test.cpp includes it as it is. The data twin is apps/dbc-tools
+ * source/npcs/molten_core/ragnaros.py (lib/test_mcore_ragnaros.py pins the ids and the shared numbers).
+ *
+ *   BeatClock         the fixed beats of the fight's clock (Smash, Trap, Wrath, Hand, Splitting Blow, Flames, Seeds)
+ *   bands             which part of the floor burns, and for how long it is announced
+ *   FirstTrapOnFlight a thrown meteor's trap; LineUpSpot: where a marked player throws one onto a trap (#29 A)
+ *   Sons              where they rise, how fast they run, who is killed first
+ *   TrapToClear       the trap the off tank sets off next
  */
 
 #ifndef MOD_DUNGEON_BOSSES_MOLTEN_CORE_RAGNAROS_LOGIC_H
 #define MOD_DUNGEON_BOSSES_MOLTEN_CORE_RAGNAROS_LOGIC_H
 
+#include "DungeonKitMath.h"
 #include "MoltenCoreRework.h"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <optional>
+#include <utility>
+#include <vector>
 
 namespace McRagnaros
 {
     using namespace MoltenCoreRework;
+    using DungeonKit::NH;
+    using DungeonKit::Vec2;
 
     constexpr std::uint32_t kSlot = SLOT_RAGNAROS;
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // Ids (HANDOFF 3.3: spells 225680-225799, creatures 302355-302374, gameobjects 301670-301679, tags 1755-1766)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    enum Spell : std::uint32_t
+    {
+        SPELL_SMASH_BAR             = 225680,   // N1: his 3 s cast bar
+        SPELL_SMASH_MARK            = 225681,   // N1: on the player he marks
+        SPELL_SMASH_HIT             = 225682,   // N1: the hammer (resolve copy)
+        SPELL_SMASH_LOOK            = 225683,   // N1: the impact
+        SPELL_WAVE_HIT              = 225684,   // N1: a Lava Wave (resolve copy)
+        SPELL_WAVE_LOOK             = 225685,   // N1: the embers a wave rolls with
+        SPELL_HAMMER_IN_FLOOR       = 225686,   // N1: on him, damage taken up while Sulfuras is in the floor
+        SPELL_HAMMER_GLOW           = 225687,   // N1: the glow where it stands
+        SPELL_TRAP_LOOK             = 225688,   // N2: an armed trap
+        SPELL_TRAP_BURST            = 225689,   // N2: a trap goes off
+        SPELL_TRAP_HIT              = 225690,   // N2: the whole raid (resolve copy)
+        SPELL_WRATH_MARK            = 225691,   // N3: on a marked player
+        SPELL_WRATH_HIT             = 225692,   // N3 (resolve copy)
+        SPELL_WRATH_LOOK            = 225693,   // N3: where a circle lands
+        SPELL_HAND_HIT              = 225694,   // N3 (resolve copy)
+        SPELL_HAND_LOOK             = 225695,   // N3: his blow
+        SPELL_LAVA_LANDING          = 225696,   // N3: thrown into the lava (resolve copy)
+        SPELL_BURNING_WOUND         = 225697,   // N4: the stacking burn on his tank
+        SPELL_SPLIT_BAR             = 225698,   // N5: his 4 s cast bar
+        SPELL_SPLIT_HIT             = 225699,   // N5 (resolve copy)
+        SPELL_SONS_RISE             = 225700,   // N5: a Son rises
+        SPELL_SUPERNOVA_HIT         = 225701,   // N5: a Son reached the hammer (resolve copy)
+        SPELL_SUPERNOVA_LOOK        = 225702,   // N5
+        SPELL_FLAMES_HIT            = 225703,   // N6 (resolve copy)
+        SPELL_FLAMES_NEAR           = 225704,   // N6: the look of each band as it burns
+        SPELL_FLAMES_MIDDLE         = 225705,
+        SPELL_FLAMES_FAR            = 225706,
+        SPELL_MAGMA_BLAST           = 225707,   // stock, as a percent (resolve copy)
+        SPELL_SEED_MARK             = 225708,   // H7: on every player while the seeds grow
+        SPELL_SEED_HIT              = 225709,   // H7 (resolve copy)
+        SPELL_SEED_LOOK             = 225710,   // H7: a seed on the floor
+        SPELL_SEED_BURST            = 225711,   // H7: it bursts
+        SPELL_ELEMENTAL_RISE        = 225712,   // H7: a Molten Elemental is left behind
+        SPELL_METEOR_FALL           = 225713,   // H8: the fall
+        SPELL_METEOR_TRAIL          = 225714,   // H8: worn by a rolling meteor
+        SPELL_METEOR_HIT            = 225715,   // H8 (resolve copy)
+        SPELL_METEOR_TOUCH          = 225716,   // H8: the touch's burst
+        SPELL_METEOR_MARK           = 225717,   // H8: on the player it rolls after
+    };
+    constexpr std::uint32_t kSpellLast = 225717;
+
+    // Stock spells he keeps.
+    constexpr std::uint32_t SPELL_STOCK_SUBMERGED = 21859;          // Majordomo's scene puts it on him
+    constexpr std::uint32_t SPELL_STOCK_FADE = 21107;               // ... and this
+    constexpr std::uint32_t SPELL_STOCK_SUBMERGE_VISUAL = 20567;
+
+    enum Npc : std::uint32_t
+    {
+        NPC_SON_OF_FLAME            = 12143,    // stock, bound to kAddScript
+        NPC_LIVING_METEOR           = 302355,
+        NPC_MOLTEN_ELEMENTAL        = 302356,
+    };
+    constexpr std::uint32_t GO_BURIED_SULFURAS = 301670;
+
+    inline constexpr char kAddScript[] = "npc_mcore_ragnaros_add";              // driven by him: Sons, meteors
+    inline constexpr char kElementalScript[] = "npc_mcore_molten_elemental";
+
+    enum Tag : std::uint32_t
+    {
+        TAG_SMASH                   = 1755,
+        TAG_WAVE                    = 1756,
+        TAG_TRAP                    = 1757,
+        TAG_TRAP_CLEAR              = 1758,
+        TAG_WRATH                   = 1759,
+        TAG_HAND                    = 1760,
+        TAG_SPLIT                   = 1761,
+        TAG_FLAMES                  = 1762,
+        TAG_SEEDS                   = 1763,
+        TAG_METEOR                  = 1764,
+        TAG_BLAST                   = 1765,
+        TAG_LANDING                 = 1766,
+    };
+
+    // creature_text 11502: 1 and 3 are Majordomo's scene's, 0 and 2 unused, 11 on are new. D10H starts at 16.
+    enum Text : std::uint8_t
+    {
+        SAY_FIGHT_BEGINS            = 4,
+        SAY_SPLIT_FIRST             = 5,
+        SAY_SPLIT_SECOND            = 6,
+        SAY_HAND                    = 7,
+        SAY_WRATH                   = 8,
+        SAY_KILL                    = 9,
+        SAY_MAGMA_BLAST             = 10,
+        EMOTE_SMASH                 = 11,
+        EMOTE_SPLIT                 = 12,
+        EMOTE_FLAMES                = 13,
+        EMOTE_SEEDS                 = 14,
+        EMOTE_METEORS               = 15,
+    };
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // Numbers
+    // ----------------------------------------------------------------------------------------------------------------
+
+    namespace Tune
+    {
+        // The intro's tail, stock: his last line, then the fight.
+        constexpr std::uint32_t kIntroSayMs = 5000;
+        constexpr std::uint32_t kIntroFightMs = 2500;
+        constexpr float kDeathFacing = 4.f;
+        constexpr float kRaidYd = 100.f;
+        constexpr float kFloorZYd = 14.f;                   // his floor climbs from -232 to about -222
+        constexpr std::uint32_t kKillYellPct = 25;
+        constexpr float kInspiredPct = 25.f;                // Koro's standard (brands.py)
+
+        // N1 Sulfuras Smash
+        constexpr std::uint32_t kSmashFirstMs = 10000;
+        constexpr std::uint32_t kSmashEveryMs = 30000;
+        constexpr std::uint32_t kSmashFollowMs = 1200;      // the circle goes with the marked player this long ...
+        constexpr std::uint32_t kSmashLockMs = 1800;        // ... then it stays where they stood
+        constexpr float kSmashYd = 10.f;
+        constexpr NH<float> kSmashPct{ 60.f, 70.f };        // section 7 #20 A
+        constexpr float kWaveFromYd = 10.f;                 // each wave starts at the circle's edge
+        constexpr float kWaveTravelYd = 40.f;
+        constexpr float kWaveWidthYd = 8.f;
+        constexpr float kWaveBandYd = 4.f;
+        constexpr float kWaveSpeed = 12.f;
+        constexpr float kWavePct = 50.f;
+        constexpr float kWaveThrowYd = 10.f;
+        constexpr std::uint32_t kHammerMs = 8000;
+        constexpr std::uint32_t kHammerTakenPct = 20;
+
+        // N2 Magma Trap
+        constexpr std::uint32_t kTrapFirstMs = 17000;
+        constexpr std::uint32_t kTrapEveryMs = 25000;
+        constexpr std::uint32_t kTrapWarnMs = 2000;
+        constexpr float kTrapYd = 3.f;
+        constexpr float kTrapPct = 25.f;
+        constexpr float kTrapLaunchSpeedZ = 15.f;
+        constexpr float kTrapLaunchYd = 2.f;
+        constexpr std::uint32_t kTrapPollMs = 200;
+        constexpr std::uint32_t kTrapClearEveryMs = 12000;  // one at a time, the healers' breath between two
+        constexpr std::uint32_t kTrapClearMs = 10000;       // how long one stays offered to the off tank
+        constexpr float kTrapClearHealthPct = 90.f;
+        constexpr std::uint32_t kTrapKeepPerMeteor = 2;     // heroic: what a throw needs
+
+        // N3 Wrath and Hand
+        constexpr std::uint32_t kWrathFirstMs = 5000;
+        constexpr std::uint32_t kWrathEveryMs = 25000;
+        constexpr std::uint32_t kWrathSlideMs = 2000;       // when it shares its second with a Smash
+        constexpr std::uint32_t kWrathMs = 2000;
+        constexpr std::uint32_t kWrathPer = 5;
+        constexpr float kWrathYd = 6.f;
+        constexpr float kWrathPct = 40.f;
+        constexpr std::uint32_t kWrathYellPct = 50;
+        constexpr std::uint32_t kHandFirstMs = 22000;
+        constexpr std::uint32_t kHandEveryMs = 25000;
+        constexpr std::uint32_t kHandHintMs = 5000;         // the bots' look behind them
+        constexpr std::uint32_t kHandWarnMs = 1000;
+        constexpr float kHandYd = 25.f;                     // section 7 #17 A
+        constexpr float kHandPct = 30.f;
+        constexpr float kThrowYd = 20.f;
+        constexpr float kThrowSpeedZ = 9.f;
+        constexpr std::uint32_t kThrowSlackMs = 200;
+        constexpr float kLavaPct = 15.f;                    // once, on landing in lava
+
+        // N4 Burning Wound
+        constexpr std::uint32_t kWoundHundredths = 200;     // of the reference row, a stack a tick
+        constexpr std::uint32_t kWoundTickMs = 2000;
+        constexpr std::uint32_t kWoundMs = 20000;
+        constexpr std::uint32_t kWoundCeiling = 50;
+        constexpr std::uint32_t kWoundSwap = 4;
+
+        // N5 Splitting Blow
+        constexpr std::uint32_t kSplitFirstMs = 90000;
+        constexpr std::uint32_t kSplitEveryMs = 125000;
+        constexpr std::uint32_t kSplits = 2;
+        constexpr std::uint32_t kSplitRaiseMs = 4000;
+        constexpr float kSplitYd = 10.f;
+        constexpr float kSplitPct = 80.f;
+        constexpr std::uint32_t kSubmergedMs = 35000;
+        constexpr std::uint32_t kSonsPer = 5;               // two for every five players
+        constexpr std::uint32_t kSonsEach = 2;
+        constexpr NH<std::uint32_t> kSonHealth{ 75000, 95000 };
+        constexpr float kSonRiseMinYd = 45.f;               // from the hammer
+        constexpr float kSonRunSpeed = 4.f;
+        constexpr float kSonWalkSpeed = 1.5f;
+        constexpr float kSonWalkBelowPct = 50.f;
+        constexpr float kSonReachYd = 3.f;
+        constexpr std::uint32_t kSonAimMs = 1000;
+        constexpr NH<float> kSupernovaPct{ 35.f, 50.f };
+
+        // N6 Engulfing Flames
+        constexpr std::uint32_t kFlamesFirstMs = 24000;     // stage 2 on; every half minute's 0:24
+        constexpr std::uint32_t kFlamesEveryMs = 30000;
+        constexpr std::uint32_t kFlamesWarnMs = 3000;
+        constexpr std::uint32_t kFlamesWarnFarMs = 5000;    // the melee have two bands to cross
+        constexpr float kFlamesPct = 60.f;
+        constexpr std::uint32_t kWallAfterMs = 120000;      // into stage 3
+        constexpr std::uint32_t kWallEveryMs = 6000;
+
+        // Magma Blast
+        constexpr std::uint32_t kBlastEveryMs = 4000;
+        constexpr float kBlastPct = 60.f;
+        constexpr std::uint32_t kBlastAfterNearMs = 3000;
+
+        // H7 Molten Seeds
+        constexpr std::uint32_t kSeedsEveryMs = 45000;
+        constexpr std::uint32_t kSeedsStackMs = 3000;       // the emote and the pile before they fall
+        constexpr float kSeedsStackYd = 5.f;
+        constexpr float kSeedsCrowdYd = 15.f;
+        constexpr std::uint32_t kSeedsMs = 8000;
+        constexpr float kSeedYd = 12.f;
+        constexpr float kSeedPct = 60.f;
+        constexpr float kSeedApartYd = 2.f;                 // nearer seeds share a ring and a look
+        constexpr std::uint32_t kElementalPer = 5;
+        constexpr std::uint32_t kElementalHealth = 40000;   // section 7 #25 A
+
+        // H8 Living Meteors, H9 Thrown
+        constexpr std::uint32_t kMeteorPer = 10;
+        constexpr std::uint32_t kMeteorFallMs = 3000;
+        constexpr float kMeteorSpeed = 3.8f;                // a player runs 7
+        constexpr float kMeteorReachYd = 3.f;
+        constexpr float kMeteorYd = 8.f;
+        constexpr float kMeteorPct = 80.f;
+        constexpr float kMeteorFleeYd = 12.f;
+        constexpr std::uint32_t kMeteorRestMs = 2000;       // after a touch, before it rolls on
+        constexpr float kLineUpAsideYd = 4.5f;              // the carrier stands beside the meteor, off its line
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // The beats
+    // ----------------------------------------------------------------------------------------------------------------
+
+    enum class Beat : std::uint8_t
+    {
+        Split,
+        Smash,
+        Flames,
+        Trap,
+        HandHint,
+        HandWarn,
+        Hand,
+        Wrath,
+        SeedsStack,
+        Seeds,
+        Count
+    };
+    constexpr std::size_t kBeats = static_cast<std::size_t>(Beat::Count);
+
+    constexpr char const* BeatName(Beat beat)
+    {
+        switch (beat)
+        {
+            case Beat::Split: return "split";
+            case Beat::Smash: return "smash";
+            case Beat::Flames: return "flames";
+            case Beat::Trap: return "trap";
+            case Beat::HandHint: return "hand-hint";
+            case Beat::HandWarn: return "hand-warn";
+            case Beat::Hand: return "hand";
+            case Beat::Wrath: return "wrath";
+            case Beat::SeedsStack: return "seeds-stack";
+            case Beat::Seeds: return "seeds";
+            case Beat::Count: break;
+        }
+        return "?";
+    }
+
+    constexpr std::uint32_t kNever = std::numeric_limits<std::uint32_t>::max();
+
+    // The n-th (0 on) `beat` on the fight's clock. A Smash keeps the second it would share with a Wrath (2:10, 4:40,
+    // 7:10): the Wrath slides.
+    constexpr std::uint32_t BeatAt(Beat beat, std::uint32_t n)
+    {
+        switch (beat)
+        {
+            case Beat::Split:
+                return n < Tune::kSplits ? Tune::kSplitFirstMs + n * Tune::kSplitEveryMs : kNever;
+            case Beat::Smash:
+                return Tune::kSmashFirstMs + n * Tune::kSmashEveryMs;
+            case Beat::Flames:
+                return Tune::kFlamesFirstMs + n * Tune::kFlamesEveryMs;
+            case Beat::Trap:
+                return Tune::kTrapFirstMs + n * Tune::kTrapEveryMs;
+            case Beat::HandHint:
+                return Tune::kHandFirstMs - Tune::kHandHintMs + n * Tune::kHandEveryMs;
+            case Beat::HandWarn:
+                return Tune::kHandFirstMs - Tune::kHandWarnMs + n * Tune::kHandEveryMs;
+            case Beat::Hand:
+                return Tune::kHandFirstMs + n * Tune::kHandEveryMs;
+            case Beat::Wrath:
+            {
+                std::uint32_t const at = Tune::kWrathFirstMs + n * Tune::kWrathEveryMs;
+                bool const shared = at % Tune::kSmashEveryMs == Tune::kSmashFirstMs % Tune::kSmashEveryMs;
+                return shared ? at + Tune::kWrathSlideMs : at;
+            }
+            case Beat::SeedsStack:
+                return (n + 1) * Tune::kSeedsEveryMs - Tune::kSeedsStackMs;
+            case Beat::Seeds:
+                return (n + 1) * Tune::kSeedsEveryMs;
+            case Beat::Count:
+                break;
+        }
+        return kNever;
+    }
+
+    // Every beat once, in the order above within one update. The clock never waits: a beat he cannot use (he is under
+    // the lava) is dropped by the caller.
+    class BeatClock
+    {
+    public:
+        std::vector<Beat> Due(std::uint32_t nowMs)
+        {
+            std::vector<Beat> due;
+            for (std::size_t i = 0; i < kBeats; ++i)
+            {
+                Beat const beat = static_cast<Beat>(i);
+                bool fired = false;
+                while (BeatAt(beat, _n[i]) <= nowMs)
+                {
+                    ++_n[i];
+                    fired = true;
+                }
+                if (fired)
+                    due.push_back(beat);
+            }
+            return due;
+        }
+
+        std::uint32_t NextAt(Beat beat) const
+        {
+            return BeatAt(beat, _n[static_cast<std::size_t>(beat)]);
+        }
+
+    private:
+        std::array<std::uint32_t, kBeats> _n{};
+    };
+
+    // The n-th intermission's yell.
+    constexpr Text SplitYell(std::uint32_t n)
+    {
+        return n == 0 ? SAY_SPLIT_FIRST : SAY_SPLIT_SECOND;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // N1: the waves
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // Straight away from him, and one to each side.
+    inline std::array<float, 3> WaveFacings(Vec2 boss, Vec2 impact)
+    {
+        float const out = DungeonKit::BearingTo(boss, impact);
+        return { out, out + DungeonKit::kPi / 2.f, out - DungeonKit::kPi / 2.f };
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // N6: the bands
+    // ----------------------------------------------------------------------------------------------------------------
+
+    struct Band
+    {
+        float inner;
+        float outer;
+    };
+    // Section 7 #18 A.
+    inline constexpr std::array<Band, 3> kBands{ { { 0.f, 30.f }, { 30.f, 48.f }, { 48.f, 60.f } } };
+    constexpr std::uint32_t kBandNear = 1;
+    constexpr std::uint32_t kBandMiddle = 2;
+    constexpr std::uint32_t kBandFar = 4;
+    constexpr std::uint32_t kBandAll = kBandNear | kBandMiddle | kBandFar;
+
+    constexpr std::uint32_t SpellOfBand(std::size_t band)
+    {
+        return SPELL_FLAMES_NEAR + static_cast<std::uint32_t>(band);
+    }
+
+    // One band in stage 2, two in stage 3 and on heroic. Stage 1: none.
+    constexpr std::uint32_t BandsAtOnce(std::uint32_t stage, bool heroic)
+    {
+        return stage < 2 ? 0u : (stage >= 3 || heroic ? 2u : 1u);
+    }
+
+    // The bands that burn: one of the three choices, never `last` again. `roll` is any random number.
+    constexpr std::uint32_t PickBands(std::uint32_t atOnce, std::uint32_t last, std::uint32_t roll)
+    {
+        if (atOnce == 0)
+            return 0;
+        if (atOnce >= 3)
+            return kBandAll;
+
+        std::uint32_t options[3] = {};
+        std::uint32_t n = 0;
+        for (std::uint32_t const one : { kBandNear, kBandMiddle, kBandFar })
+        {
+            std::uint32_t const mask = atOnce == 1 ? one : kBandAll & ~one;
+            if (mask != last)
+                options[n++] = mask;
+        }
+        return options[roll % n];
+    }
+
+    // Only the far band left: the melee stand two bands away from it.
+    constexpr std::uint32_t FlamesWarnMs(std::uint32_t mask)
+    {
+        return mask == (kBandNear | kBandMiddle) ? Tune::kFlamesWarnFarMs : Tune::kFlamesWarnMs;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // H8, H9: traps on a flight
+    // ----------------------------------------------------------------------------------------------------------------
+
+    struct TrapSpot
+    {
+        std::uint32_t id = 0;
+        Vec2 at;
+    };
+
+    // The first trap a body thrown `yards` straight away from `source` passes within `reach` of.
+    inline std::optional<TrapSpot> FirstTrapOnFlight(Vec2 from, Vec2 source, float yards,
+        std::vector<TrapSpot> const& traps, float reach)
+    {
+        Vec2 const to = DungeonKit::Advance(from, DungeonKit::BearingTo(source, from), yards);
+        std::optional<TrapSpot> best;
+        float bestAlong = 0.f;
+        for (TrapSpot const& t : traps)
+        {
+            float along = 0.f;
+            if (DungeonKit::SegmentDistance(from, to, t.at, &along) > reach)
+                continue;
+            if (!best || along < bestAlong)
+            {
+                best = t;
+                bestAlong = along;
+            }
+        }
+        return best;
+    }
+
+    // Where the marked player stands to throw a meteor at `meteor` onto a trap: beside it, on the side nearer to
+    // `carrier`, so their own flight passes the trap. Nothing when no trap lies on its flight.
+    inline std::optional<Vec2> LineUpSpot(Vec2 boss, Vec2 meteor, Vec2 carrier, std::vector<TrapSpot> const& traps)
+    {
+        if (!FirstTrapOnFlight(meteor, boss, Tune::kThrowYd, traps, Tune::kTrapYd))
+            return std::nullopt;
+
+        float const out = DungeonKit::BearingTo(boss, meteor);
+        std::optional<Vec2> best;
+        for (float const side : { 0.5f, -0.5f })
+        {
+            Vec2 const spot = DungeonKit::Advance(meteor, out + side * DungeonKit::kPi, Tune::kLineUpAsideYd);
+            if (!best || DungeonKit::Distance(carrier, spot) < DungeonKit::Distance(carrier, *best))
+                best = spot;
+        }
+        return best;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // N2: clearing
+    // ----------------------------------------------------------------------------------------------------------------
+
+    struct ClearView
+    {
+        bool offTankReady = false;          // there is one, near full health, on the ground
+        bool raidBusy = false;              // a Smash, a band, a Splitting Blow or a Wrath now or in a moment
+        std::uint32_t sinceLastMs = kNever; // since a trap last went off
+        std::uint32_t meteors = 0;
+    };
+
+    // The trap to set off next: the nearest to the off tank, one at a time; heroic keeps what the meteors need.
+    inline std::optional<TrapSpot> TrapToClear(ClearView const& view, Vec2 offTank, std::vector<TrapSpot> const& traps)
+    {
+        if (!view.offTankReady || view.raidBusy || view.sinceLastMs < Tune::kTrapClearEveryMs
+            || traps.size() <= std::size_t(view.meteors) * Tune::kTrapKeepPerMeteor)
+            return std::nullopt;
+
+        return *std::min_element(traps.begin(), traps.end(), [offTank](TrapSpot const& a, TrapSpot const& b)
+        {
+            return DungeonKit::Distance(offTank, a.at) < DungeonKit::Distance(offTank, b.at);
+        });
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // N5: the hammer and the Sons
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // Section 7 #16 A; heights from the navmesh.
+    inline constexpr std::array<Point3, 3> kSplitSpots{ { { 834.f, -855.f, -229.3f, 0.f },
+        { 791.f, -823.f, -226.9f, 0.f }, { 848.f, -778.f, -226.5f, 0.f } } };
+
+    // Any of the three but the last one used (-1: none yet).
+    constexpr std::size_t PickSplitSpot(int last, std::uint32_t roll)
+    {
+        std::size_t const n = kSplitSpots.size();
+        if (last < 0 || std::size_t(last) >= n)
+            return roll % n;
+        return (std::size_t(last) + 1 + roll % (n - 1)) % n;
+    }
+
+    // Dry floor 51 to 59 yd from him, at least 4 yd clear of lava (navmesh).
+    inline constexpr std::array<Point3, 16> kSonRise{ {
+        { 888.f, -826.f, -228.2f, 0.f }, { 886.f, -812.f, -227.8f, 0.f }, { 880.f, -798.f, -227.3f, 0.f },
+        { 872.f, -786.f, -226.9f, 0.f }, { 861.f, -778.f, -225.7f, 0.f }, { 846.f, -774.f, -225.8f, 0.f },
+        { 830.f, -774.f, -225.3f, 0.f }, { 815.f, -778.f, -227.0f, 0.f }, { 800.f, -796.f, -225.3f, 0.f },
+        { 784.f, -812.f, -224.9f, 0.f }, { 780.f, -825.f, -225.4f, 0.f }, { 798.f, -866.f, -224.2f, 0.f },
+        { 798.f, -876.f, -224.1f, 0.f }, { 808.f, -879.f, -225.4f, 0.f }, { 820.f, -884.f, -227.2f, 0.f },
+        { 836.f, -888.f, -224.7f, 0.f } } };
+
+    // Where `count` Sons rise for a hammer at `hammer`: spread over the points far enough from it, a second round 3 yd
+    // beside the first.
+    inline std::vector<Point3> SonSpots(Vec2 hammer, std::uint32_t count)
+    {
+        std::vector<Point3> far;
+        for (Point3 const& p : kSonRise)
+            if (DungeonKit::Distance({ p.x, p.y }, hammer) >= Tune::kSonRiseMinYd)
+                far.push_back(p);
+        std::vector<Point3> out;
+        if (far.empty())
+            return out;
+
+        for (std::uint32_t i = 0; i < count; ++i)
+        {
+            std::uint32_t const round = i / std::uint32_t(far.size());
+            std::uint32_t const inRound = std::min<std::uint32_t>(count - round * std::uint32_t(far.size()),
+                std::uint32_t(far.size()));
+            Point3 p = far[(i % far.size()) * far.size() / inRound];
+            if (round)
+            {
+                Vec2 const beside = DungeonKit::Advance({ p.x, p.y }, DungeonKit::BearingTo({ p.x, p.y }, hammer)
+                    + (round % 2 ? 0.5f : -0.5f) * DungeonKit::kPi, 3.f);
+                p.x = beside.x;
+                p.y = beside.y;
+            }
+            out.push_back(p);
+        }
+        return out;
+    }
+
+    constexpr std::uint32_t SonCount(std::uint32_t fives)
+    {
+        return fives * Tune::kSonsEach;
+    }
+
+    // yd/s. `slowPct` 0 to 100: slows are the raid's reward.
+    constexpr float SonSpeed(float healthPct, float slowPct)
+    {
+        float const base = healthPct > Tune::kSonWalkBelowPct ? Tune::kSonRunSpeed : Tune::kSonWalkSpeed;
+        return base * (1.f - std::clamp(slowPct, 0.f, 100.f) / 100.f);
+    }
+
+    struct SonView
+    {
+        std::uint64_t guid = 0;
+        float healthPct = 100.f;
+        float yards = 0.f;                  // to the hammer
+    };
+
+    // The melee take the nearest to the hammer; the ranged the nearest that still runs, so it walks before the melee
+    // get to it, else the nearest.
+    inline std::vector<std::uint64_t> SonOrder(std::vector<SonView> sons, bool ranged)
+    {
+        std::sort(sons.begin(), sons.end(), [ranged](SonView const& a, SonView const& b)
+        {
+            bool const runsA = a.healthPct > Tune::kSonWalkBelowPct;
+            bool const runsB = b.healthPct > Tune::kSonWalkBelowPct;
+            if (ranged && runsA != runsB)
+                return runsA;
+            return a.yards != b.yards ? a.yards < b.yards : a.guid < b.guid;
+        });
+        std::vector<std::uint64_t> out;
+        for (SonView const& s : sons)
+            out.push_back(s.guid);
+        return out;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // H7
+    // ----------------------------------------------------------------------------------------------------------------
+
+    inline std::uint32_t SeedsOn(Vec2 player, std::vector<Vec2> const& seeds)
+    {
+        return std::uint32_t(std::count_if(seeds.begin(), seeds.end(), [player](Vec2 const& s)
+        {
+            return DungeonKit::Distance(player, s) <= Tune::kSeedYd;
+        }));
+    }
+
+    // One ring and one look for seeds this close together.
+    inline std::vector<Vec2> SeedRings(std::vector<Vec2> const& seeds)
+    {
+        std::vector<Vec2> out;
+        for (Vec2 const& s : seeds)
+            if (std::none_of(out.begin(), out.end(), [&s](Vec2 const& o)
+                { return DungeonKit::Distance(s, o) < Tune::kSeedApartYd; }))
+                out.push_back(s);
+        return out;
+    }
+
+    // ----------------------------------------------------------------------------------------------------------------
+    // The registry's load (cap 256 a map)
+    // ----------------------------------------------------------------------------------------------------------------
+
+    // The most mechanics of his own at once, worst case in stage 3: the trap set and the offered trap, the Smash and
+    // its waves, Wrath's circles, the Hand's two, the bands, the seed set, a Flee and a fall circle a meteor, one hit
+    // of each kind. The brands add 19.
+    constexpr std::uint32_t PeakMechanics(std::uint32_t fives, std::uint32_t tens, bool heroic)
+    {
+        std::uint32_t const base = 2 + 4 + fives + 2 + 3 + 8;
+        return heroic ? base + 3 + 2 * 2 * tens : base;
+    }
 }
 
 #endif

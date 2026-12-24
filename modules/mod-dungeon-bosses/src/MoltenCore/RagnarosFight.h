@@ -1,10 +1,10 @@
 /*
- * mod-dungeon-bosses, Molten Core D10: Ragnaros's hooks (engine side) for the hard mode package D10H, the seven runes
- * (ragnaros_hard_mode.cpp; HANDOFF 3.2 item 5, 3.7 D10H, 3.11; docs/dungeons/molten-core-ragnaros-rework.md "Hard
- * mode"). WP-S0 wrote the stub; D10 owns the RagnarosFight half (its implementation and the registry live in
- * boss_ragnaros_rework.cpp), D10H the SevenRunesPackage half. D10H never edits boss_ragnaros_rework.cpp: everything it
- * needs is a hook or a fight call below; a missing one is a request in its report. Pure rules and numbers:
- * RagnarosLogic.h (D10) and SevenRunesLogic.h (D10H).
+ * mod-dungeon-bosses, Molten Core D10: Ragnaros's hooks (engine side) for the hard mode package D10H, the seven
+ * runes (ragnaros_hard_mode.cpp; HANDOFF 3.2 item 5, 3.7 D10H, 3.11; docs/dungeons/molten-core-ragnaros-rework.md
+ * "Hard mode"). WP-S0 wrote the stub, D10 filled it; D10 owns the RagnarosFight half (its implementation and the
+ * registry live in boss_ragnaros_rework.cpp), D10H the SevenRunesPackage half. D10H never edits
+ * boss_ragnaros_rework.cpp: everything it needs is a hook or a fight call below; a missing one is a request in its
+ * report. Pure rules and numbers: RagnarosLogic.h (D10) and SevenRunesLogic.h (D10H).
  *
  *   RagnarosFight      what D10's AI offers during one pull (passed to every hook). From anywhere (an add's AI,
  *                      `.dbtest mc runes`): McRagnaros::FindRagnarosFight(map), nullptr between pulls.
@@ -22,6 +22,13 @@
  * returns true he keeps 1 health. D10H starts the phase from there: StopStages, then its own second bar (150,000 health
  * per player), the runes and the Living Flame. His death in the phase is an ordinary death (OnKill: loot, embers, the
  * brand chest; the kill slot by the instance).
+ *
+ * Order. Pull: the slot goes IN_PROGRESS (the instance latches), the frame's count, health and pull line, D10's OnPull
+ * (OnEngage last in it), then the brand director begins: Brands() has no fight yet in OnEngage, so talk to it from
+ * OnUpdate. Every update: D10's fight, then OnUpdate. OnFatalBlow runs inside the damage hook: note the blow and act in
+ * the next OnUpdate, never there (StopStages, Summon and SetBar included). While he is under the lava no blow kills him
+ * and OnFatalBlow is not asked. End: the brand director stops, D10's own things go, OnEnd, then the frame strips the
+ * auras and takes every summon away.
  *
  * Threads: one map's thread only. The factory is set at load.
  */
@@ -48,6 +55,11 @@ namespace DungeonKit
     class RaidBossAI;
 }
 
+namespace MoltenCoreKit
+{
+    class BrandDirector;
+}
+
 namespace McRagnaros
 {
     class SevenRunesPackage;
@@ -65,6 +77,8 @@ namespace McRagnaros
         virtual DungeonKit::RaidBossAI& Frame() = 0;
         // This pull's package (nullptr: none).
         virtual SevenRunesPackage* Package() = 0;
+        // The seven carried brands (Brands.h: BeginTurning, StopCarried).
+        virtual MoltenCoreKit::BrandDirector& Brands() = 0;
 
         // Alive, not a game master, in his room, the tank included: the picks' pool.
         virtual std::vector<Player*> FightPlayers() = 0;
@@ -84,6 +98,13 @@ namespace McRagnaros
         // The phase starts: no more Splitting Blow, Magma Trap, Engulfing Flames or Seeds; the Sons, the traps and the
         // Molten Elementals go, a meteor left burns out. Smash, Wrath, Hand, Burning Wound and Magma Blast go on.
         virtual void StopStages(char const* why) = 0;
+        virtual bool StagesStopped() const = 0;
+        // 1 to 3; an intermission still belongs to the stage before it.
+        virtual uint32 Stage() const = 0;
+        // Under the lava (an intermission): not attackable.
+        virtual bool Submerged() const = 0;
+        // A new bar, full: `healthPerPlayer` x the clamped held count x the test scale.
+        virtual void SetBar(uint32 healthPerPlayer) = 0;
 
         // A unit for the package, despawned with the fight (`despawnMs` 0: until then).
         virtual Creature* Summon(uint32 entry, Position const& at, uint32 despawnMs = 0, bool zoneInCombat = true) = 0;
