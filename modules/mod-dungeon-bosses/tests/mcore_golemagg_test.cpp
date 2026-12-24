@@ -198,6 +198,8 @@ namespace
         CHECK(PreyOf({ { 4.f, false }, { 30.f, true }, { 9.9f, false } }, 1) == std::size_t(2));
         CHECK(PreyOf({ { 4.f, true }, { 30.f, true } }, 0) == std::size_t(0));
         CHECK(!PreyOf({}, 5));
+        // A lone tank keeps every order; beside another one the main tank leaves the hunting dog.
+        CHECK(!MainTankLeavesHunter(0) && !MainTankLeavesHunter(1) && MainTankLeavesHunter(2));
     }
 
     void TestChain()

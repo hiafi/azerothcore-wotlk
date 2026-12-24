@@ -10,8 +10,9 @@
  *
  *   shazzrah   row 3: NameEnds, SendBots, the hold and the coming out; the landing, the curse bursts and the orb
  *   geddon     row 4: Plan (hold, catch, keep clear) over two lines and the lava, then over four
- *   ragnaros   rows 5 to 7: a band and a Wrath with the look behind on his clock's seconds; the Sons from their own
- *              places; the meteors, the bot that leads one (RagnarosLead.h) and the aimed throw
+ *   ragnaros   rows 5 to 7, on his own dry and lava ground (RagnarosFloor.h): a band and a Wrath with the look behind
+ *              on his clock's seconds; the Sons from their own places, one wave of them heroic; the meteors, the bot
+ *              that leads one (RagnarosLead.h) and the aimed throw
  *   golemagg   row 8: the held dogs, the hunts, the chains with 2 s of warning as in his fight and without it, and an
  *              Earthquake while he is described as Crusted
  *   majordomo  row 9: the shields' filter, two parks, the coals and their carriers
@@ -48,6 +49,7 @@
 #include "PassiveAI.h"
 #include "Player.h"
 #include "PortalPairs.h"
+#include "RagnarosFloor.h"
 #include "RagnarosLead.h"
 #include "RagnarosLogic.h"
 #include "ScriptMgr.h"
@@ -1014,30 +1016,36 @@ namespace
         void Plan(Creature* boss) override
         {
             LayRoom(boss);
-            LayEdge(boss, Mc::kRagEdgeYd);
-            LayTraps(boss, Mc::kRagTraps, Mc::kRagEdgeYd);
+            _reach = boss->GetCombatReach();
+            boss->SetFloatValue(UNIT_FIELD_COMBATREACH, Mc::kRagReachYd);
+            LayFloor(boss);
+            Place(boss, false);         // the bands come from stage 2 on
+            LayTraps(boss, Mc::kRagTraps, false);
             for (uint32 n = 0; n < Mc::kRagWraths; ++n)
             {
                 uint32 const at = Mc::kRagWrathFirstMs + n * Mc::kRagWrathEveryMs;
                 At(at, [this, n](Creature* b) { Bands(b, n); });
                 At(at + Mc::kRagWrathAfterBandMs, [this, n](Creature* b) { Wrath(b, n); });
             }
-            // The Sons rise past the edge: nothing of the floor plan is left by then.
+            // The Sons run where the sim has ground: his lava is gone by then (the bots' own ways would cross it).
             At(Mc::kRagWrathFirstMs + Mc::kRagWraths * Mc::kRagWrathEveryMs - 1000, [this](Creature* b)
             {
                 Drop(b, _trapSet);
-                Drop(b, _edge);
+                DropFloor(b);
                 _traps.clear();
             });
             for (std::size_t w = 0; w < std::size(Mc::kRagWaves); ++w)
             {
+                // The first Splitting Blow finds the raid where it came in; every wave starts alike.
+                At(Mc::kRagWaves[w].atMs - 1000, [this](Creature* b) { Place(b, true); });
                 At(Mc::kRagWaves[w].atMs, [this, w](Creature* b) { Rise(b, w); });
                 At(Mc::kRagWaves[w].atMs + Mc::kRagWaves[w].lastsMs, [this, w](Creature* b) { WaveOver(b, w); });
             }
             At(Mc::kRagMeteorsMs, [this](Creature* b)
             {
-                LayEdge(b, Mc::kRagEdgeYd);
-                LayTraps(b, Mc::kRagAimTraps, Mc::kRagRoomYd);
+                LayFloor(b);
+                Place(b, false);
+                LayTraps(b, Mc::kRagAimTraps, true);
                 _meteorsUp = true;
             });
             At(Mc::kRagMeteorsEndMs, [this](Creature* b) { MeteorsOver(b); });
@@ -1056,7 +1064,8 @@ namespace
         std::string Finish(Creature* boss) override
         {
             MeteorsOver(boss);
-            Drop(boss, _edge);
+            DropFloor(boss);
+            boss->SetFloatValue(UNIT_FIELD_COMBATREACH, _reach);
             Judge(boss, _prepared, _unprepared, Mc::TAG_RAG_BLIND, "throws");
             if (Mc::RagSceneWrong(_noAnswer, _prepared.events + _noAnswer))
             {
@@ -1065,6 +1074,10 @@ namespace
                     _noAnswer, _prepared.events + _noAnswer));
             }
             Judge(boss, Sons(Mc::kRagShippedPlan), Sons(Mc::SonPlan::Untold), Mc::TAG_RAG_BLIND, "sons");
+            // The heroic wave has no bar yet: its own line, no failure.
+            Log(Acore::StringFormat("judge sons-heroic arrived={}/{} undecided={}{}", _heroicSons.failed,
+                _heroicSons.events, _heroicLeft, !_heroicSons.events ? " NOTHING JUDGED"
+                : Mc::TooMuchWrong(_heroicSons.failed, _heroicSons.events) ? " OVER 10%" : ""));
             if (!_aimed.events)
             {
                 PostGroupFailure(boss, Mc::TAG_RAG_BLIND);
@@ -1074,12 +1087,14 @@ namespace
             Mc::Tally const& groups = Sons(Mc::SonPlan::Groups);
             Mc::Tally const& old = Sons(Mc::SonPlan::OldOrder);
             Mc::Tally const& untold = Sons(Mc::SonPlan::Untold);
-            return Acore::StringFormat("throws_bad={}/{} no_answer={} unprepared_bad={}/{} groups_arrived={}/{} "
-                "old_arrived={}/{} untold_arrived={}/{} undecided={} aimed_missed={}/{} "
+            return Acore::StringFormat("throws_bad={}/{} no_answer={} sim_gaps={} unprepared_bad={}/{} "
+                "groups_arrived={}/{} old_arrived={}/{} untold_arrived={}/{} undecided={} heroic_arrived={}/{} "
+                "heroic_undecided={} aimed_missed={}/{} "
                 "broken_unaimed={} touches={} tries={} led={}",
-                _prepared.failed, _prepared.events, _noAnswer, _unprepared.failed, _unprepared.events, groups.failed,
-                groups.events, old.failed, old.events, untold.failed, untold.events, _undecided, _aimed.failed,
-                _aimed.events, _brokenUnaimed, _touches, _tries, _led);
+                _prepared.failed, _prepared.events, _noAnswer, _simGaps, _unprepared.failed, _unprepared.events,
+                groups.failed, groups.events, old.failed, old.events, untold.failed, untold.events, _undecided,
+                _heroicSons.failed, _heroicSons.events, _heroicLeft, _aimed.failed, _aimed.events, _brokenUnaimed,
+                _touches, _tries, _led);
         }
 
     private:
@@ -1102,12 +1117,11 @@ namespace
             ObjectGuid who;
             std::string line;
             uint32 dueMs = 0;
-            float out = 0.f;
-            float edge = 0.f;
             bool told = true;
             bool noAnswer = false;
             bool trap = false;
-            bool floor = true;
+            bool dry = true;            // his floor
+            bool simGap = false;        // the sim has no ground there: its fault, not the bot's
         };
 
         struct Laid
@@ -1125,6 +1139,15 @@ namespace
             uint32 doomedAt = 0;        // on its way to a trap
             uint32 trap = 0;
             ObjectGuid last;
+            MechanicHandle circle;      // while it falls
+            Position fall;
+            uint32 fallsAt = 0;         // 0: it does not
+        };
+
+        struct Touch
+        {
+            ObjectGuid body;
+            std::string line;
         };
 
         struct Son
@@ -1144,12 +1167,51 @@ namespace
 
         // ---- the floor plan ----
 
+        static Vec2 Turned(Vec2 p, float by)
+        {
+            return { p.x * std::cos(by) - p.y * std::sin(by), p.x * std::sin(by) + p.y * std::cos(by) };
+        }
+
+        static float Angle(uint32 turn) { return DungeonKit::kTwoPi * float(turn) / float(Mc::kRagRoomTurns); }
+
         // A place of his room on the drill's ground, the room turned by `turn` of Mc::kRagRoomTurns.
         Vec2 RealSpot(uint32 turn, Vec2 real) const
         {
             Vec2 const him = MoltenCoreRework::kRagnarosCenter;
-            return DungeonKit::Advance(_center, DungeonKit::BearingTo(him, real)
-                + DungeonKit::kTwoPi * float(turn) / float(Mc::kRagRoomTurns), DungeonKit::Distance(him, real));
+            Vec2 const p = Turned({ real.x - him.x, real.y - him.y }, Angle(turn));
+            return { _center.x + p.x, _center.y + p.y };
+        }
+
+        // Between the drill's ground and RagnarosFloor.h's yards from his middle, as this run's room lies.
+        Vec2 World(Vec2 room) const
+        {
+            Vec2 const p = Turned(room, Angle(_roomTurn));
+            return { _center.x + p.x, _center.y + p.y };
+        }
+
+        Vec2 Room(Vec2 world) const
+        {
+            return Turned({ world.x - _center.x, world.y - _center.y }, -Angle(_roomTurn));
+        }
+
+        std::string Where(Vec2 world) const
+        {
+            Vec2 const p = Room(world);
+            return Acore::StringFormat("({:.1f},{:.1f})", p.x, p.y);
+        }
+
+        bool DryAt(Vec2 world, float clearYd = 0.f) const { return McRagnaros::Floor::Dry(Room(world), clearYd); }
+
+        // As the boss's Mechanic::DryFloorNear: 2 yd clear of his lava, 12 yd off at most, and on the sim's ground.
+        std::optional<Position> DryFloor(Creature* boss, Vec2 world) const
+        {
+            std::optional<Vec2> const at = McRagnaros::Floor::DryNear(Room(world), 2.f, 12.f);
+            return at ? Mechanic::DryFloorNear(boss, On(boss, World(*at)), 2.f, 2.f) : std::nullopt;
+        }
+
+        BossMechanics::SpotBounds FloorBounds(Creature* boss) const
+        {
+            return BossMechanics::SpotBounds().Circle(On(boss, _center), McRagnaros::Floor::kOutYd);
         }
 
         // The way of the navmesh between two places, 0 without one or when it is no way of his room (RagWayHolds).
@@ -1182,12 +1244,32 @@ namespace
             {
                 return WayOf(boss, nav, RealSpot(turn, { p.x, p.y }), RealSpot(turn, hammer));
             };
-            uint32 const turn = Mc::BestTurn(Mc::kRagRoomTurns, _rolls.Below(Mc::kRagRoomTurns), uint32(spots.size()),
-                [&](uint32 t)
+            // Where the sim has no ground, and how much of his dry floor would lie there.
+            std::vector<Vec2> gaps;
+            uint32 dry = 0;
+            Mc::CountRoomGaps({ _center.x, _center.y }, Floor::kOutYd,
+                [&, z = boss->GetPositionZ()](BossMechanics::Flee::Vec2 p)
                 {
-                    return uint32(std::count_if(spots.begin(), spots.end(), [&](Point3 const& p)
-                        { return wayAt(t, p) > 0.f; }));
+                    Vec2 const at{ p.x - _center.x, p.y - _center.y };
+                    dry += Floor::Dry(at);
+                    BossMechanics::Geo::Vec3 spot{ p.x, p.y, z };
+                    if (nav.Walkable(spot) && std::hypot(spot.x - p.x, spot.y - p.y) <= Mc::kKiteSnapYd)
+                        return true;
+                    gaps.push_back(at);
+                    return false;
                 });
+            auto const gapsAt = [&gaps](uint32 t)
+            {
+                return uint32(std::count_if(gaps.begin(), gaps.end(), [t](Vec2 at)
+                    { return Floor::Dry(Turned(at, -Angle(t))); }));
+            };
+            uint32 const turn = Mc::BestTurn(Mc::kRagRoomTurns, _rolls.Below(Mc::kRagRoomTurns),
+                Mc::RagTurnScore(uint32(spots.size()), 0, dry), [&](uint32 t)
+                {
+                    return Mc::RagTurnScore(uint32(std::count_if(spots.begin(), spots.end(), [&](Point3 const& p)
+                        { return wayAt(t, p) > 0.f; })), gapsAt(t), dry);
+                });
+            _roomTurn = turn;
             _hammer = On(boss, RealSpot(turn, hammer));
             _rises.clear();
             std::vector<Point3> more(kSonRise.begin(), kSonRise.end());
@@ -1205,43 +1287,93 @@ namespace
                         own += from == &spots;
                         ways += Acore::StringFormat(" {:.0f}", way);
                     }
-            Mc::RoomGround const edge = Mc::CountRoomGaps({ _center.x, _center.y }, Mc::kRagEdgeYd,
-                [&nav, z = boss->GetPositionZ()](BossMechanics::Flee::Vec2 p)
-                {
-                    BossMechanics::Geo::Vec3 spot{ p.x, p.y, z };
-                    return nav.Walkable(spot) && std::hypot(spot.x - p.x, spot.y - p.y) <= Mc::kKiteSnapYd;
-                });
             Log(Acore::StringFormat("room size={} hammer={} at={:.0f}yd turned={} rises={} of {} own={} ways={} "
-                "edge={:.0f} gaps_to_edge={} of {}", Size(), Run() % kSplitSpots.size(),
-                DungeonKit::Distance(PlaneOf(_hammer), _center), turn, _rises.size(), _want, own, ways, Mc::kRagEdgeYd,
-                edge.gaps, edge.cells));
+                "dry_floor_gaps={} of {}", Size(), Run() % kSplitSpots.size(),
+                DungeonKit::Distance(PlaneOf(_hammer), _center), turn, _rises.size(), _want, own, ways, gapsAt(turn),
+                dry));
         }
 
         static Vec2 PlaneOf(Position const& at) { return { at.GetPositionX(), at.GetPositionY() }; }
         static Vec2 PlaneOf(WorldObject const* o) { return DungeonKit::PlaneOf(o); }
 
-        // The lava round his floor, as lasting ground nobody can stand on: the solver's look behind and the runners'
-        // legs read it as they read the real lava on his mesh.
-        void LayEdge(Creature* boss, float edgeYd)
+        // His lava and void as lasting ground nobody can stand on or cross: the solver's look behind and the runners'
+        // legs read it as they read the real lava on his mesh. A few sets, for a bot plans with a set's 24 nearest.
+        void LayFloor(Creature* boss)
         {
-            if (_edge && edgeYd == _edgeYd)
-                return;
-            Drop(boss, _edge);
-            _edgeYd = edgeYd;
-            _edge = Mechanic::Donut(boss, Anchor(On(boss, _center)), edgeYd, Mc::kRagEdgeOuterYd, Ms(0))
-                .Persistent(Ms(Mc::kRagSeconds * 1000), 1000ms).Damage(kPct).TankDamage(kPct).NoTelegraph()
-                .ZTolerance(McRagnaros::Tune::kFloorZYd).Tag(McRagnaros::TAG_TRAP).Handle();
+            using namespace McRagnaros;
+            static_assert((Floor::kPools.size() + Mc::kRagFloorSets - 1) / Mc::kRagFloorSets <= 24);
+            DropFloor(boss);
+            for (std::size_t s = 0; s < Mc::kRagFloorSets; ++s)
+            {
+                MechanicHandle const set = Mechanic::ZoneSet(boss, BossMechanics::ZoneSets::Spec().NoRings()
+                    .ZTolerance(Tune::kFloorZYd)).Damage(kPct).TankDamage(kPct).NoCross().Tag(TAG_TRAP).Handle();
+                for (std::size_t i = s; i < Floor::kPools.size(); i += Mc::kRagFloorSets)
+                    Mechanic::ZoneSetAdd(boss, set, On(boss, World({ Floor::kPools[i].x, Floor::kPools[i].y })),
+                        Floor::kPools[i].r, Ms(0));
+                _lava.push_back(set);
+            }
+            _lava.push_back(Mechanic::Donut(boss, Anchor(On(boss, _center)), Floor::kOutYd, Mc::kRagFloorOutYd, Ms(0))
+                .Persistent(Ms(Mc::kRagSeconds * 1000), 1000ms).Damage(kPct).TankDamage(kPct).NoTelegraph().NoCross()
+                .ZTolerance(Tune::kFloorZYd).Tag(TAG_TRAP).Handle());
         }
 
-        // Traps on the ground the throws land on and before it, 6 yd apart.
-        void LayTraps(Creature* boss, uint32 count, float toYd)
+        void DropFloor(Creature* boss) { DropAll(boss, _lava); }
+
+        // The raid where it stands in the fight (RagnarosFloor.h Stand). `pull`: stage 1, everybody on the ledge where
+        // they came in; else as they come back from the Sons, melee and tanks at the ledge's mouth, casters outside.
+        void Place(Creature* boss, bool pull)
         {
+            using McRagnaros::Floor::Job;
+            BossMechanics::RoleProvider const& roles = BossMechanics::GetRoleProvider();
+            std::vector<Player*> const raid = Raid(boss);
+            std::vector<Job> jobs;
+            for (Player* p : raid)
+                jobs.push_back(p->HasTankSpec() ? Job::Melee
+                    : roles.Get(boss, p) == BossMechanics::Role::Healer ? Job::Healer
+                    : BossMechanics::IsMeleeDamageDealer(p) ? Job::Melee : Job::Ranged);
+            std::vector<Vec2> const spots = McRagnaros::Floor::Stand(jobs, pull);
+            std::string line;
+            for (std::size_t i = 0; i < raid.size(); ++i)
+            {
+                Player* const p = raid[i];
+                if (p->IsBeingTeleported())
+                    continue;
+                Position const at = On(boss, World(spots[i]));
+                p->GetMotionMaster()->Clear();
+                p->StopMoving();
+                p->NearTeleportTo(at.GetPositionX(), at.GetPositionY(), at.GetPositionZ(),
+                    DungeonKit::BearingTo(PlaneOf(at), _center));
+#if BOSS_MECHANICS_WITH_BOTS
+                if (PlayerbotAI* const botAI = GET_PLAYERBOT_AI(p))
+                    botAI->HandleTeleportAck();
+#endif
+                line += Acore::StringFormat(" {}{}", NameOf(p), Where(PlaneOf(p)));
+            }
+            Log(Acore::StringFormat("place stage={}{}", pull ? "1" : "2-3", line));
+        }
+
+        // Traps on his dry floor, 6 yd apart: on the ground the throws land on, or `near` a player, 8 to 20 yd off, as
+        // the ones that fell under them before.
+        void LayTraps(Creature* boss, uint32 count, bool near)
+        {
+            using namespace McRagnaros;
             Drop(boss, _trapSet);
             _traps.clear();
             _trapSet = Mechanic::ZoneSet(boss, BossMechanics::ZoneSets::Spec()).Damage(kPct).TankDamage(kPct)
-                .Tag(McRagnaros::TAG_TRAP).Handle();
-            for (uint32 tries = 0; _traps.size() < count && tries < count * 20; ++tries)
-                LayTrap(boss, Spot(_rolls.Between(0.f, DungeonKit::kTwoPi), _rolls.Between(Mc::kRagTrapFromYd, toYd)));
+                .Tag(TAG_TRAP).Handle();
+            std::vector<Player*> const raid = Raid(boss);
+            if (near && raid.empty())
+                return;
+            for (uint32 tries = 0; _traps.size() < count && tries < count * 40; ++tries)
+            {
+                float const bearing = _rolls.Between(0.f, DungeonKit::kTwoPi);
+                Vec2 const at = !near ? Spot(bearing, _rolls.Between(Mc::kRagTrapFromYd, Mc::kRagTrapToYd))
+                    : DungeonKit::Advance(PlaneOf(raid[_rolls.Below(uint32(raid.size()))]), bearing,
+                        _rolls.Between(8.f, 20.f));
+                if (DryAt(at, 2.f) && (!near || std::none_of(raid.begin(), raid.end(), [at](Player* p)
+                    { return DungeonKit::Distance(PlaneOf(p), at) < Tune::kTrapYd + 1.f; })))
+                    LayTrap(boss, at);
+            }
         }
 
         uint32 LayTrap(Creature* boss, Vec2 at, float apartYd = 6.f)
@@ -1274,24 +1406,28 @@ namespace
 
         // ---- row 5 ----
 
-        // As boss_ragnaros_rework.cpp Flames, the bands and the floor's edge drawn in (Mc::RagShiftYd).
+        static uint32 MaskOf(uint32 wrath)
+        {
+            using namespace McRagnaros;
+            Mc::RagBand const kind = Mc::RagBandOf(wrath);
+            return kind == Mc::RagBand::Near ? kBandNear : kind == Mc::RagBand::Middle ? kBandMiddle
+                : kBandNear | kBandMiddle;
+        }
+
+        // As boss_ragnaros_rework.cpp Flames.
         void Bands(Creature* boss, uint32 n)
         {
             using namespace McRagnaros;
-            Mc::RagBand const kind = Mc::RagBandOf(n);
-            uint32 const mask = kind == Mc::RagBand::Near ? kBandNear : kind == Mc::RagBand::Middle ? kBandMiddle
-                : kBandNear | kBandMiddle;
+            uint32 const mask = MaskOf(n);
             uint32 const warn = FlamesWarnMs(mask);
             _burnsAt = Clock() + warn;
             _burnt.clear();
-            float const shift = Mc::RagShiftYd(kind);
-            LayEdge(boss, Mc::RagEdgeOf(kind));
             for (std::size_t i = 0; i < kBands.size(); ++i)
             {
                 if (!(mask & (1u << i)))
                     continue;
-                float const inner = std::max(0.f, kBands[i].inner - shift);
-                float const outer = kBands[i].outer - shift;
+                float const inner = kBands[i].inner;
+                float const outer = kBands[i].outer;
                 MechanicRef flames = inner > 0.f
                     ? Mechanic::Donut(boss, Anchor(On(boss, _center)), inner, outer, Ms(warn))
                     : Mechanic::Circle(boss, Anchor(On(boss, _center)), outer, Ms(warn));
@@ -1314,33 +1450,39 @@ namespace
             if (told)
             {
                 picks = _rolls.Take(std::move(picks), count);
-                Mc::RagBand const band = Mc::RagBandOf(n);
-                float const shift = Mc::RagShiftYd(band);
                 for (Player* p : picks)
-                    if (Mc::RagAnswerYd(band, DungeonKit::Distance(PlaneOf(p), _center), kBands[0].outer - shift,
-                        kBands[1].outer - shift, Mc::RagEdgeOf(band), Tune::kThrowYd) > Mc::kRagAnswerMostYd)
+                    if (!Floor::AnswerYd(Room(PlaneOf(p)), MaskOf(n), Mc::kRagAnswerMostYd))
                         _noWay.insert(p->GetGUID());
             }
             else
             {
                 _snaresUntil = Clock() + Tune::kWrathMs + Mc::kRagVerdictMs;
-                // The control: those the farthest out, and each with something behind him, the edge or a trap laid now.
+                // The control: those the farthest out, and each with something behind him, lava or a trap laid now.
                 std::sort(picks.begin(), picks.end(), [this](Player* a, Player* b)
                     { return DungeonKit::Distance(PlaneOf(a), _center) > DungeonKit::Distance(PlaneOf(b), _center); });
                 picks.resize(std::min(picks.size(), count));
                 for (Player* p : picks)
                 {
-                    Vec2 const at = PlaneOf(p);
-                    float const from = DungeonKit::Distance(at, _center);
-                    if (Mc::RagPastEdge(from, Tune::kThrowYd))
+                    Vec2 const to = Floor::Thrown(Room(PlaneOf(p)), Tune::kThrowYd);
+                    if (!Floor::Dry(to))
                         continue;
-                    if (uint32 const id = LayTrap(boss, DungeonKit::Advance(_center, DungeonKit::BearingTo(_center, at),
-                        from + Tune::kThrowYd), 0.f))
+                    if (uint32 const id = LayTrap(boss, World(to), 0.f))
                         _snares.push_back(id);
                 }
             }
+            _traces.clear();
             for (Player* p : picks)
+            {
                 Mark(boss, p, n, told ? Look::Behind : Look::None, {});
+                _traces[p->GetGUID()] = "marked=" + Where(PlaneOf(p));
+            }
+            // What each of them is about halfway through.
+            At(Clock() + Tune::kWrathMs / 2, [this](Creature* b)
+            {
+                for (auto& [guid, line] : _traces)
+                    if (Player* const p = ObjectAccessor::GetPlayer(*b, guid))
+                        line += " half=" + Where(PlaneOf(p)) + BotLine(p);
+            });
         }
 
         enum class Look { None, Behind, Aim };
@@ -1362,7 +1504,7 @@ namespace
                 });
             ref.ZTolerance(Tune::kFloorZYd);
             if (look == Look::Aim)
-                ref.DropSpot(BossMechanics::DropSpotRule().Prefer(aim, 1.5f).Within(Bounds(boss)));
+                ref.DropSpot(BossMechanics::DropSpotRule().Prefer(aim, 1.5f).Within(FloorBounds(boss)));
             else if (look == Look::Behind)
                 ref.ClearBehind(BossMechanics::ClearBehind::Throw(Tune::kThrowYd));
         }
@@ -1380,25 +1522,26 @@ namespace
             CB::Probe const end = Mechanic::FlightEnd(carrier, him, CB::Throw(Tune::kThrowYd));
             if (!_meteorsUp)
             {
-                Vec2 const to{ end.end.x, end.end.y };
+                Vec2 const from = PlaneOf(carrier);
+                Vec2 const to = World(Floor::Thrown(Room(from), Tune::kThrowYd));
                 Verdict v;
                 v.who = l.carrier;
-                v.out = DungeonKit::Distance(to, _center);
                 v.told = !Mc::RagUnprepared(l.wrath);
                 v.trap = std::any_of(_traps.begin(), _traps.end(), [to](Laid const& t)
                 {
                     return DungeonKit::Distance(t.spot.at, to) <= Tune::kTrapYd;
                 });
-                v.floor = end.ground == CB::Ground::Floor;
+                v.dry = DryAt(to);
+                v.simGap = end.ground != CB::Ground::Floor || end.wall;
                 v.noAnswer = v.told && _noWay.count(l.carrier);
-                v.edge = Mc::RagEdgeOf(Mc::RagBandOf(l.wrath));
                 v.dueMs = std::max(Clock(), _burnsAt) + Mc::kRagVerdictMs;
                 static constexpr char const* kBandNames[] = { "near", "middle", "both" };
-                v.line = Acore::StringFormat("wrath={} told={} who={} from={:.1f} to={:.1f} bands={} later={:.1f}",
-                    l.wrath, v.told ? 1 : 0, carrier->GetName(), DungeonKit::Distance(PlaneOf(carrier), _center), v.out,
+                auto const trace = _traces.find(l.carrier);
+                v.line = Acore::StringFormat("wrath={} told={} who={} bands={} later={:.1f} others_hit={} {} "
+                    "from={} to={}{}", l.wrath, v.told ? 1 : 0, carrier->GetName(),
                     kBandNames[std::size_t(Mc::RagBandOf(l.wrath))], _burnsAt > Clock() ? (_burnsAt - Clock()) / 1000.f
-                    : 0.f);
-                v.line += Acore::StringFormat(" others_hit={}", l.others);
+                    : 0.f, l.others, trace != _traces.end() ? trace->second : "", Where(from), Where(to),
+                    BotLine(carrier));
                 _verdicts.push_back(std::move(v));
             }
             _flying[l.carrier] = Clock() + Mc::kRagVerdictMs;
@@ -1406,8 +1549,9 @@ namespace
                 Tune::kThrowSpeedZ);
         }
 
-        // As a throw is over: on a trap, past the edge, off the floor, or caught by a band of its Wrath, the single one
-        // as he is thrown or the two 2 s after it. One the circle found with no answer is in no tally.
+        // As a throw is over: on a trap, in the lava, or caught by a band of its Wrath, the single one as he is thrown
+        // or the two 2 s after it. One the circle found with no answer is in no tally, nor a good one that ended where
+        // the sim has no ground (the solver steers clear of it, the real floor has none).
         void GiveVerdicts(Creature* boss)
         {
             for (Verdict const& v : _verdicts)
@@ -1415,16 +1559,17 @@ namespace
                 if (Clock() < v.dueMs)
                     continue;
                 bool const burned = _burnt.count(v.who);
-                bool const bad = Mc::RagThrowBad(v.out, v.edge, v.trap, v.floor, burned);
+                bool const bad = Mc::RagThrowBad(v.dry, v.trap, burned);
                 if (v.noAnswer)
                     ++_noAnswer;
+                else if (v.simGap && !bad)
+                    ++_simGaps;
                 else
                     (v.told ? _prepared : _unprepared).Count(bad);
                 if (v.told && bad && !v.noAnswer)
                     PostGroupFailure(boss, Mc::TAG_RAG_THROWN_BAD);
-                Log(Acore::StringFormat("throw {} trap={} past_edge={} off_floor={} burned={}{}", v.line,
-                    v.trap ? 1 : 0, v.out > v.edge ? 1 : 0, v.floor ? 0 : 1, burned ? 1 : 0,
-                    v.noAnswer ? " no-answer" : ""));
+                Log(Acore::StringFormat("throw {} trap={} lava={} burned={} sim_gap={}{}", v.line,
+                    v.trap ? 1 : 0, v.dry ? 0 : 1, burned ? 1 : 0, v.simGap ? 1 : 0, v.noAnswer ? " no-answer" : ""));
             }
             std::erase_if(_verdicts, [this](Verdict const& v) { return Clock() >= v.dueMs; });
             if (_verdicts.empty() && Clock() > _snaresUntil)
@@ -1438,6 +1583,8 @@ namespace
         {
             using namespace McRagnaros;
             _plan = Mc::SonPlanOf(Run(), wave);
+            _heroicWave = Mc::kRagWaves[wave].heroic;
+            uint32 const health = _heroicWave ? Tune::kSonHealth.heroic : Tune::kSonHealth.normal;
             _groupSons.clear();
             _waveAt = _lastEnd = Clock();
             _killed = _arrived = 0;
@@ -1450,8 +1597,8 @@ namespace
                     // scratch schema may still be the old one, so the numbers stand here.
                     son->SetStatFlatModifier(UNIT_MOD_RESISTANCE_FIRE, BASE_VALUE, Mc::kRagSonFireResistance);
                     son->ApplySpellImmune(0, IMMUNITY_MECHANIC, MECHANIC_FEAR, true);
-                    son->SetMaxHealth(Tune::kSonHealth.normal);
-                    son->SetHealth(Tune::kSonHealth.normal);
+                    son->SetMaxHealth(health);
+                    son->SetHealth(health);
                     Son s;
                     s.guid = son->GetGUID();
                     s.way = rise.way;
@@ -1464,8 +1611,8 @@ namespace
                 }
             _void = _sons.size() < _want;
             DescribeSons(boss);
-            Log(Acore::StringFormat("sons wave={} plan={} risen={} of {} groups={}{}", wave, Mc::SonPlanName(_plan),
-                _sons.size(), _want, _groupSons.size(),
+            Log(Acore::StringFormat("sons wave={} plan={} heroic={} risen={} of {} groups={}{}", wave,
+                Mc::SonPlanName(_plan), _heroicWave ? 1 : 0, _sons.size(), _want, _groupSons.size(),
                 _void ? " TOO FEW PLACES: this wave does not count" : ""));
         }
 
@@ -1604,14 +1751,14 @@ namespace
             uint64 const taken = s.taken ? *s.taken : 0;
             _damage += taken;
             if (!_void)
-                Sons(_plan).Count(arrived);
+                (_heroicWave ? _heroicSons : Sons(_plan)).Count(arrived);
             ++(arrived ? _arrived : _killed);
             _lastEnd = Clock();
-            if (_plan == Mc::kRagShippedPlan && arrived && !_void)
+            if (_plan == Mc::kRagShippedPlan && arrived && !_void && !_heroicWave)
                 PostGroupFailure(boss, Mc::TAG_RAG_SON_ARRIVED);
-            Log(Acore::StringFormat("son plan={} {} at={:.1f} health={:.0f} way={:.0f} damage={}",
-                Mc::SonPlanName(_plan), arrived ? "arrived" : "killed", (Clock() - _waveAt) / 1000.f, healthPct, s.way,
-                taken));
+            Log(Acore::StringFormat("son plan={}{} {} at={:.1f} health={:.0f} way={:.0f} damage={}",
+                Mc::SonPlanName(_plan), _heroicWave ? " heroic" : "", arrived ? "arrived" : "killed",
+                (Clock() - _waveAt) / 1000.f, healthPct, s.way, taken));
         }
 
         void WaveOver(Creature* boss, std::size_t wave)
@@ -1631,8 +1778,8 @@ namespace
                 _sons.size(), left, _sons.empty() ? "" : " UNDECIDED"));
             // One still on its way is no verdict: the fight's way says nothing then. Of the control it is one that the
             // raid held up, so the control did not fail with it.
-            _undecided += uint32(_sons.size());
-            if (_plan == Mc::kRagShippedPlan && (_void || !_sons.empty()))
+            (_heroicWave ? _heroicLeft : _undecided) += uint32(_sons.size());
+            if (_plan == Mc::kRagShippedPlan && !_heroicWave && (_void || !_sons.empty()))
                 PostGroupFailure(boss, Mc::TAG_RAG_BLIND);
             if (_plan == Mc::SonPlan::Untold && !_void)
                 for (std::size_t i = 0; i < _sons.size(); ++i)
@@ -1668,8 +1815,8 @@ namespace
                 // A trap that broke a meteor is laid again, under a player as his are.
                 if (_traps.size() < Mc::kRagAimTraps)
                     for (Player* p : _rolls.Take(Raid(boss), 1))
-                        if (Mechanic::DryFloorNear(boss, p->GetPosition()))
-                            LayTrap(boss, PlaneOf(p));
+                        if (std::optional<Position> const at = DryFloor(boss, PlaneOf(p)))
+                            LayTrap(boss, PlaneOf(*at));
                 AimedWrath(boss);
             }
             for (Meteor& m : _meteors)
@@ -1679,12 +1826,30 @@ namespace
                 {
                     if (Clock() < m.restUntil)
                         continue;
-                    // As PickDry: whoever has no dry floor near is passed over.
-                    std::optional<Position> at;
-                    for (Player* p : _rolls.Take(Others(boss, true), 1 + Tune::kDrySpare))
-                        if (at = Mechanic::DryFloorNear(boss, p->GetPosition()); at)
-                            break;
-                    body = !at ? nullptr : boss->SummonCreature(NPC_DRILL_BODY, *at, TEMPSUMMON_TIMED_DESPAWN,
+                    if (!m.fallsAt)
+                    {
+                        // As boss_ragnaros_rework.cpp Meteors and PickDry: whoever has no dry floor near is passed
+                        // over, and the raid sees the circle for 3 s.
+                        std::optional<Position> at;
+                        for (Player* p : _rolls.Take(Others(boss, true), 1 + Tune::kDrySpare))
+                            if (at = DryFloor(boss, PlaneOf(p)); at)
+                                break;
+                        if (!at)
+                        {
+                            m.restUntil = Clock() + Tune::kMeteorRestMs;
+                            continue;
+                        }
+                        m.fall = *at;
+                        m.fallsAt = Clock() + Tune::kMeteorFallMs;
+                        m.circle = Mechanic::Circle(boss, Anchor(m.fall), Tune::kMeteorYd, Ms(Tune::kMeteorFallMs))
+                            .Damage(kPct).TankDamage(kPct).Tag(TAG_METEOR).Handle();
+                        Log(Acore::StringFormat("meteor-fall at={}", Where(PlaneOf(m.fall))));
+                    }
+                    if (Clock() < m.fallsAt)
+                        continue;
+                    m.fallsAt = 0;
+                    m.circle = {};
+                    body = boss->SummonCreature(NPC_DRILL_BODY, m.fall, TEMPSUMMON_TIMED_DESPAWN,
                         Mc::kRagMeteorsEndMs - Mc::kRagMeteorsMs + 1000);
                     if (!body)
                     {
@@ -1706,7 +1871,7 @@ namespace
                     body->DespawnOrUnsummon();
                     m.body.Clear();
                     m.doomedAt = 0;
-                    m.restUntil = Clock() + Tune::kMeteorFallMs;
+                    m.restUntil = Clock();      // the next one falls
                     TakeTrap(boss, m.trap);
                     continue;
                 }
@@ -1719,9 +1884,9 @@ namespace
                 else if (lead)
                     Lead(boss, m, body);
             }
-            for (ObjectGuid const guid : std::exchange(_touched, {}))
+            for (Touch const& touch : std::exchange(_touched, {}))
                 for (Meteor& m : _meteors)
-                    if (Creature* const body = m.body == guid ? BodyOf(boss, m) : nullptr)
+                    if (Creature* const body = m.body == touch.body ? BodyOf(boss, m) : nullptr)
                     {
                         ++_touches;
                         m.last = m.run->Target();
@@ -1737,33 +1902,38 @@ namespace
                         hit.weakened = false;
                         hit.tag = TAG_METEOR;
                         DungeonKit::RegistryHit(boss, near, hit);
-                        Log(Acore::StringFormat("meteor-touch hit={}", near.size()));
+                        Log(Acore::StringFormat("meteor-touch hit={} at={} {}", near.size(), Where(PlaneOf(body)),
+                            touch.line));
                     }
         }
 
         void Send(Creature* boss, Meteor& m, Creature* body)
         {
             using namespace McRagnaros;
-            std::vector<Player*> pool = Others(boss, true);
-            std::erase_if(pool, [this, &m](Player* p)
-            {
-                return p->GetGUID() == m.last || std::any_of(_meteors.begin(), _meteors.end(), [p](Meteor const& o)
-                {
-                    return o.run->Active() && o.run->Target() == p->GetGUID();
-                });
-            });
-            pool = _rolls.Take(std::move(pool), 1);
-            if (pool.empty())
-                return;
-            m.run->Start(boss, body, pool.front(), MeteorRun(Tune::kMeteorFleeYd, 0, Touched()));
+            std::vector<Player*> const pool = Others(boss, true);
+            std::vector<MeteorPrey> views;
+            for (Player* p : pool)
+                views.push_back({ p->GetExactDist2d(body), p->GetGUID() != m.last
+                    && std::none_of(_meteors.begin(), _meteors.end(), [p](Meteor const& o)
+                    {
+                        return o.run->Active() && o.run->Target() == p->GetGUID();
+                    }) });
+            std::optional<std::size_t> const prey = MeteorPreyOf(views, _rolls.Next());
+            if (prey && m.run->Start(boss, body, pool[*prey], MeteorRun(Tune::kMeteorFleeYd, 0, Touched())))
+                Log(Acore::StringFormat("meteor-send prey={} gap={:.1f}", NameOf(pool[*prey]), views[*prey].yards));
         }
 
         McRagnaros::MeteorTouched Touched()
         {
-            return [this](Creature* chaser, Unit* /*target*/)
+            return [this](Creature* chaser, Unit* target)
             {
-                if (chaser)
-                    _touched.push_back(chaser->GetGUID());
+                if (!chaser)
+                    return;
+                bool const led = std::any_of(_meteors.begin(), _meteors.end(), [chaser](Meteor const& m)
+                    { return m.body == chaser->GetGUID() && m.led.Active(); });
+                Player* const prey = target ? target->ToPlayer() : nullptr;
+                _touched.push_back({ chaser->GetGUID(), Acore::StringFormat("prey={} led={}{}", NameOf(target),
+                    led ? 1 : 0, prey ? BotLine(prey) : "") });
             };
         }
 
@@ -1780,14 +1950,16 @@ namespace
             auto const flies = _flying.find(prey);
             scene.allowed = !(falling && _wrathOn.count(prey)) && (flies == _flying.end() || Clock() >= flies->second);
             scene.traps = Armed();
-            scene.bounds = BossMechanics::SpotBounds().Circle(On(boss, _center), Mc::kRagEdgeYd);
+            scene.bounds = FloorBounds(boss);
+            scene.dry = [this](Vec2 at) { return DryAt(at, 2.f); };
             scene.touched = Touched();
             bool const led = m.led.Active();
             MeteorLead::Step const step = m.led.Update(boss, body, *m.run, scene, Raid(boss));
             if (step == MeteorLead::Step::Go && !led)
             {
                 ++_led;
-                Log(Acore::StringFormat("meteor-lead trap={} lands_in={:.1f}", m.led.Trap(), scene.landsInMs / 1000.f));
+                Log(Acore::StringFormat("meteor-lead prey={} trap={} lands_in={:.1f}",
+                    NameOf(ObjectAccessor::GetPlayer(*boss, prey)), m.led.Trap(), scene.landsInMs / 1000.f));
             }
         }
 
@@ -1832,6 +2004,7 @@ namespace
                 return;
             _aims += best ? 1 : 0;
             _aimedAt = at;
+            _aimSpot = best ? PlaneOf(best->second) : Vec2();
             _aimedBroken = false;
             _wrathAt = Clock();
             _wrathUntil = Clock() + Tune::kWrathMs;
@@ -1843,8 +2016,9 @@ namespace
                     best ? best->second : Position());
             bool const led = std::any_of(_meteors.begin(), _meteors.end(), [at](Meteor const& m)
                 { return m.body == at && m.led.Active(); });
-            Log(Acore::StringFormat("aim marked={} lined_up={} away={:.1f} traps={} led={} tries={}", picks.size(),
-                best ? best->first->GetName() : "-", bestYd, traps.size(), at && led ? 1 : 0, _tries));
+            Log(Acore::StringFormat("aim marked={} lined_up={} away={:.1f} spot={} traps={} led={} tries={}",
+                picks.size(), best ? best->first->GetName() : "-", bestYd, best ? Where(_aimSpot) : "-",
+                traps.size(), at && led ? 1 : 0, _tries));
         }
 
         // As boss_ragnaros_rework.cpp ThrowBodies.
@@ -1855,6 +2029,21 @@ namespace
             bool covered = false;
             // Another carrier of this Wrath broke it first: no proof of the aim and no miss, so it is in no tally.
             bool const taken = l.aimed && _aimedBroken;
+            // Before anything is thrown: where the circle came down, where its spot was named and where the meteor is.
+            std::string places;
+            if (l.aimed)
+            {
+                places = Acore::StringFormat(" spot={} landed={} off_spot={:.1f}", Where(_aimSpot),
+                    Where(PlaneOf(l.at)), DungeonKit::Distance(_aimSpot, PlaneOf(l.at)));
+                for (Meteor const& m : _meteors)
+                    if (Creature* const body = m.body == _aimedAt ? BodyOf(boss, m) : nullptr)
+                        places += Acore::StringFormat(" body={} body_off={:.1f} body_from_spot={:.1f} prey={} led={}",
+                            Where(PlaneOf(body)), body->GetExactDist2d(&l.at),
+                            DungeonKit::Distance(_aimSpot, PlaneOf(body)), m.run->Active()
+                            ? NameOf(ObjectAccessor::GetPlayer(*boss, m.run->Target())) : "-", m.led.Active() ? 1 : 0);
+                if (Player* const p = ObjectAccessor::GetPlayer(*boss, l.carrier))
+                    places += Acore::StringFormat(" who={}{}", p->GetName(), BotLine(p));
+            }
             for (Meteor& m : _meteors)
             {
                 Creature* const body = BodyOf(boss, m);
@@ -1886,7 +2075,7 @@ namespace
             }
             if (!good && !taken)
                 PostGroupFailure(boss, Mc::TAG_RAG_AIM_MISSED);
-            Log(Acore::StringFormat("aim landed covered={} broken={}{}", covered ? 1 : 0, good ? 1 : 0,
+            Log(Acore::StringFormat("aim landed covered={} broken={}{}{}", covered ? 1 : 0, good ? 1 : 0, places,
                 taken ? " by_another=1: not counted" : ""));
         }
 
@@ -1908,6 +2097,7 @@ namespace
             _touched.clear();
             for (Meteor& m : _meteors)
             {
+                Drop(boss, m.circle);
                 m.led.Drop(boss);
                 m.run->Stop(boss);
                 if (Creature* const body = BodyOf(boss, m))
@@ -1926,16 +2116,22 @@ namespace
         std::unordered_map<ObjectGuid, uint32> _flying;     // until when
         std::vector<Son> _sons;
         std::vector<Meteor> _meteors;
-        std::vector<ObjectGuid> _touched;
+        std::vector<Touch> _touched;
+        std::unordered_map<ObjectGuid, std::string> _traces;    // the carriers of the last Wrath of row 5
         MechanicHandle _trapSet;
-        MechanicHandle _edge;
+        std::vector<MechanicHandle> _lava;
         GuidSet _burnt;                             // by the bands of the last Wrath
         GuidSet _wrathOn;
         GuidSet _noWay;                             // the told carriers of this Wrath who had no answer
-        float _edgeYd = 0.f;
+        uint32 _roomTurn = 0;                       // of Mc::kRagRoomTurns
+        float _reach = 0.f;                         // the stand-in's own
         uint32 _snaresUntil = 0;
         uint32 _noAnswer = 0;
+        uint32 _simGaps = 0;                        // good throws that ended where the sim has no ground
         uint32 _undecided = 0;
+        uint32 _heroicLeft = 0;
+        Mc::Tally _heroicSons;
+        bool _heroicWave = false;
         bool _void = false;                         // this wave: too few Sons rose
         bool _aimedBroken = false;                  // by any carrier of the last Wrath
         uint32 _burnsAt = 0;
@@ -1950,6 +2146,7 @@ namespace
         uint32 _led = 0;
         Position _hammer;
         ObjectGuid _aimedAt;
+        Vec2 _aimSpot;
         Mc::Tally _prepared;
         Mc::Tally _unprepared;
         std::array<Mc::Tally, 3> _sonTally;         // by SonPlan
@@ -2011,9 +2208,14 @@ namespace
                 At(at + Mc::kGolCrustedMs, [this](Creature* b) { Crusted(b, true); });
                 At(at + Mc::kGolQuakeMs, [](Creature* b)
                 {
-                    // As boss_golemagg_rework.cpp Quake.
+                    // As boss_golemagg_rework.cpp Quake. There the bots' main tank has him and is his tank; here the
+                    // stand-in's victim is, and by that rule the main tank would be a damage dealer.
                     Eligibility others;
                     others.roles = BossMechanics::Role::Healer | BossMechanics::Role::Damage;
+                    Player const* const main = BotTanks(b).main;
+                    for (Player const* p : Raid(b))
+                        if (p != main)
+                            others.carriers.insert(p->GetGUID());
                     Mechanic::Circle(b, Anchor(b), Tune::kQuakeRadius, Ms(Tune::kQuakeWarnMs)).Damage(kPct)
                         .Eligible(others).ZTolerance(kQuakeZYd).Tag(McGolemagg::TAG_QUAKE);
                 });
@@ -2059,10 +2261,10 @@ namespace
             Judge(boss, _bites, _still, Mc::TAG_GOL_BLIND, "bites");
             Judge(boss, _crossed[0], _crossed[1], Mc::TAG_GOL_BLIND, "chains");
             return Acore::StringFormat("warned_crossed={}/{} unwarned_crossed={}/{} players_warned={} "
-                "players_unwarned={} first_poll_warned={} first_poll_unwarned={} bites={}/{} still={}/{} adrift={} "
+                "players_unwarned={} first_poll_warned={} first_poll_unwarned={} bites={}/{} still={}/{} adrift={}/{} "
                 "lit={}", _crossed[0].failed, _crossed[0].events, _crossed[1].failed, _crossed[1].events, _players[0],
                 _players[1], _atOnce[0], _atOnce[1], _bites.failed, _bites.events, _still.failed, _still.events,
-                _adrift, _lit);
+                _adrift, _checks, _lit);
         }
 
     private:
@@ -2088,9 +2290,13 @@ namespace
             using BossMechanics::Who;
             BossMechanics::Descriptor d;
             d.targets.emplace_back(NPC_DRILL_BODY, int8(2), Who::AssistTank);
+            std::vector<Who> leave{ Who::AssistTank, Who::Healer };
+            if (McGolemagg::MainTankLeavesHunter(TankCount(Raid(boss))))
+                leave.push_back(Who::MainTank);
             for (Kit::FixatedRunner const* run : { &_sic, &_draw })
                 if (run->Active())
-                    d.ignores.push_back(IgnoreEntry::ForUnit(run->Body().GetRawValue()).For(Who::AssistTank));
+                    for (Who const who : leave)
+                        d.ignores.push_back(IgnoreEntry::ForUnit(run->Body().GetRawValue()).For(who));
             for (std::size_t i = 0; i < _dogs.size(); ++i)
                 if (_crusted && !i)
                     d.targets.push_back(TargetEntry::ForUnit(_dogs[i].GetRawValue(), 3, Who::Dps));
@@ -2131,13 +2337,19 @@ namespace
             return Spot(DungeonKit::BearingTo({ 0.f, 0.f }, spot), DungeonKit::Distance({ 0.f, 0.f }, spot));
         }
 
+        // Without the dog that hunts and, here, the drawn one.
         void Hold(Creature* boss)
         {
+            auto const runs = [](Kit::FixatedRunner const& run, ObjectGuid dog)
+            {
+                return run.Active() && run.Body() == dog;
+            };
             DropAll(boss, _holds);
             Eligibility tanks;
             tanks.roles = BossMechanics::Role::Tank;
             for (ObjectGuid const guid : _dogs)
-                if (Creature* const dog = ObjectAccessor::GetCreature(*boss, guid))
+                if (Creature* const dog = runs(_sic, guid) || runs(_draw, guid) ? nullptr
+                    : ObjectAccessor::GetCreature(*boss, guid))
                     _holds.push_back(Mechanic::Circle(boss, Anchor(On(boss, HoldAt())), Tune::kHoldRadius,
                         Ms(Tune::kHoldMs)).Park(dog).NoTelegraph().Eligible(tanks).Within(Bounds(boss))
                         .Tag(McGolemagg::TAG_DOG_HOLD).Handle());
@@ -2160,10 +2372,13 @@ namespace
                 return;
             }
             Vec2 const spot = HoldAt();
+            // Not the dog the last round drew: it has had 7 s to come home, in his fight there are 20. The one that
+            // hunted has had 13. So every hunt checks one dog, or both after a round without a draw.
             float off = 0.f;
-            for (ObjectGuid const guid : _dogs)
-                if (Creature* const c = ObjectAccessor::GetCreature(*boss, guid))
+            for (std::size_t i = 0; i < _dogs.size(); ++i)
+                if (Creature* const c = i == _drawn ? nullptr : ObjectAccessor::GetCreature(*boss, _dogs[i]))
                     off = std::max(off, DungeonKit::Distance(PlaneOf(c), spot));
+            ++_checks;
             if (off > Mc::kGolAdriftYd)
             {
                 ++_adrift;
@@ -2203,9 +2418,10 @@ namespace
                 Log(Acore::StringFormat("hunt={} refused: it does not count", n));
                 return;
             }
-            Log(Acore::StringFormat("hunt={} kind={} prey={} gap={:.1f} dogs_off={:.1f}", n, kind == Mc::GolHunt::Warned
-                ? "warned" : kind == Mc::GolHunt::Unwarned ? "unwarned" : "still", prey->GetName(),
-                dog->GetExactDist2d(prey), off));
+            Log(Acore::StringFormat("hunt={} kind={} prey={} gap={:.1f} judged_off={:.1f}", n,
+                kind == Mc::GolHunt::Warned ? "warned" : kind == Mc::GolHunt::Unwarned ? "unwarned" : "still",
+                prey->GetName(), dog->GetExactDist2d(prey), off));
+            Hold(boss);
             Describe(boss);
         }
 
@@ -2220,6 +2436,7 @@ namespace
                 PostGroupFailure(boss, Mc::TAG_GOL_BITTEN);
             Log(Acore::StringFormat("hunt={} over bitten={} at={:.1f} lit={}", n, _bitten ? 1 : 0,
                 _bitten ? _bittenAt / 1000.f : 0.f, _litThis));
+            Hold(boss);
             Describe(boss);
         }
 
@@ -2248,6 +2465,7 @@ namespace
             bool const went = goal && dog && _draw.Start(boss, dog, goal, std::move(spec));
             Log(Acore::StringFormat("draw={} went={} from={:.1f}", n, went ? 1 : 0,
                 dog ? boss->GetExactDist2d(dog) : 0.f));
+            Hold(boss);
             Describe(boss);
         }
 
@@ -2274,6 +2492,7 @@ namespace
         void RoundOver(Creature* boss, uint32 n)
         {
             _draw.Stop(boss);
+            Hold(boss);
             Mc::GolHunt const kind = Mc::HuntOf(n);
             if (!std::exchange(_counting, false) || kind == Mc::GolHunt::Still)
                 return;
@@ -2348,7 +2567,7 @@ namespace
         Kit::FixatedRunner _draw;
         ObjectGuid _drawGoal;
         float _drawSide = 1.f;
-        std::size_t _drawn = 2;         // which dog, 2: none yet in this round
+        std::size_t _drawn = 2;         // which dog, 2: none yet since the last hunt
         GuidSet _hitDraw;               // the round's, by the drawn dog's chain
         uint32 _litDraw = 0;
         std::vector<MechanicHandle> _holds;
@@ -2363,6 +2582,7 @@ namespace
         uint32 _litThis = 0;
         uint32 _firstPoll = 0;
         uint32 _adrift = 0;
+        uint32 _checks = 0;
         uint32 _lit = 0;
         uint32 _hunt = 0;
         uint32 _traceMs = 0;

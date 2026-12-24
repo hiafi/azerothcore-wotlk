@@ -60,6 +60,7 @@ namespace McRagnaros
             std::uint32_t markAura = 0;
             BossMechanics::SpotBounds bounds;
             MeteorTouched touched;
+            std::function<bool(Vec2)> dry;      // the drill's laid lava; unset: the map's own ground says it all
         };
 
         bool Active() const { return _lead.Active(); }
@@ -85,9 +86,9 @@ namespace McRagnaros
                         view->others.push_back(DungeonKit::PlaneOf(p));
             }
             bool const led = _lead.Active();
-            MeteorLead::Step const step = _lead.Update(view, [prey](Vec2 from, Vec2 to)
+            MeteorLead::Step const step = _lead.Update(view, [prey, &scene](Vec2 from, Vec2 to)
             {
-                return DryAllTheWay(prey, from, to);
+                return DryAllTheWay(prey, from, to, scene.dry);
             });
             if (step == MeteorLead::Step::Go)
             {
@@ -123,13 +124,15 @@ namespace McRagnaros
         }
 
     private:
-        static bool DryAllTheWay(Player* walker, Vec2 from, Vec2 to)
+        static bool DryAllTheWay(Player* walker, Vec2 from, Vec2 to, std::function<bool(Vec2)> const& laid)
         {
             float const yd = DungeonKit::Distance(from, to);
             float const bearing = DungeonKit::BearingTo(from, to);
             for (float at = std::min(yd, 3.f); ; at = std::min(yd, at + 3.f))
             {
                 Vec2 const p = DungeonKit::Advance(from, bearing, at);
+                if (laid && !laid(p))
+                    return false;
                 Position const spot(p.x, p.y, walker->GetPositionZ(), 0.f);
                 std::optional<Position> const dry = Mechanic::DryFloorNear(walker, spot, 2.f, 0.f);
                 if (!dry)

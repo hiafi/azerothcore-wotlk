@@ -86,6 +86,7 @@ namespace
     constexpr uint32 kLookMs = 3000;
     constexpr uint32 kSonPoint = 1;
     constexpr uint32 kLeadPollMs = 250;
+    constexpr uint32 kAllPlayers = 80;
     constexpr uint32 kTrapBusyMs = 3000;            // no trap is offered this close before a Smash
     constexpr float kTrapZYd = 4.f;
     // A named cast with InterruptFlags 0 that a school lockout does not refuse.
@@ -1947,19 +1948,20 @@ namespace
             }
         }
 
-        // After a new player: never his tank, not the one it just reached, and not another meteor's while one is left.
+        // After a new player: never his tank; the rest is MeteorPreyOf's.
         void Send(Meteor& m, Creature* body, GuidSet& hunted)
         {
-            GuidSet without = hunted;
-            without.insert(m.last);
-            std::vector<Player*> one = Pick(1, true, without);
-            if (one.empty())
-                one = Pick(1, true);
-            if (one.empty())
+            std::vector<Player*> const players = Pick(kAllPlayers, true);
+            std::vector<MeteorPrey> views;
+            for (Player const* p : players)
+                views.push_back({ p->GetExactDist2d(body), p->GetGUID() != m.last && !hunted.count(p->GetGUID()) });
+            std::optional<std::size_t> const prey = MeteorPreyOf(views, urand(0, 1000));
+            if (!prey)
                 return;
 
-            if (m.run->Start(me, body, one.front(), MeteorRun(Tune::kMeteorFleeYd, SPELL_METEOR_MARK, Touched())))
-                hunted.insert(one.front()->GetGUID());
+            Player* const one = players[*prey];
+            if (m.run->Start(me, body, one, MeteorRun(Tune::kMeteorFleeYd, SPELL_METEOR_MARK, Touched())))
+                hunted.insert(one->GetGUID());
         }
 
         MeteorTouched Touched()

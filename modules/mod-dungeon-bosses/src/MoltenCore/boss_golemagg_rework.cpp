@@ -653,6 +653,7 @@ namespace
             _f.bitten = false;
             Talk(EMOTE_SIC, prey);
             Fire("sic", Acore::StringFormat("dog={} prey={}", IndexOf(dog->GetGUID()), prey->GetName()));
+            RenewHold();
             Describe();
         }
 
@@ -698,13 +699,16 @@ namespace
         {
             Fire("sic-over", Acore::StringFormat("why={} caught={}", uint32(why), _f.bitten ? 1 : 0));
             if (_holds)
+            {
+                RenewHold();
                 Describe();
+            }
         }
 
         // ---- the bots ----
 
-        // Both dogs on one spot. Only the bot a dog is on takes the task, so a hunting dog's prey never does (its tank
-        // has none meanwhile). The tank role keeps it from being ground that the others leave; who parks never asks it.
+        // Both dogs on one spot, but for one that hunts: the bot a dog is on takes the task whatever its role, so its
+        // prey would be told to park it. The tank role only keeps the spot from being ground that the others leave.
         void RenewHold()
         {
             for (MechanicHandle const& hold : _f.holds)
@@ -718,7 +722,7 @@ namespace
             BossMechanics::Eligibility tanks;
             tanks.roles = BossMechanics::Role::Tank;
             for (std::size_t i = 0; i < _dogs.size(); ++i)
-                if (Creature* dog = Dog(i))
+                if (Creature* dog = Dog(i); dog && !Hunts(dog->GetGUID()))
                 {
                     MechanicRef ref = Mechanic::Circle(me, BossMechanics::Anchor(Position(spot.x, spot.y, z, 0.f)),
                         Tune::kHoldRadius, Ms(Tune::kHoldMs));
@@ -728,14 +732,20 @@ namespace
         }
 
         // Him while he is Molten; in a Crusted the dog not yet at half, one after the other, unless they let him cool.
-        // The off tank has the dogs all fight, but for one that hunts (it ignores taunts).
+        // The off tank has the dogs all fight, but for one that hunts (it ignores taunts): that one is no healer's and,
+        // beside another tank, not the main tank's. A bot ranks what is on a non-tank above all else otherwise.
         void Describe()
         {
             BossMechanics::Descriptor d;
             d.targets.emplace_back(uint32(NPC_CORE_RAGER), int8(2), BossMechanics::Who::AssistTank);
             if (_sic.Active())
-                d.ignores.push_back(BossMechanics::IgnoreEntry::ForUnit(_sic.Body().GetRawValue())
-                    .For(BossMechanics::Who::AssistTank));
+            {
+                std::vector<BossMechanics::Who> leave{ BossMechanics::Who::AssistTank, BossMechanics::Who::Healer };
+                if (MainTankLeavesHunter(LivingTanks()))
+                    leave.push_back(BossMechanics::Who::MainTank);
+                for (BossMechanics::Who const who : leave)
+                    d.ignores.push_back(BossMechanics::IgnoreEntry::ForUnit(_sic.Body().GetRawValue()).For(who));
+            }
 
             bool const crack = !_loop.Molten() && BotsCrack(Heroic(), _loop.Heat());
             bool picked = false;
@@ -758,6 +768,16 @@ namespace
             d.phase = _loop.Molten() ? 1 : crack ? 2 : 3;
             Mechanic::Describe(me, std::move(d));
             KeepMeleeOut(MeleeWaitYd(Heroic(), _loop.Molten(), _loop.Heat()));
+        }
+
+        std::size_t LivingTanks() const
+        {
+            std::size_t tanks = 0;
+            for (MapReference const& ref : me->GetMap()->GetPlayers())
+                if (Player* player = ref.GetSource())
+                    tanks += player->IsAlive() && !player->IsGameMaster() && player->HasTankSpec();
+
+            return tanks;
         }
 
         // The melee bots' places outside `yd` round him in a Crusted that nobody cracks; 0: none. A place of its own

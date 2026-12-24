@@ -260,6 +260,7 @@ namespace McRagnaros
         constexpr float kMeteorPct = 80.f;
         constexpr float kMeteorFleeYd = 12.f;
         constexpr std::uint32_t kMeteorRestMs = 2000;       // after a touch, before it rolls on
+        constexpr float kMeteorFromYd = 12.f;               // it goes after a player this far off, if there is one
         constexpr float kLineUpAsideYd = 4.5f;              // the carrier stands beside the meteor, off its line
         // The chased bot leads its meteor in front of a trap for the next Wrath (section 7 #29 A).
         constexpr float kLeadInsideYd[] = { 13.f, 10.f, 16.f };     // the meteor's place, on his side of the trap
@@ -500,6 +501,28 @@ namespace McRagnaros
                 best = spot;
         }
         return best;
+    }
+
+    struct MeteorPrey
+    {
+        float yards = 0.f;          // from the meteor
+        bool free = true;           // not the one it just reached and not another meteor's
+    };
+
+    // Whom a rested meteor goes after: someone free who has room to run, else anyone free, else anyone. `roll` is any
+    // random number.
+    inline std::optional<std::size_t> MeteorPreyOf(std::vector<MeteorPrey> const& all, std::uint32_t roll)
+    {
+        for (int step = 0; step < 3; ++step)
+        {
+            std::vector<std::size_t> pool;
+            for (std::size_t i = 0; i < all.size(); ++i)
+                if ((step == 2 || all[i].free) && (step > 0 || all[i].yards >= Tune::kMeteorFromYd))
+                    pool.push_back(i);
+            if (!pool.empty())
+                return pool[roll % pool.size()];
+        }
+        return std::nullopt;
     }
 
     // ----------------------------------------------------------------------------------------------------------------

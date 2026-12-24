@@ -225,6 +225,10 @@ namespace McGolemagg
         return std::nullopt;
     }
 
+    // Who the bots' main tank is matters only beside another one: with both alive the main tank leaves the hunting dog
+    // alone (it ignores taunts, and chasing it would drag it to Golemagg). A lone tank keeps every order it has.
+    constexpr bool MainTankLeavesHunter(std::size_t livingTanks) { return livingTanks >= 2; }
+
     enum class Slag : std::uint8_t
     {
         Molten,

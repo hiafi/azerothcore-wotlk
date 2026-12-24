@@ -2,7 +2,9 @@
 // Sons, the seeds and the registry's load.
 #include "../src/MoltenCore/RagnarosLogic.h"
 #include "../src/MoltenCore/BrandsLogic.h"
+#include "../src/MoltenCore/RagnarosFloor.h"
 #include "check.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <set>
@@ -501,6 +503,78 @@ namespace
         CHECK(touched[1] <= touched[0] + kHunts / 100);
     }
 
+    void TestMeteorPrey()
+    {
+        std::vector<MeteorPrey> const all{ { 2.f, true }, { 12.f, true }, { 30.f, false }, { 20.f, true } };
+        std::set<std::size_t> seen;
+        for (std::uint32_t roll = 0; roll < 50; ++roll)
+            seen.insert(*MeteorPreyOf(all, roll));
+        CHECK((seen == std::set<std::size_t>{ 1, 3 }));
+        // Nobody free has room: whoever is free; nobody free: anyone; nobody: nothing.
+        CHECK(MeteorPreyOf({ { 2.f, true }, { 30.f, false } }, 1) == std::size_t(0));
+        CHECK(MeteorPreyOf({ { 2.f, false }, { 30.f, false } }, 1) == std::size_t(1));
+        CHECK(!MeteorPreyOf({}, 3));
+        CHECK(Tune::kMeteorFromYd >= Tune::kMeteorFleeYd);
+    }
+
+    // The drill's copy of his floor against the places this file and the navmesh report name.
+    void TestFloor()
+    {
+        auto const off = [](Point3 const& p) { return Vec2{ p.x - kRagnarosCenter.x, p.y - kRagnarosCenter.y }; };
+        CHECK(!Floor::Dry({ 0.f, 0.f }) && !Floor::Dry({ 5.f, -5.f }) && Floor::Dry(Floor::kPool, 1.f));
+        for (Point3 const& p : kSonRise)
+            CHECK(Floor::Dry(off(p), 3.f));
+        for (Point3 const& p : kSplitSpots)
+            CHECK(Floor::Dry(off(p), 1.f));
+        CHECK(!Floor::Dry({ Floor::kOutYd + 1.f, 0.f }));
+        // The areas of the report's rings, dry square yards: within 6 in 100.
+        struct Ring { float from; float to; int dry; };
+        for (Ring const& r : { Ring{ 13.f, 26.f, 1052 }, Ring{ 26.f, 40.f, 899 }, Ring{ 40.f, 50.f, 1500 },
+            Ring{ 50.f, 60.f, 2524 } })
+        {
+            int dry = 0;
+            for (int y = -61; y <= 60; ++y)
+                for (int x = -61; x <= 60; ++x)
+                {
+                    Vec2 const at{ float(x) + 0.5f, float(y) + 0.5f };
+                    float const yd = std::hypot(at.x, at.y);
+                    dry += yd >= r.from && yd < r.to && Floor::Dry(at);
+                }
+            CHECK(std::fabs(float(dry - r.dry)) <= 0.06f * float(r.dry));
+        }
+
+        // Everybody has a place of their own on dry ground, him in reach.
+        using Floor::Job;
+        std::vector<Job> raid(9, Job::Melee);
+        raid.insert(raid.end(), 3, Job::Healer);
+        raid.insert(raid.end(), 8, Job::Ranged);
+        for (bool const pull : { true, false })
+        {
+            std::vector<Vec2> const at = Floor::Stand(raid, pull);
+            CHECK(at.size() == raid.size());
+            for (std::size_t i = 0; i < at.size(); ++i)
+            {
+                float const yd = std::hypot(at[i].x, at[i].y);
+                CHECK(Floor::Dry(at[i], 1.f));
+                CHECK(pull ? DungeonKit::Distance(at[i], Floor::kPool) <= 10.f
+                    : raid[i] == Job::Melee ? yd <= Floor::kMeleeMostYd : yd >= 40.f && yd <= 48.f);
+                for (std::size_t j = 0; j < i; ++j)
+                    CHECK(DungeonKit::Distance(at[i], at[j]) >= Floor::kApartYd);
+                // With two bands nobody on the ledge has an answer; without one everybody has.
+                CHECK(Floor::AnswerYd(at[i], 0, 13.f).has_value());
+                if (pull || raid[i] == Job::Melee)
+                    CHECK(!Floor::AnswerYd(at[i], kBandNear | kBandMiddle, 13.f));
+            }
+        }
+        // From the ledge's mouth the near band can be left in time and with an answer, from the pool it cannot.
+        for (Vec2 const at : { Floor::Stand({ Job::Melee }, false)[0] })
+            CHECK(Floor::AnswerYd(at, kBandNear, 13.f).has_value());
+        CHECK(!Floor::AnswerYd(Floor::kPool, kBandNear, 13.f));
+        CHECK(!Floor::AnswerYd({ 0.f, 0.f }, 0, 5.f));          // in the middle of his lava
+        std::optional<Vec2> const shore = Floor::DryNear({ 8.f, 13.f }, 2.f, 12.f);
+        CHECK(shore && Floor::Dry(*shore, 2.f));
+    }
+
     void TestSeeds()
     {
         std::vector<Vec2> const seeds{ { 0.f, 0.f }, { 1.f, 0.f }, { 20.f, 0.f } };
@@ -537,6 +611,8 @@ int main()
     TestSonGroups();
     TestSonPace();
     TestLead();
+    TestMeteorPrey();
+    TestFloor();
     TestSeeds();
     TestNumbers();
     return Report("mcore_ragnaros_test");

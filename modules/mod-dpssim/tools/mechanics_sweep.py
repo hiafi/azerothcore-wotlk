@@ -909,14 +909,15 @@ DRILL_BARS: dict[str, dict] = {
         "groups": {20}, "cycle_ms": 266000, "default_cycles": 1,
     },
     "molten-core-ragnaros": {
-        # Rows 5 to 7. Group: 1776 a carrier thrown onto a trap, into the burning band or off the floor (72 throws),
-        # 1777 a Son at the hammer with one group per Son, as the fight has it (24; the wave in the old order is on the
-        # log lines alone), 1778 a lined up throw that broke no meteor (at most 15), 1779 a control saw nothing or no
-        # throw was lined up. Member: 1762 the burning band, 1764 a meteor's touch. Reported: 1757 the traps the thrown
-        # land on, 1759 the Wrath itself, which its carrier always takes.
+        # Rows 5 to 7, on his own dry ground. Group: 1776 a carrier thrown onto a trap, into the lava or into a burning
+        # band (72 throws, less those with no answer in reach), 1777 a Son at the hammer with one group per Son, as the
+        # fight has it (24; the wave in the old order and the heroic one are on the log lines alone), 1778 a lined up
+        # throw that broke no meteor (at most 15), 1779 a control saw nothing or no throw was lined up. Member: 1762
+        # the burning band, 1764 a meteor's fall or touch. Reported: 1757 the lava and the traps, 1759 the Wrath
+        # itself, which its carrier always takes.
         "gated": {1762: 4, 1764: 2}, "reported": {1757, 1759}, "cross_specs": None,
         "references": {1762: 4, 1764: 2}, "group": {1776: 7, 1777: 2, 1778: 7, 1779: 0},
-        "groups": {20}, "cycle_ms": 360000, "default_cycles": 1,
+        "groups": {20}, "cycle_ms": 437000, "default_cycles": 1,
     },
     "molten-core-golemagg": {
         # Row 8: ten hunts an iteration, four with the fight's 2 s warning on the chains, four without it (they burn at
