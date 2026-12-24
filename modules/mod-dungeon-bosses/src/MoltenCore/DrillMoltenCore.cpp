@@ -420,7 +420,7 @@ namespace
                 p = { p.x - Tune::kPackX + _pack.GetPositionX(), p.y - Tune::kPackY + _pack.GetPositionY() };
             float const z = _pack.GetPositionZ();
             return MoltenCoreRework::BoundsOf(DungeonKit::Arena(DungeonKit::ArenaRegion::Polygon(std::move(floor),
-                z - kFloorZYd, z + kFloorZYd)));
+                z - kFloorZYd, z + kFloorZYd))).For(BossMechanics::BoundsFor::Tank);
         }
 
         std::unique_ptr<Kit::FireswornMarch> _march;

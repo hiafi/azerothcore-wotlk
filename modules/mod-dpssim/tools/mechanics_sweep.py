@@ -864,9 +864,10 @@ DRILL_BARS: dict[str, dict] = {
         "groups": {20}, "cycle_ms": 64000, "default_cycles": 1,
     },
     "molten-core-pulls": {
-        # Molten Core F-1: the real trash scripts, no member bar (DrillMoltenCoreTrash.cpp). Group: 1617 a pack of another
-        # size than its kind asks for, 1618 more than one pack owner or encounter in a pull, 1619 a pack that went home
-        # by itself. All 0, and every iteration must have written its end line: the bug it looks for ends the server.
+        # Molten Core F-1: the real trash scripts, no member bar (DrillMoltenCoreTrash.cpp). Group: 1617 a pack of
+        # another size than its kind asks for, or a pull that did not run, 1618 more than one pack owner or
+        # encounter in a pull, 1619 a pack that went home by itself. All 0, and every iteration must have written its
+        # end line: the bug it looks for ends the server.
         "gated": {}, "reported": set(), "cross_specs": None,
         "references": {}, "group": {1617: 0, 1618: 0, 1619: 0}, "groups": {20, 40}, "cycle_ms": 124000,
         "default_cycles": 1,

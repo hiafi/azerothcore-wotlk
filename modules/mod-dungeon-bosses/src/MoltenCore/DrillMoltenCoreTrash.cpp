@@ -8,7 +8,9 @@
  * gives those names to the real creatures. The pack is Trash.cpp's.
  *
  * Each pull puts one mob of the kind down beside a player and engages it: what it raises stands 2 to 5 yd from him and
- * sees him inside SummonCreature. The first mob is a plain creature, no summon, since a summon opens no pack.
+ * sees him inside SummonCreature (`seen=` counts those that did: a pull without any is no evidence). The first mob is a
+ * plain creature, no summon, since a summon opens no pack. Nobody but the puller of the last two pulls stays dead or
+ * hurt: the raid's size is part of what is measured.
  * Mirrored stock code (AGENTS.md credit rule): none.
  */
 
@@ -29,24 +31,46 @@ namespace
     using MoltenCoreDrill::Raid;
     using MoltenCoreDrill::Say;
 
-    struct npc_mcore_drill_flame_imp : public npc_mcore_flame_imp
+    // Did this summon start a fight before its pack had added it, inside SummonCreature? That is the path of the bug,
+    // so a pull in which none did proves nothing. McTrashPackAI::AddMember tracks it a moment later, and only then
+    // sends it in itself: an attack while no encounter has it is its own.
+    struct SawFirst
     {
-        explicit npc_mcore_drill_flame_imp(Creature* c) : npc_mcore_flame_imp(c) { }
+        bool early = false;
     };
 
-    struct npc_mcore_drill_core_hound : public npc_mcore_core_hound
+    template <class Kind>
+    struct Watched : public Kind, public SawFirst
     {
-        explicit npc_mcore_drill_core_hound(Creature* c) : npc_mcore_core_hound(c) { }
+        explicit Watched(Creature* c) : Kind(c) { }
+
+        void AttackStart(Unit* who) override
+        {
+            BossMechanics::Registry const* reg = BossMechanics::Registry::Get(this->me->GetMap());
+            bool const alone = this->me->IsSummon() && !(reg && reg->FindEncounterOfUnit(this->me->GetGUID()));
+            Kind::AttackStart(who);
+            early = early || (alone && this->me->IsEngaged());
+        }
     };
 
-    struct npc_mcore_drill_firelord : public npc_mcore_firelord
+    struct npc_mcore_drill_flame_imp : public Watched<npc_mcore_flame_imp>
     {
-        explicit npc_mcore_drill_firelord(Creature* c) : npc_mcore_firelord(c) { }
+        explicit npc_mcore_drill_flame_imp(Creature* c) : Watched(c) { }
     };
 
-    struct npc_mcore_drill_lava_spawn : public npc_mcore_lava_spawn
+    struct npc_mcore_drill_core_hound : public Watched<npc_mcore_core_hound>
     {
-        explicit npc_mcore_drill_lava_spawn(Creature* c) : npc_mcore_lava_spawn(c) { }
+        explicit npc_mcore_drill_core_hound(Creature* c) : Watched(c) { }
+    };
+
+    struct npc_mcore_drill_firelord : public Watched<npc_mcore_firelord>
+    {
+        explicit npc_mcore_drill_firelord(Creature* c) : Watched(c) { }
+    };
+
+    struct npc_mcore_drill_lava_spawn : public Watched<npc_mcore_lava_spawn>
+    {
+        explicit npc_mcore_drill_lava_spawn(Creature* c) : Watched(c) { }
     };
 
     struct npc_mcore_drill_pack_owner : public McTrashPackAI
@@ -69,6 +93,7 @@ namespace
             if (_tickMs < kPollMs)
                 return;
             _tickMs = 0;
+            KeepUp(boss);
             if (_open)
             {
                 Watch(boss);
@@ -78,8 +103,8 @@ namespace
             }
             if (_next >= std::size(Mc::kPulls))
             {
-                Say("pulls", Acore::StringFormat("end pulls={} size_bad={} packs_bad={} resets={}", _done, _sizeBad,
-                    _packsBad, _resets));
+                Say("pulls", Acore::StringFormat("end pulls={} size_bad={} packs_bad={} resets={} unseen={}", _done,
+                    _sizeBad, _packsBad, _resets, _unseen));
                 Over();
                 return;
             }
@@ -91,6 +116,37 @@ namespace
         static constexpr uint32 kPollMs = 100;
 
         Mc::Pull const& Now() const { return Mc::kPulls[_next]; }
+
+        // The puller of these dies at once and has to stay dead: his death is the pull.
+        static bool KillsPuller(Mc::PullCase kind)
+        {
+            return kind == Mc::PullCase::TankHolds || kind == Mc::PullCase::NobodyHolds;
+        }
+
+        // The packs hit harder than the sim's healers heal, and the pulls count the living.
+        void KeepUp(Creature* boss)
+        {
+            for (auto const& ref : boss->GetMap()->GetPlayers())
+            {
+                Player* const p = ref.GetSource();
+                if (!p || (_open && KillsPuller(Now().kind) && p->GetGUID() == _puller))
+                    continue;
+                if (!p->IsAlive())
+                    p->ResurrectPlayer(1.f);
+                p->SetFullHealth();
+            }
+        }
+
+        // The players the pack fights, one left out.
+        static std::set<ObjectGuid> Fighters(McTrashPackAI const& pack, Player const* without)
+        {
+            std::set<ObjectGuid> out;
+            for (Creature* c : pack.Living())
+                for (ThreatReference const* ref : c->GetThreatMgr().GetUnsortedThreatList())
+                    if (Unit const* u = ref->GetVictim(); u && u != without && u->IsPlayer() && u->IsAlive())
+                        out.insert(u->GetGUID());
+            return out;
+        }
 
         // The scripts the scratch schema gave the creature, and its open pack.
         static McTrashPackAI* PackOf(Creature* mob)
@@ -136,6 +192,7 @@ namespace
                     Mc::PullName(kind), tank ? 1 : 0, puller ? 1 : 0, mob ? 1 : 0));
                 if (mob)
                     mob->AddObjectToRemoveList();
+                Fail(boss, true, Mc::TAG_PULL_SIZE, _sizeBad);      // else the sweep shows no failure at all
                 Over();
                 return;
             }
@@ -146,21 +203,29 @@ namespace
             _owners.clear();
             _encounters.clear();
             _spawns.clear();
+            _seen.clear();
             _most = _want = _oneSpawn = 0;
             _home = false;
+            _tankAlone = true;
+            _raid = uint32(Raid(boss).size());      // counted by the drill, before anybody dies of the pull
             // It may have seen him as it was put down; if not, he pulls it now. The whole pack rises inside this call.
             if (!PackOf(mob))
                 mob->EngageWithTarget(kind == Mc::PullCase::Split ? tank : puller);
             McTrashPackAI* const pack = PackOf(mob);
-            uint32 const held = pack ? pack->Held() : 0;
-            _want = kind == Mc::PullCase::Imps ? SwarmSize(held) : kind == Mc::PullCase::Split ? 1 : HoundPack(held);
+            _held = pack ? pack->Held() : 0;
+            _want = kind == Mc::PullCase::Imps ? SwarmSize(_raid) : kind == Mc::PullCase::Split ? 1 : HoundPack(_raid);
             Say("pulls", Acore::StringFormat("pull={} raid={} held={} want={} members={} puller={}", Mc::PullName(kind),
-                Raid(boss).size(), held, _want, pack ? pack->Members().size() : 0, puller->GetName()));
+                _raid, _held, _want, pack ? pack->Members().size() : 0, puller->GetName()));
 
-            if (kind == Mc::PullCase::TankHolds || kind == Mc::PullCase::NobodyHolds)
+            if (KillsPuller(kind))
             {
                 if (pack && kind == Mc::PullCase::TankHolds)
                     pack->Living().back()->EngageWithTarget(tank);
+                // With others in the fight too, the pack would stay without being sent on to the tank.
+                std::set<ObjectGuid> const fighters = pack ? Fighters(*pack, puller) : std::set<ObjectGuid>();
+                _tankAlone = fighters.size() == 1 && fighters.count(tank->GetGUID());
+                Say("pulls", Acore::StringFormat("pull={} puller dies: others_in_combat={} tank_alone={}",
+                    Mc::PullName(kind), fighters.size(), _tankAlone ? 1 : 0));
                 Unit::Kill(mob, puller);
             }
             Watch(boss);
@@ -193,6 +258,8 @@ namespace
             {
                 if (c->GetEntry() == NPC_LAVA_SPAWN)
                     _spawns.insert(c->GetGUID());
+                if (SawFirst const* saw = dynamic_cast<SawFirst const*>(c->AI()); saw && saw->early)
+                    _seen.insert(c->GetGUID());
                 if (c->GetMaxHealth() < Mc::kPullHealth)
                     DungeonKit::RaidCount::ApplyHealth(c, Mc::kPullHealth);
             }
@@ -205,19 +272,22 @@ namespace
         {
             Mc::PullCase const kind = Now().kind;
             bool const barred = kind != Mc::PullCase::NobodyHolds;
-            bool const sizeOk = _most == _want && (kind != Mc::PullCase::Split
+            bool const sizeOk = _held == _raid && _most == _want && (kind != Mc::PullCase::Split
                 || (_oneSpawn == 1 && _spawns.size() == Mc::kPullSpawnsEnd));
             bool const packsOk = _owners.size() == 1 && _encounters.size() == 1;
+            bool const proves = !_seen.empty() && (kind != Mc::PullCase::TankHolds || _tankAlone);
             if (barred)
             {
                 ++_done;
+                _unseen += _seen.empty() ? 1 : 0;
                 Fail(boss, !sizeOk, Mc::TAG_PULL_SIZE, _sizeBad);
                 Fail(boss, !packsOk, Mc::TAG_PULL_PACKS, _packsBad);
                 Fail(boss, _home, Mc::TAG_PULL_RESET, _resets);
             }
-            Say("pulls", Acore::StringFormat("over={} members={}/{} spawns={}:{} owners={} encounters={} home={}{}",
-                Mc::PullName(kind), _most, _want, _oneSpawn, _spawns.size(), _owners.size(), _encounters.size(),
-                _home ? 1 : 0, !barred ? " (no bar)" : sizeOk && packsOk && !_home ? " ok" : " BAD"));
+            Say("pulls", Acore::StringFormat("over={} raid={} held={} members={}/{} spawns={}:{} owners={} "
+                "encounters={} home={} seen={} evidence={}{}", Mc::PullName(kind), _raid, _held, _most, _want,
+                _oneSpawn, _spawns.size(), _owners.size(), _encounters.size(), _home ? 1 : 0, _seen.size(),
+                proves ? 1 : 0, !barred ? " (no bar)" : sizeOk && packsOk && !_home ? " ok" : " BAD"));
 
             // A pack that went home may have been pulled again by its first mob.
             Creature* const mob = ObjectAccessor::GetCreature(*boss, _mob);
@@ -246,18 +316,23 @@ namespace
         std::set<ObjectGuid> _owners;
         std::set<ObjectGuid> _encounters;
         std::set<ObjectGuid> _spawns;
+        std::set<ObjectGuid> _seen;         // raised mobs that started a fight before their pack had added them
         ObjectGuid _mob;
         ObjectGuid _puller;
         ObjectGuid _pack;
         std::size_t _next = 0;
         uint32 _tickMs = 0;
         uint32 _most = 0;                   // members seen at once, the Lava Spawns left out
-        uint32 _want = 0;
+        uint32 _want = 0;                   // asked for by the drill's own count of the raid
+        uint32 _raid = 0;
+        uint32 _held = 0;                   // the pack's count
         uint32 _oneSpawn = 0;
         uint32 _done = 0;
         uint32 _sizeBad = 0;
         uint32 _packsBad = 0;
         uint32 _resets = 0;
+        uint32 _unseen = 0;                 // pulls with a bar and nothing seen
+        bool _tankAlone = true;
         bool _open = false;
         bool _home = false;
     };
