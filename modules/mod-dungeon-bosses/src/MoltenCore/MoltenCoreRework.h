@@ -723,14 +723,17 @@ namespace MoltenCoreRework
     // ----------------------------------------------------------------------------------------------------------------
     // Rooms (NAVMESH-REPORT section 9, navmesh/arena.json; [navmesh estimate] until the GM round) and points
     // ----------------------------------------------------------------------------------------------------------------
+    // The pocket he was moved to (user 2026-12-24) and the room it opens into, as far as the cave's crossroads; the
+    // doorway on the north side, where the raid comes in past pull 8, stays outside.
     inline Arena LucifronArena()
     {
         return Arena(ArenaRegion::Polygon({
-            { 1059.0f, -1017.5f }, { 1070.0f, -1009.5f }, { 1077.0f, -992.5f }, { 1076.0f, -975.5f },
-            { 1068.0f, -960.5f }, { 1063.5f, -957.0f }, { 1038.5f, -955.0f }, { 1032.5f, -951.0f },
-            { 1018.5f, -951.0f }, { 1006.0f, -960.5f }, { 997.0f, -980.5f }, { 1001.5f, -988.0f },
-            { 1018.5f, -989.0f }, { 1036.5f, -996.0f }, { 1058.5f, -1017.0f }
-        }, -187.2f, -168.3f));
+            { 980.0f, -938.0f }, { 980.0f, -968.0f }, { 961.0f, -969.0f }, { 955.0f, -961.0f },
+            { 949.0f, -957.5f }, { 941.0f, -954.0f }, { 934.0f, -947.0f }, { 925.0f, -943.5f },
+            { 918.0f, -938.0f }, { 910.5f, -931.0f }, { 909.5f, -920.0f }, { 911.5f, -914.0f },
+            { 922.0f, -910.5f }, { 932.0f, -914.5f }, { 941.0f, -920.0f }, { 950.0f, -922.5f },
+            { 958.0f, -922.0f }, { 968.0f, -923.0f }, { 973.0f, -932.0f }
+        }, -194.0f, -168.0f));
     }
 
     inline Arena MagmadarArena()
@@ -849,7 +852,7 @@ namespace MoltenCoreRework
     Point3 constexpr kRagnarosSpot{ 838.308f, -831.467f, -232.185f, 2.199f };
     // The eight spawned bosses' spots by slot (creature rows of kBossSpawns).
     inline std::array<Point3, 8> constexpr kBossSpots{ {
-        { 1037.02f, -986.342f, -181.516f, 5.93384f },
+        { 918.68964f, -922.5552f, -189.66908f, 5.897974f },
         { 1144.63f, -1020.48f, -185.663f, 2.93215f },
         { 898.074f, -545.87f, -203.405f, 4.81711f },
         { 691.018f, -498.387f, -214.266f, 6.02004f },

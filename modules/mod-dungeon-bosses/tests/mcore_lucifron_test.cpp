@@ -197,17 +197,19 @@ namespace
         Arena const room = LucifronArena();
         CHECK(room.regions.size() == 1);
         DungeonKit::ArenaRegion const& r = room.regions.front();
+        CHECK(room.Contains({ kHomeX, kHomeY }, -189.669f));
+        CHECK(EdgeYd(r, kHomeX, kHomeY) >= 8.f);
         for (CaptiveRow const& row : kCaptives)
         {
             CHECK(room.Contains({ row.x, row.y }, kFloorZ));
-            CHECK(EdgeYd(r, row.x, row.y) >= 8.f);
-            float const yd = std::hypot(row.x - 1037.02f, row.y + 986.342f);
-            CHECK(yd >= 12.f && yd <= 26.f);
+            CHECK(EdgeYd(r, row.x, row.y) >= 3.f);      // along the walls, never in them
+            float const yd = std::hypot(row.x - kHomeX, row.y - kHomeY);
+            CHECK(yd >= 12.f && yd <= 34.f);
         }
         CHECK(room.Contains({ kWarriorTankX, kWarriorTankY }, kFloorZ));
         CHECK(EdgeYd(r, kWarriorTankX, kWarriorTankY) >= 8.f);
         // Out of the clap's reach of Lucifron's melee, within a healer's 36.5 yd of him.
-        float const apart = std::hypot(kWarriorTankX - 1037.02f, kWarriorTankY + 986.342f);
+        float const apart = std::hypot(kWarriorTankX - kHomeX, kWarriorTankY - kHomeY);
         CHECK(apart > Tune::kClapYd + 10.f && apart < 36.5f);
     }
 
