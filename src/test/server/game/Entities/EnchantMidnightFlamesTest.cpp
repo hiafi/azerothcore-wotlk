@@ -30,5 +30,31 @@ TEST(EnchantMidnightFlamesTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(MidnightFlames::SPELL_MIDNIGHT_FLAMES_AURA,
               226400u + 20u * (ENCHANT_MIDNIGHT_FLAMES - ENCHANT_MIDNIGHT_FLAMES));
+    EXPECT_EQ(MidnightFlames::SPELL_SHADOW_KINDLING, 226401u);
+}
+
+TEST(EnchantMidnightFlamesTest, TheFourDotsAddAStack)
+{
+    EXPECT_TRUE(MidnightFlames::AddsKindling(172));     // Corruption
+    EXPECT_TRUE(MidnightFlames::AddsKindling(348));     // Immolate
+    EXPECT_TRUE(MidnightFlames::AddsKindling(17962));   // Conflagrate's DoT
+    EXPECT_TRUE(MidnightFlames::AddsKindling(47960));   // Shadowflame's DoT
+}
+
+TEST(EnchantMidnightFlamesTest, OtherSpellsAddNone)
+{
+    EXPECT_FALSE(MidnightFlames::AddsKindling(47897));  // the Shadowflame cast
+    EXPECT_FALSE(MidnightFlames::AddsKindling(47206));  // Atrocity (Corruption's mask)
+    EXPECT_FALSE(MidnightFlames::AddsKindling(707));    // an old Immolate rank
+    EXPECT_FALSE(MidnightFlames::AddsKindling(11366));  // Pyroblast's own DoT
+    EXPECT_FALSE(MidnightFlames::AddsKindling(30108));  // Unstable Affliction
+}
+
+TEST(EnchantMidnightFlamesTest, EachStackIsTenPercentUpToFive)
+{
+    EXPECT_EQ(MidnightFlames::BonusPct(0), 0u);
+    EXPECT_EQ(MidnightFlames::BonusPct(1), 10u);
+    EXPECT_EQ(MidnightFlames::BonusPct(5), 50u);
+    EXPECT_EQ(MidnightFlames::BonusPct(9), 50u);
 }
 }

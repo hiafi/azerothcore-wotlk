@@ -38,6 +38,7 @@
 #include "DruidMechanics.h" // Custom: druid-rework Balance pass (CORE-AUDIT row 1)
 #include "DynamicVisibility.h"
 #include "EnchantAtonement.h" // Custom: classless enchants P1, Atonement
+#include "EnchantControlledBurn.h" // Custom: classless enchants W1, Controlled Burn
 #include "EnchantIceLash.h" // Custom: classless enchants P1 (Ice Lash always crits with Fingers of Frost)
 #include "Errors.h"
 #include "GameObjectAI.h"
@@ -8893,6 +8894,7 @@ uint32 Unit::SpellDamageBonusTaken(Unit* caster, SpellInfo const* spellProto, ui
             return false;
         });
     }
+    MysticEnchants::ControlledBurn::ApplyFireTaken(this, caster, spellProto, TakenTotalMod); // Custom: Controlled Burn
 
     if (uint64 mechanicMask = spellProto->GetAllEffectsMechanicMask())
     {

@@ -36,6 +36,7 @@
 
 #include "CooldownMechanics.h"
 #include "EnchantConsumedByFire.h" // Custom: classless enchants W1 (Immolate triggers Backdraft)
+#include "EnchantControlledBurn.h" // Custom: classless enchants W1 (Chaos Bolt saves Immolate from Conflagrate)
 #include "SpellHistory.h"
 #include "WarlockMechanics.h"
 #include "Cell.h"
@@ -527,6 +528,10 @@ class spell_warl_conflagrate : public SpellScript
 
         // Glyph of Conflagrate keeps the consumed DoT alive (§11 Q7 default).
         if (caster->HasAura(SPELL_GLYPH_OF_CONFLAGRATE))
+            return;
+
+        // Custom: classless enchants W1, Controlled Burn - an Immolate saved by Chaos Bolt survives this Conflagrate.
+        if (_consumedSpellId == Warlock::SPELL_IMMOLATE && MysticEnchants::ControlledBurn::UseSave(caster, target))
             return;
 
         target->RemoveAura(_consumedSpellId, caster->GetGUID());

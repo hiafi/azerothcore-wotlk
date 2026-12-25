@@ -18,3 +18,39 @@
 // Custom: classless enchants W1, Midnight Flames: the hook functions called from other files (EnchantMidnightFlames.h).
 
 #include "EnchantMidnightFlames.h"
+#include "MysticEnchants.h"
+#include "SpellAuras.h"
+#include "SpellInfo.h"
+#include "Unit.h"
+
+namespace MysticEnchants::MidnightFlames
+{
+    bool OnTick(Unit* caster, Unit* target, SpellInfo const* spellInfo)
+    {
+        if (!caster || !target || !spellInfo || caster == target || !target->IsAlive() ||
+            !AddsKindling(OriginalOf(spellInfo->Id)) ||
+            !IsClauseActive(caster, ENCHANT_MIDNIGHT_FLAMES, CLAUSE_KINDLING))
+            return false;
+
+        // AddAura on an existing per-caster debuff adds a stack (CumulativeAura 5) and refreshes its duration.
+        return caster->AddAura(SPELL_SHADOW_KINDLING, target) != nullptr;
+    }
+
+    uint8 SpendKindling(Unit* caster, Unit* target)
+    {
+        if (!caster || !target)
+            return 0;
+
+        Aura* kindling = target->GetAura(SPELL_SHADOW_KINDLING, caster->GetGUID());
+        if (!kindling)
+            return 0;
+
+        // A stack left from before an unslot spends nothing and stays until it runs out.
+        if (!IsClauseActive(caster, ENCHANT_MIDNIGHT_FLAMES, CLAUSE_KINDLING))
+            return 0;
+
+        uint8 const stacks = kindling->GetStackAmount();
+        kindling->Remove();
+        return stacks;
+    }
+}

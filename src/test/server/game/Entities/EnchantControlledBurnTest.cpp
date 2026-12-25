@@ -30,5 +30,40 @@ TEST(EnchantControlledBurnTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(ControlledBurn::SPELL_CONTROLLED_BURN_AURA,
               226400u + 20u * (ENCHANT_CONTROLLED_BURN - ENCHANT_MIDNIGHT_FLAMES));
+    EXPECT_EQ(ControlledBurn::SPELL_CONTROLLED_BURN_HOT_STREAK_AURA, 226525u);
+}
+
+TEST(EnchantControlledBurnTest, TheFourBuildersAddAStack)
+{
+    EXPECT_TRUE(ControlledBurn::BuildsStack(50796));    // Chaos Bolt
+    EXPECT_TRUE(ControlledBurn::BuildsStack(29722));    // Incinerate
+    EXPECT_TRUE(ControlledBurn::BuildsStack(5676));     // Searing Pain
+    EXPECT_TRUE(ControlledBurn::BuildsStack(2948));     // Scorch
+}
+
+TEST(EnchantControlledBurnTest, OtherFireSpellsAddNone)
+{
+    EXPECT_FALSE(ControlledBurn::BuildsStack(200980));  // the Havoc and Soulburn Chaos Bolt copy
+    EXPECT_FALSE(ControlledBurn::BuildsStack(348));     // Immolate
+    EXPECT_FALSE(ControlledBurn::BuildsStack(17962));   // Conflagrate
+    EXPECT_FALSE(ControlledBurn::BuildsStack(133));     // Fireball
+    EXPECT_FALSE(ControlledBurn::BuildsStack(6353));    // Soul Fire
+}
+
+TEST(EnchantControlledBurnTest, OnlyFireDamageIsRaised)
+{
+    EXPECT_TRUE(ControlledBurn::IsFire(0x4));           // Fire
+    EXPECT_TRUE(ControlledBurn::IsFire(0x24));          // Fire and Shadow (Chaos Bolt, Shadowburn, Chaotic Burn)
+    EXPECT_FALSE(ControlledBurn::IsFire(0x20));         // Shadow
+    EXPECT_FALSE(ControlledBurn::IsFire(0x10));         // Frost
+    EXPECT_FALSE(ControlledBurn::IsFire(0x1));          // Physical
+}
+
+TEST(EnchantControlledBurnTest, EachStackIsTwoPercentUpToFive)
+{
+    EXPECT_EQ(ControlledBurn::FireTakenPct(0), 0u);
+    EXPECT_EQ(ControlledBurn::FireTakenPct(1), 2u);
+    EXPECT_EQ(ControlledBurn::FireTakenPct(5), 10u);
+    EXPECT_EQ(ControlledBurn::FireTakenPct(8), 10u);
 }
 }
