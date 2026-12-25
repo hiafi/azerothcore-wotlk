@@ -35,6 +35,7 @@
  */
 
 #include "CooldownMechanics.h"
+#include "EnchantAmpChaosBolt.h" // Custom: classless enchants W1 (Lingering Chaos: a bigger, rolling Chaotic Burn)
 #include "EnchantConsumedByFire.h" // Custom: classless enchants W1 (Immolate triggers Backdraft)
 #include "EnchantControlledBurn.h" // Custom: classless enchants W1 (Chaos Bolt saves Immolate from Conflagrate)
 #include "SpellHistory.h"
@@ -108,8 +109,10 @@ namespace
         if (perTick <= 0)
             return;
 
+        int32 const burnLeft = MysticEnchants::AmpChaosBolt::BurnLeft(caster, target); // Custom: Lingering Chaos
         caster->CastCustomSpell(Warlock::SPELL_CHAOTIC_BURN, SPELLVALUE_BASE_POINT0, perTick, target,
             TRIGGERED_FULL_MASK);
+        MysticEnchants::AmpChaosBolt::OnBurnCast(caster, target, perTick, burnLeft); // Custom: Lingering Chaos
     }
 
     // Conflagrate's BeforeHit (§7.3): the *full-duration* total of a periodic effect - its live

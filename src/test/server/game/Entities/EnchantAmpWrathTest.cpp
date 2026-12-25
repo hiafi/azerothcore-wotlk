@@ -31,4 +31,31 @@ TEST(EnchantAmpWrathTest, TheAuraStartsItsIdBlock)
     EXPECT_EQ(AmpWrath::SPELL_AMP_WRATH_AURA,
               226900u + 10u * (ENCHANT_AMP_WRATH - ENCHANT_AMP_SHADOW_BOLT));
 }
+
+TEST(EnchantAmpWrathTest, EachCritAddsTwoSecondsUpToSix)
+{
+    int32 const base = 14000;
+    int32 max = base;
+    int32 const expected[] = { 2000, 2000, 2000, 0, 0 };
+    for (int32 extend : expected)
+    {
+        EXPECT_EQ(AmpWrath::ExtensionMs(max, base), extend);
+        max += AmpWrath::ExtensionMs(max, base);
+    }
+    EXPECT_EQ(max, base + AmpWrath::CAP_MS);
+}
+
+TEST(EnchantAmpWrathTest, TheLastCritFillsOnlyTheRoomLeft)
+{
+    EXPECT_EQ(AmpWrath::ExtensionMs(14000 + 5000, 14000), 1000);
+    EXPECT_EQ(AmpWrath::ExtensionMs(14000 + 7000, 14000), 0);
+}
+
+TEST(EnchantAmpWrathTest, ANewApplicationStartsAFreshCap)
+{
+    // A recast resets the maximum to the base: the full 6 s are there again.
+    EXPECT_EQ(AmpWrath::ExtensionMs(14000, 14000), AmpWrath::EXTEND_MS);
+    EXPECT_EQ(AmpWrath::ExtensionMs(0, 14000), 0);
+    EXPECT_EQ(AmpWrath::ExtensionMs(14000, 0), 0);
+}
 }

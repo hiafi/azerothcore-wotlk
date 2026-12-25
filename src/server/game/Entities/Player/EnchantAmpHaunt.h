@@ -31,8 +31,44 @@ namespace MysticEnchants::AmpHaunt
     // apps/dbc-tools/lib/mystic_enchants_w1/amp_haunt.py
     enum Spells : uint32
     {
-        SPELL_AMP_HAUNT_AURA = 226940,
+        SPELL_AMP_HAUNT_AURA    = 226940,
+        SPELL_AMP_HAUNT_STORE   = 226941,   // hidden, on the caster: the periodic damage dealt to the haunted target
+        SPELL_AMP_HAUNT_RELEASE = 226942,   // the Shadow damage released when Haunt ends
+        SPELL_HAUNT             = 48181,    // a single-target aura: one per caster
     };
+
+    constexpr uint8 CLAUSE = 1;
+
+    constexpr int32 STORE_PCT = 15;
+
+    // ---- pure rules ----
+
+    // A periodic tick of the caster's is stored when it hit (`damage` is after every modifier, absorbed damage taken
+    // out) a target that is still alive (the killing tick stores nothing) and holds the caster's Haunt.
+    constexpr bool Stores(bool targetAlive, bool haunted, uint32 damage)
+    {
+        return targetAlive && haunted && damage > 0;
+    }
+
+    // The store after a tick of `damage`: the full damage is kept, the share is taken at the release.
+    constexpr int32 AddToStore(int32 stored, uint32 damage)
+    {
+        int64 const sum = int64(stored > 0 ? stored : 0) + int64(damage);
+        return sum >= 2147483647 ? 2147483647 : int32(sum);
+    }
+
+    // What the store releases.
+    constexpr int32 ReleaseDamage(int32 stored)
+    {
+        return stored > 0 ? int32(int64(stored) * STORE_PCT / 100) : 0;
+    }
+
+    // Haunt ending: a recast (`reapplied`) releases, and so does every removal (expiry, dispel, Haunt moving to
+    // another target) except the target's death.
+    constexpr bool Releases(bool reapplied, bool targetDied)
+    {
+        return reapplied || !targetDied;
+    }
 }
 
 #endif

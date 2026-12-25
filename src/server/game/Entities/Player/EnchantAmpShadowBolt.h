@@ -25,6 +25,7 @@
 // tested without the world (src/test/server/game/Entities/EnchantAmpShadowBoltTest.cpp).
 
 #include "Define.h"
+#include <algorithm>
 
 namespace MysticEnchants::AmpShadowBolt
 {
@@ -32,7 +33,30 @@ namespace MysticEnchants::AmpShadowBolt
     enum Spells : uint32
     {
         SPELL_AMP_SHADOW_BOLT_AURA = 226900,
+        SPELL_AMP_SHADOW_BOLT_BUFF = 226901,    // the visible stacks: 5, 30 s, renewed by each Shadow Bolt
+        SPELL_SHADOW_BOLT          = 686,       // the player's; no copy of it exists (census W1-A section 9)
     };
+
+    constexpr uint8 CLAUSE = 1;
+
+    constexpr int32 PCT_PER_STACK = 5;
+    constexpr uint8 MAX_STACKS = 5;
+
+    // ---- pure rules ----
+
+    // The bonus of a Shadow Bolt hitting `sameTarget` (the target of the caster's last Shadow Bolt) while the caster
+    // holds `stacks`. A bolt on another target gets nothing: the stacks were for the old one.
+    constexpr int32 BonusPct(uint8 stacks, bool sameTarget)
+    {
+        return sameTarget ? PCT_PER_STACK * int32(std::min(stacks, MAX_STACKS)) : 0;
+    }
+
+    // The stacks after that bolt has hit: one more on the same target, up to the cap; another target starts over with
+    // this bolt as the first of its row.
+    constexpr uint8 NextStacks(uint8 stacks, bool sameTarget)
+    {
+        return sameTarget ? std::min<uint8>(uint8(stacks + 1), MAX_STACKS) : 1;
+    }
 }
 
 #endif

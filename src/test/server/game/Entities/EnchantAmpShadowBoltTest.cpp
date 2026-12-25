@@ -31,4 +31,31 @@ TEST(EnchantAmpShadowBoltTest, TheAuraStartsItsIdBlock)
     EXPECT_EQ(AmpShadowBolt::SPELL_AMP_SHADOW_BOLT_AURA,
               226900u + 10u * (ENCHANT_AMP_SHADOW_BOLT - ENCHANT_AMP_SHADOW_BOLT));
 }
+
+TEST(EnchantAmpShadowBoltTest, TheFirstBoltGetsNothingAndStartsTheRow)
+{
+    EXPECT_EQ(AmpShadowBolt::BonusPct(0, false), 0);
+    EXPECT_EQ(AmpShadowBolt::BonusPct(0, true), 0);
+    EXPECT_EQ(AmpShadowBolt::NextStacks(0, false), 1);
+    EXPECT_EQ(AmpShadowBolt::NextStacks(0, true), 1);
+}
+
+TEST(EnchantAmpShadowBoltTest, BoltsInARowClimbFivePercentToTwentyFive)
+{
+    uint8 stacks = 0;
+    int32 const expected[] = { 0, 5, 10, 15, 20, 25, 25, 25 };
+    for (int32 pct : expected)
+    {
+        EXPECT_EQ(AmpShadowBolt::BonusPct(stacks, true), pct);
+        stacks = AmpShadowBolt::NextStacks(stacks, true);
+    }
+    EXPECT_EQ(stacks, AmpShadowBolt::MAX_STACKS);
+}
+
+TEST(EnchantAmpShadowBoltTest, AnotherTargetGetsNothingAndStartsOver)
+{
+    EXPECT_EQ(AmpShadowBolt::BonusPct(5, false), 0);
+    EXPECT_EQ(AmpShadowBolt::NextStacks(5, false), 1);
+    EXPECT_EQ(AmpShadowBolt::BonusPct(AmpShadowBolt::NextStacks(5, false), true), 5);
+}
 }
