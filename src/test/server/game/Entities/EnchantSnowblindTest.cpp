@@ -30,4 +30,40 @@ TEST(EnchantSnowblindTest, TheAuraStartsItsIdBlock)
     EXPECT_EQ(Snowblind::SPELL_SNOWBLIND_AURA,
               226400u + 20u * (ENCHANT_SNOWBLIND - ENCHANT_MIDNIGHT_FLAMES));
 }
+
+TEST(EnchantSnowblindTest, FrostboltAndConeOfColdPlaceThePrism)
+{
+    EXPECT_TRUE(Snowblind::PlacesPrism(116));
+    EXPECT_TRUE(Snowblind::PlacesPrism(120));
+    EXPECT_FALSE(Snowblind::PlacesPrism(30455));     // Ice Lance
+    EXPECT_FALSE(Snowblind::PlacesPrism(42208));     // a Blizzard tick
+    EXPECT_FALSE(Snowblind::PlacesPrism(Snowblind::SPELL_ICE_PRISM_SHATTER));
+}
+
+TEST(EnchantSnowblindTest, TheSixHolySpellsShatter)
+{
+    for (uint32 spellId : { 585u, 14914u, 47666u, 879u, 25912u, 200223u })
+        EXPECT_TRUE(Snowblind::Shatters(spellId, spellId, false)) << spellId;
+}
+
+TEST(EnchantSnowblindTest, TheCastsThatFireABoltDoNotShatterThemselves)
+{
+    // Penance's channel and Holy Shock's cast deal no damage; their bolts do.
+    EXPECT_FALSE(Snowblind::Shatters(47758, 47758, false));
+    EXPECT_FALSE(Snowblind::Shatters(47540, 47540, false));
+    EXPECT_FALSE(Snowblind::Shatters(20473, 20473, false));
+}
+
+TEST(EnchantSnowblindTest, OtherSpellsDoNotShatter)
+{
+    EXPECT_FALSE(Snowblind::Shatters(116, 116, false));      // Frostbolt
+    EXPECT_FALSE(Snowblind::Shatters(48300, 48300, false));  // Devouring Plague, not Holy
+    EXPECT_FALSE(Snowblind::Shatters(Snowblind::SPELL_ICE_PRISM_SHATTER, Snowblind::SPELL_ICE_PRISM_SHATTER, false));
+}
+
+TEST(EnchantSnowblindTest, ATaughtTwinShattersAndAHelperCopyDoesNot)
+{
+    EXPECT_TRUE(Snowblind::Shatters(226999, 585, true));     // a spell some enchant teaches, counting as Smite
+    EXPECT_FALSE(Snowblind::Shatters(226998, 585, false));   // a helper: another enchant's copy of a Smite hit
+}
 }

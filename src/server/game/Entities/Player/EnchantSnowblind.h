@@ -30,8 +30,46 @@ namespace MysticEnchants::Snowblind
     // apps/dbc-tools/lib/mystic_enchants_w1/snowblind.py
     enum Spells : uint32
     {
-        SPELL_SNOWBLIND_AURA = 226460,
+        SPELL_SNOWBLIND_AURA            = 226460,   // clause 1; its proc row is a Frostbolt or Cone of Cold hit
+        SPELL_SNOWBLIND_SHATTER_AURA    = 226461,   // clause 2; its proc row is a direct Holy critical strike
+        SPELL_ICE_PRISM                 = 226462,   // the damage over time, one per caster
+        SPELL_ICE_PRISM_SHATTER         = 226463,   // Frost damage to every enemy near the prism
+
+        SPELL_FROSTBOLT                 = 116,
+        SPELL_CONE_OF_COLD              = 120,
+        SPELL_SMITE                     = 585,
+        SPELL_HOLY_FIRE                 = 14914,    // its direct hit; the ticks are periodic and never reach the row
+        SPELL_PENANCE_DAMAGE            = 47666,    // the bolt the channel 47758 fires
+        SPELL_EXORCISM                  = 879,
+        SPELL_HOLY_SHOCK_DAMAGE         = 25912,    // what Holy Shock 20473 casts on an enemy
+        SPELL_HOLY_WORD_CHASTISE        = 200223,
     };
+
+    constexpr uint8 CLAUSE_PRISM = 1;
+    constexpr uint8 CLAUSE_SHATTER = 2;
+
+    // ---- pure rules ----
+
+    // A hit of this spell (MysticEnchants::OriginalOf of it) puts the prism on.
+    constexpr bool PlacesPrism(uint32 originalId)
+    {
+        return originalId == SPELL_FROSTBOLT || originalId == SPELL_CONE_OF_COLD;
+    }
+
+    // A direct critical strike of this spell shatters.
+    constexpr bool IsShatterSpell(uint32 originalId)
+    {
+        return originalId == SPELL_SMITE || originalId == SPELL_HOLY_FIRE || originalId == SPELL_PENANCE_DAMAGE ||
+            originalId == SPELL_EXORCISM || originalId == SPELL_HOLY_SHOCK_DAMAGE ||
+            originalId == SPELL_HOLY_WORD_CHASTISE;
+    }
+
+    // `spellId` is the hit's spell, `originalId` OriginalOf(spellId), `taught` whether an enchant teaches it. The spell
+    // itself and a taught spell that counts as it shatter; a helper spell (another enchant's copy of a hit) does not.
+    constexpr bool Shatters(uint32 spellId, uint32 originalId, bool taught)
+    {
+        return IsShatterSpell(originalId) && (spellId == originalId || taught);
+    }
 }
 
 #endif
