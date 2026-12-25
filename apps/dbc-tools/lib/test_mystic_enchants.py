@@ -264,6 +264,14 @@ class PilotTest(unittest.TestCase):
                     self.assertTrue(spells[aura]["attributes"] & ATTR0_PASSIVE, aura)
                     self.assertIn(aura, unsaved)
 
+    def test_the_aura_texts_fit_the_database_column(self):
+        # spell_dbc.AuraDescription_Lang_enUS is varchar(550), so a longer text fails the import. The descriptions are
+        # a TEXT column. Potency formulas are already written out here.
+        for name, reg in self.registries.items():
+            for spell in reg.spells:
+                text = spell["raw_overrides"].get("AuraDescription_Lang_enUS") or ""
+                self.assertLessEqual(len(text), 550, (name, spell["id"]))
+
     def test_added_spells_exist_and_taught_ones_have_their_tab_rows(self):
         for module in M.PILOTS:
             reg = self.registries[pilot_name(module)]

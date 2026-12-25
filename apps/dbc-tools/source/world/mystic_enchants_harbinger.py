@@ -135,11 +135,11 @@ custom_attr(harbinger_stack_226343, kit.ATTR0_CU_AURA_CANNOT_BE_SAVED)
 
 harbinger_226340 = kit.enchant_aura(
     P.SPELL_HARBINGER_AURA, 'Harbinger of Pestilence',
-    f'Teaches you Plague: Insect Swarm as Shadow and Nature damage. Haunt and Wrath grant Harbinger of Pestilence for '
-    f'${P.SPELL_HARBINGER_STACK}d, stacking up to {P.MAX_STACKS} times. Haunt cast while you hold any stack sets off '
-    f'a burst of bile for {_STACK_DAMAGE} Shadow and Nature damage per stack to the target and up to '
-    f'{P.BURST_NEARBY} enemies near it, and leaves a swarm that deals {pot_text(bile_swarm_226345, variant="total")} '
-    f'Shadow and Nature damage to the target over ${P.SPELL_BILE_SWARM}d. The stacks are not spent.',
+    f'Teaches you Plague: Insect Swarm as Shadow and Nature damage. Haunt and Wrath grant a stack for '
+    f'${P.SPELL_HARBINGER_STACK}d, up to {P.MAX_STACKS}. Haunt cast while you hold any stack sets off a burst of bile '
+    f'for {_STACK_DAMAGE} Shadow and Nature damage per stack to the target and up to {P.BURST_NEARBY} enemies near it, '
+    f'and leaves a swarm that deals {pot_text(bile_swarm_226345, variant="total")} more to the target '
+    f'over ${P.SPELL_BILE_SWARM}d. The stacks are not spent.',
     icon=ICON_HARBINGER,
     notes='Classless enchants P1, Harbinger of Pestilence: the slotted enchant aura (hidden, never saved). Its removal '
           'takes the stacks away (spell_enchant_harbinger_aura).',
