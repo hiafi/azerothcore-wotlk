@@ -44,7 +44,7 @@ TEST(EnchantHotStreakTest, WardenOfDemonreachBlocksGainingEither)
 {
     EXPECT_EQ(NextStep(true, false, true), Step::None);
     EXPECT_EQ(NextStep(true, true, true), Step::None);
-    EXPECT_EQ(MysticEnchants::Warden::CLAUSE_NO_HOT_STREAK, 1);
+    EXPECT_EQ(MysticEnchants::Warden::CLAUSE_NO_HOT_STREAK, 2);
 }
 
 TEST(EnchantHotStreakTest, TheIdsAreTheTalentsAndItsAuras)

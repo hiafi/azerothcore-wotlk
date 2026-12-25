@@ -18,3 +18,28 @@
 // Custom: classless enchants W1, Warden of Demonreach: the hook functions called from other files (EnchantWarden.h).
 
 #include "EnchantWarden.h"
+#include "EnchantHotStreak.h"
+#include "MysticEnchants.h"
+#include "Unit.h"
+
+namespace MysticEnchants::Warden
+{
+    void StripHotStreak(Unit* player)
+    {
+        if (!player || !IsClauseActive(player, ENCHANT_WARDEN, CLAUSE_NO_HOT_STREAK))
+            return;
+
+        // The default removal mode: an expiry would set off the T10 2 piece's Pushing the Limit (SpellAuras.cpp).
+        player->RemoveAurasDueToSpell(HotStreak::SPELL_HEATING_UP);
+        player->RemoveAurasDueToSpell(HotStreak::SPELL_HOT_STREAK_PROC);
+    }
+
+    void RemoveEmpowers(Unit* player)
+    {
+        if (!player)
+            return;
+
+        player->RemoveAurasDueToSpell(SPELL_EMPOWERED_ARCTIS);
+        player->RemoveAurasDueToSpell(SPELL_EMPOWERED_FUEGO);
+    }
+}
