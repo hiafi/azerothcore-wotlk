@@ -19,3 +19,23 @@
 // (EnchantBurningDarkness.h).
 
 #include "EnchantBurningDarkness.h"
+#include "MysticEnchants.h"
+#include "SpellAuras.h"
+#include "Unit.h"
+
+namespace MysticEnchants::BurningDarkness
+{
+    float SpendConflagrateStacks(Unit* caster)
+    {
+        if (!caster || !IsClauseActive(caster, ENCHANT_BURNING_DARKNESS, CLAUSE_CONFLAGRATE))
+            return 1.0f;
+
+        Aura* stacks = caster->GetAura(SPELL_BURNING_DARKNESS_CONFLAGRATE);
+        if (!stacks)
+            return 1.0f;
+
+        float const multiplier = StackMultiplier(stacks->GetStackAmount());
+        stacks->Remove();
+        return multiplier;
+    }
+}

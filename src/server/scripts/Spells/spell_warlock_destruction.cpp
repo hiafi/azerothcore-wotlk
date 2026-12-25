@@ -36,6 +36,7 @@
 
 #include "CooldownMechanics.h"
 #include "EnchantAmpChaosBolt.h" // Custom: classless enchants W1 (Lingering Chaos: a bigger, rolling Chaotic Burn)
+#include "EnchantBurningDarkness.h" // Custom: classless enchants W1 (stacks for the next Conflagrate)
 #include "EnchantConsumedByFire.h" // Custom: classless enchants W1 (Immolate triggers Backdraft)
 #include "EnchantControlledBurn.h" // Custom: classless enchants W1 (Chaos Bolt saves Immolate from Conflagrate)
 #include "SpellHistory.h"
@@ -492,6 +493,7 @@ class spell_warl_conflagrate : public SpellScript
         // ticks landing after Chaotic Burn's own 6 s window expires.
         if (target->HasAura(Warlock::SPELL_CHAOTIC_BURN, caster->GetGUID()))
             mult *= 1.2f;
+        mult *= MysticEnchants::BurningDarkness::SpendConflagrateStacks(caster); // Custom: Burning Darkness
 
         // Conflagrate copies a share of the consumed DoT's full-duration total. The shares come from dbc-tools
         // (user ruling 2026-10-08): spell 17962 effect 3 (EFFECT_2) = direct share %, effect 2 (EFFECT_1) = follow-up
