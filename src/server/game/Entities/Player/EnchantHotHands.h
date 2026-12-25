@@ -25,13 +25,50 @@
 
 #include "Define.h"
 
+class Unit;
+
 namespace MysticEnchants::HotHands
 {
     // apps/dbc-tools/lib/mystic_enchants_w1/hot_hands.py
     enum Spells : uint32
     {
-        SPELL_HOT_HANDS_AURA = 226420,
+        SPELL_HOT_HANDS_AURA            = 226420,   // EFFECT_0: the percent of the Mastery bonus taken away
+        SPELL_HOT_HANDS_FREE_PYROBLAST  = 226421,   // hidden SPELLMOD_COST -100% on Pyroblast, lives with 48108
+        SPELL_PYROBLAST                 = 11366,
+        SPELL_HOT_STREAK_PROC           = 48108,    // the instant, always-critical Pyroblast buff
     };
+
+    // 1-based, the order of the definitions.
+    enum Clauses : uint8
+    {
+        CLAUSE_ENGINE = 1,  // Pyroblast counts toward Hot Streak, the Hot Streak Pyroblast is free, Mastery cut
+    };
+
+    constexpr int32 DEFAULT_MASTERY_CUT_PCT = 50;  // the aura's EFFECT_0 when it cannot be read
+
+    // ---- pure rules ----
+
+    // What Hot Streak's Mastery bonus to Pyroblast is multiplied by: 1 without the enchant, (100 - cut) / 100 with
+    // it. The cut is clamped to 0-100, so the bonus never turns negative.
+    constexpr float MasteryFactor(bool active, int32 cutPct)
+    {
+        if (!active)
+            return 1.0f;
+        int32 const cut = cutPct < 0 ? 0 : (cutPct > 100 ? 100 : cutPct);
+        return float(100 - cut) / 100.0f;
+    }
+
+    // Whether a direct hit counts toward Hot Streak: the player's Pyroblast (or a spell that counts as it).
+    constexpr bool CountsTowardHotStreak(uint32 originalId)
+    {
+        return originalId == SPELL_PYROBLAST;
+    }
+
+    // ---- the world side (EnchantHotHands.cpp) ----
+
+    // The factor for `caster`'s Hot Streak Pyroblast (spell_mage_pyroblast's Mastery snapshot): 1 unless the enchant's
+    // clause is active, then the aura's EFFECT_0 cut. 1 for a null unit and on the Classic realm.
+    float MasteryFactor(Unit const* caster);
 }
 
 #endif

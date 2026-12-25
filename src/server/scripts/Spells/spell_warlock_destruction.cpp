@@ -35,6 +35,7 @@
  */
 
 #include "CooldownMechanics.h"
+#include "EnchantConsumedByFire.h" // Custom: classless enchants W1 (Immolate triggers Backdraft)
 #include "SpellHistory.h"
 #include "WarlockMechanics.h"
 #include "Cell.h"
@@ -1077,6 +1078,10 @@ class spell_warl_backdraft : public AuraScript
         Spell const* procSpell = eventInfo.GetProcSpell();
         if (procSpell && procSpell->IsTriggered())
             return false;
+
+        // Custom: classless enchants W1, Consumed by Fire - Immolate triggers Backdraft while its clause is active.
+        if (MysticEnchants::ConsumedByFire::ImmolateTriggersBackdraft(GetUnitOwner(), eventInfo))
+            return true;
 
         SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
         if (!spellInfo)

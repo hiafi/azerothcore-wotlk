@@ -21,6 +21,7 @@
 #include "CreatureAI.h"
 #include "CreatureScript.h"
 #include "EnchantArugal.h" // Custom: classless enchants P1 (Shadow Missiles)
+#include "EnchantHotHands.h" // Custom: classless enchants W1 (Hot Hands halves the Mastery bonus)
 #include "EnchantHotStreak.h" // Custom: classless enchants W1 (the shared Hot Streak rule)
 #include "GameTime.h"
 #include "Generated/ShamanData.h" // Custom: gear-scaling GS5 S7 - the shared Elemental Mirror pair
@@ -3477,6 +3478,7 @@ class spell_mage_pyroblast : public SpellScript
 
         if (AuraEffect const* talent = player->GetAuraEffect(SPELL_MAGE_HOT_STREAK_R3, EFFECT_0))
             _masteryBonusPct = CalculatePct(player->GetMasteryPercentage(), talent->GetAmount());
+        _masteryBonusPct *= MysticEnchants::HotHands::MasteryFactor(player); // Custom: classless enchants W1, Hot Hands
     }
 
     void ApplyHotStreakMastery()

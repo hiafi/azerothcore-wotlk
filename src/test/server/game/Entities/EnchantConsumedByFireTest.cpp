@@ -31,4 +31,41 @@ TEST(EnchantConsumedByFireTest, TheAuraStartsItsIdBlock)
     EXPECT_EQ(ConsumedByFire::SPELL_CONSUMED_BY_FIRE_AURA,
               226400u + 20u * (ENCHANT_CONSUMED_BY_FIRE - ENCHANT_MIDNIGHT_FLAMES));
 }
+
+TEST(EnchantConsumedByFireTest, EachClauseReadsOnlyItsSpell)
+{
+    using namespace ConsumedByFire;
+    EXPECT_TRUE(TriggersBackdraft(348));
+    EXPECT_FALSE(TriggersBackdraft(6353));
+    EXPECT_FALSE(TriggersBackdraft(47249));     // "Copy of Immolate" shares the class bit
+    EXPECT_TRUE(CountsTowardHotStreak(6353));
+    EXPECT_FALSE(CountsTowardHotStreak(17924)); // an old rank
+    EXPECT_TRUE(RollsKeep(6353));
+    EXPECT_FALSE(RollsKeep(348));
+    EXPECT_TRUE(RefreshesCorruption(11366));
+    EXPECT_FALSE(RefreshesCorruption(133));
+    EXPECT_TRUE(IsCorruption(172));
+    EXPECT_FALSE(IsCorruption(47206));          // Atrocity shares Corruption's class bit
+}
+
+TEST(EnchantConsumedByFireTest, ABackdraftChargeIsKeptOnlyUnderTheBuffWithTheClauseOn)
+{
+    using namespace ConsumedByFire;
+    EXPECT_TRUE(SpendsBackdraftCharge(false, false));
+    EXPECT_TRUE(SpendsBackdraftCharge(false, true));
+    EXPECT_TRUE(SpendsBackdraftCharge(true, false));
+    EXPECT_FALSE(SpendsBackdraftCharge(true, true));
+}
+
+TEST(EnchantConsumedByFireTest, TheIdsAndClausesFollowTheDefinition)
+{
+    using namespace ConsumedByFire;
+    EXPECT_EQ(SPELL_CONSUMED_BY_FIRE_HOT_STREAK_AURA, SPELL_CONSUMED_BY_FIRE_AURA + 1);
+    EXPECT_EQ(SPELL_CONSUMED_BY_FIRE_KEEP_AURA, SPELL_CONSUMED_BY_FIRE_AURA + 2);
+    EXPECT_EQ(SPELL_CONSUMED_BY_FIRE_KEEP, SPELL_CONSUMED_BY_FIRE_AURA + 3);
+    EXPECT_EQ(CLAUSE_IMMOLATE_BACKDRAFT, 1);
+    EXPECT_EQ(CLAUSE_HOT_STREAK, 2);
+    EXPECT_EQ(CLAUSE_CORRUPTION, 3);
+    EXPECT_EQ(CLAUSE_KEEP_BACKDRAFT, 4);
+}
 }

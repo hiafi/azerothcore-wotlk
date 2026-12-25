@@ -12,27 +12,40 @@ from __future__ import annotations
 from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of
 
 ENCHANT_HOT_HANDS = 12
-SPELL_HOT_HANDS_AURA = 226420
+SPELL_HOT_HANDS_AURA = 226420       # EFFECT_0: the percent of Hot Streak's Mastery bonus the enchant takes away
+SPELL_HOT_HANDS_FREE_PYROBLAST = 226421     # hidden: Pyroblast costs no mana while Hot Streak 48108 is up
 ITEM_SCROLL_HOT_HANDS = 79210
 
 # The player spells the enchant names (first ranks).
-PYROBLAST = 11366               # Pyroblast
 HOT_STREAK = 44445              # Hot Streak, the talent (Fire row 8)
+PYROBLAST = 11366               # Pyroblast
+HOT_STREAK_PROC = 48108         # the instant, always-critical Pyroblast buff
 
-TEXTURE_PLACEHOLDER = 'Interface\\Icons\\INV_Misc_QuestionMark'
+# The numbers (CASTER-MAPPING section 4, Hot Hands; [start]).
+MASTERY_CUT_PCT = 50            # "Its Mastery bonus is halved"
 
-# Stub (W1 WP1): the clause is a placeholder. The key ability goes first in `all_of`.
+# SpellIcon.dbc id and its texture path (Hot Streak's own).
+ICON_HOT_STREAK, TEXTURE_HOT_STREAK = 2999, 'Interface\\Icons\\Ability_Mage_HotStreak'
+
+# Warden of Demonreach blocks Heating Up and Hot Streak while slotted (STAGE-W1-HANDOFF WP4), so this says so.
+WARDEN_TEXT = 'While Warden of Demonreach is slotted, Hot Streak cannot be gained and this does nothing.'
+
+
+def hot_hands_text(cut: str) -> str:
+    """The effect text; `cut` is the Mastery cut as the reader sees it (`$s1` in the tooltip, a number in the tab)."""
+    return ('Pyroblast critical strikes count toward Hot Streak, and a Pyroblast made instant by Hot Streak costs no '
+            f'mana. Hot Streak\'s Mastery bonus to Pyroblast is {cut}% lower. {WARDEN_TEXT}')
+
+
 ENCHANTS: tuple[Enchant, ...] = (
     Enchant(
         id=ENCHANT_HOT_HANDS, name='Hot Hands', item=ITEM_SCROLL_HOT_HANDS,
-        aura=SPELL_HOT_HANDS_AURA, icon=TEXTURE_PLACEHOLDER,
+        aura=SPELL_HOT_HANDS_AURA, icon=TEXTURE_HOT_STREAK,
         clauses=(
-            Clause('Hot Hands placeholder.',
-                   all_of(PYROBLAST, HOT_STREAK)),
+            Clause(hot_hands_text(str(MASTERY_CUT_PCT)), all_of(HOT_STREAK, PYROBLAST)),
         ),
     ),
 )
 
-# The spells the enchant adds: `taught_spell(enchant, spell, class_id, original)` for one the player learns,
-# `helper_spell(enchant, spell, original)` for one only cast by scripts or triggers (lib/mystic_enchants_types.py).
+# The enchant adds no spell the player learns, and none that counts as another.
 ADDED_SPELLS: tuple[AddedSpell, ...] = ()

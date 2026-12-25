@@ -18,3 +18,18 @@
 // Custom: classless enchants W1, Hot Hands: the hook functions called from other files (EnchantHotHands.h).
 
 #include "EnchantHotHands.h"
+#include "MysticEnchants.h"
+#include "SpellAuraEffects.h"
+#include "Unit.h"
+
+namespace MysticEnchants::HotHands
+{
+    float MasteryFactor(Unit const* caster)
+    {
+        if (!IsClauseActive(caster, ENCHANT_HOT_HANDS, CLAUSE_ENGINE))
+            return 1.0f;
+
+        AuraEffect const* cut = caster->GetAuraEffect(SPELL_HOT_HANDS_AURA, EFFECT_0);
+        return MasteryFactor(true, cut ? cut->GetAmount() : DEFAULT_MASTERY_CUT_PCT);
+    }
+}

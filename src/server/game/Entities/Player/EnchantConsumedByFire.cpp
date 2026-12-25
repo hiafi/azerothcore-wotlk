@@ -19,3 +19,16 @@
 // (EnchantConsumedByFire.h).
 
 #include "EnchantConsumedByFire.h"
+#include "MysticEnchants.h"
+#include "SpellInfo.h"
+#include "Unit.h"
+
+namespace MysticEnchants::ConsumedByFire
+{
+    bool ImmolateTriggersBackdraft(Unit const* owner, ProcEventInfo& eventInfo)
+    {
+        SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
+        return spellInfo && eventInfo.GetActor() == owner && TriggersBackdraft(OriginalOf(spellInfo->Id)) &&
+            IsClauseActive(owner, ENCHANT_CONSUMED_BY_FIRE, CLAUSE_IMMOLATE_BACKDRAFT);
+    }
+}

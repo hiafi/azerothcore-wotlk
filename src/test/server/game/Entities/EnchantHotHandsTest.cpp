@@ -30,4 +30,34 @@ TEST(EnchantHotHandsTest, TheAuraStartsItsIdBlock)
     EXPECT_EQ(HotHands::SPELL_HOT_HANDS_AURA,
               226400u + 20u * (ENCHANT_HOT_HANDS - ENCHANT_MIDNIGHT_FLAMES));
 }
+
+TEST(EnchantHotHandsTest, TheMasteryBonusIsHalvedOnlyWhileTheEnchantIsOn)
+{
+    EXPECT_FLOAT_EQ(HotHands::MasteryFactor(false, 50), 1.0f);
+    EXPECT_FLOAT_EQ(HotHands::MasteryFactor(true, 50), 0.5f);
+    EXPECT_FLOAT_EQ(HotHands::MasteryFactor(true, HotHands::DEFAULT_MASTERY_CUT_PCT), 0.5f);
+}
+
+TEST(EnchantHotHandsTest, TheCutIsClampedSoTheBonusNeverTurnsNegative)
+{
+    EXPECT_FLOAT_EQ(HotHands::MasteryFactor(true, 0), 1.0f);
+    EXPECT_FLOAT_EQ(HotHands::MasteryFactor(true, -20), 1.0f);
+    EXPECT_FLOAT_EQ(HotHands::MasteryFactor(true, 100), 0.0f);
+    EXPECT_FLOAT_EQ(HotHands::MasteryFactor(true, 250), 0.0f);
+}
+
+TEST(EnchantHotHandsTest, OnlyPyroblastCountsTowardHotStreak)
+{
+    EXPECT_TRUE(HotHands::CountsTowardHotStreak(11366));
+    EXPECT_FALSE(HotHands::CountsTowardHotStreak(12505));   // an old rank the player never has
+    EXPECT_FALSE(HotHands::CountsTowardHotStreak(133));     // Fireball counts through the talent's own row
+    EXPECT_FALSE(HotHands::CountsTowardHotStreak(0));
+}
+
+TEST(EnchantHotHandsTest, TheIdsFollowTheBlock)
+{
+    EXPECT_EQ(HotHands::SPELL_HOT_HANDS_FREE_PYROBLAST, HotHands::SPELL_HOT_HANDS_AURA + 1);
+    EXPECT_EQ(HotHands::SPELL_HOT_STREAK_PROC, 48108u);
+    EXPECT_EQ(HotHands::CLAUSE_ENGINE, 1);
+}
 }
