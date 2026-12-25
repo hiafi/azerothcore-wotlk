@@ -74,15 +74,16 @@ namespace MysticEnchants::Atonement
             return;
 
         // Every Grace of the priest is registered here, so no group is scanned.
-        std::vector<Player*> allies;
+        std::vector<Unit*> allies;
         for (Aura const* aura : priest->GetSingleCastAuras())
         {
             if (!IsGraceBuff(aura->GetId()))
                 continue;
 
-            Player* ally = aura->GetUnitOwner()->ToPlayer();
-            if (!ally || !ally->IsAlive() || (ally != priest && !priest->IsInSameRaidWith(ally)) ||
-                !priest->IsWithinDistInMap(ally, HEAL_RANGE) || !priest->IsFriendlyTo(ally))
+            // Grace is on whoever the priest healed: a group member, a pet, a friendly NPC or another player.
+            Unit* ally = aura->GetUnitOwner();
+            if (!ally || !ally->IsAlive() || !priest->IsWithinDistInMap(ally, HEAL_RANGE) ||
+                !priest->IsFriendlyTo(ally))
                 continue;
 
             // Two ranks of Grace can meet on one ally after a talent change.
@@ -96,7 +97,7 @@ namespace MysticEnchants::Atonement
 
         // Not a cast: HealBySpell raises no proc event and never crits, so nothing can answer this heal (no Grace, no
         // Divine Aegis, no Penance shield). The damage already holds the priest's own modifiers.
-        for (Player* ally : allies)
+        for (Unit* ally : allies)
         {
             uint32 const heal = ally->SpellHealingBonusTaken(priest, healSpell, share, HEAL);
             HealInfo healInfo(priest, ally, heal, healSpell, healSpell->GetSchoolMask());

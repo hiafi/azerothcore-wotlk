@@ -99,7 +99,7 @@ namespace MysticEnchants::Atonement
     // Renew, Prayer of Healing or Circle of Healing on `target`: one roll of the Grace talent.
     void RollGrace(Unit* caster, Unit* target);
 
-    // Heals every group or raid member (the caster included) with the caster's Grace in range for its share.
+    // Heals every friendly unit (the caster included, group or not) with the caster's Grace in range for its share.
     void HealGraced(Unit* caster, uint32 damage, int32 percent, uint32 fullAllies);
 
     // Back to the stock limit: at most one Grace of `caster` stays.
