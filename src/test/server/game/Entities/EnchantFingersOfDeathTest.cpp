@@ -31,4 +31,22 @@ TEST(EnchantFingersOfDeathTest, TheAuraStartsItsIdBlock)
     EXPECT_EQ(FingersOfDeath::SPELL_FINGERS_OF_DEATH_AURA,
               226400u + 20u * (ENCHANT_FINGERS_OF_DEATH - ENCHANT_MIDNIGHT_FLAMES));
 }
+
+TEST(EnchantFingersOfDeathTest, AGrantIsTwoCharges)
+{
+    EXPECT_EQ(FingersOfDeath::GRANTED_CHARGES, 2);
+}
+
+TEST(EnchantFingersOfDeathTest, EachIceLanceSpendsOne)
+{
+    EXPECT_EQ(FingersOfDeath::ChargesAfterSpend(2), 1);
+    EXPECT_EQ(FingersOfDeath::ChargesAfterSpend(1), 0);
+    EXPECT_EQ(FingersOfDeath::ChargesAfterSpend(0), 0);
+}
+
+TEST(EnchantFingersOfDeathTest, TwoClauses)
+{
+    EXPECT_EQ(FingersOfDeath::CLAUSE_LANCE, 1);
+    EXPECT_EQ(FingersOfDeath::CLAUSE_VAMPIRIC_TOUCH, 2);
+}
 }
