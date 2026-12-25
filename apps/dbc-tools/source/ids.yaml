@@ -885,9 +885,11 @@ reservations:
   # source/world/mystic_enchants_<pilot>.py). Spells: 226200-226219 shared pieces, then 20 per enchant, the first the
   # enchant's aura: Pure Shadow 226220, Deepening Shadow 226240, Piercing Shadow 226260, Quickened Fury 226280, Frozen
   # Chaos 226300, Disciple of Arugal 226320, Harbinger of Pestilence 226340, Ice Lash 226360, Atonement 226380;
-  # 226400-227699 later waves. Items: scrolls 79200-79208 in that order (items.csv rows, item_template in the writer's
-  # pending world SQL). SkillLineAbility: two rows per taught spell at 33000 + 2 x (spell - 226200)
-  # (lib/mystic_enchants_kit.taught_spell_rows). spell_group: twins that share one place on a target, 1320 onward.
+  # 226400-227699 later waves (stage W1: enchants 11-20 at 226400-226599, 20 each, scrolls 79209-79218; the spell
+  # amplifiers 21-28 at 226900-226979, 10 each, scrolls 79234-79241; checked free 2026-12-25). Items: scrolls
+  # 79200-79208 in that order (items.csv rows, item_template in the writer's pending world SQL). SkillLineAbility: two
+  # rows per taught spell at 33000 + 2 x (spell - 226200) (lib/mystic_enchants_kit.taught_spell_rows). spell_group:
+  # twins that share one place on a target, 1320 onward.
   # Checked free 2026-12-24: live spell_dbc tops out at 224712 and skilllineability_dbc at 32897, no item_template or
   # item_dbc row at 79200-79499, no spell_group at 1307-1389, nothing declared or reserved there on any branch (the
   # Molten Core build's spells end at 226199).

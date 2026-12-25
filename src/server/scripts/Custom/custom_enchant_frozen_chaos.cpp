@@ -106,7 +106,7 @@ class spell_custom_frozen_chaos_bolt : public SpellScript
         _started = true;
         _free = FrozenChaos::HasCharge(player);
 
-        // The last charge ran out during a cast that was then cancelled, and the cooldown is not back yet.
+        // The last charge ran out during a cast that was then canceled, and the cooldown is not back yet.
         if (!_free && FrozenChaos::RestoreCooldown(player))
             return SPELL_FAILED_NOT_READY;
 

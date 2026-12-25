@@ -28,11 +28,8 @@
 #include "ObjectGuid.h"
 #include <algorithm>
 #include <cstddef>
-#include <optional>
 
-class SpellInfo;
 class Unit;
-enum DamageEffectType : uint8;
 
 namespace MysticEnchants::Harbinger
 {
@@ -45,11 +42,7 @@ namespace MysticEnchants::Harbinger
         SPELL_HARBINGER_STACK       = 226343,   // the visible buff: 15 s, 5 stacks
         SPELL_BILE_BURST            = 226344,   // EFFECT_0 one stack's damage, EFFECT_1 the stacks (a cast value)
         SPELL_BILE_SWARM            = 226345,   // the damage over time effect on Haunt's target
-        // Never cast: one school's reading of the percent damage modifiers (BetterDonePct). Plague's Nature reading is
-        // Insect Swarm.
-        SPELL_PLAGUE_SHADOW_PROBE   = 226346,
-        SPELL_BILE_SHADOW_PROBE     = 226347,
-        SPELL_BILE_NATURE_PROBE     = 226348,
+        // 226346-226348 are unused (stage W1 removed the better-school probes: both schools' bonuses count).
         SPELL_INSECT_SWARM          = 5570,
         SPELL_INSECT_SWARM_COPY     = 200352,
     };
@@ -73,34 +66,12 @@ namespace MysticEnchants::Harbinger
 
     // ---- pure rules ----
 
-    // The spells that take the better of the Shadow and the Nature modifiers.
+    // The enchant's Shadow and Nature damage: Plague, its copy, the burst and the swarm (Haunt's bonus reaches them in
+    // custom_enchant_harbinger.cpp).
     constexpr bool IsPlagueDamage(uint32 spellId)
     {
         return spellId == SPELL_PLAGUE || spellId == SPELL_PLAGUE_COPY || spellId == SPELL_BILE_BURST ||
             spellId == SPELL_BILE_SWARM;
-    }
-
-    struct Probes
-    {
-        uint32 nature = 0;
-        uint32 shadow = 0;
-    };
-
-    // The two single-school spells `spellId`'s percent modifiers are read through; zeros for any other spell. A probe
-    // is never a Plague damage spell itself, so the reading does not recurse.
-    constexpr Probes ProbesOf(uint32 spellId)
-    {
-        switch (spellId)
-        {
-            case SPELL_PLAGUE:
-            case SPELL_PLAGUE_COPY:
-                return { SPELL_INSECT_SWARM, SPELL_PLAGUE_SHADOW_PROBE };
-            case SPELL_BILE_BURST:
-            case SPELL_BILE_SWARM:
-                return { SPELL_BILE_NATURE_PROBE, SPELL_BILE_SHADOW_PROBE };
-            default:
-                return {};
-        }
     }
 
     // What Swarming Rot spreads from a tick of `spellId`: a Plague spreads as a Plague. 0 for the copies (a copy never
@@ -138,14 +109,6 @@ namespace MysticEnchants::Harbinger
 
     // Whether a tick of `spellId` spreads through `caster`'s Swarming Rot: a Plague, while the enchant is on.
     bool PlagueSpreads(Unit const* caster, uint32 spellId);
-
-    // Unit::SpellPctDamageModsDone of a Plague damage spell: the higher of its Nature and its Shadow reading, never
-    // both. Empty for every other spell.
-    std::optional<float> BetterDonePct(Unit* caster, Unit* victim, SpellInfo const* spellInfo,
-                                       DamageEffectType damagetype);
-
-    // The same for the percent damage taken auras on `victim`.
-    float BetterTakenPct(Unit const* victim);
 }
 
 #endif

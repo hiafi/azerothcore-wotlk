@@ -76,6 +76,26 @@ namespace MysticEnchants
         ENCHANT_HARBINGER           = 8,
         ENCHANT_ICE_LASH            = 9,
         ENCHANT_ATONEMENT           = 10,
+        // Classless enchants W1 (apps/dbc-tools/lib/mystic_enchants_w1/): ten caster enchants, then the eight spell
+        // amplifiers
+        ENCHANT_MIDNIGHT_FLAMES         = 11,
+        ENCHANT_HOT_HANDS               = 12,
+        ENCHANT_WARDEN                  = 13,
+        ENCHANT_SNOWBLIND               = 14,
+        ENCHANT_FINGERS_OF_DEATH        = 15,
+        ENCHANT_CONSUMED_BY_FIRE        = 16,
+        ENCHANT_CONTROLLED_BURN         = 17,
+        ENCHANT_FROST_BOMB              = 18,
+        ENCHANT_BURNING_DARKNESS        = 19,
+        ENCHANT_HARBINGER_OF_FLAME      = 20,
+        ENCHANT_AMP_SHADOW_BOLT         = 21,
+        ENCHANT_AMP_ARCANE_MISSILES     = 22,
+        ENCHANT_AMP_FROSTBOLT           = 23,
+        ENCHANT_AMP_CHAOS_BOLT          = 24,
+        ENCHANT_AMP_HAUNT               = 25,
+        ENCHANT_AMP_WRATH               = 26,
+        ENCHANT_AMP_LAVA_LASH           = 27,
+        ENCHANT_AMP_SMITE               = 28,
     };
 
     // The Evoker's clauses (1-based, the order of the definitions and of the mask bits).

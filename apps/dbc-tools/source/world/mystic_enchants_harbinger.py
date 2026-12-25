@@ -6,8 +6,8 @@ Classless enchants P1, Harbinger of Pestilence: the spells
 - 226341 Plague (taught) and 226342 its Swarming Rot copy: Insect Swarm 5570 and its copy 200352 with the school Shadow
   and Nature. Same class set, mask, potency and duration. The four share spell_group 1320, exclusive per caster.
 - 226343 the visible stack buff; 226344 the burst; 226345 the swarm it leaves.
-- 226346-226348 are never cast. The core takes the better of a Shadow and a Nature reading of the percent damage
-  modifiers, and reads each through a single-school spell with the same class set and mask.
+- 226346-226348 are unused (stage W1 removed the better-school rule: Plague counts both schools' bonuses like any
+  two-school spell).
 """
 
 from lib import mystic_enchants_kit as kit
@@ -51,8 +51,8 @@ plague_226341 = spell(
           'school Shadow and Nature (40): same cost, range, class mask, potency, duration and look. Scripts: the relic '
           'bonus and the copy removal of Insect Swarm.',
     raw_overrides=kit_raw(
-        'Infests the enemy target with plague, causing {pot1.total} Shadow and Nature damage over $d. Uses the better '
-        'of your Shadow and Nature damage bonuses.\n\nCounts as Insect Swarm: an enemy holds only one of the two from '
+        'Infests the enemy target with plague, causing {pot1.total} Shadow and Nature damage over $d.'
+        '\n\nCounts as Insect Swarm: an enemy holds only one of the two from '
         'you.', _PLAGUE_AURA_TEXT, instant=True, AttributesEx2=0x80000, AttributesEx6=0x800000, DefenseType=1,
         PreventionType=1, InterruptFlags=8, ProcChance=101, ShapeshiftMask=0x40000000, SpellClassSet=FAMILY_DRUID,
         SpellClassMask_1=INSECT_SWARM_MASK, SpellLevel=SPELL_LEVEL_SWARM, SpellVisualID_1=VISUAL_INSECT_SWARM,
@@ -149,19 +149,3 @@ scripted_by(harbinger_226340, 'spell_enchant_harbinger_aura')
 scripted_by(P.WRATH, 'spell_enchant_harbinger_wrath')
 scripted_by(P.HAUNT, 'spell_enchant_harbinger_haunt')
 
-
-def _probe(spell_id: int, school: School, **raw):
-    return spell(
-        id=spell_id, name='Plague (modifier reading)', school=school, attributes=kit.ATTR0_DO_NOT_DISPLAY,
-        cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_ANY,
-        effects=[Effect(type=EffectType.DUMMY, implicit_target_a=TARGET_UNIT_TARGET_ENEMY)], spell_icon_id=ICON_PLAGUE,
-        notes='Classless enchants P1, Harbinger of Pestilence: never cast. One school\'s reading of the percent damage '
-              'modifiers (MysticEnchants::Harbinger::BetterDonePct).',
-        raw_overrides=kit_raw(instant=True, DefenseType=1, **raw),
-    )
-
-
-plague_shadow_probe_226346 = _probe(P.SPELL_PLAGUE_SHADOW_PROBE, School.SHADOW, SpellClassSet=FAMILY_DRUID,
-                                    SpellClassMask_1=INSECT_SWARM_MASK)
-bile_shadow_probe_226347 = _probe(P.SPELL_BILE_SHADOW_PROBE, School.SHADOW)
-bile_nature_probe_226348 = _probe(P.SPELL_BILE_NATURE_PROBE, School.NATURE)

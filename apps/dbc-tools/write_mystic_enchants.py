@@ -7,13 +7,19 @@ the server.
   shipped in patch-X by `build_patch_x.py`, listed in its TOC_LISTED): `MYSTIC_ENCHANTS[id] = { name, item, aura, icon,
   clauses = { text, ... }, requires = { ... } }` for the Mystic tab. `requires` is informational (LUA_HEADER has its
   shape); the tab colors a clause from the server's usable clause mask (CMYS `LIB`).
-- `data/sql/updates/pending_db_world/rev_classless_ui_p1_enchants.sql` (`--sql`): the world tables `mystic_enchant`,
+- `data/sql/updates/pending_db_world/rev_classless_ui_w1_enchants.sql` (`--sql`): the world tables `mystic_enchant`,
   `mystic_enchant_clause`, `mystic_enchant_clause_aura` and `mystic_enchant_spell` the server loads at startup
   (`MysticEnchants::LoadDefinitions`), and each scroll's `item_template` row (dbc-tools' item_template() only edits
   existing rows; the Item.dbc / item_dbc row is `source/items.csv`). It drops and recreates the tables, so once this
   file has shipped the next change gets a new file name as the `--sql` default (an applied update is never edited).
-  The name must sort after every earlier file that creates these tables (`rev_classless_ui_h4_enchants.sql`): the
-  updater applies pending files in name order, so on a new database the last name wins.
+  The name must sort after every earlier file that creates these tables (`rev_classless_ui_h4_enchants.sql`,
+  `rev_classless_ui_p1_enchants.sql`): the updater applies pending files in name order, so on a new database the last
+  name wins.
+- Each file is a full rewrite of every enchant, not a diff (stage W1 decision). A new database applies h4, p1, then w1:
+  each drops and recreates the four tables, so the last one alone decides their content. A database that already has
+  p1 applies only the newer file, with the same result. The scrolls' `item_template` rows are upserts of every scroll,
+  so they end the same either way, and no row is ever deleted. An earlier file stays byte-identical once applied (an
+  applied update is never edited), so it keeps the older data and the newest file corrects it.
 
     python3 write_mystic_enchants.py [--check] [--out PATH] [--sql PATH]
 
@@ -34,7 +40,7 @@ from lib import mystic_enchants_data as M  # noqa: E402
 
 REPO_ROOT = TOOL_ROOT.parent.parent
 OUT_PATH = REPO_ROOT / "client" / "ui-overrides" / "Interface" / "FrameXML" / "MysticEnchantData.lua"
-SQL_PATH = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_classless_ui_p1_enchants.sql"
+SQL_PATH = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_classless_ui_w1_enchants.sql"
 
 CLASS_IDS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 11)   # the classes with a Hero spellbook tab (lib/hero_abilities.py)
 

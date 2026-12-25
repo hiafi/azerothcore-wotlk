@@ -1,5 +1,5 @@
 """
-Classless enchants P1, Pure Shadow and its three amplifiers: ids, numbers and definitions
+Classless enchants P1, Pure Shadow, its two amplifiers and Quickened Fury: ids, numbers and definitions
 (`.agents/plans/classless-fusions/classless-fusions.PILOT-MAPPING.md`). The spells are
 `source/world/mystic_enchants_pure_shadow.py`, the server side `src/server/game/Entities/Player/EnchantPureShadow.h` and
 `src/server/scripts/Custom/custom_enchant_pure_shadow.cpp`.
@@ -86,25 +86,27 @@ ENCHANTS: tuple[Enchant, ...] = (
         id=ENCHANT_DEEPENING_SHADOW, name='Deepening Shadow', item=ITEM_SCROLL_DEEPENING_SHADOW,
         aura=SPELL_DEEPENING_SHADOW_AURA, icon=TEXTURE_DEEPENING_SHADOW,
         clauses=(
-            Clause(f'{DEEPENING_TEXT} Requires the enchant Pure Shadow.', all_of(enchant_on(ENCHANT_PURE_SHADOW))),
+            Clause(DEEPENING_TEXT, all_of(enchant_on(ENCHANT_PURE_SHADOW))),
         ),
     ),
     Enchant(
         id=ENCHANT_PIERCING_SHADOW, name='Piercing Shadow', item=ITEM_SCROLL_PIERCING_SHADOW,
         aura=SPELL_PIERCING_SHADOW_AURA, icon=TEXTURE_PIERCING_SHADOW,
         clauses=(
-            Clause(f'{PIERCING_TEXT} Requires the enchant Pure Shadow.', all_of(enchant_on(ENCHANT_PURE_SHADOW))),
+            Clause(PIERCING_TEXT, all_of(enchant_on(ENCHANT_PURE_SHADOW))),
         ),
     ),
     Enchant(
         id=ENCHANT_QUICKENED_FURY, name='Quickened Fury', item=ITEM_SCROLL_QUICKENED_FURY,
         aura=SPELL_QUICKENED_FURY_AURA, icon=TEXTURE_QUICKENED_FURY,
         clauses=(
-            Clause(f'{FURY_TEXT} Requires the enchant Pure Shadow.',
-                   all_of(enchant_on(ENCHANT_PURE_SHADOW), SHADOWBURN, SHADOWFURY)),
+            # Stage W1 (user 2026-12-25): a spell amplifier of Shadowburn, it no longer needs Pure Shadow.
+            Clause(FURY_TEXT, all_of(SHADOWBURN, SHADOWFURY)),
         ),
     ),
 )
+
+# The Mystic tab shows each clause's requirements on their own line, so the texts do not repeat them.
 
 # The enchants add no spell the player learns, and none that counts as another.
 ADDED_SPELLS: tuple[AddedSpell, ...] = ()

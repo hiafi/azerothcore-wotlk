@@ -38,7 +38,7 @@
 #include "DruidMechanics.h" // Custom: druid-rework Balance pass (CORE-AUDIT row 1)
 #include "DynamicVisibility.h"
 #include "EnchantAtonement.h" // Custom: classless enchants P1, Atonement
-#include "EnchantHarbinger.h" // Custom: classless enchants P1 (Plague takes one school's modifiers)
+#include "EnchantControlledBurn.h" // Custom: classless enchants W1, Controlled Burn
 #include "EnchantIceLash.h" // Custom: classless enchants P1 (Ice Lash always crits with Fingers of Frost)
 #include "Errors.h"
 #include "GameObjectAI.h"
@@ -8406,10 +8406,6 @@ float Unit::SpellPctDamageModsDone(Unit* victim, SpellInfo const* spellProto, Da
     if (!spellProto || !victim || damagetype == DIRECT_DAMAGE)
         return 1.0f;
 
-    // Custom: classless enchants P1 - Plague damage takes the better of its Shadow and Nature modifiers, never both
-    if (std::optional<float> const pct = MysticEnchants::Harbinger::BetterDonePct(this, victim, spellProto, damagetype))
-        return *pct;
-
     // Some spells don't benefit from done mods
     if (spellProto->HasAttribute(SPELL_ATTR3_IGNORE_CASTER_MODIFIERS))
         return 1.0f;
@@ -8878,10 +8874,6 @@ uint32 Unit::SpellDamageBonusTaken(Unit* caster, SpellInfo const* spellProto, ui
     // multiplicative bonus, for example Dispersion + Shadowform (0.10*0.85=0.085)
     TakenTotalMod *= GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN, spellProto->GetSchoolMask());
 
-    // Custom: classless enchants P1 - Plague damage takes the better of its Shadow and Nature modifiers, never both
-    if (MysticEnchants::Harbinger::IsPlagueDamage(spellProto->Id))
-        TakenTotalMod = MysticEnchants::Harbinger::BetterTakenPct(this);
-
     // Custom: Versatility reduces damage taken at half rate
     if (IsPlayer())
         TakenTotalMod *= 1.0f - ToPlayer()->GetVersatilityPercentage() / 200.0f;
@@ -8902,6 +8894,7 @@ uint32 Unit::SpellDamageBonusTaken(Unit* caster, SpellInfo const* spellProto, ui
             return false;
         });
     }
+    MysticEnchants::ControlledBurn::ApplyFireTaken(this, caster, spellProto, TakenTotalMod); // Custom: Controlled Burn
 
     if (uint64 mechanicMask = spellProto->GetAllEffectsMechanicMask())
     {

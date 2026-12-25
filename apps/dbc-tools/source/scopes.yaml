@@ -102,7 +102,15 @@ scopes:
     reservations: [mystic_enchants_2]
     sources: [world/mystic_enchants_pure_shadow.py, world/mystic_enchants_frozen_chaos.py,
               world/mystic_enchants_arugal.py, world/mystic_enchants_harbinger.py, world/mystic_enchants_ice_lash.py,
-              world/mystic_enchants_atonement.py]
+              world/mystic_enchants_atonement.py, world/mystic_enchants_midnight_flames.py,
+              world/mystic_enchants_hot_hands.py, world/mystic_enchants_warden.py, world/mystic_enchants_snowblind.py,
+              world/mystic_enchants_fingers_of_death.py, world/mystic_enchants_consumed_by_fire.py,
+              world/mystic_enchants_controlled_burn.py, world/mystic_enchants_frost_bomb.py,
+              world/mystic_enchants_burning_darkness.py, world/mystic_enchants_harbinger_of_flame.py,
+              world/mystic_enchants_amp_shadow_bolt.py, world/mystic_enchants_amp_arcane_missiles.py,
+              world/mystic_enchants_amp_frostbolt.py, world/mystic_enchants_amp_chaos_bolt.py,
+              world/mystic_enchants_amp_haunt.py, world/mystic_enchants_amp_wrath.py,
+              world/mystic_enchants_amp_lava_lash.py, world/mystic_enchants_amp_smite.py]
 
 # Reservations no scope owns: a pool whose ids belong to whichever declaration minted them (the item effect spell
 # copies of `item_spell_copy` sit in `items`, `item_copies`, `item_copies_2` and `item_copies_3`, each owned by the

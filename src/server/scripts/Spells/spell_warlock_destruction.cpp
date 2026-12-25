@@ -35,6 +35,10 @@
  */
 
 #include "CooldownMechanics.h"
+#include "EnchantAmpChaosBolt.h" // Custom: classless enchants W1 (Lingering Chaos: a bigger, rolling Chaotic Burn)
+#include "EnchantBurningDarkness.h" // Custom: classless enchants W1 (stacks for the next Conflagrate)
+#include "EnchantConsumedByFire.h" // Custom: classless enchants W1 (Immolate triggers Backdraft)
+#include "EnchantControlledBurn.h" // Custom: classless enchants W1 (Chaos Bolt saves Immolate from Conflagrate)
 #include "SpellHistory.h"
 #include "WarlockMechanics.h"
 #include "Cell.h"
@@ -106,8 +110,10 @@ namespace
         if (perTick <= 0)
             return;
 
+        int32 const burnLeft = MysticEnchants::AmpChaosBolt::BurnLeft(caster, target); // Custom: Lingering Chaos
         caster->CastCustomSpell(Warlock::SPELL_CHAOTIC_BURN, SPELLVALUE_BASE_POINT0, perTick, target,
             TRIGGERED_FULL_MASK);
+        MysticEnchants::AmpChaosBolt::OnBurnCast(caster, target, perTick, burnLeft); // Custom: Lingering Chaos
     }
 
     // Conflagrate's BeforeHit (§7.3): the *full-duration* total of a periodic effect - its live
@@ -487,6 +493,7 @@ class spell_warl_conflagrate : public SpellScript
         // ticks landing after Chaotic Burn's own 6 s window expires.
         if (target->HasAura(Warlock::SPELL_CHAOTIC_BURN, caster->GetGUID()))
             mult *= 1.2f;
+        mult *= MysticEnchants::BurningDarkness::SpendConflagrateStacks(caster); // Custom: Burning Darkness
 
         // Conflagrate copies a share of the consumed DoT's full-duration total. The shares come from dbc-tools
         // (user ruling 2026-10-08): spell 17962 effect 3 (EFFECT_2) = direct share %, effect 2 (EFFECT_1) = follow-up
@@ -526,6 +533,10 @@ class spell_warl_conflagrate : public SpellScript
 
         // Glyph of Conflagrate keeps the consumed DoT alive (§11 Q7 default).
         if (caster->HasAura(SPELL_GLYPH_OF_CONFLAGRATE))
+            return;
+
+        // Custom: classless enchants W1, Controlled Burn - an Immolate saved by Chaos Bolt survives this Conflagrate.
+        if (_consumedSpellId == Warlock::SPELL_IMMOLATE && MysticEnchants::ControlledBurn::UseSave(caster, target))
             return;
 
         target->RemoveAura(_consumedSpellId, caster->GetGUID());
@@ -1077,6 +1088,10 @@ class spell_warl_backdraft : public AuraScript
         Spell const* procSpell = eventInfo.GetProcSpell();
         if (procSpell && procSpell->IsTriggered())
             return false;
+
+        // Custom: classless enchants W1, Consumed by Fire - Immolate triggers Backdraft while its clause is active.
+        if (MysticEnchants::ConsumedByFire::ImmolateTriggersBackdraft(GetUnitOwner(), eventInfo))
+            return true;
 
         SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
         if (!spellInfo)
