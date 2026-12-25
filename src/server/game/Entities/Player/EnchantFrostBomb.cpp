@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-// Custom: classless enchants W1, Frost Bomb: the hook functions called from other files (EnchantFrostBomb.h).
+// Custom: classless enchants W1, Frost Bomb: the hook functions called from other files (EnchantFrostBomb.h). There are
+// none: every hook is a script in src/server/scripts/Custom/custom_enchant_frost_bomb.cpp.
 
 #include "EnchantFrostBomb.h"
