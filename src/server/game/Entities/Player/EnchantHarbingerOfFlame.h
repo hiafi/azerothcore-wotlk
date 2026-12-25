@@ -23,6 +23,10 @@
 // apps/dbc-tools/source/world/mystic_enchants_harbinger_of_flame.py, the scripts
 // src/server/scripts/Custom/custom_enchant_harbinger_of_flame.cpp. The pure rules take plain values, so they are unit
 // tested without the world (src/test/server/game/Entities/EnchantHarbingerOfFlameTest.cpp).
+//
+// Any damaging spell or ability, melee and ranged attacks included, has a chance to ignite the target, once per
+// 4 sec per target and caster. The proc is a family-0 spell_proc row on the enchant aura (no periodic ticks, no
+// triggered spells); the script checks the clause, the enchant's own spells and the target's mark.
 
 #include "Define.h"
 
@@ -31,8 +35,31 @@ namespace MysticEnchants::HarbingerOfFlame
     // apps/dbc-tools/lib/mystic_enchants_w1/harbinger_of_flame.py
     enum Spells : uint32
     {
-        SPELL_HARBINGER_OF_FLAME_AURA = 226580,
+        SPELL_HARBINGER_OF_FLAME_AURA   = 226580,   // also the proc aura
+        SPELL_HARBINGER_IGNITE          = 226581,   // the Fire hit and DoT
+        SPELL_HARBINGER_KINDLE          = 226582,   // the visible buff: more Fire damage
+        SPELL_HARBINGER_MARK            = 226583,   // hidden, on the target, per caster: the 4 sec limit
     };
+
+    // 1-based, the order of the definitions.
+    enum Clauses : uint8
+    {
+        CLAUSE_IGNITE = 1,
+    };
+
+    // ---- pure rules ----
+
+    // A spell of this enchant: it never sets off another ignite.
+    constexpr bool IsOwnSpell(uint32 spellId)
+    {
+        return spellId >= SPELL_HARBINGER_OF_FLAME_AURA && spellId <= SPELL_HARBINGER_MARK;
+    }
+
+    // Whether a hit may ignite: not the enchant's own fire, and the target holds no mark from this caster.
+    constexpr bool CanIgnite(uint32 spellId, bool targetMarked)
+    {
+        return !IsOwnSpell(spellId) && !targetMarked;
+    }
 }
 
 #endif

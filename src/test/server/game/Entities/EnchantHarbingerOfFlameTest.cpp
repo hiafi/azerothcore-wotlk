@@ -25,10 +25,37 @@
 namespace
 {
 using namespace MysticEnchants;
+using namespace MysticEnchants::HarbingerOfFlame;
 
 TEST(EnchantHarbingerOfFlameTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(HarbingerOfFlame::SPELL_HARBINGER_OF_FLAME_AURA,
               226400u + 20u * (ENCHANT_HARBINGER_OF_FLAME - ENCHANT_MIDNIGHT_FLAMES));
+}
+
+TEST(EnchantHarbingerOfFlameTest, ItsOwnSpellsNeverIgnite)
+{
+    for (uint32 spell : { SPELL_HARBINGER_OF_FLAME_AURA, SPELL_HARBINGER_IGNITE, SPELL_HARBINGER_KINDLE,
+                          SPELL_HARBINGER_MARK })
+    {
+        EXPECT_TRUE(IsOwnSpell(spell)) << spell;
+        EXPECT_FALSE(CanIgnite(spell, false)) << spell;
+    }
+}
+
+TEST(EnchantHarbingerOfFlameTest, OtherHitsIgniteUnlessMarked)
+{
+    // An auto attack (no spell), Fireball, Mortal Strike, Harbinger of Pestilence's burst, the ids around the block.
+    for (uint32 spell : { 0u, 133u, 12294u, 226344u, 226579u, 226584u })
+    {
+        EXPECT_FALSE(IsOwnSpell(spell)) << spell;
+        EXPECT_TRUE(CanIgnite(spell, false)) << spell;
+        EXPECT_FALSE(CanIgnite(spell, true)) << spell;
+    }
+}
+
+TEST(EnchantHarbingerOfFlameTest, TheClauseIsTheFirst)
+{
+    EXPECT_EQ(CLAUSE_IGNITE, 1);
 }
 }
