@@ -14,21 +14,34 @@ from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of
 
 ENCHANT_AMP_ARCANE_MISSILES = 22
 SPELL_AMP_ARCANE_MISSILES_AURA = 226910
+SPELL_AMP_ARCANE_MISSILES_BUFF = 226911     # the visible stacks: crit chance of the channel's later missiles
 ITEM_SCROLL_AMP_ARCANE_MISSILES = 79235
 
 # The player spells the enchant names (first ranks).
 ARCANE_MISSILES = 5143          # Arcane Missiles, the channel (its missile is 7268)
+SHADOW_MISSILES = 226321        # Disciple of Arugal's Arcane Missiles (its missile is 226322)
+CHANNELS = (ARCANE_MISSILES, SHADOW_MISSILES)
 
-TEXTURE_PLACEHOLDER = 'Interface\\Icons\\INV_Misc_QuestionMark'
+CRIT_PCT_PER_MISSILE = 10       # [start]
+MISSILES_PER_CHANNEL = 5        # 5 s / 1 s, and 2.5 s / 0.5 s under Missile Barrage
+MAX_STACKS = MISSILES_PER_CHANNEL - 1   # the last missile has four before it
+BUFF_DURATION_S = 6             # outlasts the 5 s channel; the channel's end removes it
 
-# Stub (W1 WP1): the clause is a placeholder. The key ability goes first in `all_of`.
+ICON, TEXTURE = 225, 'Interface\\Icons\\Spell_Nature_StarFall'     # Arcane Missiles' own icon
+
+
+def focused_barrage_text(pct: str) -> str:
+    return (f'Each missile your Arcane Missiles fires raises the critical strike chance of the later missiles in the '
+            f'same channel by {pct}%, up to {MAX_STACKS} times. A new channel starts over. Shadow Missiles counts as '
+            'Arcane Missiles.')
+
+
 ENCHANTS: tuple[Enchant, ...] = (
     Enchant(
         id=ENCHANT_AMP_ARCANE_MISSILES, name='Focused Barrage', item=ITEM_SCROLL_AMP_ARCANE_MISSILES,
-        aura=SPELL_AMP_ARCANE_MISSILES_AURA, icon=TEXTURE_PLACEHOLDER,
+        aura=SPELL_AMP_ARCANE_MISSILES_AURA, icon=TEXTURE,
         clauses=(
-            Clause('Focused Barrage placeholder.',
-                   all_of(ARCANE_MISSILES)),
+            Clause(focused_barrage_text(str(CRIT_PCT_PER_MISSILE)), all_of(ARCANE_MISSILES)),
         ),
     ),
 )

@@ -30,5 +30,21 @@ TEST(EnchantAmpArcaneMissilesTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(AmpArcaneMissiles::SPELL_AMP_ARCANE_MISSILES_AURA,
               226900u + 10u * (ENCHANT_AMP_ARCANE_MISSILES - ENCHANT_AMP_SHADOW_BOLT));
+    EXPECT_EQ(AmpArcaneMissiles::SPELL_AMP_ARCANE_MISSILES_BUFF, AmpArcaneMissiles::SPELL_AMP_ARCANE_MISSILES_AURA + 1);
+}
+
+// Each missile launches with one stack per missile of the same channel before it: 0, 1, 2, 3, 4 for five missiles.
+TEST(EnchantAmpArcaneMissilesTest, EachMissileGainsFromTheEarlierOnes)
+{
+    for (uint32 fired = 0; fired < 5; ++fired)
+        EXPECT_EQ(AmpArcaneMissiles::StacksBeforeMissile(fired), fired);
+}
+
+// A longer channel (a lingering refresh) never goes past the cap.
+TEST(EnchantAmpArcaneMissilesTest, TheStacksStopAtFour)
+{
+    EXPECT_EQ(AmpArcaneMissiles::MAX_STACKS, 4);
+    EXPECT_EQ(AmpArcaneMissiles::StacksBeforeMissile(5), 4);
+    EXPECT_EQ(AmpArcaneMissiles::StacksBeforeMissile(1000), 4);
 }
 }

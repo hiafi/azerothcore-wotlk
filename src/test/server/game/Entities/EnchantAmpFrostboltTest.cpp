@@ -30,5 +30,15 @@ TEST(EnchantAmpFrostboltTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(AmpFrostbolt::SPELL_AMP_FROSTBOLT_AURA,
               226900u + 10u * (ENCHANT_AMP_FROSTBOLT - ENCHANT_AMP_SHADOW_BOLT));
+    EXPECT_EQ(AmpFrostbolt::SPELL_AMP_FROSTBOLT_BUFF, AmpFrostbolt::SPELL_AMP_FROSTBOLT_AURA + 1);
+}
+
+// Only a Frostbolt crit grants the buff; the script passes OriginalOf, so a spell that counts as Frostbolt grants too.
+TEST(EnchantAmpFrostboltTest, OnlyAFrostboltCritGrants)
+{
+    EXPECT_TRUE(AmpFrostbolt::GrantsBuff(116, true));
+    EXPECT_FALSE(AmpFrostbolt::GrantsBuff(116, false));
+    EXPECT_FALSE(AmpFrostbolt::GrantsBuff(30455, true));   // Ice Lance
+    EXPECT_FALSE(AmpFrostbolt::GrantsBuff(59638, true));   // Mirror Image's Frostbolt
 }
 }

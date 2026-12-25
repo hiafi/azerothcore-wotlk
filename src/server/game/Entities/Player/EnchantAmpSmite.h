@@ -31,8 +31,20 @@ namespace MysticEnchants::AmpSmite
     // apps/dbc-tools/lib/mystic_enchants_w1/amp_smite.py
     enum Spells : uint32
     {
-        SPELL_AMP_SMITE_AURA = 226970,
+        SPELL_AMP_SMITE_AURA = 226970,  // EFFECT_0: the seconds each Smite takes off Holy Fire's cooldown
+        SPELL_SMITE          = 585,     // single rank; a spell that counts as it (OriginalOf) cuts too
+        SPELL_HOLY_FIRE      = 14914,   // single rank, alone in category 451; its cooldown is the one cut
     };
+
+    constexpr uint8 CLAUSE = 1;
+
+    // A finished cast cuts Holy Fire's cooldown when it is, or counts as, Smite (`original` is OriginalOf of its id).
+    // Once per cast, hit or miss. The cut itself waits past the GCD like Molten Lash's
+    // (AmpLavaLash::CutCooldownPastGcd).
+    constexpr bool CutsHolyFire(uint32 original)
+    {
+        return original == SPELL_SMITE;
+    }
 }
 
 #endif

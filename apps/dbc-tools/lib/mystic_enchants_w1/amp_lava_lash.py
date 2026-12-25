@@ -12,22 +12,26 @@ from __future__ import annotations
 from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of
 
 ENCHANT_AMP_LAVA_LASH = 27
-SPELL_AMP_LAVA_LASH_AURA = 226960
+SPELL_AMP_LAVA_LASH_AURA = 226960   # EFFECT_0: the seconds a crit takes off the cooldown
 ITEM_SCROLL_AMP_LAVA_LASH = 79240
 
 # The player spells the enchant names (first ranks).
 LAVA_LASH = 60103               # Lava Lash
+ICE_LASH = 226361               # Ice Lash's Lava Lash (counts as Lava Lash, its own cooldown)
 
-TEXTURE_PLACEHOLDER = 'Interface\\Icons\\INV_Misc_QuestionMark'
+COOLDOWN_CUT_S = 2              # [start]
 
-# Stub (W1 WP1): the clause is a placeholder. The key ability goes first in `all_of`.
+ICON, TEXTURE = 3741, 'Interface\\Icons\\Ability_Shaman_Lavalash'   # Lava Lash's own icon
+
+MOLTEN_LASH_TEXT = (f'Your Lava Lash critical strikes cut its cooldown by {COOLDOWN_CUT_S} sec. Ice Lash counts as '
+                    'Lava Lash and cuts its own cooldown.')
+
 ENCHANTS: tuple[Enchant, ...] = (
     Enchant(
         id=ENCHANT_AMP_LAVA_LASH, name='Molten Lash', item=ITEM_SCROLL_AMP_LAVA_LASH,
-        aura=SPELL_AMP_LAVA_LASH_AURA, icon=TEXTURE_PLACEHOLDER,
+        aura=SPELL_AMP_LAVA_LASH_AURA, icon=TEXTURE,
         clauses=(
-            Clause('Molten Lash placeholder.',
-                   all_of(LAVA_LASH)),
+            Clause(MOLTEN_LASH_TEXT, all_of(LAVA_LASH)),
         ),
     ),
 )

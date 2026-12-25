@@ -25,6 +25,7 @@
 // tested without the world (src/test/server/game/Entities/EnchantAmpArcaneMissilesTest.cpp).
 
 #include "Define.h"
+#include <algorithm>
 
 namespace MysticEnchants::AmpArcaneMissiles
 {
@@ -32,7 +33,21 @@ namespace MysticEnchants::AmpArcaneMissiles
     enum Spells : uint32
     {
         SPELL_AMP_ARCANE_MISSILES_AURA = 226910,
+        SPELL_AMP_ARCANE_MISSILES_BUFF = 226911,    // the visible stacks: +10% missile crit chance each
+        SPELL_ARCANE_MISSILES          = 5143,      // the channel; Shadow Missiles 226321 counts as it
     };
+
+    constexpr uint8 CLAUSE = 1;
+
+    // A channel fires five missiles (also under Missile Barrage), so the last one has four before it.
+    constexpr uint8 MAX_STACKS = 4;
+
+    // The stacks a missile launches with: one per missile the same channel fired before it, up to MAX_STACKS. The
+    // first missile has none.
+    constexpr uint8 StacksBeforeMissile(uint32 missilesFired)
+    {
+        return uint8(std::min<uint32>(missilesFired, MAX_STACKS));
+    }
 }
 
 #endif

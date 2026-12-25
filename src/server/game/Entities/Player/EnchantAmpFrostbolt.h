@@ -32,7 +32,17 @@ namespace MysticEnchants::AmpFrostbolt
     enum Spells : uint32
     {
         SPELL_AMP_FROSTBOLT_AURA = 226920,
+        SPELL_AMP_FROSTBOLT_BUFF = 226921,  // one charge: the next Frostbolt casts 25% faster
+        SPELL_FROSTBOLT          = 116,     // single rank; a spell that counts as it (OriginalOf) grants too
     };
+
+    constexpr uint8 CLAUSE = 1;
+
+    // A cast grants the buff when it crit and is, or counts as, Frostbolt (`original` is OriginalOf of its id).
+    constexpr bool GrantsBuff(uint32 original, bool crit)
+    {
+        return crit && original == SPELL_FROSTBOLT;
+    }
 }
 
 #endif

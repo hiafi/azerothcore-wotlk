@@ -18,6 +18,52 @@
 // Custom: classless enchants W1, Molten Lash: the scripts (EnchantAmpLavaLash.h). Every effect is gated by
 // MysticEnchants::IsClauseActive.
 
+#include "EnchantAmpLavaLash.h"
+#include "MysticEnchants.h"
+#include "Player.h"
+#include "ScriptMgr.h"
+#include "SpellAuraEffects.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
+#include "SpellScript.h"
+
+using namespace MysticEnchants;
+
+// 226960 - Molten Lash, the slotted enchant. Its spell_proc row fires once per melee ability cast (phase CAST, after
+// the cooldown started) that crit. Lava Lash and Ice Lash (which counts as it) each cut their own cooldown by EFFECT_0
+// seconds, beside Volcanic Eruption's reset.
+class spell_custom_amp_lava_lash_enchant : public AuraScript
+{
+    PrepareAuraScript(spell_custom_amp_lava_lash_enchant);
+
+    bool CheckProc(ProcEventInfo& eventInfo)
+    {
+        SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
+        return spellInfo &&
+            AmpLavaLash::CutsCooldown(OriginalOf(spellInfo->Id), (eventInfo.GetHitMask() & PROC_HIT_CRITICAL) != 0) &&
+            IsClauseActive(GetTarget(), ENCHANT_AMP_LAVA_LASH, AmpLavaLash::CLAUSE);
+    }
+
+    void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
+    {
+        PreventDefaultAction();
+        SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
+        int32 const cutS = aurEff->GetAmount();
+        if (cutS <= 0)
+            return;
+
+        AmpLavaLash::CutCooldownPastGcd(GetTarget()->ToPlayer(), spellInfo, spellInfo->Id,
+            uint32(cutS) * IN_MILLISECONDS, ENCHANT_AMP_LAVA_LASH, AmpLavaLash::CLAUSE);
+    }
+
+    void Register() override
+    {
+        DoCheckProc += AuraCheckProcFn(spell_custom_amp_lava_lash_enchant::CheckProc);
+        OnEffectProc += AuraEffectProcFn(spell_custom_amp_lava_lash_enchant::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
+    }
+};
+
 void AddSC_custom_enchant_amp_lava_lash()
 {
+    RegisterSpellScript(spell_custom_amp_lava_lash_enchant);
 }

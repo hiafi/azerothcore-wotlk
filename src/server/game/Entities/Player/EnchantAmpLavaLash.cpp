@@ -18,3 +18,47 @@
 // Custom: classless enchants W1, Molten Lash: the hook functions called from other files (EnchantAmpLavaLash.h).
 
 #include "EnchantAmpLavaLash.h"
+#include "MysticEnchants.h"
+#include "Player.h"
+#include "SpellHistory.h"
+#include "SpellInfo.h"
+
+namespace MysticEnchants::AmpLavaLash
+{
+    static void ApplyCut(Player* player, uint32 spellId, uint32 cutMs)
+    {
+        player->GetSpellHistory()->ModifyCooldown(spellId, -int32(cutMs));
+    }
+
+    void CutCooldownPastGcd(Player* player, SpellInfo const* castSpell, uint32 spellId, uint32 cutMs, uint32 enchantId,
+        uint8 clause)
+    {
+        if (!player || !castSpell || !cutMs)
+            return;
+
+        SpellHistory::CooldownStorageType const& cooldowns = player->GetSpellHistory()->GetSpellCooldowns();
+        auto const itr = cooldowns.find(spellId);
+        if (itr == cooldowns.end())
+            return;
+
+        uint32 const delayMs = CutDelayMs(player->GetSpellHistory()->GetRemainingGlobalCooldown(castSpell));
+        if (!delayMs)
+        {
+            ApplyCut(player, spellId, cutMs);
+            return;
+        }
+
+        // The event lives on the player's own m_Events, so it dies with the player and never outlives the pointer.
+        SpellHistory::Clock::time_point const seenEnd = itr->second.CooldownEnd;
+        player->m_Events.AddEventAtOffset([player, spellId, cutMs, enchantId, clause, seenEnd]()
+        {
+            if (!IsClauseActive(player, enchantId, clause))
+                return;
+
+            SpellHistory::CooldownStorageType const& now = player->GetSpellHistory()->GetSpellCooldowns();
+            auto const entry = now.find(spellId);
+            if (entry != now.end() && IsSameCooldown(seenEnd, entry->second.CooldownEnd))
+                ApplyCut(player, spellId, cutMs);
+        }, Milliseconds(delayMs));
+    }
+}

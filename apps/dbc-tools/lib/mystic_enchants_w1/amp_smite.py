@@ -12,22 +12,25 @@ from __future__ import annotations
 from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of
 
 ENCHANT_AMP_SMITE = 28
-SPELL_AMP_SMITE_AURA = 226970
+SPELL_AMP_SMITE_AURA = 226970       # EFFECT_0: the seconds each Smite takes off Holy Fire's cooldown
 ITEM_SCROLL_AMP_SMITE = 79241
 
 # The player spells the enchant names (first ranks).
 SMITE = 585                     # Smite
+HOLY_FIRE = 14914               # Holy Fire: cut, not required (the amplifier needs only its spell)
 
-TEXTURE_PLACEHOLDER = 'Interface\\Icons\\INV_Misc_QuestionMark'
+COOLDOWN_CUT_S = 1              # [start]
 
-# Stub (W1 WP1): the clause is a placeholder. The key ability goes first in `all_of`.
+ICON, TEXTURE = 237, 'Interface\\Icons\\Spell_Holy_HolySmite'      # Smite's own icon
+
+STOKED_FIRE_TEXT = f'Each Smite you cast cuts the remaining cooldown of your Holy Fire by {COOLDOWN_CUT_S} sec.'
+
 ENCHANTS: tuple[Enchant, ...] = (
     Enchant(
         id=ENCHANT_AMP_SMITE, name='Stoked Fire', item=ITEM_SCROLL_AMP_SMITE,
-        aura=SPELL_AMP_SMITE_AURA, icon=TEXTURE_PLACEHOLDER,
+        aura=SPELL_AMP_SMITE_AURA, icon=TEXTURE,
         clauses=(
-            Clause('Stoked Fire placeholder.',
-                   all_of(SMITE)),
+            Clause(STOKED_FIRE_TEXT, all_of(SMITE)),
         ),
     ),
 )

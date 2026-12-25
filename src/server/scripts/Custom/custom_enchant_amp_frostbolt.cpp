@@ -18,6 +18,53 @@
 // Custom: classless enchants W1, Quickening Frost: the scripts (EnchantAmpFrostbolt.h). Every effect is gated by
 // MysticEnchants::IsClauseActive.
 
+#include "EnchantAmpFrostbolt.h"
+#include "MysticEnchants.h"
+#include "ScriptMgr.h"
+#include "SpellAuraEffects.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
+#include "SpellScript.h"
+#include "Unit.h"
+
+using namespace MysticEnchants;
+
+// 226920 - Quickening Frost, the slotted enchant. Its spell_proc row fires once per cast (phase CAST) that crit at
+// least one target. That phase comes after the cast time was read, so the buff never speeds the Frostbolt that crit;
+// the next Frostbolt spends its charge when it is cast (Player::RemoveSpellMods), and a cancelled cast gives it back.
+class spell_custom_amp_frostbolt_enchant : public AuraScript
+{
+    PrepareAuraScript(spell_custom_amp_frostbolt_enchant);
+
+    bool CheckProc(ProcEventInfo& eventInfo)
+    {
+        SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
+        return spellInfo &&
+            AmpFrostbolt::GrantsBuff(OriginalOf(spellInfo->Id), (eventInfo.GetHitMask() & PROC_HIT_CRITICAL) != 0) &&
+            IsClauseActive(GetTarget(), ENCHANT_AMP_FROSTBOLT, AmpFrostbolt::CLAUSE);
+    }
+
+    void HandleProc(AuraEffect const* /*aurEff*/, ProcEventInfo& /*eventInfo*/)
+    {
+        PreventDefaultAction();
+        GetTarget()->CastSpell(GetTarget(), AmpFrostbolt::SPELL_AMP_FROSTBOLT_BUFF, true);
+    }
+
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        GetTarget()->RemoveAurasDueToSpell(AmpFrostbolt::SPELL_AMP_FROSTBOLT_BUFF);
+    }
+
+    void Register() override
+    {
+        DoCheckProc += AuraCheckProcFn(spell_custom_amp_frostbolt_enchant::CheckProc);
+        OnEffectProc += AuraEffectProcFn(spell_custom_amp_frostbolt_enchant::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_custom_amp_frostbolt_enchant::HandleRemove, EFFECT_0,
+            SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
+    }
+};
+
 void AddSC_custom_enchant_amp_frostbolt()
 {
+    RegisterSpellScript(spell_custom_amp_frostbolt_enchant);
 }

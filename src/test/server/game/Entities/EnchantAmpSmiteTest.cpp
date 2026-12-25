@@ -30,4 +30,12 @@ TEST(EnchantAmpSmiteTest, TheAuraStartsItsIdBlock)
     EXPECT_EQ(AmpSmite::SPELL_AMP_SMITE_AURA,
               226900u + 10u * (ENCHANT_AMP_SMITE - ENCHANT_AMP_SHADOW_BOLT));
 }
+
+// Every Smite cast cuts, crit or not; the script passes OriginalOf, so a spell that counts as Smite cuts too.
+TEST(EnchantAmpSmiteTest, EverySmiteCuts)
+{
+    EXPECT_TRUE(AmpSmite::CutsHolyFire(585));
+    EXPECT_FALSE(AmpSmite::CutsHolyFire(14914));   // Holy Fire itself
+    EXPECT_FALSE(AmpSmite::CutsHolyFire(47666));   // Penance
+}
 }

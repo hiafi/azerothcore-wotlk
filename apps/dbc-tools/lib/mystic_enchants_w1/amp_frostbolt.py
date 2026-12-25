@@ -13,21 +13,26 @@ from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of
 
 ENCHANT_AMP_FROSTBOLT = 23
 SPELL_AMP_FROSTBOLT_AURA = 226920
+SPELL_AMP_FROSTBOLT_BUFF = 226921   # visible, one charge: the next Frostbolt casts faster
 ITEM_SCROLL_AMP_FROSTBOLT = 79236
 
 # The player spells the enchant names (first ranks).
 FROSTBOLT = 116                 # Frostbolt
 
-TEXTURE_PLACEHOLDER = 'Interface\\Icons\\INV_Misc_QuestionMark'
+CAST_TIME_CUT_PCT = 25          # [start]
+BUFF_DURATION_S = 15            # default: the spec names none
 
-# Stub (W1 WP1): the clause is a placeholder. The key ability goes first in `all_of`.
+ICON, TEXTURE = 188, 'Interface\\Icons\\Spell_Frost_FrostBolt02'     # Frostbolt's own icon (not 186, Ice Lance's)
+
+QUICKENING_FROST_TEXT = (f'Your Frostbolt critical strikes make your next Frostbolt cast {CAST_TIME_CUT_PCT}% faster. '
+                         'The Frostbolt that crit is not sped up.')
+
 ENCHANTS: tuple[Enchant, ...] = (
     Enchant(
         id=ENCHANT_AMP_FROSTBOLT, name='Quickening Frost', item=ITEM_SCROLL_AMP_FROSTBOLT,
-        aura=SPELL_AMP_FROSTBOLT_AURA, icon=TEXTURE_PLACEHOLDER,
+        aura=SPELL_AMP_FROSTBOLT_AURA, icon=TEXTURE,
         clauses=(
-            Clause('Quickening Frost placeholder.',
-                   all_of(FROSTBOLT)),
+            Clause(QUICKENING_FROST_TEXT, all_of(FROSTBOLT)),
         ),
     ),
 )
