@@ -1,5 +1,5 @@
 """
-Classless enchants P1, Pure Shadow and its three amplifiers: ids, numbers and definitions
+Classless enchants P1, Pure Shadow, its two amplifiers and Quickened Fury: ids, numbers and definitions
 (`.agents/plans/classless-fusions/classless-fusions.PILOT-MAPPING.md`). The spells are
 `source/world/mystic_enchants_pure_shadow.py`, the server side `src/server/game/Entities/Player/EnchantPureShadow.h` and
 `src/server/scripts/Custom/custom_enchant_pure_shadow.cpp`.
@@ -100,8 +100,8 @@ ENCHANTS: tuple[Enchant, ...] = (
         id=ENCHANT_QUICKENED_FURY, name='Quickened Fury', item=ITEM_SCROLL_QUICKENED_FURY,
         aura=SPELL_QUICKENED_FURY_AURA, icon=TEXTURE_QUICKENED_FURY,
         clauses=(
-            Clause(f'{FURY_TEXT} Requires the enchant Pure Shadow.',
-                   all_of(enchant_on(ENCHANT_PURE_SHADOW), SHADOWBURN, SHADOWFURY)),
+            # Stage W1 (user 2026-12-25): a spell amplifier of Shadowburn, it no longer needs Pure Shadow.
+            Clause(FURY_TEXT, all_of(SHADOWBURN, SHADOWFURY)),
         ),
     ),
 )

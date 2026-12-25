@@ -120,7 +120,8 @@ class PureShadowTest(unittest.TestCase):
         needs_pure = T.any_of(T.enchant_on(2))
         self.assertEqual(deepening.clauses[0].requires, (needs_pure,))
         self.assertEqual(piercing.clauses[0].requires, (needs_pure,))
-        self.assertEqual(fury.clauses[0].requires, (needs_pure, T.any_of(17877), T.any_of(30283)))
+        self.assertEqual(fury.clauses[0].requires, T.all_of(17877, 30283))     # the key ability first, no enchant
+        self.assertNotIn("Requires", fury.clauses[0].text)
         self.assertIn("SHADOWFURY_REDUCTION_MS = 5000", HEADER.read_text())
         self.assertIn("by 5 sec", fury.clauses[0].text)
 
