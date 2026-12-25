@@ -204,7 +204,8 @@ namespace McLucifron
         // The bots' kill order (Lucifron is 0; the highest goes first).
         std::int8_t priority;
         std::int8_t heroicPriority;
-        // Where he kneels: 12 to 25 yd from Lucifron's spawn, 8 yd or more inside the arena's edge.
+        // Where he kneels: along the walls of the pocket Lucifron looks out of, 12 to 34 yd from his spawn and 4 yd or
+        // more off the rock (user 2026-12-24).
         float x;
         float y;
         bool heroicOnly;
@@ -212,17 +213,22 @@ namespace McLucifron
     };
 
     inline constexpr std::array<CaptiveRow, KIND_COUNT> kCaptives{ {
-        { "warrior", NPC_CAPTIVE_WARRIOR, 12000, 1, 1, 1026.f, -978.f, false, false },
-        { "mage", NPC_CAPTIVE_MAGE, 7000, 2, 2, 1024.f, -965.f, false, true },
-        { "priest", NPC_CAPTIVE_PRIEST, 6000, 3, 4, 1040.f, -966.f, false, true },
-        { "rogue", NPC_CAPTIVE_ROGUE, 7000, 3, 3, 1050.f, -974.f, true, false },
+        { "warrior", NPC_CAPTIVE_WARRIOR, 12000, 1, 1, 931.f, -918.f, false, false },
+        { "mage", NPC_CAPTIVE_MAGE, 7000, 2, 2, 946.f, -926.5f, false, true },
+        { "priest", NPC_CAPTIVE_PRIEST, 6000, 3, 4, 931.f, -938.f, false, true },
+        { "rogue", NPC_CAPTIVE_ROGUE, 7000, 3, 3, 943.f, -945.f, true, false },
     } };
 
-    constexpr float kFloorZ = -181.5f;              // the floor's height is searched there
+    // Where he stands: `creature` guid 56605 (rev_lucifron_spot_molten_core.sql), the end of a pocket, facing out.
+    constexpr float kHomeX = 918.69f;
+    constexpr float kHomeY = -922.56f;
+    // The search for the floor starts 4 yd above this: over the highest captive's floor (-183.5), the lowest is -188.6.
+    constexpr float kFloorZ = -183.f;
 
-    // Where the bots' off tank holds the warrior: 26 yd from Lucifron, out of a Thunder Clap's reach of his melee.
-    constexpr float kWarriorTankX = 1014.f;
-    constexpr float kWarriorTankY = -972.f;
+    // Where the bots' off tank holds the warrior: 34 yd from Lucifron, in the wide part of the room, out of a
+    // Thunder Clap's reach of his melee.
+    constexpr float kWarriorTankX = 949.f;
+    constexpr float kWarriorTankY = -937.f;
 
     constexpr std::uint32_t CaptiveCount(bool heroic)
     {
