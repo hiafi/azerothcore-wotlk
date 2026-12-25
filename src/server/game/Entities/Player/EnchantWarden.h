@@ -33,6 +33,13 @@ namespace MysticEnchants::Warden
     {
         SPELL_WARDEN_AURA = 226440,
     };
+
+    // 1-based, the order of the definitions.
+    enum Clauses : uint8
+    {
+        // While this clause is active, Heating Up and Hot Streak cannot be gained (EnchantHotStreak.h GainBlocked).
+        CLAUSE_NO_HOT_STREAK = 1,
+    };
 }
 
 #endif

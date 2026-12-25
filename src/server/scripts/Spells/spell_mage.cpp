@@ -21,6 +21,7 @@
 #include "CreatureAI.h"
 #include "CreatureScript.h"
 #include "EnchantArugal.h" // Custom: classless enchants P1 (Shadow Missiles)
+#include "EnchantHotStreak.h" // Custom: classless enchants W1 (the shared Hot Streak rule)
 #include "GameTime.h"
 #include "Generated/ShamanData.h" // Custom: gear-scaling GS5 S7 - the shared Elemental Mirror pair
 #include "GridNotifiers.h"
@@ -3414,31 +3415,18 @@ class spell_mage_hot_streak : public AuraScript
     {
         PreventDefaultAction();
 
-        Unit* target = GetTarget();
-
         // Custom: Stage HU (2026-10-06) - the streak lives in the visible Heating Up aura (Cataclysm style)
-        // instead of a private counter, so players and the Fire bot can see it.
-        // Non-crit - reset the streak
-        if (!(eventInfo.GetHitMask() & PROC_EX_CRITICAL_HIT))
-        {
-            target->RemoveAurasDueToSpell(SPELL_MAGE_HEATING_UP);
-            return;
-        }
-
-        // First crit - show Heating Up (10 sec, so an unconverted first crit expires)
-        if (!target->HasAura(SPELL_MAGE_HEATING_UP))
-        {
-            target->CastSpell(target, SPELL_MAGE_HEATING_UP, true, nullptr, aurEff);
-            return;
-        }
-
+        // instead of a private counter, so players and the Fire bot can see it: a non-crit resets the streak, the
+        // first crit shows Heating Up (10 sec, so an unconverted first crit expires), the second turns it into Hot
+        // Streak.
         // Fire Mage rework sec 5 (8,2) Hot Streak - "Any time you score 2 non-periodic spell
         // criticals in a row..." is now unconditional (sec 6, (9,1)/Burnout note aside, this
         // talent's own aurEff->GetAmount() is repurposed as the Mastery-scaling % that
         // spell_mage_pyroblast's OnCast snapshot reads - not a proc-chance roll any more; the
         // always-crit is Mage::ApplySpellCritChanceMods).
-        target->RemoveAurasDueToSpell(SPELL_MAGE_HEATING_UP);
-        target->CastSpell(target, SPELL_MAGE_HOT_STREAK_PROC, true, nullptr, aurEff);
+        // Custom: classless enchants W1 - the rule lives in one place, which the enchants that let other spells count
+        // (Hot Hands, Consumed by Fire, Controlled Burn) and Warden of Demonreach's block share.
+        MysticEnchants::HotStreak::Advance(GetTarget(), (eventInfo.GetHitMask() & PROC_EX_CRITICAL_HIT) != 0, aurEff);
     }
 
     // Custom: Stage HU - no Heating Up may outlive the talent (unlearn / respec). The talent aura is
