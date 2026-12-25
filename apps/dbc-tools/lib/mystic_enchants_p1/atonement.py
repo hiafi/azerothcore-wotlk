@@ -36,7 +36,7 @@ GRACE_TEXT = 'Your Grace has no target limit. Renew, Prayer of Healing and Circl
 
 
 def heal_text(percent: str, allies: str) -> str:
-    return (f'Damage from Smite, Holy Fire and Penance heals every party or raid member with your Grace, '
+    return (f'Damage from Smite, Holy Fire and Penance heals every ally with your Grace, '
             f'you included, within {HEAL_RANGE_YARDS} yards for {percent}% of the damage. With more than {allies} '
             f'allies, the total for {allies} is shared evenly.')
 
