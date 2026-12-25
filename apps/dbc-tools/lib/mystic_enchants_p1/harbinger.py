@@ -18,11 +18,7 @@ SPELL_PLAGUE_COPY = 226342          # Swarming Rot's spread copy of Plague
 SPELL_HARBINGER_STACK = 226343      # the visible buff
 SPELL_BILE_BURST = 226344
 SPELL_BILE_SWARM = 226345           # the damage over time effect the burst leaves on Haunt's target
-# Never cast: single-school twins the core reads damage modifiers through (EnchantHarbinger.cpp). The Nature twin of
-# Plague is Insect Swarm itself.
-SPELL_PLAGUE_SHADOW_PROBE = 226346
-SPELL_BILE_SHADOW_PROBE = 226347
-SPELL_BILE_NATURE_PROBE = 226348
+# 226346-226348 are unused: they were the better-school probes, removed in stage W1 (both schools' bonuses count).
 
 ITEM_SCROLL_HARBINGER = 79206
 GROUP_SWARM = 1320                  # spell_group: Insect Swarm, Plague and their copies share one place per caster
@@ -51,9 +47,8 @@ ENCHANTS: tuple[Enchant, ...] = (
         id=ENCHANT_HARBINGER, name='Harbinger of Pestilence', item=ITEM_SCROLL_HARBINGER,
         aura=SPELL_HARBINGER_AURA, icon=TEXTURE,
         clauses=(
-            Clause('Teaches you Plague: Insect Swarm as Shadow and Nature damage, with the better of your Shadow and '
-                   'Nature damage bonuses. Counts as Insect Swarm, and an enemy holds only one of the two from you. '
-                   "Haunt's damage bonus applies to it."),
+            Clause('Teaches you Plague: Insect Swarm as Shadow and Nature damage. Counts as Insect Swarm, and an enemy '
+                   "holds only one of the two from you. Haunt's damage bonus applies to it."),
             Clause(f'Haunt grants Harbinger of Pestilence for {STACK_DURATION_S} sec, stacking up to {MAX_STACKS} '
                    'times. Haunt cast while you hold any stack sets off a burst of bile that hits the target and up '
                    f'to {BURST_NEARBY} enemies near it, harder with every stack, and leaves a swarm on the target for '

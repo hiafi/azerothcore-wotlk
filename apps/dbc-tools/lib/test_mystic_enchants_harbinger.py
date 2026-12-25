@@ -53,7 +53,7 @@ class HarbingerTest(unittest.TestCase):
         return self.spells[spell_id]["raw_overrides"].get(column, 0)
 
     def test_the_ids_stay_in_the_block(self):
-        self.assertEqual(sorted(self.spells), list(range(226340, 226349)))
+        self.assertEqual(sorted(self.spells), list(range(226340, 226346)))     # 226346-226348 left unused (W1)
 
     def test_plague_is_insect_swarm_but_for_school_look_and_text(self):
         plague = self.spells[P.SPELL_PLAGUE]
@@ -108,18 +108,12 @@ class HarbingerTest(unittest.TestCase):
             self.assertGreater(self.spells[spell_id]["range_yards"], 0, spell_id)       # else its cast fails silently
             self.assertEqual(self.raw(spell_id, "DefenseType"), 1, spell_id)            # else no spell power
 
-    def test_a_probe_has_the_class_set_and_mask_of_its_spells(self):
-        def reads(spell_id: int):
-            return tuple(self.raw(spell_id, c) for c in ("SpellClassSet", "SpellClassMask_1", "SpellClassMask_2",
-                                                         "SpellClassMask_3", "DefenseType", "EquippedItemClass",
-                                                         "AttributesEx3", "AttributesEx6"))
-
-        self.assertEqual(reads(P.SPELL_PLAGUE_SHADOW_PROBE), reads(P.SPELL_PLAGUE_COPY))
-        for spell_id in (P.SPELL_BILE_SHADOW_PROBE, P.SPELL_BILE_NATURE_PROBE):
-            self.assertEqual(reads(spell_id), reads(P.SPELL_BILE_BURST))
-            self.assertEqual(reads(spell_id), reads(P.SPELL_BILE_SWARM))
-        self.assertEqual([self.spells[s]["school"] for s in (P.SPELL_PLAGUE_SHADOW_PROBE, P.SPELL_BILE_SHADOW_PROBE,
-                                                             P.SPELL_BILE_NATURE_PROBE)], [SHADOW, SHADOW, NATURE])
+    def test_the_better_school_probes_are_gone(self):
+        # Stage W1: both schools' bonuses count, so 226346-226348 are no longer declared (left unused).
+        for spell_id in (226346, 226347, 226348):
+            self.assertNotIn(spell_id, self.spells)
+        self.assertNotIn("better", self.raw(P.SPELL_PLAGUE, "Description_Lang_enUS"))
+        self.assertNotIn("better", P.ENCHANTS[0].clauses[0].text)
 
     def test_no_spell_modifies_or_procs_off_other_spells(self):
         self.assertEqual(self.reg.spell_procs, [])

@@ -33,26 +33,13 @@ TEST(EnchantHarbingerTest, TheAurasStartTheirIdBlocks)
 
 using namespace MysticEnchants::Harbinger;
 
-TEST(EnchantHarbingerTest, OnlyPlagueDamageTakesTheBetterSchool)
+TEST(EnchantHarbingerTest, OnlyTheEnchantsOwnDamageIsPlagueDamage)
 {
     for (uint32 spell : { SPELL_PLAGUE, SPELL_PLAGUE_COPY, SPELL_BILE_BURST, SPELL_BILE_SWARM })
-    {
         EXPECT_TRUE(IsPlagueDamage(spell));
-        Probes const probes = ProbesOf(spell);
-        EXPECT_NE(probes.nature, 0u);
-        EXPECT_NE(probes.shadow, 0u);
-        EXPECT_NE(probes.nature, probes.shadow);
-        // A probe that is Plague damage itself would recurse in BetterDonePct.
-        EXPECT_FALSE(IsPlagueDamage(probes.nature));
-        EXPECT_FALSE(IsPlagueDamage(probes.shadow));
-    }
 
     for (uint32 spell : { SPELL_INSECT_SWARM, SPELL_INSECT_SWARM_COPY, SPELL_HARBINGER_AURA, SPELL_HARBINGER_STACK })
-    {
         EXPECT_FALSE(IsPlagueDamage(spell));
-        EXPECT_EQ(ProbesOf(spell).nature, 0u);
-        EXPECT_EQ(ProbesOf(spell).shadow, 0u);
-    }
 
     EXPECT_FALSE(IsPlagueDamage(0));
 }
