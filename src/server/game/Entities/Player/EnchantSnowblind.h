@@ -70,6 +70,32 @@ namespace MysticEnchants::Snowblind
     {
         return IsShatterSpell(originalId) && (spellId == originalId || taught);
     }
+
+    // A crit that kills its target removes the prism with the death (Unit::Kill) before the hit's proc runs. The
+    // prism's removal by death is remembered per caster: the enemy and the game time it happened. The proc of the same
+    // hit runs in the same world tick, so a match is the same enemy at the same game time.
+    struct LostPrism
+    {
+        uint64 victim = 0;      // ObjectGuid raw value
+        uint32 lostAtMs = 0;    // GameTime::GetGameTimeMS
+    };
+
+    constexpr bool IsSameKill(LostPrism const& lost, uint64 victim, uint32 nowMs)
+    {
+        return lost.victim && lost.victim == victim && lost.lostAtMs == nowMs;
+    }
+
+    // ---- the store (EnchantSnowblind.cpp; map threads share it, so it is locked) ----
+
+    // The caster's prism on `victim` was removed by its death.
+    void RememberLostPrism(uint64 caster, uint64 victim, uint32 nowMs);
+
+    // Whether the killing hit on `victim` may still shatter the prism its death removed; `take` uses it up, so a
+    // prism shatters once.
+    bool FindLostPrism(uint64 caster, uint64 victim, uint32 nowMs, bool take);
+
+    // The enchant went off: nothing is kept for the caster.
+    void ForgetLostPrisms(uint64 caster);
 }
 
 #endif

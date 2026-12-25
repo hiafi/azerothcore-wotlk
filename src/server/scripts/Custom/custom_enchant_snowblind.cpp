@@ -19,9 +19,11 @@
 // MysticEnchants::IsClauseActive.
 
 #include "EnchantSnowblind.h"
+#include "GameTime.h"
 #include "MysticEnchants.h"
 #include "ScriptMgr.h"
 #include "SpellAuraEffects.h"
+#include "SpellMgr.h"
 #include "SpellInfo.h"
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
@@ -56,17 +58,49 @@ class spell_custom_snowblind_enchant : public AuraScript
         GetTarget()->CastSpell(eventInfo.GetActionTarget(), SPELL_ICE_PRISM, true);
     }
 
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        ForgetLostPrisms(GetTarget()->GetGUID().GetRawValue());
+    }
+
     void Register() override
     {
         DoCheckProc += AuraCheckProcFn(spell_custom_snowblind_enchant::CheckProc);
         OnEffectProc += AuraEffectProcFn(spell_custom_snowblind_enchant::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_custom_snowblind_enchant::HandleRemove, EFFECT_0,
+            SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
+    }
+};
+
+// 226462 - Ice Prism. A death removes it before the killing hit's proc runs, so the death is remembered for that proc
+// (spell_custom_snowblind_shatter): a crit that kills still shatters, where the enemy died.
+class spell_custom_snowblind_prism : public AuraScript
+{
+    PrepareAuraScript(spell_custom_snowblind_prism);
+
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        Unit* caster = GetCaster();
+        if (!caster || GetTargetApplication()->GetRemoveMode() != AURA_REMOVE_BY_DEATH ||
+            !IsClauseActive(caster, ENCHANT_SNOWBLIND, CLAUSE_SHATTER))
+            return;
+
+        RememberLostPrism(caster->GetGUID().GetRawValue(), GetTarget()->GetGUID().GetRawValue(),
+            uint32(GameTime::GetGameTimeMS().count()));
+    }
+
+    void Register() override
+    {
+        AfterEffectRemove += AuraEffectRemoveFn(spell_custom_snowblind_prism::HandleRemove, EFFECT_0,
+            SPELL_AURA_PERIODIC_DAMAGE, AURA_EFFECT_HANDLE_REAL);
     }
 };
 
 // 226461 - Snowblind, clause 2. Its spell_proc row is every direct Holy critical strike (family 0, phase HIT, one proc
 // per enemy crit); damage over time is periodic and never reaches it. A crit of one of the six spells on an enemy with
-// the caster's prism removes the prism and shatters it there. A prism shatters once: a second hit of the same cast
-// (Penance's next bolt) finds no prism, and the shatter itself is Frost and suppresses the caster's procs.
+// the caster's prism removes the prism and shatters it there; a crit that killed the enemy finds its prism remembered
+// instead (spell_custom_snowblind_prism). A prism shatters once: a second hit of the same cast (Penance's next bolt)
+// finds no prism, the remembered one is used up, and the shatter itself is Frost and suppresses the caster's procs.
 class spell_custom_snowblind_shatter : public AuraScript
 {
     PrepareAuraScript(spell_custom_snowblind_shatter);
@@ -83,8 +117,7 @@ class spell_custom_snowblind_shatter : public AuraScript
         Unit* caster = GetTarget();
         return spellInfo && target && target != caster &&
             Shatters(spellInfo->Id, OriginalOf(spellInfo->Id), IsTaughtSpell(spellInfo->Id)) &&
-            target->HasAura(SPELL_ICE_PRISM, caster->GetGUID()) &&
-            IsClauseActive(caster, ENCHANT_SNOWBLIND, CLAUSE_SHATTER);
+            IsClauseActive(caster, ENCHANT_SNOWBLIND, CLAUSE_SHATTER) && HasPrism(caster, target, false);
     }
 
     void HandleProc(AuraEffect const* /*aurEff*/, ProcEventInfo& eventInfo)
@@ -92,8 +125,25 @@ class spell_custom_snowblind_shatter : public AuraScript
         PreventDefaultAction();
         Unit* caster = GetTarget();
         Unit* target = eventInfo.GetActionTarget();
-        target->RemoveAurasDueToSpell(SPELL_ICE_PRISM, caster->GetGUID());
-        caster->CastSpell(target, SPELL_ICE_PRISM_SHATTER, true);
+        if (target->IsAlive())
+            target->RemoveAurasDueToSpell(SPELL_ICE_PRISM, caster->GetGUID());
+        else if (!HasPrism(caster, target, true))
+            return;
+
+        // At the enemy's place, so a dead one still shatters there.
+        SpellCastTargets targets;
+        targets.SetDst(*target);
+        caster->CastSpell(targets, sSpellMgr->AssertSpellInfo(SPELL_ICE_PRISM_SHATTER), nullptr, TRIGGERED_FULL_MASK);
+    }
+
+    // A living enemy holds the prism; a dead one lost it to this hit's kill (`take` uses that up).
+    static bool HasPrism(Unit* caster, Unit* target, bool take)
+    {
+        if (target->IsAlive())
+            return target->HasAura(SPELL_ICE_PRISM, caster->GetGUID());
+
+        return FindLostPrism(caster->GetGUID().GetRawValue(), target->GetGUID().GetRawValue(),
+            uint32(GameTime::GetGameTimeMS().count()), take);
     }
 
     void Register() override
@@ -103,7 +153,8 @@ class spell_custom_snowblind_shatter : public AuraScript
     }
 };
 
-// 226463 - Ice Prism, the shatter: only enemies in combat with the caster (the prism's own enemy always is).
+// 226463 - Ice Prism, the shatter, cast at the prism's enemy's place: only enemies in combat with the caster (the
+// prism's own enemy always is, while it lives).
 class spell_custom_snowblind_shatter_damage : public SpellScript
 {
     PrepareSpellScript(spell_custom_snowblind_shatter_damage);
@@ -128,6 +179,7 @@ class spell_custom_snowblind_shatter_damage : public SpellScript
 void AddSC_custom_enchant_snowblind()
 {
     RegisterSpellScript(spell_custom_snowblind_enchant);
+    RegisterSpellScript(spell_custom_snowblind_prism);
     RegisterSpellScript(spell_custom_snowblind_shatter);
     RegisterSpellScript(spell_custom_snowblind_shatter_damage);
 }

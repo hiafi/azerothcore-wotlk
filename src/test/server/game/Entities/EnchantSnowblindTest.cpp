@@ -66,4 +66,13 @@ TEST(EnchantSnowblindTest, ATaughtTwinShattersAndAHelperCopyDoesNot)
     EXPECT_TRUE(Snowblind::Shatters(226999, 585, true));     // a spell some enchant teaches, counting as Smite
     EXPECT_FALSE(Snowblind::Shatters(226998, 585, false));   // a helper: another enchant's copy of a Smite hit
 }
+
+TEST(EnchantSnowblindTest, AKillingHitFindsThePrismItsDeathRemoved)
+{
+    Snowblind::LostPrism const lost{ 42, 1000 };
+    EXPECT_TRUE(Snowblind::IsSameKill(lost, 42, 1000));
+    EXPECT_FALSE(Snowblind::IsSameKill(lost, 43, 1000));      // another enemy
+    EXPECT_FALSE(Snowblind::IsSameKill(lost, 42, 1050));      // a later world tick: not this hit's kill
+    EXPECT_FALSE(Snowblind::IsSameKill(Snowblind::LostPrism{}, 0, 0));
+}
 }

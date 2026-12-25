@@ -7,8 +7,9 @@ section 4, Snowblind). Ids, numbers and definitions: `lib/mystic_enchants_w1/sno
   hit (Mage class bits); the script checks the spell through `MysticEnchants::OriginalOf` and puts the prism on.
 - 226461: clause 2's hidden aura. Its `spell_proc` row is every direct Holy critical strike (family 0, so Priest and
   Paladin spells both reach it); the script keeps the six named spells and shatters the caster's prism.
-- 226462 Ice Prism: 40% Frost over 8 sec on the enemy, one per caster. Family 0: no Mage modifier, Fingers of Frost
-  charge or Frozen Chaos id sees it.
+- 226462 Ice Prism: 40% Frost over 8 sec on the enemy, one per caster; its removal by a death is remembered, so the
+  crit that killed the enemy still shatters it. Family 0: no Mage modifier, Fingers of Frost charge or Frozen Chaos id
+  sees it.
 - 226463 Ice Prism: the shatter, 80% Frost to every enemy within 8 yards of the prism. It suppresses the caster's
   procs, so it never sets anything of the caster's off.
 """
@@ -30,7 +31,7 @@ SCHOOL_MASK_HOLY = 2
 ATTR3_DOT_STACKING_RULE = 0x80      # one prism per caster
 TARGET_UNIT_TARGET_ENEMY = 6
 TARGET_UNIT_DEST_AREA_ENEMY = 16
-TARGET_DEST_TARGET_ENEMY = 53
+TARGET_DEST_DEST = 87
 RANGE_ANY = 50000.0                 # script-cast on a unit: a spell without a range gets almost none
 SPELL_LEVEL_FROSTBOLT = 4           # Frostbolt's
 
@@ -55,17 +56,20 @@ ice_prism_226462 = spell(
         instant=True, AttributesEx3=ATTR3_DOT_STACKING_RULE, DefenseType=1, ProcChance=101,
         SpellLevel=SPELL_LEVEL_FROSTBOLT, SpellVisualID_1=VISUAL_PRISM),
 )
+# Its removal by a death is remembered, so the crit that killed the enemy still shatters it.
+scripted_by(ice_prism_226462, 'spell_custom_snowblind_prism')
 
 ice_prism_shatter_226463 = spell(
     id=P.SPELL_ICE_PRISM_SHATTER, name='Ice Prism', school=School.FROST, cast_time_ms=0, cooldown_ms=0,
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_ANY,
     effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=P.SHATTER_POTENCY, potency_kind='direct',
-                    implicit_target_a=TARGET_DEST_TARGET_ENEMY, implicit_target_b=TARGET_UNIT_DEST_AREA_ENEMY,
+                    implicit_target_a=TARGET_DEST_DEST, implicit_target_b=TARGET_UNIT_DEST_AREA_ENEMY,
                     radius_yards=float(P.SHATTER_RADIUS))],
     spell_icon_id=P.ICON_PRISM,
-    notes='Classless enchants W1, Snowblind: the shatter, cast at the prism\'s enemy by '
-          'spell_custom_snowblind_shatter. Every enemy within 8 yards that is in combat with the caster '
-          '(spell_custom_snowblind_shatter_damage). Class set 0, and it suppresses the caster\'s procs.',
+    notes='Classless enchants W1, Snowblind: the shatter, cast at the prism\'s enemy\'s place (where it died, for '
+          'a crit that killed it) by spell_custom_snowblind_shatter. Every enemy within 8 yards that is in combat '
+          'with the caster (spell_custom_snowblind_shatter_damage). Class set 0, and it suppresses the caster\'s '
+          'procs.',
     raw_overrides=kit_raw(
         f'The Ice Prism shatters, dealing {{pot1}} Frost damage to every enemy within {P.SHATTER_RADIUS} yards.',
         instant=True, AttributesEx3=kit.ATTR3_SUPPRESS_CASTER_PROCS, DefenseType=1, ProcChance=101,

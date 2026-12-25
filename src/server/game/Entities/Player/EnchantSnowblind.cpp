@@ -18,3 +18,39 @@
 // Custom: classless enchants W1, Snowblind: the hook functions called from other files (EnchantSnowblind.h).
 
 #include "EnchantSnowblind.h"
+#include <mutex>
+#include <unordered_map>
+
+namespace
+{
+    std::mutex LostPrismsLock;
+    std::unordered_map<uint64, MysticEnchants::Snowblind::LostPrism> LostPrisms;   // by caster
+}
+
+namespace MysticEnchants::Snowblind
+{
+    void RememberLostPrism(uint64 caster, uint64 victim, uint32 nowMs)
+    {
+        std::lock_guard<std::mutex> lock(LostPrismsLock);
+        LostPrisms[caster] = { victim, nowMs };
+    }
+
+    bool FindLostPrism(uint64 caster, uint64 victim, uint32 nowMs, bool take)
+    {
+        std::lock_guard<std::mutex> lock(LostPrismsLock);
+        auto const itr = LostPrisms.find(caster);
+        if (itr == LostPrisms.end() || !IsSameKill(itr->second, victim, nowMs))
+            return false;
+
+        if (take)
+            LostPrisms.erase(itr);
+
+        return true;
+    }
+
+    void ForgetLostPrisms(uint64 caster)
+    {
+        std::lock_guard<std::mutex> lock(LostPrismsLock);
+        LostPrisms.erase(caster);
+    }
+}
