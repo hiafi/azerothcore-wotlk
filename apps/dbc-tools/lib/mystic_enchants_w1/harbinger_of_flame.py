@@ -46,7 +46,7 @@ ENCHANTS: tuple[Enchant, ...] = (
                    f'{PROC_CHANCE_PCT}% chance to ignite the target: Fire damage at once and as much again over '
                    f'{IGNITE_DOT_DURATION_S} sec, and {KINDLE_FIRE_PCT}% more Fire damage for you for '
                    f'{KINDLE_DURATION_S} sec. Once every {TARGET_LIMIT_S} sec per target. The ignite scales with '
-                   'your spell power or your attack power.'),
+                   'your spell power and your attack power.'),
         ),
     ),
 )

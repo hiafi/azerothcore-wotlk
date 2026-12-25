@@ -120,8 +120,8 @@ class FingersOfDeathTest(unittest.TestCase):
     def test_clauses(self):
         (enchant,) = P.ENCHANTS
         lance, touch = enchant.clauses
-        self.assertEqual(lance.requires, T.all_of(30455, 44543))
-        self.assertEqual(touch.requires, T.all_of(34914, 30455, 44543))
+        self.assertEqual(lance.requires, T.all_of(44543, 30455))
+        self.assertEqual(touch.requires, T.all_of(34914, 44543, 30455))
 
 
 if __name__ == "__main__":

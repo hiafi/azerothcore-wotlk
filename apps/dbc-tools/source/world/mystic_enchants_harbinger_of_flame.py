@@ -7,7 +7,7 @@ Classless enchants W1, Harbinger of Flame: the spells
 - 226580: the hidden aura of the slotted enchant, and the proc: a family-0 spell_proc row on every damaging hit
   (melee and ranged attacks, melee, ranged, magic and no-class spells; no periodic ticks), 15%, checked by
   spell_enchant_harbinger_of_flame (the clause, its own fire, the target limit).
-- 226581 the ignite: a Fire hit and a 4 sec Fire DoT, hybrid potency (spell power or attack power), one per caster.
+- 226581 the ignite: a Fire hit and a 4 sec Fire DoT, hybrid potency (spell power and attack power), one per caster.
 - 226582 the visible buff: 5% more Fire damage for 4 sec.
 - 226583 the hidden mark on the target, one per caster, 4 sec: while it is on, that target cannot be ignited again by
   that caster.

@@ -72,8 +72,8 @@ namespace MysticEnchants::Snowblind
     }
 
     // A crit that kills its target removes the prism with the death (Unit::Kill) before the hit's proc runs. The
-    // prism's removal by death is remembered per caster: the enemy and the game time it happened. The proc of the same
-    // hit runs in the same world tick, so a match is the same enemy at the same game time.
+    // prism's removal by death is remembered per caster and enemy: the enemy and the game time it happened. The proc of
+    // the same hit runs in the same world tick, so a match is the same enemy at the same game time.
     struct LostPrism
     {
         uint64 victim = 0;      // ObjectGuid raw value

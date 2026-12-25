@@ -33,7 +33,8 @@ WARDEN_TEXT = 'While Warden of Demonreach is slotted, Hot Streak cannot be gaine
 
 def hot_hands_text(cut: str) -> str:
     """The effect text; `cut` is the Mastery cut as the reader sees it (`$s1` in the tooltip, a number in the tab)."""
-    return ('Pyroblast critical strikes count toward Hot Streak, and a Pyroblast made instant by Hot Streak costs no '
+    return ('Pyroblast counts toward Hot Streak: a crit counts, and one that does not crit clears Heating Up. A '
+            'Pyroblast made instant by Hot Streak costs no '
             f'mana. Hot Streak\'s Mastery bonus to Pyroblast is {cut}% lower. {WARDEN_TEXT}')
 
 

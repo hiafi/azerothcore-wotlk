@@ -37,7 +37,7 @@ ICON_SOUL_FIRE, TEXTURE_SOUL_FIRE = 184, 'Interface\\Icons\\Spell_Fire_Fireball0
 ICON_BACKDRAFT = 3170           # Interface\Icons\Ability_Warlock_Backdraft
 
 IMMOLATE_TEXT = 'Immolate triggers Backdraft.'
-HOT_STREAK_TEXT = 'Soul Fire critical strikes count toward Hot Streak.'
+HOT_STREAK_TEXT = 'Soul Fire counts toward Hot Streak: a crit counts, and one that does not crit clears Heating Up.'
 CORRUPTION_TEXT = 'Your Pyroblast hits refresh your Corruption on the target.'
 
 

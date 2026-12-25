@@ -31,7 +31,10 @@ using namespace MysticEnchants;
 
 // 226920 - Quickening Frost, the slotted enchant. Its spell_proc row fires once per cast (phase CAST) that crit at
 // least one target. That phase comes after the cast time was read, so the buff never speeds the Frostbolt that crit;
-// the next Frostbolt spends its charge when it is cast (Player::RemoveSpellMods), and a cancelled cast gives it back.
+// the next Frostbolt spends its charge when it is cast (Player::RemoveSpellMods), and a canceled cast gives it back.
+// A Frostbolt that spent the buff and crit too must leave a fresh buff: its CAST procs run before RemoveSpellMods, so a
+// refresh of the same Aura would lose its new charge there. HandleProc removes the old buff first, so the grant is a
+// new Aura that is not in this spell's m_appliedMods.
 class spell_custom_amp_frostbolt_enchant : public AuraScript
 {
     PrepareAuraScript(spell_custom_amp_frostbolt_enchant);
@@ -47,6 +50,7 @@ class spell_custom_amp_frostbolt_enchant : public AuraScript
     void HandleProc(AuraEffect const* /*aurEff*/, ProcEventInfo& /*eventInfo*/)
     {
         PreventDefaultAction();
+        GetTarget()->RemoveAurasDueToSpell(AmpFrostbolt::SPELL_AMP_FROSTBOLT_BUFF);
         GetTarget()->CastSpell(GetTarget(), AmpFrostbolt::SPELL_AMP_FROSTBOLT_BUFF, true);
     }
 

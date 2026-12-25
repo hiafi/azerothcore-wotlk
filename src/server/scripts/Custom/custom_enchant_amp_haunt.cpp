@@ -140,9 +140,9 @@ class spell_enchant_amp_haunt_debuff : public AuraScript
 
         bool const reapplied = (mode & AURA_EFFECT_HANDLE_REAPPLY) != 0;
         bool const died = GetTargetApplication()->GetRemoveMode() == AURA_REMOVE_BY_DEATH;
-        if (!Releases(reapplied, died) || damage <= 0 || !target->IsAlive() || !caster->IsAlive() ||
-            !caster->IsInWorld() || caster->IsDuringRemoveFromWorld() ||
-            !IsClauseActive(caster, ENCHANT_AMP_HAUNT, CLAUSE))
+        if (!Releases(reapplied, died) || damage <= 0 || !target->IsAlive() || !target->IsInWorld() ||
+            target->IsDuringRemoveFromWorld() || !caster->IsAlive() || !caster->IsInWorld() ||
+            caster->IsDuringRemoveFromWorld() || !IsClauseActive(caster, ENCHANT_AMP_HAUNT, CLAUSE))
             return;
 
         caster->CastCustomSpell(SPELL_AMP_HAUNT_RELEASE, SPELLVALUE_BASE_POINT0, damage, target, TRIGGERED_FULL_MASK);

@@ -44,8 +44,8 @@ frost_bomb_wave_226542 = spell(
     spell_icon_id=P.ICON_FROST_BOMB,
     notes='Classless enchants W1, Frost Bomb: the wave, cast on the bomb\'s target by spell_enchant_frost_bomb_wave '
           'when the caster\'s Frostbolt, Cone of Cold or Deep Freeze hits it. Hits the target and the enemies within '
-          '8 yards that are in combat; spell_enchant_frost_bomb_damage gives the haste and the Water Elemental cut '
-          'per enemy hit. Class set 0: only school modifiers apply.',
+          '8 yards that are in combat with the caster; spell_enchant_frost_bomb_damage gives the haste and the Water '
+          'Elemental cut per enemy hit. Class set 0: only school modifiers apply.',
     raw_overrides=kit_raw(
         f'A wave of frost deals {{pot1}} Frost damage to enemies within {P.WAVE_RADIUS:g} yards.', instant=True,
         DefenseType=1, ProcChance=101, SpellLevel=SPELL_LEVEL, SpellVisualID_1=VISUAL_WAVE),
@@ -65,7 +65,7 @@ frost_bomb_blast_226543 = spell(
     notes='Classless enchants W1, Frost Bomb: the explosion, cast at the bomb\'s place when it expires, is dispelled, '
           'is replaced or its target dies (spell_enchant_frost_bomb_aura, and spell_enchant_frost_bomb for a recast). '
           'EFFECT_1 carries the Water Elemental cuts the bomb has left (a cast value). Hits the enemies within 10 '
-          'yards that are in combat. Class set 0: only school modifiers apply.',
+          'yards that are in combat with the caster. Class set 0: only school modifiers apply.',
     raw_overrides=kit_raw(
         f'The bomb explodes, dealing {{pot1}} Frost damage to enemies within {P.BLAST_RADIUS:g} yards.',
         instant=True, DefenseType=1, ProcChance=101, SpellLevel=SPELL_LEVEL, SpellVisualID_1=VISUAL_BLAST),

@@ -205,9 +205,10 @@ class spell_enchant_frost_bomb_wave : public SpellScript
     }
 };
 
-// 226542 the wave, 226543 the explosion: only enemies in combat (the wave's own target always), so neither pulls a pack
-// standing nearby. Each enemy hit gives a haste stack and cuts Summon Water Elemental's cooldown, up to 10 cuts per
-// bomb: the wave counts them on its bomb (EFFECT_0), the explosion gets the bomb's remainder in EFFECT_1.
+// 226542 the wave, 226543 the explosion: only enemies in combat with the caster (the wave's own target always), as
+// Snowblind and Harbinger, so neither pulls a pack standing nearby. Each enemy hit gives a haste stack and cuts Summon
+// Water Elemental's cooldown, up to 10 cuts per bomb: the wave counts them on its bomb (EFFECT_0), the explosion gets
+// the bomb's remainder in EFFECT_1.
 class spell_enchant_frost_bomb_damage : public SpellScript
 {
     PrepareSpellScript(spell_enchant_frost_bomb_damage);
@@ -223,11 +224,12 @@ class spell_enchant_frost_bomb_damage : public SpellScript
 
     void FilterTargets(std::list<WorldObject*>& targets)
     {
+        Unit* caster = GetCaster();
         Unit const* bombTarget = GetSpellInfo()->Id == SPELL_FROST_BOMB_WAVE ? GetExplTargetUnit() : nullptr;
-        targets.remove_if([bombTarget](WorldObject* object)
+        targets.remove_if([caster, bombTarget](WorldObject* object)
         {
-            Unit const* unit = object->ToUnit();
-            return !unit || (unit != bombTarget && !unit->IsInCombat());
+            Unit* unit = object->ToUnit();
+            return !unit || (unit != bombTarget && (!caster || !unit->IsInCombatWith(caster)));
         });
     }
 

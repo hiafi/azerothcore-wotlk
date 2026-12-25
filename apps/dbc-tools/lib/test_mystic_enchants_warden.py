@@ -112,7 +112,8 @@ class WardenTest(unittest.TestCase):
             self.assertEqual(self.raw(spell_id, "SpellClassSet"), P.FAMILY_MAGE)
             effects = [buff["effect1"], buff["effect2"], buff["effect3"]]
             self.assertEqual([(e["apply_aura"], e["misc_value"], e["base_points"] + 1) for e in effects],
-                             [(ADD_PCT_MODIFIER, SPELLMOD_DAMAGE, 25), (ADD_FLAT_MODIFIER, SPELLMOD_CRITICAL_CHANCE, 10),
+                             [(ADD_PCT_MODIFIER, SPELLMOD_DAMAGE, 25),
+                              (ADD_FLAT_MODIFIER, SPELLMOD_CRITICAL_CHANCE, 10),
                               (ADD_PCT_MODIFIER, SPELLMOD_COST, -50)])
             for column in MASK_COLUMNS:
                 expected = P.EMPOWER_MASK_3 if column.endswith("_3") else 0

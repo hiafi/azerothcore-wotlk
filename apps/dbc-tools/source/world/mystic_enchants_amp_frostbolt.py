@@ -10,7 +10,7 @@ Classless enchants W1, Quickening Frost (the Frostbolt amplifier; working name):
   crit is never sped up by its own buff.
 - 226921 Quickening Frost: visible, one charge, 15 s. SPELLMOD_CASTING_TIME -25% on the Frostbolt bit (family 3,
   dword 0 0x20). The engine spends the charge when a Frostbolt that used it is cast (Player::RemoveSpellMods) and gives
-  it back when that cast is cancelled, as for Presence of Mind.
+  it back when that cast is canceled, as for Presence of Mind.
 """
 
 from lib import mystic_enchants_kit as kit

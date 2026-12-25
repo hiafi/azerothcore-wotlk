@@ -48,9 +48,9 @@ ENCHANTS: tuple[Enchant, ...] = (
             Clause(f'Gaining Fingers of Frost also grants {GRANTED_CHARGES} charges of Fingers of Death for '
                    f'{CHARGE_DURATION_S} sec. Each Ice Lance spends one to launch a Shadow Lance at its target, '
                    'dealing Shadow damage. Your Fingers of Frost charges are not changed by it.',
-                   all_of(ICE_LANCE, FINGERS_OF_FROST)),
+                   all_of(FINGERS_OF_FROST, ICE_LANCE)),
             Clause(f'Each Shadow Lance also makes your next Vampiric Touch deal {TOUCH_BONUS_PCT}% more damage, '
-                   f'stacking up to {TOUCH_MAX_STACKS} times.', all_of(VAMPIRIC_TOUCH, ICE_LANCE, FINGERS_OF_FROST)),
+                   f'stacking up to {TOUCH_MAX_STACKS} times.', all_of(VAMPIRIC_TOUCH, FINGERS_OF_FROST, ICE_LANCE)),
         ),
     ),
 )

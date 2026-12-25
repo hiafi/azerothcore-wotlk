@@ -75,4 +75,20 @@ TEST(EnchantSnowblindTest, AKillingHitFindsThePrismItsDeathRemoved)
     EXPECT_FALSE(Snowblind::IsSameKill(lost, 42, 1050));      // a later world tick: not this hit's kill
     EXPECT_FALSE(Snowblind::IsSameKill(Snowblind::LostPrism{}, 0, 0));
 }
+
+TEST(EnchantSnowblindTest, EveryPrismLostInOneTickIsKept)
+{
+    // An AoE kill: two of the caster's prism targets die in the same tick, and each killing crit finds its own.
+    Snowblind::RememberLostPrism(7, 42, 2000);
+    Snowblind::RememberLostPrism(7, 43, 2000);
+    EXPECT_TRUE(Snowblind::FindLostPrism(7, 42, 2000, true));
+    EXPECT_FALSE(Snowblind::FindLostPrism(7, 42, 2000, true));  // used up: shatters once
+    EXPECT_TRUE(Snowblind::FindLostPrism(7, 43, 2000, true));
+    // A loss from an earlier tick does not match a later one.
+    Snowblind::RememberLostPrism(7, 44, 2000);
+    Snowblind::RememberLostPrism(7, 45, 2050);
+    EXPECT_FALSE(Snowblind::FindLostPrism(7, 44, 2050, false));
+    Snowblind::ForgetLostPrisms(7);
+    EXPECT_FALSE(Snowblind::FindLostPrism(7, 45, 2050, false));
+}
 }

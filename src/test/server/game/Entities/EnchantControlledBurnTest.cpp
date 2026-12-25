@@ -66,4 +66,13 @@ TEST(EnchantControlledBurnTest, EachStackIsTwoPercentUpToFive)
     EXPECT_EQ(ControlledBurn::FireTakenPct(5), 10u);
     EXPECT_EQ(ControlledBurn::FireTakenPct(8), 10u);
 }
+
+TEST(EnchantControlledBurnTest, TheSaveCoversOnlyTheImmolateItSaved)
+{
+    // The saved Immolate went up before the marker (or in the same second).
+    EXPECT_TRUE(ControlledBurn::SaveCovers(1000, 1010));
+    EXPECT_TRUE(ControlledBurn::SaveCovers(1010, 1010));
+    // The saved one was dispelled or ran out and a new Immolate went up after the save.
+    EXPECT_FALSE(ControlledBurn::SaveCovers(1011, 1010));
+}
 }

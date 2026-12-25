@@ -2,8 +2,8 @@
 Class Advancement UI H4: the enchants of the Mystic tab (`.agents/plans/classless-ui/h4-census/H4-BUILD-SPEC.md`;
 rulings 180B-197A, open decisions 198-207 built as option A) and the classless enchants stage P1
 (`.agents/plans/classless-fusions/`). Evoker is declared here, each P1 pilot in its own file under
-`lib/mystic_enchants_p1/` (stage W1: `lib/mystic_enchants_w1/`), and `ENCHANTS` / `ADDED_SPELLS` below hold them all. Pure data, the one table every copy
-comes from:
+`lib/mystic_enchants_p1/` (stage W1: `lib/mystic_enchants_w1/`), and `ENCHANTS` / `ADDED_SPELLS` below hold them
+all. Pure data, the one table every copy comes from:
 
 - `source/world/mystic_enchants.py` and `source/world/mystic_enchants_<pilot>.py` declare the spells;
 - `write_mystic_enchants.py` writes the client table `MysticEnchantData.lua` (patch-X) and the pending world SQL: the

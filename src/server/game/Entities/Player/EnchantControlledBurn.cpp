@@ -61,7 +61,9 @@ namespace MysticEnchants::ControlledBurn
         // included) is kept, and so are the amount and the crit chance; the tick count starts over.
         immolate->RefreshDuration();
 
-        // The marker lives as long as the Immolate it saves.
+        // The marker lives as long as the Immolate it saves. A new marker each time, so its apply time is this
+        // save's (UseSave compares it with the Immolate's).
+        target->RemoveAura(SPELL_CONTROLLED_BURN_SAVE, caster->GetGUID());
         if (Aura* save = caster->AddAura(SPELL_CONTROLLED_BURN_SAVE, target))
         {
             save->SetMaxDuration(immolate->GetMaxDuration());
@@ -79,7 +81,10 @@ namespace MysticEnchants::ControlledBurn
         if (!save || !IsClauseActive(caster, ENCHANT_CONTROLLED_BURN, CLAUSE_SAVE))
             return false;
 
+        // Nor does a marker that outlived the Immolate it saved; it is used up either way.
+        Aura const* immolate = target->GetAura(SPELL_IMMOLATE, caster->GetGUID());
+        bool const covers = immolate && SaveCovers(immolate->GetApplyTime(), save->GetApplyTime());
         save->Remove();
-        return true;
+        return covers;
     }
 }

@@ -82,6 +82,15 @@ namespace MysticEnchants::ControlledBurn
         return FIRE_TAKEN_PCT_PER_STACK * std::min<uint32>(stacks, MAX_STACKS);
     }
 
+    // Whether a save marker placed at `saveApplied` still covers the Immolate first applied at `immolateApplied`
+    // (Aura::GetApplyTime, which a refresh keeps). An Immolate applied after the marker (the saved one was dispelled
+    // or ran out, then a new one went up) was not saved. Seconds resolution: a new Immolate in the very second of the
+    // save still counts as saved.
+    constexpr bool SaveCovers(int64 immolateApplied, int64 saveApplied)
+    {
+        return immolateApplied <= saveApplied;
+    }
+
     // ---- the world side (EnchantControlledBurn.cpp) ----
 
     // A Chaos Bolt, Incinerate, Searing Pain or Scorch hit of `caster` landed on `target`: one more stack.
