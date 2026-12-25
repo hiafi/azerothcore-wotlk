@@ -20,6 +20,7 @@
 #include "Containers.h"
 #include "CreatureAI.h"
 #include "CreatureScript.h"
+#include "EnchantArugal.h" // Custom: classless enchants P1 (Shadow Missiles)
 #include "GameTime.h"
 #include "Generated/ShamanData.h" // Custom: gear-scaling GS5 S7 - the shared Elemental Mirror pair
 #include "GridNotifiers.h"
@@ -3612,7 +3613,7 @@ namespace
     void SyncArcaneMasteryMarker(Unit* caster)
     {
         Aura* marker = caster->GetAura(SPELL_MAGE_ARCANE_MASTERY);
-        Aura const* channel = caster->GetAuraOfRankedSpell(SPELL_MAGE_ARCANE_MISSILES_R1, caster->GetGUID());
+        Aura const* channel = MysticEnchants::Arugal::GetMissilesChannel(caster); // Custom: Shadow Missiles too
         if (!marker || !channel || channel->GetDuration() <= 0)
             return;
 
@@ -4027,7 +4028,7 @@ class spell_mage_missile_barrage_proc : public AuraScript
         // T10 2P bonus: signal Arcane Missiles to proc the bonus when it ends
         if (caster->HasAura(SPELL_MAGE_T10_2P_BONUS))
         {
-            if (Aura* aura = caster->GetAuraOfRankedSpell(SPELL_MAGE_ARCANE_MISSILES_R1))
+            if (Aura* aura = MysticEnchants::Arugal::GetMissilesChannel(caster)) // Custom: Shadow Missiles too
             {
                 if (spell_mage_arcane_missiles* script = dynamic_cast<spell_mage_arcane_missiles*>(aura->GetScriptByName("spell_mage_arcane_missiles")))
                     script->AllowT10Proc();

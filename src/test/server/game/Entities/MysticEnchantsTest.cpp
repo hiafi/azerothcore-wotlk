@@ -17,10 +17,12 @@
 
 // Custom: Class Advancement UI H4, enchants - pins the pure rules (MysticEnchants.h, SavedBuilds.h CheckEdit): the
 // slot count by level (181), the slots text, the slot rules with the duplicate rule (197A, H4 ruling 207A), the clause
-// gating mask (190A), the proc chance multiplier (198B: 15%) and the LIB message. No Player or world is needed.
+// gating mask (190A) and its requirement groups, the proc chance multiplier (198B: 15%), the LIB message, and for the
+// classless enchants P1 OriginalOf and which taught spells to teach and remove. No Player or world is needed.
 
 #include "MysticEnchants.h"
 #include "gtest/gtest.h"
+#include <algorithm>
 #include <set>
 #include <string>
 #include <utility>
@@ -31,15 +33,18 @@ namespace
 using namespace MysticEnchants;
 
 // The Evoker's clause requirements, as write_mystic_enchants.py generates them.
-std::vector<std::vector<uint32>> const EvokerClauses = {
-    { SPELL_MISSILE_BARRAGE_R1, SPELL_BRAIN_FREEZE_R1 },
-    { SPELL_BRAIN_FREEZE_R1 },
-    { SPELL_MISSILE_BARRAGE_R1 },
+std::vector<ClauseRequirements> const EvokerClauses = {
+    { { { RequirementKind::Spell, SPELL_MISSILE_BARRAGE_R1 }, { RequirementKind::Spell, SPELL_BRAIN_FREEZE_R1 } } },
+    { { { RequirementKind::Spell, SPELL_BRAIN_FREEZE_R1 } } },
+    { { { RequirementKind::Spell, SPELL_MISSILE_BARRAGE_R1 } } },
 };
 
 uint32 MaskOwning(std::set<uint32> const& owned)
 {
-    return ClauseMask(EvokerClauses, [&owned](uint32 spell) { return owned.contains(spell); });
+    return ClauseMask(EvokerClauses, [&owned](Requirement const& requirement)
+    {
+        return requirement.kind == RequirementKind::Spell && owned.contains(requirement.value);
+    });
 }
 
 TEST(MysticEnchantsTest, CodesKeepTheProtocolNumbers)
@@ -184,9 +189,97 @@ TEST(MysticEnchantsTest, EvokerClauseGating)
 
 TEST(MysticEnchantsTest, ClauseWithoutRequirementIsAlwaysUsable)
 {
-    std::vector<std::vector<uint32>> const clauses = { {}, { 100 } };
-    EXPECT_EQ(ClauseMask(clauses, [](uint32) { return false; }), 0b01u);
-    EXPECT_EQ(ClauseMask(clauses, [](uint32) { return true; }), 0b11u);
+    std::vector<ClauseRequirements> const clauses = { {}, { { { RequirementKind::Spell, 100 } } } };
+    EXPECT_EQ(ClauseMask(clauses, [](Requirement const&) { return false; }), 0b01u);
+    EXPECT_EQ(ClauseMask(clauses, [](Requirement const&) { return true; }), 0b11u);
+}
+
+TEST(MysticEnchantsTest, EveryGroupIsNeededAndAnyOfAGroupMeetsIt)
+{
+    Requirement const shadowfury{ RequirementKind::Spell, 30283 };
+    Requirement const shadowBolt{ RequirementKind::Spell, 686 };
+    Requirement const shadowburn{ RequirementKind::Spell, 17877 };
+    ClauseRequirements const clause = { { shadowfury }, { shadowBolt, shadowburn } };
+    auto const usable = [&clause](std::vector<Requirement> const& met)
+    {
+        return ClauseUsable(clause, [&met](Requirement const& requirement)
+        {
+            return std::find(met.begin(), met.end(), requirement) != met.end();
+        });
+    };
+
+    EXPECT_FALSE(usable({}));
+    EXPECT_FALSE(usable({ shadowfury }));
+    EXPECT_FALSE(usable({ shadowBolt, shadowburn }));
+    EXPECT_TRUE(usable({ shadowfury, shadowBolt }));
+    EXPECT_TRUE(usable({ shadowfury, shadowburn }));
+}
+
+TEST(MysticEnchantsTest, RequirementKindsAreTold)
+{
+    // The same number as another kind is another requirement (an enchant 2 is not a spell 2).
+    std::vector<ClauseRequirements> const clauses = {
+        { { { RequirementKind::Spell, 2 } } },
+        { { { RequirementKind::OffhandWeapon, 0 } } },
+        { { { RequirementKind::Enchant, ENCHANT_PURE_SHADOW } } },
+    };
+    auto const only = [&clauses](RequirementKind kind)
+    {
+        return ClauseMask(clauses, [kind](Requirement const& requirement) { return requirement.kind == kind; });
+    };
+
+    EXPECT_EQ(only(RequirementKind::Spell), 0b001u);
+    EXPECT_EQ(only(RequirementKind::OffhandWeapon), 0b010u);
+    EXPECT_EQ(only(RequirementKind::Enchant), 0b100u);
+}
+
+TEST(MysticEnchantsTest, AGroupWithNoValidRequirementIsNeverMet)
+{
+    std::vector<ClauseRequirements> const clauses = { { {} }, { {}, { { RequirementKind::Spell, 100 } } } };
+    EXPECT_EQ(ClauseMask(clauses, [](Requirement const&) { return true; }), 0u);
+}
+
+TEST(MysticEnchantsTest, AnAddedSpellCountsAsItsOriginal)
+{
+    EnchantSpellMap added;
+    added[226361] = { ENCHANT_ICE_LASH, 226361, 60103, true, 7 };
+    added[226342] = { ENCHANT_HARBINGER, 226342, 0, true, 11 };
+    EXPECT_EQ(OriginalIn(added, 226361), 60103u);
+    EXPECT_EQ(OriginalIn(added, 226342), 226342u);  // it counts as nothing else
+    EXPECT_EQ(OriginalIn(added, 60103), 60103u);
+    EXPECT_EQ(OriginalIn(added, 0), 0u);
+    EXPECT_EQ(OriginalIn({}, 133), 133u);
+}
+
+TEST(MysticEnchantsTest, TaughtSpellsFollowTheEnchantsThatAreOn)
+{
+    std::vector<uint32> const taught = { 10, 20, 30, 40 };
+    std::set<uint32> known;
+    std::set<uint32> temporary;
+    auto const change = [&](std::vector<uint32> const& wanted)
+    {
+        return ChangeTaught(wanted, taught, [&known](uint32 spell) { return known.contains(spell); },
+            [&temporary](uint32 spell) { return temporary.contains(spell); });
+    };
+
+    // Turned on: taught, once each.
+    EXPECT_EQ(change({ 10, 20, 10 }).teach, (std::vector<uint32>{ 10, 20 }));
+    EXPECT_TRUE(change({ 10, 20 }).remove.empty());
+
+    // No change while it stays on.
+    known = temporary = { 10, 20 };
+    EXPECT_TRUE(change({ 10, 20 }).teach.empty());
+    EXPECT_TRUE(change({ 10, 20 }).remove.empty());
+
+    // One turned off, another on.
+    EXPECT_EQ(change({ 20, 30 }).teach, std::vector<uint32>{ 30 });
+    EXPECT_EQ(change({ 20, 30 }).remove, std::vector<uint32>{ 10 });
+
+    // A spell also known permanently stays, and one that is no enchant's is never touched.
+    known = { 10, 40, 99 };
+    temporary = { 10, 99 };
+    EXPECT_EQ(change({}).remove, std::vector<uint32>{ 10 });
+    EXPECT_TRUE(change({ 40 }).teach.empty());
 }
 
 TEST(MysticEnchantsTest, ProcChanceMultipliesLikeProcChance)

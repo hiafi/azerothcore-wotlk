@@ -22,6 +22,7 @@
 #include "HeroMechanics.h"
 #include "HeroProfileRules.h"
 #include "Log.h"
+#include "MysticEnchants.h"
 #include "ObjectMgr.h"
 #include "Pet.h"
 #include "Player.h"
@@ -256,6 +257,29 @@ bool SimBot::Create(Player* bot, std::vector<Creature*> const& targets, std::str
             LOG_ERROR("server.dpssim", "mod-dpssim: SimBot::Create() - the hunter pet could not be created.");
             return false;
         }
+    }
+
+    // DpsSim.Enchants, after the gear (a clause may need an off-hand weapon) and the talents
+    for (uint32 enchantId : _enchants)
+    {
+        MysticEnchants::Definition const* enchant = MysticEnchants::FindDefinition(enchantId);
+        if (!enchant)
+        {
+            LOG_ERROR("server.dpssim", "mod-dpssim: SimBot::Create() - there is no enchant {} (world table "
+                "mystic_enchant).", enchantId);
+            return false;
+        }
+
+        MysticEnchants::ForceEnchant(bot, *enchant);
+    }
+
+    // Every enchant first: a clause may need another one
+    for (uint32 enchantId : _enchants)
+    {
+        MysticEnchants::Definition const* enchant = MysticEnchants::FindDefinition(enchantId);
+        LOG_INFO("server.dpssim", "mod-dpssim: DpsSim.Enchants - {} ({}) is on, usable clauses mask {} of {} "
+            "clause(s), {} taught spell(s).", enchant->name, enchantId,
+            MysticEnchants::UsableClauseMask(bot, *enchant), enchant->clauses.size(), enchant->taughtSpells.size());
     }
 
     // DpsSim.DisableSpells, after every spell, talent and the pet are in place. A spell neither the actor nor its pet

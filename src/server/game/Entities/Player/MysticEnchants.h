@@ -20,14 +20,18 @@
 
 // Custom: Class Advancement UI H4, enchants with the Evoker pilot
 // (.agents/plans/classless-ui/h4-census/H4-BUILD-SPEC.md; rulings 180B-197A, open decisions built as option A behind
-// `H4 ruling 1xx`). The Classless realm only (182A).
+// `H4 ruling 1xx`), and the system of the classless enchants P1 (.agents/plans/classless-fusions/census-p1/
+// SYSTEM-DESIGN.md). The Classless realm only (182A). Each P1 pilot has its own Enchant<Pilot>.{h,cpp} next to this
+// file and its scripts in src/server/scripts/Custom/custom_enchant_<pilot>.cpp.
 //
-// - The definitions (id, name, item, aura, per clause the talents it needs) are the world tables mystic_enchant and
-//   mystic_enchant_clause, generated with the client's MysticEnchantData.lua from one table
-//   (apps/dbc-tools/lib/mystic_enchants_data.py, apps/dbc-tools/write_mystic_enchants.py). Loaded here at startup.
+// - The definitions (id, name, item, aura, per clause what it needs and its own aura, the spells the enchant adds) are
+//   the world tables mystic_enchant, mystic_enchant_clause, mystic_enchant_clause_aura and mystic_enchant_spell,
+//   generated with the client's MysticEnchantData.lua from one table (apps/dbc-tools/lib/mystic_enchants_data.py,
+//   apps/dbc-tools/write_mystic_enchants.py). Loaded here at startup.
 // - The library (per account, per realm: 180B) and the slots of the build on (183A, the H5 build's enchants column)
-//   are src/server/scripts/Custom/custom_mystic_enchants.cpp. A slotted enchant's aura is on the player while it is
-//   active; its clauses check the aura and what they need (190A) through IsClauseActive.
+//   are src/server/scripts/Custom/custom_mystic_enchants.cpp. While an enchant is on, its aura and its clause auras
+//   are on the player and the player knows its taught spells (temporary, never saved); its clauses check the aura and
+//   what they need (190A) through IsClauseActive.
 // - The pure rules below take plain values, so they are unit tested without the world
 //   (src/test/server/game/Entities/MysticEnchantsTest.cpp).
 
@@ -40,9 +44,11 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
+class Player;
 class SpellInfo;
 class Unit;
 
@@ -59,7 +65,17 @@ namespace MysticEnchants
     // The enchant ids of the library, the slots and the CMYS protocol (mystic_enchant.id).
     enum Enchant : uint32
     {
-        ENCHANT_EVOKER = 1,
+        ENCHANT_EVOKER              = 1,
+        // Classless enchants P1 (apps/dbc-tools/lib/mystic_enchants_p1/)
+        ENCHANT_PURE_SHADOW         = 2,
+        ENCHANT_DEEPENING_SHADOW    = 3,
+        ENCHANT_PIERCING_SHADOW     = 4,
+        ENCHANT_QUICKENED_FURY      = 5,
+        ENCHANT_FROZEN_CHAOS        = 6,
+        ENCHANT_ARUGAL              = 7,
+        ENCHANT_HARBINGER           = 8,
+        ENCHANT_ICE_LASH            = 9,
+        ENCHANT_ATONEMENT           = 10,
     };
 
     // The Evoker's clauses (1-based, the order of the definitions and of the mask bits).
@@ -203,19 +219,45 @@ namespace MysticEnchants
 
     // ---- clauses (190A, 197A) ----
 
-    // The usable clause mask (bit 0 = clause 1): a clause is usable when it needs nothing, or when the character owns
-    // any rank of any spell it names (`owns(firstRankSpell)`). The same mask colors the client's tooltip (LIB) and
-    // gates the effects (IsClauseActive).
-    template <typename Owns>
-    uint32 ClauseMask(std::span<std::vector<uint32> const> clauses, Owns&& owns)
+    // mystic_enchant_clause.kind (apps/dbc-tools/lib/mystic_enchants_types.py KIND_*).
+    enum class RequirementKind : uint8
+    {
+        Spell         = 0,  // any rank of the spell is owned; value = its first rank
+        OffhandWeapon = 1,  // a weapon in the off hand (a shield or held item is not one); value 0
+        Enchant       = 2,  // that enchant is on; value = its id
+    };
+
+    struct Requirement
+    {
+        RequirementKind kind = RequirementKind::Spell;
+        uint32 value = 0;
+
+        bool operator==(Requirement const&) const = default;
+    };
+
+    using RequirementGroup = std::vector<Requirement>;          // any one of them meets the group
+    using ClauseRequirements = std::vector<RequirementGroup>;   // every group must be met; no group: always usable
+
+    // `meets(requirement)` says whether the character meets one. A group with no requirement (every row of it was
+    // invalid at the load) is never met, so a broken row turns its clause off, not on.
+    template <typename Meets>
+    bool ClauseUsable(ClauseRequirements const& groups, Meets&& meets)
+    {
+        return std::all_of(groups.begin(), groups.end(), [&meets](RequirementGroup const& group)
+        {
+            return std::any_of(group.begin(), group.end(), meets);
+        });
+    }
+
+    // The usable clause mask (bit 0 = clause 1). It colors the client's tooltip (LIB); the effects are gated by the
+    // same rule (IsClauseActive).
+    template <typename Meets>
+    uint32 ClauseMask(std::span<ClauseRequirements const> clauses, Meets&& meets)
     {
         uint32 mask = 0;
         for (std::size_t clause = 0; clause < clauses.size() && clause < MAX_CLAUSES; ++clause)
-        {
-            std::vector<uint32> const& needs = clauses[clause];
-            if (needs.empty() || std::any_of(needs.begin(), needs.end(), owns))
+            if (ClauseUsable(clauses[clause], meets))
                 mask |= 1u << clause;
-        }
 
         return mask;
     }
@@ -223,6 +265,57 @@ namespace MysticEnchants
     constexpr bool HasClause(uint32 mask, uint8 clause)
     {
         return clause >= 1 && clause <= MAX_CLAUSES && (mask & (1u << (clause - 1)));
+    }
+
+    // ---- added spells ----
+
+    // A mystic_enchant_spell row: a spell an enchant adds.
+    struct EnchantSpell
+    {
+        uint32 enchant = 0;
+        uint32 spell = 0;
+        uint32 original = 0;    // the spell it counts as, 0 = none
+        bool taught = false;    // the player knows it while the enchant is on; else a helper no one knows
+        uint8 classId = 0;      // taught: the class whose tab it is on
+    };
+
+    using EnchantSpellMap = std::unordered_map<uint32, EnchantSpell>;   // by spell
+
+    // The spell `spellId` counts as: the original of an added spell, else itself.
+    inline uint32 OriginalIn(EnchantSpellMap const& added, uint32 spellId)
+    {
+        auto const itr = added.find(spellId);
+        return itr != added.end() && itr->second.original ? itr->second.original : spellId;
+    }
+
+    struct TaughtChange
+    {
+        std::vector<uint32> teach;
+        std::vector<uint32> remove;
+    };
+
+    // What to change so that, of the spells enchants teach (`taught`), the character knows `wanted`: teach each wanted
+    // one it does not know (`known(spell)`), remove each other one it knows only through an enchant
+    // (`temporary(spell)`; a spell it also knows permanently stays).
+    template <typename Known, typename Temporary>
+    TaughtChange ChangeTaught(std::span<uint32 const> wanted, std::span<uint32 const> taught, Known&& known,
+                              Temporary&& temporary)
+    {
+        auto const contains = [](auto const& spells, uint32 spell)
+        {
+            return std::find(spells.begin(), spells.end(), spell) != spells.end();
+        };
+
+        TaughtChange change;
+        for (uint32 spell : taught)
+            if (!contains(wanted, spell) && temporary(spell))
+                change.remove.push_back(spell);
+
+        for (uint32 spell : wanted)
+            if (!known(spell) && !contains(change.teach, spell))
+                change.teach.push_back(spell);
+
+        return change;
     }
 
     // ---- the proc chance bonus (186A; H4 ruling 198B ruled 15%) ----
@@ -275,10 +368,12 @@ namespace MysticEnchants
         std::string name;
         uint32 item = 0;                            // the scroll that teaches it
         uint32 aura = 0;                            // on the player while the enchant is slotted and on
-        std::vector<std::vector<uint32>> clauses;   // per clause, the first-rank spells any one of which it needs
+        std::vector<ClauseRequirements> clauses;    // per clause, what it needs
+        std::vector<uint32> clauseAuras;            // the clauses' own auras: on while the enchant is on, usable or not
+        std::vector<uint32> taughtSpells;           // known while the enchant is on
     };
 
-    // Reads mystic_enchant and mystic_enchant_clause (world thread, at startup); afterwards read-only.
+    // Reads the mystic_enchant* tables (world thread, at startup); afterwards read-only.
     void LoadDefinitions();
 
     Definition const* FindDefinition(uint32 id);
@@ -289,11 +384,33 @@ namespace MysticEnchants
     // custom-spells.md), or for a player a learned rank.
     bool OwnsAnyRank(Unit const* unit, uint32 firstRankSpell);
 
+    // Whether `unit` meets one requirement now.
+    bool MeetsRequirement(Unit const* unit, Requirement const& requirement);
+
     // The clauses `unit` can use, by what it owns now.
     uint32 UsableClauseMask(Unit const* unit, Definition const& definition);
 
-    // 190A: the clause works for `unit`: the enchant's aura is on it and it owns what the clause names.
+    // 190A: the clause (1-based) works for `unit`: the enchant's aura is on it and it meets what the clause needs.
+    // False for a null unit. Every effect of an enchant starts with this check.
     bool IsClauseActive(Unit const* unit, uint32 enchantId, uint8 clause);
+
+    // The spell an enchant's added spell counts as (Ice Lash: Lava Lash), any other id itself. One hash lookup; safe on
+    // the map threads. For exact-id checks that must accept the added spell.
+    uint32 OriginalOf(uint32 spellId);
+
+    // A spell some enchant teaches.
+    bool IsTaughtSpell(uint32 spellId);
+
+    // Makes `on` the player's enchants: their auras, clause auras and taught spells replace every other enchant's.
+    // Returns whether anything changed.
+    bool SetEnchants(Player* player, std::span<Definition const* const> on);
+
+    // The taught spells of SetEnchants alone, for the load before the spells are read (no aura may be added yet).
+    bool SetTaughtSpells(Player* player, std::span<Definition const* const> on);
+
+    // The test path (`.mystic force`, mod-dpssim's DpsSim.Enchants): turns one more enchant on for a headless actor
+    // until it logs out, without the realm check (a sim runs with the Classic realm's settings), library or slots.
+    void ForceEnchant(Player* actor, Definition const& definition);
 
     // Aura::CalcProcChance: the enchant bonus on the roll of `procAura` (a Missile Barrage or Brain Freeze talent rank
     // under the Evoker's first clause), 1 otherwise. The percent is the Evoker aura's EFFECT_0.

@@ -441,3 +441,12 @@ id,class_id,subclass_id,sound_override_subclass_id,material,display_info_id,inve
 79122,0,6,-1,-1,22651,0,0,Mana Siphon Lens (crafting rework C6 enchant item)
 79123,0,6,-1,-1,7326,0,0,Targeting Scope (crafting rework C6 enchant item)
 79130,0,6,-1,-1,53111,0,0,Thorium Belt Buckle (crafting rework C6 enchant item)
+79200,0,4,-1,7,3331,0,0,"classless enchants P1: Mystic Scroll: Pure Shadow; the look of Mystic Scroll: Evoker 70930; item_template in the pending world SQL of write_mystic_enchants.py, use spell 222223 (lib/mystic_enchants_data.py SCROLLS)"
+79201,0,4,-1,7,3331,0,0,"classless enchants P1: Mystic Scroll: Deepening Shadow; the look of Mystic Scroll: Evoker 70930; item_template in the pending world SQL of write_mystic_enchants.py, use spell 222223 (lib/mystic_enchants_data.py SCROLLS)"
+79202,0,4,-1,7,3331,0,0,"classless enchants P1: Mystic Scroll: Piercing Shadow; the look of Mystic Scroll: Evoker 70930; item_template in the pending world SQL of write_mystic_enchants.py, use spell 222223 (lib/mystic_enchants_data.py SCROLLS)"
+79203,0,4,-1,7,3331,0,0,"classless enchants P1: Mystic Scroll: Quickened Fury; the look of Mystic Scroll: Evoker 70930; item_template in the pending world SQL of write_mystic_enchants.py, use spell 222223 (lib/mystic_enchants_data.py SCROLLS)"
+79204,0,4,-1,7,3331,0,0,"classless enchants P1: Mystic Scroll: Frozen Chaos; the look of Mystic Scroll: Evoker 70930; item_template in the pending world SQL of write_mystic_enchants.py, use spell 222223 (lib/mystic_enchants_data.py SCROLLS)"
+79205,0,4,-1,7,3331,0,0,"classless enchants P1: Mystic Scroll: Disciple of Arugal; the look of Mystic Scroll: Evoker 70930; item_template in the pending world SQL of write_mystic_enchants.py, use spell 222223 (lib/mystic_enchants_data.py SCROLLS)"
+79206,0,4,-1,7,3331,0,0,"classless enchants P1: Mystic Scroll: Harbinger of Pestilence; the look of Mystic Scroll: Evoker 70930; item_template in the pending world SQL of write_mystic_enchants.py, use spell 222223 (lib/mystic_enchants_data.py SCROLLS)"
+79207,0,4,-1,7,3331,0,0,"classless enchants P1: Mystic Scroll: Ice Lash; the look of Mystic Scroll: Evoker 70930; item_template in the pending world SQL of write_mystic_enchants.py, use spell 222223 (lib/mystic_enchants_data.py SCROLLS)"
+79208,0,4,-1,7,3331,0,0,"classless enchants P1: Mystic Scroll: Atonement; the look of Mystic Scroll: Evoker 70930; item_template in the pending world SQL of write_mystic_enchants.py, use spell 222223 (lib/mystic_enchants_data.py SCROLLS)"

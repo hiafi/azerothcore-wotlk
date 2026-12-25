@@ -22,6 +22,7 @@
 #define CUSTOM_MYSTIC_ENCHANTS_H
 
 #include "SavedBuilds.h"
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -32,6 +33,11 @@ namespace CustomSavedBuilds
     // The enchant slots text of the build on (the active row's enchants column is their only copy), reading the
     // player's builds first if they are not read yet. Null for a player without a client (no builds).
     std::string const* ActiveEnchants(Player* player);
+
+    // The same text straight from the characters database, for the load (OnPlayerLoadFromDB), when the talents and
+    // purchases a first build is made from are not read yet: nothing is created, repaired or kept. Nothing for a player
+    // without a client or a character with no builds.
+    std::optional<std::string> PeekActiveEnchants(Player const* player);
 
     // Stores `enchants` as the build on's slots and writes them to its row. False for a player without a client.
     bool SetActiveEnchants(Player* player, std::string const& enchants);

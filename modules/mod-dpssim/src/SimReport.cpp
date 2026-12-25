@@ -167,6 +167,14 @@ static bool WriteDpsReport(std::string const& path, SimDaemon::RunConfig const& 
     for (size_t i = 0; i < config.DisableSpells.size(); ++i)
         file << (i ? ", " : "") << config.DisableSpells[i];
     file << "],\n";
+    // Only written when set, so a report without enchants is unchanged
+    if (!config.Enchants.empty())
+    {
+        file << "    \"enchants\": [";
+        for (size_t i = 0; i < config.Enchants.size(); ++i)
+            file << (i ? ", " : "") << config.Enchants[i];
+        file << "],\n";
+    }
     file << "    \"dummyImmuneAuras\": [";
     for (size_t i = 0; i < config.DummyImmuneAuras.size(); ++i)
         file << (i ? ", " : "") << config.DummyImmuneAuras[i];

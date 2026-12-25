@@ -16,6 +16,7 @@
  */
 
 #include "MageMechanics.h"
+#include "EnchantArugal.h" // Custom: classless enchants P1 (Shadow Missiles are Arcane Missiles)
 #include "HeroMechanics.h"
 #include "ObjectGuid.h"
 #include "Player.h"
@@ -49,7 +50,6 @@ namespace Mage
         // SPELL_MAGE_CLEARCASTING / SPELL_MAGE_ARCANE_MISSILES_R1.
         constexpr uint32 SPELL_ARCANE_MASTERY = 200085;
         constexpr uint32 SPELL_CLEARCASTING = 12536;
-        constexpr uint32 SPELL_ARCANE_MISSILES_R1 = 5143;
         // Arcane Concentration's final rank: the Clearcasting half of the Mastery clause is its
         // capstone (GS5 M1, 2026-11-28). Missile Barrage's half is gated where the marker is granted
         // (spell_mage.cpp GrantArcaneMasteryMarker, Missile Barrage rank 3 54488).
@@ -114,7 +114,7 @@ namespace Mage
         bool IsArcaneMasteryEmpowered(Player* player, SpellInfo const* spellProto)
         {
             if (player->HasAura(SPELL_ARCANE_MASTERY))
-                if (Aura const* channel = player->GetAuraOfRankedSpell(SPELL_ARCANE_MISSILES_R1, player->GetGUID()))
+                if (Aura const* channel = MysticEnchants::Arugal::GetMissilesChannel(player)) // Custom: Shadow Missiles
                     if (channel->GetSpellInfo()->Effects[EFFECT_1].TriggerSpell == spellProto->Id)
                         return true;
 

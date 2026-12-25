@@ -21,6 +21,7 @@
 #include "HeroMechanics.h"
 #include "HeroProfileRules.h"
 #include "Log.h"
+#include "MysticEnchants.h"
 #include "Player.h"
 #include "SimActor.h"
 #include "SimBuffSet.h"
@@ -691,6 +692,39 @@ void DpsSimWorldScript::OnDpsSimRun()
 
                     idKey.Out->push_back(id.SpellId);
                 }
+            }
+        }
+
+        // DpsSim.Enchants = "2,3": classless enchants turned on for the actor (SimBot::Create)
+        {
+            std::string const text = sConfigMgr->GetOption<std::string>("DpsSim.Enchants", "");
+            std::vector<SimBuffSet::AuraSpec> ids;
+            std::string error;
+            if (text.find_first_of(":@") != std::string::npos || !SimBuffSet::ParseAuraList(text, ids, error))
+            {
+                LOG_ERROR("server.dpssim", "mod-dpssim: DpsSim.Enchants '{}' is not a list of enchant ids - aborting "
+                    "DpsSim.RunPlayerbot job.", text);
+                ready = false;
+            }
+
+            if (!ids.empty() && config.RunMode == SimDaemon::Mode::Mechanics)
+            {
+                LOG_ERROR("server.dpssim", "mod-dpssim: DpsSim.Enchants is for DPS, heal and tank runs only - aborting "
+                    "DpsSim.RunPlayerbot job.");
+                ready = false;
+            }
+
+            for (SimBuffSet::AuraSpec const& id : ids)
+            {
+                if (!MysticEnchants::FindDefinition(id.SpellId))
+                {
+                    LOG_ERROR("server.dpssim", "mod-dpssim: DpsSim.Enchants: there is no enchant {} (world table "
+                        "mystic_enchant) - aborting DpsSim.RunPlayerbot job.", id.SpellId);
+                    ready = false;
+                    continue;
+                }
+
+                config.Enchants.push_back(id.SpellId);
             }
         }
 

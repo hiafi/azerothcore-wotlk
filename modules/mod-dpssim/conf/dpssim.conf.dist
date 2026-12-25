@@ -594,6 +594,20 @@ DpsSim.DisableSpells =
 DpsSim.DummyImmuneAuras =
 
 #
+#    DpsSim.Enchants
+#        Description: Classless enchant ids, comma separated (world table mystic_enchant), turned on for the actor for
+#                      the whole run: each enchant's auras are on it and it knows the spells the enchant teaches, as
+#                      a player with the enchant slotted. The level, library and slot rules are not checked; a clause
+#                      whose requirement the actor does not meet does nothing (the run log prints each enchant's usable
+#                      clauses), and an enchant that needs another one needs both ids here. Works with the Classic
+#                      realm settings the sims run with. DPS, heal and tank runs; the job fails for an unknown id or
+#                      in a mechanics run. run-sim.sh sets it from DPSSIM_ENCHANTS and adds ".ench<ids>" to the names.
+#        Default:     "" - (None)
+#
+
+DpsSim.Enchants =
+
+#
 #    DpsSim.MechanicsMode
 #        Description: Mechanics mode (dungeon mechanics STAGE-M4; SimMechanicsConfig.h, README "Mechanics sim"): run
 #                      DpsSim.Profile as one member of a group of real bots that fights a boss stand-in while

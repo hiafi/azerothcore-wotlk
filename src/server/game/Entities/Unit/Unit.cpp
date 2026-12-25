@@ -37,6 +37,9 @@
 #include "DisableMgr.h"
 #include "DruidMechanics.h" // Custom: druid-rework Balance pass (CORE-AUDIT row 1)
 #include "DynamicVisibility.h"
+#include "EnchantAtonement.h" // Custom: classless enchants P1, Atonement
+#include "EnchantHarbinger.h" // Custom: classless enchants P1 (Plague takes one school's modifiers)
+#include "EnchantIceLash.h" // Custom: classless enchants P1 (Ice Lash always crits with Fingers of Frost)
 #include "Errors.h"
 #include "GameObjectAI.h"
 #include "GameTime.h"
@@ -4649,6 +4652,10 @@ void Unit::_AddAura(UnitAura* aura, Unit* caster)
 
         // register single target aura
         caster->GetSingleCastAuras().push_back(aura);
+        // Custom: classless enchants P1, Atonement - every Grace of the priest stays up, and stays registered
+        if (MysticEnchants::Atonement::LiftsGraceLimit(caster, aura))
+            return;
+
         // remove other single target auras
         Unit::AuraList& scAuras = caster->GetSingleCastAuras();
         for (Unit::AuraList::iterator itr = scAuras.begin(); itr != scAuras.end();)
@@ -8399,6 +8406,10 @@ float Unit::SpellPctDamageModsDone(Unit* victim, SpellInfo const* spellProto, Da
     if (!spellProto || !victim || damagetype == DIRECT_DAMAGE)
         return 1.0f;
 
+    // Custom: classless enchants P1 - Plague damage takes the better of its Shadow and Nature modifiers, never both
+    if (std::optional<float> const pct = MysticEnchants::Harbinger::BetterDonePct(this, victim, spellProto, damagetype))
+        return *pct;
+
     // Some spells don't benefit from done mods
     if (spellProto->HasAttribute(SPELL_ATTR3_IGNORE_CASTER_MODIFIERS))
         return 1.0f;
@@ -8867,6 +8878,10 @@ uint32 Unit::SpellDamageBonusTaken(Unit* caster, SpellInfo const* spellProto, ui
     // multiplicative bonus, for example Dispersion + Shadowform (0.10*0.85=0.085)
     TakenTotalMod *= GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN, spellProto->GetSchoolMask());
 
+    // Custom: classless enchants P1 - Plague damage takes the better of its Shadow and Nature modifiers, never both
+    if (MysticEnchants::Harbinger::IsPlagueDamage(spellProto->Id))
+        TakenTotalMod = MysticEnchants::Harbinger::BetterTakenPct(this);
+
     // Custom: Versatility reduces damage taken at half rate
     if (IsPlayer())
         TakenTotalMod *= 1.0f - ToPlayer()->GetVersatilityPercentage() / 200.0f;
@@ -9145,6 +9160,8 @@ float Unit::SpellDoneCritChance(Unit const* /*victim*/, SpellInfo const* spellPr
     // crit, same "absolute override, applied last" shape as Mage's above. See PriestMechanics.cpp.
     if (spellProto->SpellFamilyName == SPELLFAMILY_PRIEST)
         Priest::ApplySpellCritChanceMods(this, spellProto, crit_chance);
+
+    MysticEnchants::IceLash::ApplyCritChance(this, spellProto, crit_chance); // Custom: Ice Lash, Fingers of Frost
 
     // xinef: can be negative!
     return crit_chance;

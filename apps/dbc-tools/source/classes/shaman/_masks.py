@@ -35,6 +35,7 @@ EARTH_ELEMENTAL_SUMMON = 0x400000        # d1 b22 (stock 2062)
 FIRE_ELEMENTAL_SUMMON = 0x800000         # d1 b23 (stock 2894)
 
 # --- d2 (SpellClassMask_3 / EffectSpellClassMaskX_3) ---
+LAVA_LASH_FLAMETONGUE = 0x80             # d2 b7: Lava Lash 60103 alone (not Ice Lash 226361); Flametongue 8024's +40%
 EARTHBIND_ROOT = 0x20                    # d2 b5 (Earthbind 2484 keeps it; new root adds ROOT_DR)
 ROOT_DR = 0x4000                         # d2 b14: controlled-root DR, roots only
 EARTHEN_WALL_SHIELD = 0x8000             # d2 b15 (SH0b)

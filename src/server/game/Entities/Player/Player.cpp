@@ -67,6 +67,7 @@
 #include "MapMgr.h"
 #include "MiscPackets.h"
 #include "MovementTypedefs.h"
+#include "MysticEnchants.h" // Custom: classless enchants P1 - MysticEnchants::OriginalOf
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "OutdoorPvP.h"
@@ -11145,7 +11146,8 @@ void Player::ApplyCustomCooldownRules(SpellInfo const* spellInfo, uint32 itemId,
         // RecoveryTime/CategoryRecoveryTime (the post-talent rec/catrec >= clause is dropped:
         // a talent that cuts a cooldown below 30 s no longer removes eligibility).
         auto const& allowList = CUSTOM_COOLDOWN_HASTE_ALLOW_LIST;
-        bool const allowListed = std::find(allowList.begin(), allowList.end(), spellInfo->Id) != allowList.end() ||
+        bool const allowListed = std::find(allowList.begin(), allowList.end(),
+            MysticEnchants::OriginalOf(spellInfo->Id)) != allowList.end() || // Custom: an enchant's added spell
             Paladin::IsCooldownHasteEligible(this, spellInfo); // Custom: gear-scaling GS5 S6
         int32 hastedRec = (allowListed || spellInfo->RecoveryTime >= CUSTOM_COOLDOWN_HASTE_MIN_BASE_COOLDOWN_MS)
             ? int32(rec / cooldownHasteDivisor) : rec;

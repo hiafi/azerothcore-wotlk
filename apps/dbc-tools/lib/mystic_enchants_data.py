@@ -1,24 +1,31 @@
 """
-Class Advancement UI H4: the enchants of the Mystic tab, with Evoker as the only pilot
-(`.agents/plans/classless-ui/h4-census/H4-BUILD-SPEC.md`; rulings 180B-197A, open decisions 198-207 built as option
-A). Pure data, the one table every copy comes from:
+Class Advancement UI H4: the enchants of the Mystic tab (`.agents/plans/classless-ui/h4-census/H4-BUILD-SPEC.md`;
+rulings 180B-197A, open decisions 198-207 built as option A) and the classless enchants stage P1
+(`.agents/plans/classless-fusions/`). Evoker is declared here, each P1 pilot in its own file under
+`lib/mystic_enchants_p1/`, and `ENCHANTS` / `ADDED_SPELLS` below hold them all. Pure data, the one table every copy
+comes from:
 
-- `source/world/mystic_enchants.py` declares the spells (the enchant aura, the stacking buffs, the scroll's use);
-- `write_mystic_enchants.py` writes the client table `MysticEnchantData.lua` (patch-X) and the pending world SQL
-  `rev_classless_ui_h4_enchants.sql`: the world tables `mystic_enchant` / `mystic_enchant_clause` the server loads at
-  startup (`MysticEnchants::LoadDefinitions`) and the scroll's hand-written `item_template` row;
-- `source/items.csv` holds the scroll's Item.dbc / item_dbc row (checked against SCROLLS by
+- `source/world/mystic_enchants.py` and `source/world/mystic_enchants_<pilot>.py` declare the spells;
+- `write_mystic_enchants.py` writes the client table `MysticEnchantData.lua` (patch-X) and the pending world SQL: the
+  world tables `mystic_enchant`, `mystic_enchant_clause`, `mystic_enchant_clause_aura` and `mystic_enchant_spell` the
+  server loads at startup (`MysticEnchants::LoadDefinitions`) and the scrolls' `item_template` rows;
+- `source/items.csv` holds the scrolls' Item.dbc / item_dbc rows (checked against SCROLLS by
   `lib/test_mystic_enchants.py`);
-- the core names the same ids in `src/server/game/Entities/Player/MysticEnchants.h` (checked by the same test).
+- the core names the same ids in `src/server/game/Entities/Player/MysticEnchants.h` and `Enchant<Pilot>.h` (checked by
+  the same test).
 
-A clause needs any rank of any spell its `requires` names (the first rank). The server computes the usable clause mask
-from the same rows (190A: each clause works alone when its requirement is owned), the client colors an unusable
-clause red (197A).
+A clause's `requires` is an AND of groups, a group an OR of requirements (`lib/mystic_enchants_types.py`). The server
+computes the usable clause mask from the same rows (190A: each clause works alone when its requirement is met), the
+client colors an unusable clause red (197A).
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from lib.mystic_enchants_p1 import arugal, atonement, frozen_chaos, harbinger, ice_lash, pure_shadow
+from lib.mystic_enchants_types import (  # noqa: F401 - re-exported
+    KIND_ENCHANT, KIND_OFFHAND, KIND_SPELL, KINDS, OFFHAND_WEAPON, AddedSpell, Clause, Enchant, Requirement, all_of,
+    any_of, enchant_on, helper_spell, taught_spell,
+)
 
 # Spells (ids.yaml reservation mystic_enchants, 222220-222239; MysticEnchants.h MysticEnchantSpells).
 SPELL_EVOKER_AURA = 222220
@@ -36,7 +43,8 @@ ENCHANT_EVOKER = 1
 MISSILE_BARRAGE = 44404
 BRAIN_FREEZE = 44546
 
-# Evoker's numbers (186A, H4 ruling 198B ruled 15%; 185B, 187A; 191: first pass, tuned later in sims). Round visible numbers.
+# Evoker's numbers (186A, H4 ruling 198B ruled 15%; 185B, 187A; 191: first pass, tuned later in sims). Round visible
+# numbers.
 EVOKER_PROC_BONUS_PCT = 15
 EVOKER_STACK_PCT = 2
 EVOKER_STACK_DURATION_S = 15
@@ -47,39 +55,32 @@ ICON_BRAIN_FREEZE = 2938        # Interface\Icons\Ability_Mage_BrainFreeze
 TEXTURE_MISSILE_BARRAGE = 'Interface\\Icons\\Ability_Mage_MissileBarrage'
 
 
-@dataclass(frozen=True)
-class Clause:
-    text: str
-    requires: tuple[int, ...]   # first-rank spells: any rank of any one of them makes the clause usable
-
-
-@dataclass(frozen=True)
-class Enchant:
-    id: int
-    name: str
-    item: int
-    aura: int
-    icon: str                   # the client's texture path
-    clauses: tuple[Clause, ...]
-
-
-ENCHANTS: tuple[Enchant, ...] = (
+EVOKER_ENCHANTS: tuple[Enchant, ...] = (
     Enchant(
         id=ENCHANT_EVOKER, name='Evoker', item=ITEM_SCROLL_EVOKER, aura=SPELL_EVOKER_AURA,
         icon=TEXTURE_MISSILE_BARRAGE,
         clauses=(
             # 184B, 186A (H4 ruling 198B ruled 15%): multiplies like Proc Chance; each half works for the talent owned.
             Clause(f'Increases the chance to trigger Missile Barrage and Brain Freeze by {EVOKER_PROC_BONUS_PCT}%.',
-                   (MISSILE_BARRAGE, BRAIN_FREEZE)),
+                   all_of(any_of(MISSILE_BARRAGE, BRAIN_FREEZE))),
             # H4 ruling 199A (Fireball only), 200A (all crit).
             Clause(f'Fireball cast with Brain Freeze grants {EVOKER_STACK_PCT}% critical strike chance for '
-                   f'{EVOKER_STACK_DURATION_S} sec, stacking up to {EVOKER_MAX_STACKS} times.', (BRAIN_FREEZE,)),
+                   f'{EVOKER_STACK_DURATION_S} sec, stacking up to {EVOKER_MAX_STACKS} times.', all_of(BRAIN_FREEZE)),
             # 188A: all haste.
             Clause(f'Arcane Missiles cast with Missile Barrage grants {EVOKER_STACK_PCT}% haste for '
-                   f'{EVOKER_STACK_DURATION_S} sec, stacking up to {EVOKER_MAX_STACKS} times.', (MISSILE_BARRAGE,)),
+                   f'{EVOKER_STACK_DURATION_S} sec, stacking up to {EVOKER_MAX_STACKS} times.',
+                   all_of(MISSILE_BARRAGE)),
         ),
     ),
 )
+
+# The P1 pilots, in enchant id order.
+PILOTS = (pure_shadow, frozen_chaos, arugal, harbinger, ice_lash, atonement)
+
+ENCHANTS: tuple[Enchant, ...] = EVOKER_ENCHANTS + tuple(e for pilot in PILOTS for e in pilot.ENCHANTS)
+
+# The spells the enchants add (the world table mystic_enchant_spell). Evoker adds none.
+ADDED_SPELLS: tuple[AddedSpell, ...] = tuple(s for pilot in PILOTS for s in pilot.ADDED_SPELLS)
 
 # The scrolls (194A, H4 ruling 203A): epic, Bind on Pickup, used up on use, sold to a vendor when the account already
 # knows the enchant. The class, subclass, material and display are a stock scroll's (Scroll of Agility IV 10309:

@@ -30,9 +30,11 @@
 #include "Cell.h"
 #include "CellImpl.h"
 #include "CooldownMechanics.h"
+#include "EnchantIceLash.h" // Custom
 #include "EngagementMechanics.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
+#include "MysticEnchants.h" // Custom
 #include "Player.h"
 #include "ScriptMgr.h"
 #include "ShamanMechanics.h"
@@ -242,7 +244,7 @@ class spell_sha_flametongue_proc : public AuraScript
             return;
 
         if (SpellInfo const* hitSpell = eventInfo.GetSpellInfo())
-            if (hitSpell->Id == ShamanData::SPELL_LAVA_LASH)
+            if (MysticEnchants::OriginalOf(hitSpell->Id) == ShamanData::SPELL_LAVA_LASH) // Custom: Ice Lash too
                 return;
 
         float const chance = float(rank == 1 ? ShamanData::VE_CHANCE_R1 : ShamanData::VE_CHANCE_R2);
@@ -250,6 +252,7 @@ class spell_sha_flametongue_proc : public AuraScript
             return;
 
         CooldownMechanics::ResetSpellCooldown(player, ShamanData::SPELL_LAVA_LASH);
+        MysticEnchants::IceLash::OnLavaLashReset(player); // Custom: Ice Lash is a Lava Lash
         player->CastSpell(player, ShamanData::SPELL_VOLCANIC_ERUPTION_BUFF, true, nullptr, aurEff);
     }
 
@@ -534,7 +537,7 @@ class spell_sha_stoneskin_grant : public SpellScript
 
     uint32 GetStacks()
     {
-        switch (GetSpellInfo()->Id)
+        switch (MysticEnchants::OriginalOf(GetSpellInfo()->Id)) // Custom: Ice Lash is a Lava Lash
         {
             case ShamanData::SPELL_EARTH_SHOCK:
                 return ShamanData::STONESKIN_EARTH_SHOCK;

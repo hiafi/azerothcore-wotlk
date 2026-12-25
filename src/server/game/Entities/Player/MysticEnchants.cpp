@@ -15,12 +15,15 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-// Custom: Class Advancement UI H4, enchants: the definitions and the clause gates (MysticEnchants.h).
+// Custom: Class Advancement UI H4 and the classless enchants P1: the definitions, the clause gates and what an enchant
+// puts on a player (MysticEnchants.h).
 
 #include "MysticEnchants.h"
 #include "DatabaseEnv.h"
 #include "Field.h"
+#include "HeroAbilities.h"
 #include "Log.h"
+#include "Player.h"
 #include "QueryResult.h"
 #include "SpellAuraEffects.h"
 #include "SpellInfo.h"
@@ -31,10 +34,136 @@ namespace MysticEnchants
 {
     // Filled once at startup on the world thread, read-only afterwards (the map threads read it in proc rolls).
     static std::vector<Definition> Definitions;
+    static std::unordered_map<uint32, std::size_t> DefinitionIndex; // by enchant id, into Definitions
+    static EnchantSpellMap AddedSpells;                             // by spell
+    static std::vector<uint32> TaughtSpells;                        // the taught ones of AddedSpells
+
+    static Definition* MutableDefinition(uint32 id)
+    {
+        auto itr = DefinitionIndex.find(id);
+        return itr != DefinitionIndex.end() ? &Definitions[itr->second] : nullptr;
+    }
+
+    static bool IsValidRequirement(uint8 kind, uint32 value)
+    {
+        switch (RequirementKind(kind))
+        {
+            case RequirementKind::Spell:
+                return sSpellMgr->GetSpellInfo(value) != nullptr;
+            case RequirementKind::OffhandWeapon:
+                return value == 0;
+            case RequirementKind::Enchant:
+                return FindDefinition(value) != nullptr;
+        }
+
+        return false;
+    }
+
+    static void LoadClauseRequirements()
+    {
+        QueryResult result = WorldDatabase.Query("SELECT `enchant`, `clause`, `group`, `kind`, `requirement` FROM "
+            "`mystic_enchant_clause` ORDER BY `enchant`, `clause`, `group`, `kind`, `requirement`");
+        if (!result)
+            return;
+
+        do
+        {
+            Field* fields = result->Fetch();
+            uint32 const id = fields[0].Get<uint32>();
+            uint8 const clause = fields[1].Get<uint8>();
+            uint8 const group = fields[2].Get<uint8>();
+            uint8 const kind = fields[3].Get<uint8>();
+            uint32 const value = fields[4].Get<uint32>();
+            Definition* definition = MutableDefinition(id);
+            if (!definition || clause < 1 || clause > definition->clauses.size() || group < 1)
+            {
+                LOG_ERROR("sql.sql", "mystic_enchant_clause: enchant {} clause {} group {} does not exist, skipped", id,
+                    clause, group);
+                continue;
+            }
+
+            // The group stays even when its requirement is refused: it is then never met (ClauseUsable).
+            ClauseRequirements& groups = definition->clauses[clause - 1];
+            if (groups.size() < group)
+                groups.resize(group);
+
+            if (!IsValidRequirement(kind, value))
+            {
+                LOG_ERROR("sql.sql", "mystic_enchant_clause: enchant {} clause {} group {} has an invalid requirement "
+                    "(kind {}, {}), skipped", id, clause, group, kind, value);
+                continue;
+            }
+
+            groups[group - 1].push_back({ RequirementKind(kind), value });
+        } while (result->NextRow());
+    }
+
+    static void LoadClauseAuras()
+    {
+        QueryResult result = WorldDatabase.Query("SELECT `enchant`, `clause`, `aura` FROM `mystic_enchant_clause_aura` "
+            "ORDER BY `enchant`, `clause`");
+        if (!result)
+            return;
+
+        do
+        {
+            Field* fields = result->Fetch();
+            uint32 const id = fields[0].Get<uint32>();
+            uint8 const clause = fields[1].Get<uint8>();
+            uint32 const aura = fields[2].Get<uint32>();
+            Definition* definition = MutableDefinition(id);
+            if (!definition || clause < 1 || clause > definition->clauses.size() || !sSpellMgr->GetSpellInfo(aura))
+            {
+                LOG_ERROR("sql.sql", "mystic_enchant_clause_aura: enchant {} clause {} aura {} is invalid, skipped", id,
+                    clause, aura);
+                continue;
+            }
+
+            definition->clauseAuras.push_back(aura);
+        } while (result->NextRow());
+    }
+
+    static void LoadAddedSpells()
+    {
+        QueryResult result = WorldDatabase.Query("SELECT `enchant`, `spell`, `original`, `taught`, `class` FROM "
+            "`mystic_enchant_spell` ORDER BY `enchant`, `spell`");
+        if (!result)
+            return;
+
+        do
+        {
+            Field* fields = result->Fetch();
+            EnchantSpell added;
+            added.enchant = fields[0].Get<uint32>();
+            added.spell = fields[1].Get<uint32>();
+            added.original = fields[2].Get<uint32>();
+            added.taught = fields[3].Get<uint8>() != 0;
+            added.classId = fields[4].Get<uint8>();
+            Definition* definition = MutableDefinition(added.enchant);
+            if (!definition || !sSpellMgr->GetSpellInfo(added.spell) ||
+                (added.original && !sSpellMgr->GetSpellInfo(added.original)))
+            {
+                LOG_ERROR("sql.sql", "mystic_enchant_spell: enchant {} spell {} (original {}) is invalid, skipped",
+                    added.enchant, added.spell, added.original);
+                continue;
+            }
+
+            if (added.taught)
+            {
+                definition->taughtSpells.push_back(added.spell);
+                TaughtSpells.push_back(added.spell);
+            }
+
+            AddedSpells.emplace(added.spell, added);
+        } while (result->NextRow());
+    }
 
     void LoadDefinitions()
     {
         Definitions.clear();
+        DefinitionIndex.clear();
+        AddedSpells.clear();
+        TaughtSpells.clear();
         QueryResult result = WorldDatabase.Query("SELECT `id`, `name`, `item`, `aura`, `clauses` FROM `mystic_enchant` "
             "ORDER BY `id`");
         if (!result)
@@ -61,40 +190,20 @@ namespace MysticEnchants
             }
 
             definition.clauses.resize(clauses);
+            DefinitionIndex.emplace(definition.id, Definitions.size());
             Definitions.push_back(std::move(definition));
         } while (result->NextRow());
 
-        if (QueryResult needs = WorldDatabase.Query("SELECT `enchant`, `clause`, `requirement` FROM "
-            "`mystic_enchant_clause` ORDER BY `enchant`, `clause`, `requirement`"))
-        {
-            do
-            {
-                Field* fields = needs->Fetch();
-                uint32 const id = fields[0].Get<uint32>();
-                uint8 const clause = fields[1].Get<uint8>();
-                uint32 const spell = fields[2].Get<uint32>();
-                auto itr = std::find_if(Definitions.begin(), Definitions.end(),
-                    [id](Definition const& definition) { return definition.id == id; });
-                if (itr == Definitions.end() || clause < 1 || clause > itr->clauses.size() ||
-                    !sSpellMgr->GetSpellInfo(spell))
-                {
-                    LOG_ERROR("sql.sql", "mystic_enchant_clause: enchant {} clause {} requirement {} is invalid, "
-                        "skipped", id, clause, spell);
-                    continue;
-                }
-
-                itr->clauses[clause - 1].push_back(spell);
-            } while (needs->NextRow());
-        }
-
-        LOG_INFO("server.loading", ">> Loaded {} mystic enchants", Definitions.size());
+        LoadClauseRequirements();
+        LoadClauseAuras();
+        LoadAddedSpells();
+        LOG_INFO("server.loading", ">> Loaded {} mystic enchants with {} added spells", Definitions.size(),
+            AddedSpells.size());
     }
 
     Definition const* FindDefinition(uint32 id)
     {
-        auto itr = std::find_if(Definitions.begin(), Definitions.end(),
-            [id](Definition const& definition) { return definition.id == id; });
-        return itr != Definitions.end() ? &*itr : nullptr;
+        return MutableDefinition(id);
     }
 
     Definition const* FindDefinitionByItem(uint32 item)
@@ -118,18 +227,170 @@ namespace MysticEnchants
         return false;
     }
 
+    bool MeetsRequirement(Unit const* unit, Requirement const& requirement)
+    {
+        switch (requirement.kind)
+        {
+            case RequirementKind::Spell:
+                return OwnsAnyRank(unit, requirement.value);
+            case RequirementKind::OffhandWeapon:
+                return unit->haveOffhandWeapon();
+            case RequirementKind::Enchant:
+            {
+                Definition const* needed = FindDefinition(requirement.value);
+                return needed && unit->HasAura(needed->aura);
+            }
+        }
+
+        return false;
+    }
+
     uint32 UsableClauseMask(Unit const* unit, Definition const& definition)
     {
-        return ClauseMask(definition.clauses, [unit](uint32 spell) { return OwnsAnyRank(unit, spell); });
+        return ClauseMask(definition.clauses,
+            [unit](Requirement const& requirement) { return MeetsRequirement(unit, requirement); });
     }
 
     bool IsClauseActive(Unit const* unit, uint32 enchantId, uint8 clause)
     {
         Definition const* definition = unit ? FindDefinition(enchantId) : nullptr;
-        if (!definition || !unit->HasAura(definition->aura))
+        if (!definition || clause < 1 || clause > definition->clauses.size() || !unit->HasAura(definition->aura))
             return false;
 
-        return HasClause(UsableClauseMask(unit, *definition), clause);
+        return ClauseUsable(definition->clauses[clause - 1],
+            [unit](Requirement const& requirement) { return MeetsRequirement(unit, requirement); });
+    }
+
+    uint32 OriginalOf(uint32 spellId)
+    {
+        return OriginalIn(AddedSpells, spellId);
+    }
+
+    bool IsTaughtSpell(uint32 spellId)
+    {
+        auto const itr = AddedSpells.find(spellId);
+        return itr != AddedSpells.end() && itr->second.taught;
+    }
+
+    // ---- what an enchant puts on a player ----
+
+    static bool KnowsTemporarily(Player const* player, uint32 spell)
+    {
+        auto const itr = player->GetSpellMap().find(spell);
+        return itr != player->GetSpellMap().end() && itr->second->State == PLAYERSPELL_TEMPORARY;
+    }
+
+    // Known in every talent group and never saved. addSpell sends the one learn packet itself (learnSpell would send a
+    // second).
+    static void Teach(Player* player, uint32 spell)
+    {
+        // A permanent copy that was unlearned and not saved yet (a GM's .learn, then .unlearn): _addSpell would make it
+        // permanent again, so its row goes now and the entry becomes a temporary one.
+        auto const old = player->GetSpellMap().find(spell);
+        bool const wasRemoved = old != player->GetSpellMap().end() && old->second->State == PLAYERSPELL_REMOVED;
+        player->addSpell(spell, SPEC_MASK_ALL, true, true);
+        if (!wasRemoved)
+            return;
+
+        auto const itr = player->GetSpellMap().find(spell);
+        if (itr == player->GetSpellMap().end())
+            return;
+
+        itr->second->State = PLAYERSPELL_TEMPORARY;
+        CharacterDatabasePreparedStatement* stmt =
+            CharacterDatabase.GetPreparedStatement(CHAR_DEL_CHAR_SPELL_BY_SPELL);
+        stmt->SetData(0, player->GetGUID().GetCounter());
+        stmt->SetData(1, spell);
+        CharacterDatabase.Execute(stmt);
+    }
+
+    static bool ApplyTaughtChange(Player* player, TaughtChange const& change)
+    {
+        if (change.teach.empty() && change.remove.empty())
+            return false;
+
+        for (uint32 spell : change.remove)
+            player->removeSpell(spell, SPEC_MASK_ALL, true);
+
+        for (uint32 spell : change.teach)
+            Teach(player, spell);
+
+        // A Hero's class lines follow the spells it knows, these too. At the load the lines are not read yet; the login
+        // syncs them.
+        if (player->IsInWorld())
+            Hero::Abilities::SyncLines(player);
+
+        return true;
+    }
+
+    bool SetTaughtSpells(Player* player, std::span<Definition const* const> on)
+    {
+        std::vector<uint32> wanted;
+        for (Definition const* definition : on)
+            wanted.insert(wanted.end(), definition->taughtSpells.begin(), definition->taughtSpells.end());
+
+        return ApplyTaughtChange(player, ChangeTaught(wanted, TaughtSpells,
+            [player](uint32 spell) { return player->HasSpell(spell); },
+            [player](uint32 spell) { return KnowsTemporarily(player, spell); }));
+    }
+
+    // The enchant's aura and its clause auras.
+    static std::vector<uint32> EnchantAuras(Definition const& definition)
+    {
+        std::vector<uint32> auras{ definition.aura };
+        auras.insert(auras.end(), definition.clauseAuras.begin(), definition.clauseAuras.end());
+        return auras;
+    }
+
+    static bool AddMissingAuras(Player* player, std::vector<uint32> const& auras)
+    {
+        bool changed = false;
+        for (uint32 aura : auras)
+        {
+            if (player->HasAura(aura))
+                continue;
+
+            player->AddAura(aura, player);
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    bool SetEnchants(Player* player, std::span<Definition const* const> on)
+    {
+        std::vector<uint32> wanted;
+        for (Definition const* definition : on)
+        {
+            std::vector<uint32> const auras = EnchantAuras(*definition);
+            wanted.insert(wanted.end(), auras.begin(), auras.end());
+        }
+
+        bool changed = false;
+        for (Definition const& definition : Definitions)
+        {
+            for (uint32 aura : EnchantAuras(definition))
+            {
+                if (std::find(wanted.begin(), wanted.end(), aura) != wanted.end() || !player->HasAura(aura))
+                    continue;
+
+                player->RemoveAurasDueToSpell(aura);
+                changed = true;
+            }
+        }
+
+        if (SetTaughtSpells(player, on))
+            changed = true;
+
+        return AddMissingAuras(player, wanted) || changed;
+    }
+
+    void ForceEnchant(Player* actor, Definition const& definition)
+    {
+        // Nothing to remove: the actor keeps the enchants forced before.
+        ApplyTaughtChange(actor, ChangeTaught(definition.taughtSpells, {},
+            [actor](uint32 spell) { return actor->HasSpell(spell); }, [](uint32) { return false; }));
+        AddMissingAuras(actor, EnchantAuras(definition));
     }
 
     float ProcChanceBonusMultiplier(Unit const* caster, SpellInfo const* procAura)

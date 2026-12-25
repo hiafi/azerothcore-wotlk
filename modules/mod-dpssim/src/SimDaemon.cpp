@@ -1476,6 +1476,7 @@ namespace
         scenario.SetRecorder(healRecorder);
 
         SimBot bot;
+        bot.SetEnchants(config.Enchants);
         if (!bot.Create(player, bossList, config.PlayerbotTalents, config.PlayerbotGlyphs, config.PetCreatureEntry))
         {
             LOG_ERROR("server.dpssim", "mod-dpssim: SimDaemon::RunHealBatch() - SimBot::Create() failed - aborting.");
@@ -2249,6 +2250,7 @@ namespace
         SimTankDummy::SetObserver(damageRecorder);
 
         SimBot bot;
+        bot.SetEnchants(config.Enchants);
         if (!bot.Create(player, dummies, config.PlayerbotTalents, config.PlayerbotGlyphs, config.PetCreatureEntry))
         {
             LOG_ERROR("server.dpssim", "mod-dpssim: SimDaemon::RunTankBatch() - SimBot::Create() failed - aborting.");
@@ -3421,6 +3423,7 @@ bool SimDaemon::RunPlayerbotOnce(RunConfig const& config, RunResult& result)
     // spell cast) to bootstrap combat state - see its own doc comment for why that's needed.
     SimBot bot;
     bot.SetDisabledSpells(config.DisableSpells);
+    bot.SetEnchants(config.Enchants);
     if (!bot.Create(player, dummies, config.PlayerbotTalents, config.PlayerbotGlyphs, config.PetCreatureEntry))
     {
         LOG_ERROR("server.dpssim", "mod-dpssim: SimDaemon::RunPlayerbotOnce() - SimBot::Create() failed - aborting.");
@@ -3487,6 +3490,7 @@ bool SimDaemon::RunPlayerbotBatch(RunConfig const& config, uint32 iterations, st
 
     SimBot bot;
     bot.SetDisabledSpells(config.DisableSpells);
+    bot.SetEnchants(config.Enchants);
     if (!bot.Create(player, dummies, config.PlayerbotTalents, config.PlayerbotGlyphs, config.PetCreatureEntry))
     {
         LOG_ERROR("server.dpssim", "mod-dpssim: SimDaemon::RunPlayerbotBatch() - SimBot::Create() failed - aborting.");

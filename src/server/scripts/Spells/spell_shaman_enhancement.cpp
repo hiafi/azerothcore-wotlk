@@ -42,6 +42,7 @@
 #include "Item.h"
 #include "ItemTemplate.h"
 #include "Log.h"
+#include "MysticEnchants.h" // Custom
 #include "Player.h"
 #include "PlayerScript.h"
 #include "ScriptMgr.h"
@@ -318,7 +319,7 @@ class spell_sha_enh_elemental_charge : public AuraScript
         if (!_guard.Claim(eventInfo.GetProcSpell()))
             return false;
 
-        _amount = GetAbilityAmount(player, spellInfo->Id);
+        _amount = GetAbilityAmount(player, MysticEnchants::OriginalOf(spellInfo->Id)); // Custom: Ice Lash too
         return true;
     }
 
@@ -1510,7 +1511,8 @@ class spell_sha_enh_elemental_weapons : public AuraScript
         if (!player || !spellInfo || IsTriggeredEvent(eventInfo) || !IsDirectDamageHit(eventInfo))
             return false;
 
-        if (spellInfo->Id != ShamanData::SPELL_LAVA_LASH && spellInfo->Id != ShamanData::SPELL_LAVA_BURST)
+        uint32 const spellId = MysticEnchants::OriginalOf(spellInfo->Id); // Custom: Ice Lash is a Lava Lash
+        if (spellId != ShamanData::SPELL_LAVA_LASH && spellId != ShamanData::SPELL_LAVA_BURST)
             return false;
 
         if (Shaman::GetActiveImbue(player) != ShamanData::SPELL_FLAMETONGUE_WEAPON &&

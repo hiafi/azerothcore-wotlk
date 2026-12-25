@@ -1,14 +1,17 @@
 """
-Class Advancement UI H4 enchants (Evoker pilot): the spells `source/world/mystic_enchants.py` declares, the one table
-`lib/mystic_enchants_data.py`, its copies (the items.csv row, the writer's world SQL and client Lua) and the ids the core
-names (`MysticEnchants.h`, the scroll's script binding in `custom_mystic_enchants.cpp`).
+The enchants (Class Advancement UI H4's Evoker and the classless enchants P1): the spells
+`source/world/mystic_enchants*.py` declare, the one table `lib/mystic_enchants_data.py`, its copies (the items.csv rows,
+the writer's world SQL and client Lua) and the ids the core names (`MysticEnchants.h`, `Enchant<Pilot>.h`, the scroll's
+script binding in `custom_mystic_enchants.cpp`). The generic P1 rules are here; a pilot's own numbers are its own test.
 """
 
 from __future__ import annotations
 
 import csv
+import dataclasses
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -18,7 +21,8 @@ sys.path.insert(0, str(TOOL_ROOT))
 
 import write_mystic_enchants as W  # noqa: E402
 from lib import mystic_enchants_data as M  # noqa: E402
-from lib import scope, source  # noqa: E402
+from lib import hero_abilities, scope, source  # noqa: E402
+from lib import mystic_enchants_kit as kit  # noqa: E402
 from lib.dsl import registry  # noqa: E402
 
 IDS = source.load_ids(TOOL_ROOT / "source" / "ids.yaml")
@@ -33,6 +37,25 @@ AURA_HASTE_ALL = 193
 AURA_MOD_CRIT_PCT = 290
 ATTR0_PASSIVE = 0x40
 ATTR0_CU_AURA_CANNOT_BE_SAVED = 0x01000000
+
+RESERVATIONS = ("mystic_enchants", "mystic_enchants_2")
+PLAYER_DIR = HEADER.parent
+
+
+def header_constant(test: unittest.TestCase, header: str, name: str) -> int:
+    match = re.search(rf"\b{name}\s*=\s*(\d+)", header)
+    test.assertIsNotNone(match, name)
+    return int(match.group(1))
+
+
+def in_reservation(kind: str, entry: int) -> bool:
+    blocks = [IDS["reservations"][name][kind] for name in RESERVATIONS]
+    return any(block["start"] <= entry <= block["end"] for block in blocks)
+
+
+def pilot_name(module) -> str:
+    """`pure_shadow` for `lib/mystic_enchants_p1/pure_shadow.py`."""
+    return module.__name__.rsplit(".", 1)[1]
 
 
 class MysticEnchantSpellsTest(unittest.TestCase):
@@ -95,19 +118,18 @@ class MysticEnchantTableTest(unittest.TestCase):
         self.assertTrue(W.check(M.ENCHANTS, ()))
 
     def test_evoker_is_the_contract(self):
-        (evoker,) = M.ENCHANTS
+        evoker = M.ENCHANTS[0]
         self.assertEqual((evoker.id, evoker.name, evoker.item, evoker.aura), (1, "Evoker", 70930, 222220))
         self.assertEqual([c.requires for c in evoker.clauses],
-                         [(M.MISSILE_BARRAGE, M.BRAIN_FREEZE), (M.BRAIN_FREEZE,), (M.MISSILE_BARRAGE,)])
+                         [M.all_of(M.any_of(M.MISSILE_BARRAGE, M.BRAIN_FREEZE)), M.all_of(M.BRAIN_FREEZE),
+                          M.all_of(M.MISSILE_BARRAGE)])
         self.assertIn("by 15%", evoker.clauses[0].text)
 
     def test_the_core_names_the_same_ids(self):
         header = HEADER.read_text()
 
         def constant(name: str) -> int:
-            match = re.search(rf"\b{name}\s*=\s*(\d+)", header)
-            self.assertIsNotNone(match, name)
-            return int(match.group(1))
+            return header_constant(self, header, name)
 
         self.assertEqual(constant("ENCHANT_EVOKER"), M.ENCHANT_EVOKER)
         self.assertEqual(constant("SPELL_EVOKER_AURA"), M.SPELL_EVOKER_AURA)
@@ -121,11 +143,10 @@ class MysticEnchantTableTest(unittest.TestCase):
         self.assertEqual(constant("EVOKER_CLAUSE_HASTE"), 3)
 
     def test_the_scroll_is_in_the_item_reservation_and_items_csv(self):
-        block = IDS["reservations"]["mystic_enchants"]["item"]
         with (TOOL_ROOT / "source" / "items.csv").open(newline="") as f:
             rows = {int(row["id"]): row for row in csv.DictReader(f)}
         for scroll in M.SCROLLS:
-            self.assertTrue(block["start"] <= scroll["entry"] <= block["end"])
+            self.assertTrue(in_reservation("item", scroll["entry"]), scroll["entry"])
             row = rows[scroll["entry"]]
             self.assertEqual(
                 (int(row["class_id"]), int(row["subclass_id"]), int(row["material"]), int(row["display_info_id"]),
@@ -140,8 +161,8 @@ class MysticEnchantTableTest(unittest.TestCase):
 
     def test_the_sql_rows(self):
         sql = W.render_sql()
-        self.assertIn("(1, 'Evoker', 70930, 222220, 3);", sql)
-        for row in ("(1, 1, 44404)", "(1, 1, 44546)", "(1, 2, 44546)", "(1, 3, 44404);"):
+        self.assertIn("(1, 'Evoker', 70930, 222220, 3),", sql)
+        for row in ("(1, 1, 1, 0, 44404),", "(1, 1, 1, 0, 44546),", "(1, 2, 1, 0, 44546),", "(1, 3, 1, 0, 44404)"):
             self.assertIn(row, sql)
         self.assertIn("(70930, 0, 4, -1, 'Mystic Scroll: Evoker', 3331, 4,", sql)
         self.assertTrue(all(len(line) <= 120 for line in sql.splitlines()))
@@ -153,8 +174,144 @@ class MysticEnchantTableTest(unittest.TestCase):
         self.assertIn('name = "Evoker",', lua)
         self.assertIn("item = 70930,", lua)
         self.assertIn('icon = "Interface\\\\Icons\\\\Ability_Mage_MissileBarrage",', lua)
-        self.assertIn("requires = { { 44404, 44546 }, { 44546 }, { 44404 } },", lua)
+        self.assertIn("            { { 44404, 44546 } },\n            { { 44546 } },\n            { { 44404 } },\n",
+                      lua)
         self.assertEqual(W.lua_string('a"b\\c'), '"a\\"b\\\\c"')
+
+
+    def test_the_sql_sorts_after_the_first_table_files(self):
+        # The updater applies pending files in name order: on a new database the last file that creates the tables wins.
+        self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_h4_enchants.sql")
+        pending = [f.name for f in W.SQL_PATH.parent.glob("*.sql")
+                   if "CREATE TABLE `mystic_enchant` " in f.read_text(encoding="utf-8", errors="replace")]
+        self.assertEqual(max(pending), W.SQL_PATH.name)
+
+    def test_every_requirement_kind_and_added_spells_are_written(self):
+        enchants = (dataclasses.replace(M.ENCHANTS[0], clauses=(
+            M.Clause("a", M.all_of(100, M.any_of(200, 300)), aura=226201),
+            M.Clause("b", M.all_of(M.OFFHAND_WEAPON, M.enchant_on(2))),
+            M.Clause("c"))),
+                    dataclasses.replace(M.ENCHANTS[1], clauses=(M.Clause("a"),)))
+        added = (M.taught_spell(1, 226202, kit.PRIEST, original=589), M.helper_spell(1, 226203, 8092))
+        self.assertEqual(W.check(enchants, added=added), [])
+        sql = W.render_sql(enchants, added=added)
+        self.assertIn("(1, 1, 1, 0, 100),\n(1, 1, 2, 0, 200),\n(1, 1, 2, 0, 300),\n(1, 2, 1, 1, 0),\n(1, 2, 2, 2, 2);",
+                      sql)
+        self.assertIn("(`enchant`, `clause`, `aura`) VALUES\n(1, 1, 226201);", sql)
+        self.assertIn("(1, 226202, 589, 1, 5),\n(1, 226203, 8092, 0, 0);", sql)
+        lua = W.render_lua(enchants)
+        self.assertIn('{ { 100 }, { 200, 300 } },', lua)
+        self.assertIn('{ { "offhand" }, { "enchant:2" } },', lua)
+        self.assertIn("            {},\n", lua)
+
+    def test_empty_tables_have_no_insert(self):
+        bare = dataclasses.replace(M.ENCHANTS[1], clauses=(M.Clause("a"),))
+        sql = W.render_sql((bare,), added=())
+        for table in ("mystic_enchant_clause", "mystic_enchant_clause_aura", "mystic_enchant_spell"):
+            self.assertIn(f"DELETE FROM `{table}`;", sql)
+            self.assertNotIn(f"INSERT INTO `{table}`", sql)
+
+    def test_check_finds_bad_requirements_and_added_spells(self):
+        def problems(requires=(), added=(), aura=0):
+            enchants = (dataclasses.replace(M.ENCHANTS[0], clauses=(M.Clause("a", requires, aura=aura),)),
+                        M.ENCHANTS[1])
+            return W.check(enchants, added=added)
+
+        self.assertEqual(problems(), [])
+        self.assertTrue(problems(requires=((),)))                                       # an empty group
+        self.assertTrue(problems(requires=M.all_of(M.enchant_on(99))))                  # no such enchant
+        self.assertTrue(problems(requires=M.all_of(M.enchant_on(1))))                   # itself
+        self.assertTrue(problems(requires=M.all_of(0)))                                 # no spell
+        self.assertTrue(problems(requires=M.all_of(M.Requirement(9, 1))))               # no such kind
+        self.assertTrue(problems(aura=M.ENCHANTS[1].aura))                              # an aura used twice
+        self.assertTrue(problems(added=(M.taught_spell(1, 226202, 10),)))               # no class 10
+        self.assertTrue(problems(added=(M.taught_spell(99, 226202, 5),)))               # no such enchant
+        self.assertTrue(problems(added=(M.helper_spell(1, 226202, 0),)))                # a helper of nothing
+        self.assertTrue(problems(added=(M.helper_spell(1, 226202, 5),) * 2))            # twice
+        self.assertTrue(problems(added=(M.helper_spell(1, 226202, 226202),)))           # its own original
+
+
+class PilotTest(unittest.TestCase):
+    """What every P1 pilot must keep: its spell file loads inside the reservation, its auras are hidden and unsaved, its
+    taught spells are on their tabs, and its header names the same ids."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.registries = {
+            pilot_name(module): registry.load_class_file(
+                SOURCE.with_name(f"mystic_enchants_{pilot_name(module)}.py"), ids_cfg=IDS)
+            for module in M.PILOTS}
+
+    def test_ids_follow_the_blocks(self):
+        for index, enchant in enumerate(M.ENCHANTS[1:]):
+            self.assertEqual((enchant.id, enchant.aura, enchant.item), (2 + index, 226220 + 20 * index, 79200 + index))
+
+    def test_the_spells_are_in_the_reservation_and_the_scope(self):
+        scopes = scope.load_scopes(TOOL_ROOT / "source" / "scopes.yaml", IDS)
+        for name, reg in self.registries.items():
+            self.assertEqual(scopes.source_scope(f"world/mystic_enchants_{name}.py"), "mystic_enchants")
+            for spell in reg.spells:
+                self.assertTrue(in_reservation("spell", spell["id"]), (name, spell["id"]))
+
+    def test_the_enchant_and_clause_auras_are_hidden_and_never_saved(self):
+        for module in M.PILOTS:
+            reg = self.registries[pilot_name(module)]
+            spells = {s["id"]: s for s in reg.spells}
+            unsaved = {row["spell_id"] for row in reg.custom_attrs
+                       if row["attributes"] & ATTR0_CU_AURA_CANNOT_BE_SAVED}
+            for enchant in module.ENCHANTS:
+                for aura in (enchant.aura, *(c.aura for c in enchant.clauses if c.aura)):
+                    self.assertTrue(spells[aura]["attributes"] & ATTR0_PASSIVE, aura)
+                    self.assertIn(aura, unsaved)
+
+    def test_added_spells_exist_and_taught_ones_have_their_tab_rows(self):
+        for module in M.PILOTS:
+            reg = self.registries[pilot_name(module)]
+            spells = {s["id"] for s in reg.spells}
+            rows = {(row["spell_id"], row["skill_line"]) for row in reg.skill_line_abilities}
+            for added in module.ADDED_SPELLS:
+                self.assertIn(added.spell, spells)
+                if added.taught:
+                    self.assertIn((added.spell, hero_abilities.skill_line_id(added.class_id)), rows)
+
+    def test_the_core_names_the_same_ids(self):
+        shared = HEADER.read_text()
+        for module in M.PILOTS:
+            name = pilot_name(module)
+            header = (PLAYER_DIR / f"Enchant{''.join(p.capitalize() for p in name.split('_'))}.h").read_text()
+            for key, value in vars(module).items():
+                if re.fullmatch(r"ENCHANT_[A-Z_]+", key):
+                    self.assertEqual(header_constant(self, shared, key), value, key)
+                elif re.fullmatch(r"SPELL_[A-Z_]+_AURA", key):
+                    self.assertEqual(header_constant(self, header, key), value, key)
+
+
+class KitTest(unittest.TestCase):
+    def test_a_taught_spell_gets_a_stock_and_a_hero_row(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source_file = Path(folder) / "taught.py"
+            source_file.write_text(
+                "from lib import mystic_enchants_kit as kit, mystic_enchants_types as T\n"
+                "kit.enchant_aura(226341, 'Taught', 'Taught.')\n"
+                "kit.taught_spell_rows(T.taught_spell(8, 226341, kit.DRUID), kit.LINE_DRUID_BALANCE)\n")
+            reg = registry.load_class_file(source_file, ids_cfg=IDS)
+        rows = [(r["id"], r["skill_line"], r["class_mask"], r["acquire_method"]) for r in reg.skill_line_abilities]
+        self.assertEqual(rows, [
+            (33282, 574, 1 << 10, 0),
+            (33283, hero_abilities.skill_line_id(11), hero_abilities.HERO_CLASS_MASK, 0)])
+
+    def test_the_row_ids_stay_in_the_reservation(self):
+        block = IDS["reservations"]["mystic_enchants_2"]
+        self.assertEqual((kit.SPELL_BLOCK_START, kit.SPELL_BLOCK_END), (block["spell"]["start"], block["spell"]["end"]))
+        self.assertEqual(kit.SLA_BLOCK_START, block["skilllineability"]["start"])
+        last = kit.SLA_BLOCK_START + 2 * (kit.SPELL_BLOCK_END - kit.SPELL_BLOCK_START) + 1
+        self.assertEqual(last, block["skilllineability"]["end"])
+
+    def test_only_a_taught_spell_of_the_block_gets_rows(self):
+        with self.assertRaises(ValueError):
+            kit.taught_spell_rows(M.helper_spell(8, 226341, 5570), kit.LINE_DRUID_BALANCE)
+        with self.assertRaises(ValueError):
+            kit.taught_spell_rows(M.taught_spell(8, 5570, kit.DRUID), kit.LINE_DRUID_BALANCE)
 
 
 if __name__ == "__main__":
