@@ -86,14 +86,14 @@ ENCHANTS: tuple[Enchant, ...] = (
         id=ENCHANT_DEEPENING_SHADOW, name='Deepening Shadow', item=ITEM_SCROLL_DEEPENING_SHADOW,
         aura=SPELL_DEEPENING_SHADOW_AURA, icon=TEXTURE_DEEPENING_SHADOW,
         clauses=(
-            Clause(f'{DEEPENING_TEXT} Requires the enchant Pure Shadow.', all_of(enchant_on(ENCHANT_PURE_SHADOW))),
+            Clause(DEEPENING_TEXT, all_of(enchant_on(ENCHANT_PURE_SHADOW))),
         ),
     ),
     Enchant(
         id=ENCHANT_PIERCING_SHADOW, name='Piercing Shadow', item=ITEM_SCROLL_PIERCING_SHADOW,
         aura=SPELL_PIERCING_SHADOW_AURA, icon=TEXTURE_PIERCING_SHADOW,
         clauses=(
-            Clause(f'{PIERCING_TEXT} Requires the enchant Pure Shadow.', all_of(enchant_on(ENCHANT_PURE_SHADOW))),
+            Clause(PIERCING_TEXT, all_of(enchant_on(ENCHANT_PURE_SHADOW))),
         ),
     ),
     Enchant(
@@ -105,6 +105,8 @@ ENCHANTS: tuple[Enchant, ...] = (
         ),
     ),
 )
+
+# The Mystic tab shows each clause's requirements on their own line, so the texts do not repeat them.
 
 # The enchants add no spell the player learns, and none that counts as another.
 ADDED_SPELLS: tuple[AddedSpell, ...] = ()
