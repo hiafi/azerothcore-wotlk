@@ -45,6 +45,24 @@ void AddSC_custom_enchant_arugal();
 void AddSC_custom_enchant_harbinger();
 void AddSC_custom_enchant_ice_lash();
 void AddSC_custom_enchant_atonement();
+void AddSC_custom_enchant_midnight_flames();
+void AddSC_custom_enchant_hot_hands();
+void AddSC_custom_enchant_warden();
+void AddSC_custom_enchant_snowblind();
+void AddSC_custom_enchant_fingers_of_death();
+void AddSC_custom_enchant_consumed_by_fire();
+void AddSC_custom_enchant_controlled_burn();
+void AddSC_custom_enchant_frost_bomb();
+void AddSC_custom_enchant_burning_darkness();
+void AddSC_custom_enchant_harbinger_of_flame();
+void AddSC_custom_enchant_amp_shadow_bolt();
+void AddSC_custom_enchant_amp_arcane_missiles();
+void AddSC_custom_enchant_amp_frostbolt();
+void AddSC_custom_enchant_amp_chaos_bolt();
+void AddSC_custom_enchant_amp_haunt();
+void AddSC_custom_enchant_amp_wrath();
+void AddSC_custom_enchant_amp_lava_lash();
+void AddSC_custom_enchant_amp_smite();
 
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
@@ -78,4 +96,22 @@ void AddCustomScripts()
     AddSC_custom_enchant_harbinger();
     AddSC_custom_enchant_ice_lash();
     AddSC_custom_enchant_atonement();
+    AddSC_custom_enchant_midnight_flames();
+    AddSC_custom_enchant_hot_hands();
+    AddSC_custom_enchant_warden();
+    AddSC_custom_enchant_snowblind();
+    AddSC_custom_enchant_fingers_of_death();
+    AddSC_custom_enchant_consumed_by_fire();
+    AddSC_custom_enchant_controlled_burn();
+    AddSC_custom_enchant_frost_bomb();
+    AddSC_custom_enchant_burning_darkness();
+    AddSC_custom_enchant_harbinger_of_flame();
+    AddSC_custom_enchant_amp_shadow_bolt();
+    AddSC_custom_enchant_amp_arcane_missiles();
+    AddSC_custom_enchant_amp_frostbolt();
+    AddSC_custom_enchant_amp_chaos_bolt();
+    AddSC_custom_enchant_amp_haunt();
+    AddSC_custom_enchant_amp_wrath();
+    AddSC_custom_enchant_amp_lava_lash();
+    AddSC_custom_enchant_amp_smite();
 }

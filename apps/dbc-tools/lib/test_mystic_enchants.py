@@ -243,8 +243,15 @@ class PilotTest(unittest.TestCase):
             for module in M.PILOTS}
 
     def test_ids_follow_the_blocks(self):
+        # Ids 2-20: 20 spells each from 226220, scrolls from 79200. The spell amplifiers 21 and up: 10 spells each from
+        # 226900, scrolls from 79234 (the caster wave keeps 226400-226899 and 79209-79233 for its 25 enchants).
         for index, enchant in enumerate(M.ENCHANTS[1:]):
-            self.assertEqual((enchant.id, enchant.aura, enchant.item), (2 + index, 226220 + 20 * index, 79200 + index))
+            enchant_id = 2 + index
+            if enchant_id <= 20:
+                expected = (enchant_id, 226220 + 20 * index, 79200 + index)
+            else:
+                expected = (enchant_id, 226900 + 10 * (enchant_id - 21), 79234 + (enchant_id - 21))
+            self.assertEqual((enchant.id, enchant.aura, enchant.item), expected)
 
     def test_the_spells_are_in_the_reservation_and_the_scope(self):
         scopes = scope.load_scopes(TOOL_ROOT / "source" / "scopes.yaml", IDS)
