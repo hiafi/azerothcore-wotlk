@@ -282,7 +282,6 @@ INSERT INTO `mystic_enchant_clause` (`enchant`, `clause`, `group`, `kind`, `requ
 (45, 2, 1, 0, 29722),
 (45, 2, 2, 0, 200820),
 (47, 1, 1, 0, 403),
-(47, 1, 1, 2, 41),
 (48, 1, 1, 0, 879);
 DELETE FROM `mystic_enchant_clause_aura`;
 INSERT INTO `mystic_enchant_clause_aura` (`enchant`, `clause`, `aura`) VALUES
