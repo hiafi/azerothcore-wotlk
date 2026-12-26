@@ -8,9 +8,10 @@ are `source/world/mystic_enchants_echoing_light.py`, the server side
 
 Spells 226840-226859 (`reservations.mystic_enchants_2`).
 
-- Clause 1: each Lightning Overload copy rolls the player's own Surge of Light chance (the talent rank's spell_proc
-  chance times Proc Chance) for a stack of Surge of Light. The copies are triggered casts, so the talent's own row never
-  sees them; one `// Custom:` line in the overload script calls the enchant.
+- Clause 1: each Lightning Overload copy that crits rolls the player's own Surge of Light chance (the talent rank's
+  spell_proc chance times Proc Chance) for a stack of Surge of Light, as the talent's own rows proc only on spell crits
+  (W3 review ruling B). The copies are triggered casts, so the talent's own row never sees them; the enchant aura has
+  its own HIT-phase row on critical hits that triggered casts may proc.
 - Clause 2: a Smite cast with Surge of Light (the stock consume's test) grants 2 Echo, as the Booming Echoes capstone
   grants Echo per copy.
 """
@@ -39,8 +40,8 @@ ECHO_PER_SURGE_SMITE = 2        # [start]
 ICON = 2176                     # Spell_Holy_SurgeOfLight
 TEXTURE = 'Interface\\Icons\\Spell_Holy_SurgeOfLight'
 
-CLAUSE_SURGE_TEXT = ('Your Lightning Overload copies can trigger Surge of Light: each copy has your Surge of Light '
-                     'chance to grant it.')
+CLAUSE_SURGE_TEXT = ('Your Lightning Overload copies can trigger Surge of Light: each copy that crits has your Surge '
+                     'of Light chance to grant it.')
 CLAUSE_ECHO_TEXT = f'Smite cast with Surge of Light grants {ECHO_PER_SURGE_SMITE} Echo.'
 
 ENCHANTS: tuple[Enchant, ...] = (

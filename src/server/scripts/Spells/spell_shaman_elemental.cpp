@@ -33,7 +33,6 @@
 #include "CooldownMechanics.h"
 #include "Creature.h"
 #include "DataMap.h"
-#include "EnchantEchoingLight.h" // Custom: classless enchants W3 (Surging Echoes: an overload rolls Surge of Light)
 #include "EnchantTwins.h" // Custom: classless enchants W3 (a twin of Lightning Bolt overloads)
 #include "GameTime.h"
 #include "MysticEnchants.h" // Custom: classless enchants W3 - MysticEnchants::OriginalOf
@@ -409,7 +408,6 @@ class spell_sha_ele_lightning_overload : public AuraScript
             // Booming Echoes capstone: 1 Echo per copy (per target for Chain Lightning), refreshed to ECHO_DURATION_MS
             if (player->HasAura(ShamanData::SPELL_BOOMING_ECHOES_RANK3))
                 Shaman::AddEcho(player, 1);
-            MysticEnchants::EchoingLight::OnOverloadCopy(player); // Custom: classless enchants W3, Surging Echoes
         }
     }
 

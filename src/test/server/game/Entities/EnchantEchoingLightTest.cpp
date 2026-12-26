@@ -42,6 +42,13 @@ TEST(EnchantEchoingLightTest, AnOverloadRollsTheTalentRanksChanceTimesProcChance
     EXPECT_FLOAT_EQ(EchoingLight::SurgeChancePct(0, 50.0f), 0.0f);      // no talent rank
 }
 
+TEST(EnchantEchoingLightTest, OnlyAnOverloadCopysCritRollsSurge)
+{
+    EXPECT_TRUE(EchoingLight::RollsSurge(true, true));
+    EXPECT_FALSE(EchoingLight::RollsSurge(true, false));    // a copy that did not crit
+    EXPECT_FALSE(EchoingLight::RollsSurge(false, true));    // any other crit: the talent's own row covers it
+}
+
 TEST(EnchantEchoingLightTest, OnlyAnOwnSmiteWithSurgeGrantsEcho)
 {
     EXPECT_TRUE(EchoingLight::GrantsEcho(true, false));

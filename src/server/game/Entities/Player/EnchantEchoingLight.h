@@ -24,10 +24,11 @@
 // src/server/scripts/Custom/custom_enchant_echoing_light.cpp. The pure rules take plain values, so they are unit tested
 // without the world (src/test/server/game/Entities/EnchantEchoingLightTest.cpp).
 //
-// Clause 1: each Lightning Overload copy rolls the player's own Surge of Light chance for a stack of Surge of Light.
-// The copies are triggered casts, which the talent's CAST-phase row never sees, so the overload script
-// (spell_shaman_elemental.cpp) calls OnOverloadCopy after each copy it casts. Clause 2: a Smite cast with Surge of
-// Light grants 2 Echo (Shaman::AddEcho, as the Booming Echoes capstone does per copy).
+// Clause 1: each Lightning Overload copy that crits rolls the player's own Surge of Light chance for a stack of Surge
+// of Light, as the talent itself procs only on spell crits. The copies are triggered casts, which the talent's row
+// never sees, so the enchant aura has its own HIT-phase row on critical hits that triggered spells may proc (family 0;
+// the script keeps only the three copies) and calls OnOverloadCrit. Clause 2: a Smite cast with Surge of Light grants
+// 2 Echo (Shaman::AddEcho, as the Booming Echoes capstone does per copy).
 
 #include "Define.h"
 #include <algorithm>
@@ -52,7 +53,7 @@ namespace MysticEnchants::EchoingLight
     // 1-based, the order of the definitions.
     enum Clauses : uint8
     {
-        CLAUSE_SURGE = 1,   // Lightning Overload copies roll Surge of Light
+        CLAUSE_SURGE = 1,   // Lightning Overload copies that crit roll Surge of Light
         CLAUSE_ECHO  = 2,   // Surge of Light Smites grant Echo
     };
 
@@ -67,6 +68,12 @@ namespace MysticEnchants::EchoingLight
         return std::min(float(rankChancePct) * (1.0f + std::max(procChancePct, 0.0f) / 100.0f), 100.0f);
     }
 
+    // A hit rolls Surge of Light when it is a Lightning Overload copy's (Shaman::IsOverloadCopy) and it crit.
+    constexpr bool RollsSurge(bool overloadCopy, bool crit)
+    {
+        return overloadCopy && crit;
+    }
+
     // A Smite grants Echo when Surge of Light was on it at the cast and the cast is the player's own (the stock
     // consume's test: a triggered Smite neither spends nor counts).
     constexpr bool GrantsEcho(bool hadSurge, bool triggered)
@@ -76,10 +83,10 @@ namespace MysticEnchants::EchoingLight
 
     // ---- the player side (EnchantEchoingLight.cpp) ----
 
-    // Called by the Lightning Overload script after each copy it cast. Clause 1: rolls the Surge of Light chance of the
-    // rank the player holds and grants a stack (refreshing the buff). Nothing without the clause, so Classic shamans
-    // and characters without the enchant see no change.
-    void OnOverloadCopy(Player* player);
+    // Called by the enchant aura's proc on an overload copy's critical hit. Clause 1: rolls the Surge of Light chance
+    // of the rank the player holds and grants a stack (refreshing the buff). Nothing without the clause, so Classic
+    // shamans and characters without the enchant see no change.
+    void OnOverloadCrit(Player* player);
 }
 
 #endif

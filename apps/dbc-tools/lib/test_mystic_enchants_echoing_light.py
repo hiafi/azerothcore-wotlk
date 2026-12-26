@@ -76,12 +76,26 @@ class EchoingLightTest(unittest.TestCase):
         self.assertEqual((header_value("CLAUSE_SURGE"), header_value("CLAUSE_ECHO")), (1, 2))
 
     def test_the_bindings(self):
-        # Only a second script on Smite (no proc row): the overload's half is a call from the overload script.
-        self.assertEqual(self.scripts, {(P.SMITE, "spell_custom_echoing_light_smite")})
-        self.assertFalse(list(self.reg.spell_procs))
+        # The enchant aura's proc (overload copies' crits) and a second script on Smite. The overload script itself
+        # no longer calls the enchant.
+        self.assertEqual(self.scripts, {(FIRST, "spell_custom_echoing_light_enchant"),
+                                        (P.SMITE, "spell_custom_echoing_light_smite")})
         code = SCRIPT.read_text()
-        self.assertEqual(set(re.findall(r"RegisterSpellScript\((\w+)\);", code)), {"spell_custom_echoing_light_smite"})
-        self.assertIn("MysticEnchants::EchoingLight::OnOverloadCopy(player);", OVERLOAD.read_text())
+        self.assertEqual(set(re.findall(r"RegisterSpellScript\((\w+)\);", code)),
+                         {"spell_custom_echoing_light_enchant", "spell_custom_echoing_light_smite"})
+        self.assertNotIn("EchoingLight", OVERLOAD.read_text())
+
+    def test_the_proc_row(self):
+        # Every critical harmful spell hit, triggered included (the copies are triggered); family 0, the script
+        # keeps the copies (Shaman::IsOverloadCopy).
+        (row,) = self.reg.spell_procs
+        self.assertEqual(row["SpellId"], FIRST)
+        self.assertEqual(row["SpellFamilyName"], 0)
+        self.assertEqual(row["ProcFlags"], 0x10000)
+        self.assertEqual(row["SpellPhaseMask"], 0x2)
+        self.assertEqual(row["HitMask"], 0x2)
+        self.assertEqual(row["AttributesMask"], 0x2)
+        self.assertIn("Shaman::IsOverloadCopy(spellInfo->Id)", SCRIPT.read_text())
 
     def test_lints(self):
         built = list(self.reg.spells)

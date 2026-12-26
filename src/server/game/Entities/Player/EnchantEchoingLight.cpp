@@ -40,7 +40,7 @@ namespace MysticEnchants::EchoingLight
         return 0;
     }
 
-    void OnOverloadCopy(Player* player)
+    void OnOverloadCrit(Player* player)
     {
         if (!player || !IsClauseActive(player, ENCHANT_ECHOING_LIGHT, CLAUSE_SURGE))
             return;
