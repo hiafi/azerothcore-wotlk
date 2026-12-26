@@ -17,7 +17,7 @@ definitions: `lib/mystic_enchants_w2/amp_ice_lance.py`. Shared pieces: `lib/myst
 from lib import mystic_enchants_kit as kit
 from lib.dsl import Effect, EffectType, School
 from lib.dsl.dungeon_kit import kit_raw
-from lib.dsl.registry import pot_text, procs_on, scripted_by, spell
+from lib.dsl.registry import procs_on, scripted_by, spell
 from lib.mystic_enchants_w2 import amp_ice_lance as P
 
 PROC_FLAG_DONE_SPELL_MAGIC_DMG_CLASS_NEG = 0x10000
@@ -38,9 +38,11 @@ splinter_226981 = spell(
                     implicit_target_a=TARGET_UNIT_TARGET_ENEMY)],
     spell_icon_id=P.ICON,
     notes='Classless enchants W2, Splintering Ice: the copy an Ice Lance launches at a second enemy '
-          '(spell_custom_amp_ice_lance_enchant), half Ice Lance\'s potency. Class set 0: no Mage modifier, Fingers of '
-          'Frost spend or icon-186 triple reaches it; spell_custom_amp_ice_lance_splinter triples it on its own '
-          'Frozen target. Suppresses the caster\'s procs. Not a helper of Ice Lance (OriginalOf stays its own id).',
+          '(spell_custom_amp_ice_lance_enchant). Its script sets its damage to 50% of the Lance\'s hit before crit, '
+          'without the Lance\'s own triple (passed in effect 2\'s value); the potency, half Ice Lance\'s, is only the '
+          'fallback and the tooltip number. Class set 0: no Mage modifier, Fingers of Frost spend or icon-186 triple '
+          'reaches it; spell_custom_amp_ice_lance_splinter triples it on its own Frozen target. Suppresses the '
+          'caster\'s procs. Not a helper of Ice Lance (OriginalOf stays its own id).',
     raw_overrides=kit_raw(
         'Launches a splinter of ice at the enemy, dealing {pot1} Frost damage. Causes triple damage against Frozen '
         'targets.', instant=True, AttributesEx=kit.ATTR1_NO_THREAT, AttributesEx3=kit.ATTR3_SUPPRESS_CASTER_PROCS,
@@ -52,8 +54,8 @@ scripted_by(splinter_226981, 'spell_custom_amp_ice_lance_splinter')
 amp_ice_lance_226980 = kit.enchant_aura(
     P.SPELL_AMP_ICE_LANCE_AURA, 'Splintering Ice',
     f'Your Ice Lance also launches a splinter at the nearest other enemy within {P.SPLINTER_RADIUS} yards of its '
-    f'target, dealing {pot_text(splinter_226981)} Frost damage, tripled if that enemy is Frozen. The splinter does not '
-    'use Fingers of Frost.',
+    f'target, dealing {P.COPY_PCT}% of the Lance\'s damage as Frost damage, tripled if that enemy is Frozen. The '
+    'splinter does not use Fingers of Frost.',
     icon=P.ICON, school=School.FROST,
     notes='Classless enchants W2, Splintering Ice: the slotted enchant aura (hidden, never saved). Procs on every '
           'landed harmful spell hit; the script keeps Ice Lance (OriginalOf 30455).',
@@ -64,3 +66,5 @@ amp_ice_lance_226980 = kit.enchant_aura(
 procs_on(amp_ice_lance_226980, PROC_FLAG_DONE_SPELL_MAGIC_DMG_CLASS_NEG, spell_type_mask=PROC_SPELL_TYPE_DAMAGE,
          spell_phase_mask=PROC_SPELL_PHASE_HIT, hit_mask=PROC_HIT_NORMAL | PROC_HIT_CRITICAL, chance=100)
 scripted_by(amp_ice_lance_226980, 'spell_custom_amp_ice_lance_enchant')
+# Ice Lance itself (second binding beside spell_mage_ice_lance): notes the Lance's hit for the splinter's damage.
+scripted_by(P.ICE_LANCE, 'spell_custom_amp_ice_lance_lance')

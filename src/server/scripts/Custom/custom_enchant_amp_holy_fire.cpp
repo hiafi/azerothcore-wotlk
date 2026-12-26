@@ -30,6 +30,10 @@
 // (family 0, DONE_PERIODIC, 5%, scaled by Proc Chance). A tick of Holy Fire, or of a spell that counts as it, resets
 // that spell's own cooldown, beside Kindled Faith's reset and Stoked Fire's cut; Epiphany of Light rolls on the same
 // ticks on its own.
+// Triggered casts: a periodic tick carries no Spell (GetProcSpell is null), so whether the Holy Fire was cast or
+// triggered cannot be told here. No triggered Holy Fire exists today (no proc, script or twin casts 14914 or its
+// twin); one added later would reset the cooldown from its ticks too and must be excluded here, e.g. by a caster-
+// scoped marker aura its cast applies.
 class spell_custom_amp_holy_fire_enchant : public AuraScript
 {
     PrepareAuraScript(spell_custom_amp_holy_fire_enchant);

@@ -49,4 +49,14 @@ TEST(EnchantAmpIceLanceTest, TheSplinterIsTripledOnlyOnAFrozenTarget)
     EXPECT_FLOAT_EQ(AmpIceLance::FrozenMultiplier(true, true, false), 3.0f);
     EXPECT_FLOAT_EQ(AmpIceLance::FrozenMultiplier(true, true, true), 4.0f);
 }
+
+TEST(EnchantAmpIceLanceTest, TheSplinterIsHalfTheLancesHitWithoutTheLancesOwnTriple)
+{
+    EXPECT_EQ(AmpIceLance::SplinterDamage(1000, 1.0f), 500);
+    EXPECT_EQ(AmpIceLance::SplinterDamage(3000, 3.0f), 500);   // the Lance was tripled on a frozen target
+    EXPECT_EQ(AmpIceLance::SplinterDamage(4000, 4.0f), 500);   // Glyph of Ice Lance
+    EXPECT_EQ(AmpIceLance::SplinterDamage(1, 1.0f), 1);
+    EXPECT_EQ(AmpIceLance::SplinterDamage(0, 1.0f), 0);
+    EXPECT_EQ(AmpIceLance::SplinterDamage(-5, 3.0f), 0);
+}
 }

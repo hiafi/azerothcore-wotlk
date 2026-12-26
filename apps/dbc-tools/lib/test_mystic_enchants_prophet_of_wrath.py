@@ -116,7 +116,7 @@ class ProphetOfWrathTest(unittest.TestCase):
         cut, window = enchant.clauses
         # The key ability first in each, then what the clause itself needs.
         self.assertEqual(cut.requires, T.all_of(31842, T.any_of(585, 14914)))
-        self.assertEqual(window.requires, T.all_of(31842, T.any_of(30451, 5143)))
+        self.assertEqual(window.requires, T.all_of(31842, T.any_of(30451, 5143, T.enchant_on(7))))  # 7: Arugal
         self.assertEqual((cut.aura, window.aura), (0, P.SPELL_PROPHET_OF_WRATH_WINDOW_AURA))
         self.assertEqual(P.ADDED_SPELLS, ())
 

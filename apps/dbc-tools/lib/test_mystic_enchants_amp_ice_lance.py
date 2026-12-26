@@ -48,6 +48,7 @@ class AmpIceLanceTest(unittest.TestCase):
                 self.assertIn(value, self.spells, name)
                 match = re.search(rf"\b{name}\s*=\s*(\d+)", header)
                 self.assertTrue(match and int(match.group(1)) == value, name)
+        self.assertEqual(int(re.search(r"\bCOPY_PCT\s*=\s*(\d+)", header).group(1)), P.COPY_PCT)
 
     def test_every_binding_has_its_script(self):
         code = SCRIPT.read_text()
@@ -102,6 +103,8 @@ class AmpIceLanceTest(unittest.TestCase):
         self.assertNotEqual(splinter.get("spell_icon_id", raw.get("SpellIconID")), 186)
         self.assertTrue(raw["AttributesEx3"] & 0x00010000)     # SUPPRESS_CASTER_PROCS: it feeds no engine
         self.assertIn((P.SPELL_SPLINTER, "spell_custom_amp_ice_lance_splinter"), self.scripts)
+        # Ice Lance's hit sets the splinter's damage (50% of it before crit, without the Lance's own triple).
+        self.assertIn((P.ICE_LANCE, "spell_custom_amp_ice_lance_lance"), self.scripts)
 
 
 if __name__ == "__main__":

@@ -22,7 +22,6 @@ ITEM_SCROLL_SOLAR_FLARE = 79224
 # The player spells the enchant names (first ranks).
 WRATH = 5176                    # Wrath
 HOT_STREAK = 44445              # Hot Streak, the talent (Fire row 8)
-STARFIRE = 2912                 # Starfire: its hits enter Solar Eclipse
 ECLIPSE = 48516                 # Eclipse, the talent (Balance row 8)
 
 ICON = 3449                     # Ability_Druid_EclipseOrange (Solar Eclipse's)
@@ -39,7 +38,7 @@ ENCHANTS: tuple[Enchant, ...] = (
         aura=SPELL_SOLAR_FLARE_AURA, icon=TEXTURE,
         clauses=(
             Clause(HOT_STREAK_TEXT, all_of(WRATH, HOT_STREAK)),
-            Clause(SOLAR_FIRE_TEXT, all_of(STARFIRE, ECLIPSE)),
+            Clause(SOLAR_FIRE_TEXT, all_of(ECLIPSE)),
         ),
     ),
 )

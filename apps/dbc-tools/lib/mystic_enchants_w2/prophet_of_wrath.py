@@ -10,7 +10,8 @@ Spells 226660-226679 (`reservations.mystic_enchants_2`).
 
 from __future__ import annotations
 
-from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of, any_of
+from lib.mystic_enchants_p1.arugal import ENCHANT_ARUGAL
+from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of, any_of, enchant_on
 
 ENCHANT_PROPHET_OF_WRATH = 32
 SPELL_PROPHET_OF_WRATH_AURA = 226660            # clause 1: its proc row is every finished harmful spell cast
@@ -24,6 +25,9 @@ SMITE = 585                     # Smite
 HOLY_FIRE = 14914               # Holy Fire
 ARCANE_BLAST = 30451            # Arcane Blast
 ARCANE_MISSILES = 5143          # Arcane Missiles, the channel (its missile is 7268)
+# Disciple of Arugal's Shadow Missiles counts as Arcane Missiles, but it is not a rank of 5143, so the window's OR
+# group names the enchant too (its Shadow Missiles clause has no requirement: Arugal on = Shadow Missiles known).
+SHADOW_MISSILES_KNOWN = enchant_on(ENCHANT_ARUGAL)
 
 # The spells whose hits get the window (EnchantProphetOfWrath.h IsWindowSpell): Arcane Blast itself and the missile
 # Arcane Missiles fires. Shadow Missile 226322 counts as 7268 (Disciple of Arugal).
@@ -59,7 +63,8 @@ ENCHANTS: tuple[Enchant, ...] = (
         aura=SPELL_PROPHET_OF_WRATH_AURA, icon=TEXTURE,
         clauses=(
             Clause(CUT_TEXT, all_of(DIVINE_ILLUMINATION, any_of(SMITE, HOLY_FIRE))),
-            Clause(WINDOW_TEXT, all_of(DIVINE_ILLUMINATION, any_of(ARCANE_BLAST, ARCANE_MISSILES)),
+            Clause(WINDOW_TEXT,
+                   all_of(DIVINE_ILLUMINATION, any_of(ARCANE_BLAST, ARCANE_MISSILES, SHADOW_MISSILES_KNOWN)),
                    aura=SPELL_PROPHET_OF_WRATH_WINDOW_AURA),
         ),
     ),

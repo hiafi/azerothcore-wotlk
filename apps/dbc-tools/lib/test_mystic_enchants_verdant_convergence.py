@@ -151,9 +151,9 @@ class VerdantConvergenceTest(unittest.TestCase):
 
     def test_the_clauses(self):
         (enchant,) = P.ENCHANTS
-        # the key ability first: the Eclipse talent, then Earth Shock for the trigger half
+        # the key ability first: Earth Shock, the spell the clause changes, then the Eclipse talent
         self.assertEqual([c.requires for c in enchant.clauses],
-                         [T.all_of(48516, 8042), (), T.all_of(48516)])
+                         [T.all_of(8042, 48516), (), T.all_of(48516)])
         self.assertEqual([c.aura for c in enchant.clauses],
                          [P.SPELL_VERDANT_CONVERGENCE_SOLAR, 0, P.SPELL_VERDANT_CONVERGENCE_DAWN])
         self.assertIn("Teaches you Sunburst", enchant.clauses[1].text)

@@ -69,8 +69,8 @@ LIGHT_TEXT = (
 )
 DARKNESS_TEXT = (
     f'Exorcism also makes you a Paragon of Darkness for {DARKNESS_S_PER_STACK} sec per stack it spends: your Mind '
-    f'Flay ticks deal {DARKNESS_BONUS_PCT}% more damage to their target, and your Mind Sear ticks to every enemy they '
-    'hit, as extra Shadow and Holy damage.'
+    f'Flay ticks deal {DARKNESS_BONUS_PCT}% more damage to their target, and each Mind Sear tick to the enemy it hits '
+    'nearest your Mind Sear target, as extra Shadow and Holy damage.'
 )
 TWILIGHT_PARAGON_TEXT = ' '.join((LIGHT_TEXT, DARKNESS_TEXT))
 

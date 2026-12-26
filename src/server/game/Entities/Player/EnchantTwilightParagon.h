@@ -114,6 +114,14 @@ namespace MysticEnchants::TwilightParagon
         }
     }
 
+    // Whether a tick of `spellId` (mapped through OriginalOf) gives its extra hit only to the one enemy it hits that is
+    // nearest the channel target, not to each enemy it hits. Mind Sear: it never hits its channel target, so its "main
+    // target" is the nearest enemy to it, one extra hit per tick. Mind Flay's tick hits only its target anyway.
+    constexpr bool DarknessHitsNearestOnly(uint32 spellId)
+    {
+        return spellId == SPELL_MIND_SEAR_TICK;
+    }
+
     // ---- the world side (EnchantTwilightParagon.cpp) ----
 
     // A Smite, Holy Fire or Penance direct hit of `caster`: one more stack of Paragon of Light.

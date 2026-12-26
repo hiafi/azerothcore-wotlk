@@ -20,6 +20,7 @@
 
 #include "EnchantTwilightParagon.h"
 #include "MysticEnchants.h"
+#include "ObjectAccessor.h"
 #include "ScriptMgr.h"
 #include "Spell.h"
 #include "SpellAuraEffects.h"
@@ -104,19 +105,49 @@ class spell_custom_twilight_paragon_exorcism : public SpellScript
     }
 };
 
-// 58381 - Mind Flay's damage tick, 49821 - Mind Sear's: during Paragon of Darkness each enemy a tick hits takes the
-// extra Shadow + Holy hit (clause 2). Mind Flay's tick hits only the channel target; Mind Sear never hits it
-// (spell_pri_mind_sear), so each enemy its tick hits counts. Second bindings beside the stock scripts.
+// 58381 - Mind Flay's damage tick, 49821 - Mind Sear's: during Paragon of Darkness the tick's main target takes the
+// extra Shadow + Holy hit (clause 2). Mind Flay's tick hits only the channel target. Mind Sear never hits it
+// (spell_pri_mind_sear), so its main target is the enemy it hits that is nearest the channel target, one per tick
+// (DarknessHitsNearestOnly). Second bindings beside the stock scripts.
 class spell_custom_twilight_paragon_darkness : public SpellScript
 {
     PrepareSpellScript(spell_custom_twilight_paragon_darkness);
 
     bool _hit = false;
+    ObjectGuid _main;   // Mind Sear: the one enemy of this tick that gets the extra hit
 
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
         return ValidateSpellInfo({ MysticEnchants::TwilightParagon::SPELL_TWILIGHT_FLAY,
             MysticEnchants::TwilightParagon::SPELL_TWILIGHT_SEAR });
+    }
+
+    // Mind Sear: picks the target nearest the channel target (or the tick's center, if that is gone). The channel
+    // target itself is never a candidate, whichever of this and the stock filter runs first.
+    void PickMainTarget(std::list<WorldObject*>& targets)
+    {
+        _main.Clear();
+        Unit* caster = GetCaster();
+        if (!caster)
+            return;
+
+        ObjectGuid const channelGuid = caster->GetGuidValue(UNIT_FIELD_CHANNEL_OBJECT);
+        WorldObject const* channel = ObjectAccessor::GetUnit(*caster, channelGuid);
+        WorldLocation const* center = GetExplTargetDest();
+        float best = 0.0f;
+        for (WorldObject const* target : targets)
+        {
+            if (!target || target->GetGUID() == channelGuid)
+                continue;
+
+            float const dist = channel ? target->GetExactDistSq(channel) :
+                               center ? target->GetExactDistSq(center) : 0.0f;
+            if (!_main || dist < best)
+            {
+                _main = target->GetGUID();
+                best = dist;
+            }
+        }
     }
 
     // A reflected spell reaches AfterHit too, with the caster as its target.
@@ -127,13 +158,22 @@ class spell_custom_twilight_paragon_darkness : public SpellScript
 
     void HandleAfterHit()
     {
-        if (_hit)
-            MysticEnchants::TwilightParagon::OnDarknessTick(GetCaster(), GetHitUnit(),
-                                                            MysticEnchants::OriginalOf(GetSpellInfo()->Id));
+        Unit* target = GetHitUnit();
+        uint32 const tick = MysticEnchants::OriginalOf(GetSpellInfo()->Id);
+        if (!_hit || !target || (MysticEnchants::TwilightParagon::DarknessHitsNearestOnly(tick) &&
+                                 target->GetGUID() != _main))
+            return;
+
+        MysticEnchants::TwilightParagon::OnDarknessTick(GetCaster(), target, tick);
     }
 
     void Register() override
     {
+        // The bound id itself (no twin of the ticks exists): Register also runs at script load, before the enchant
+        // tables are.
+        if (MysticEnchants::TwilightParagon::DarknessHitsNearestOnly(m_scriptSpellId))
+            OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(
+                spell_custom_twilight_paragon_darkness::PickMainTarget, EFFECT_0, TARGET_UNIT_DEST_AREA_ENEMY);
         BeforeHit += BeforeSpellHitFn(spell_custom_twilight_paragon_darkness::HandleBeforeHit);
         AfterHit += SpellHitFn(spell_custom_twilight_paragon_darkness::HandleAfterHit);
     }

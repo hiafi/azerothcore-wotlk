@@ -28,6 +28,7 @@
 #include "Player.h"
 #include "Random.h"
 #include "SpellAuraEffects.h"
+#include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Unit.h"
@@ -128,10 +129,16 @@ namespace MysticEnchants::Eclipse
         if (!talent || !CanTrigger(caster, side))
             return false;
 
-        // The talent's proc chance (spell_proc -48516: 100 today), as the proc system rolls it for Starfire and Wrath.
+        // The talent's proc chance (spell_proc -48516: 100 today), scaled as the proc system scales it for Starfire
+        // and Wrath: Aura::CalcProcChance on the talent's own aura (chance modifiers, the Proc Chance stat, the
+        // enchants' bonus). The event carries only the actor: the row has no PPM, which would need the hit.
         if (SpellProcEntry const* entry = sSpellMgr->GetSpellProcEntry(talent->GetId()))
-            if (entry->Chance < 100.0f && !roll_chance_f(entry->Chance))
+        {
+            ProcEventInfo event(caster, nullptr, nullptr, 0, 0, 0, 0, nullptr, nullptr, nullptr);
+            float const chance = talent->GetBase()->CalcProcChance(*entry, event);
+            if (chance < 100.0f && !roll_chance_f(chance))
                 return false;
+        }
 
         Trigger(caster, side, talent);
         return true;

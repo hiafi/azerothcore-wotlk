@@ -25,7 +25,7 @@ ICON, TEXTURE = 136, 'Interface\\Icons\\Spell_Fire_Flare'   # Pyroblast's own ic
 
 SPREADING_FLAME_TEXT = (
     f'When your Pyroblast hits, its damage over time also spreads to the {SPREAD_TARGETS} nearest other enemies within '
-    f'{SPREAD_RADIUS} yards of the target, at the same strength. The spread burns set off nothing else.')
+    f'{SPREAD_RADIUS} yards of the target, at the same strength. The spread burns do not count toward Hot Streak.')
 
 ENCHANTS: tuple[Enchant, ...] = (
     Enchant(

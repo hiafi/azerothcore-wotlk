@@ -103,4 +103,10 @@ TEST(EnchantTwilightParagonTest, TheTicksPickTheirExtraHit)
     EXPECT_EQ(TwilightParagon::DarknessHitOf(48045), 0u);
     EXPECT_EQ(TwilightParagon::DarknessHitOf(TwilightParagon::SPELL_TWILIGHT_FLAY), 0u);
 }
+
+TEST(EnchantTwilightParagonTest, MindSearGivesItsExtraHitToTheEnemyNearestTheChannelTarget)
+{
+    EXPECT_TRUE(TwilightParagon::DarknessHitsNearestOnly(49821));
+    EXPECT_FALSE(TwilightParagon::DarknessHitsNearestOnly(58381));  // Mind Flay's tick hits only its target
+}
 }

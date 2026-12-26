@@ -18,9 +18,11 @@
 // MysticEnchants::IsClauseActive.
 
 #include "CellImpl.h"
+#include "DataMap.h"
 #include "EnchantAmpIceLance.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
+#include "MageMechanics.h"
 #include "MysticEnchants.h"
 #include "Player.h"
 #include "ScriptMgr.h"
@@ -29,6 +31,74 @@
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
 #include <list>
+
+namespace
+{
+    // The Lance's hit the splinter copies: written by Ice Lance's OnHit, read by the enchant's proc in the same hit
+    // (Spell::DoAllEffectOnTarget runs the OnHit hooks before the hit's procs), then cleared.
+    constexpr char const* LANCE_HIT_KEY = "MysticEnchants.AmpIceLance.LanceHit";
+
+    struct LanceHitData : public DataMap::Base
+    {
+        ObjectGuid target;
+        int32 splinterDamage = 0;   // AmpIceLance::SplinterDamage of the hit
+    };
+
+    constexpr uint32 ICON_ICE_LANCE_TRIPLE = 186;   // MageMechanics.cpp: the Ice Lance frozen multiplier's key
+}
+
+// 30455 - Ice Lance, a second binding beside spell_mage_ice_lance. With the clause active it notes, at launch, the
+// frozen multiplier Mage::ApplyDoneDamagePctMods is about to give the Lance (the same rule, read just before the
+// default damage handler runs), and in OnHit (done and taken bonuses in, before the crit) the splinter's share of the
+// hit without that multiplier.
+class spell_custom_amp_ice_lance_lance : public SpellScript
+{
+    PrepareSpellScript(spell_custom_amp_ice_lance_lance);
+
+    float _frozenFactor = 0.0f;     // 0: the clause is off, nothing is noted
+
+    bool Load() override
+    {
+        return GetCaster()->IsPlayer();
+    }
+
+    void HandleLaunchTarget(SpellEffIndex /*effIndex*/)
+    {
+        _frozenFactor = 0.0f;
+        Unit* caster = GetCaster();
+        Unit* target = GetHitUnit();
+        if (!target || !MysticEnchants::IsClauseActive(caster, MysticEnchants::ENCHANT_AMP_ICE_LANCE,
+                                                       MysticEnchants::AmpIceLance::CLAUSE))
+            return;
+
+        _frozenFactor = 1.0f;
+        if (GetSpellInfo()->SpellIconID == ICON_ICE_LANCE_TRIPLE)
+        {
+            Unit const* owner = caster->GetOwner() ? caster->GetOwner() : caster;
+            _frozenFactor = MysticEnchants::AmpIceLance::FrozenMultiplier(Mage::IsFrozenTarget(caster, target),
+                owner->HasAura(MysticEnchants::AmpIceLance::SPELL_GLYPH_OF_ICE_LANCE),
+                target->GetLevel() > owner->GetLevel());
+        }
+    }
+
+    void HandleHit()
+    {
+        Unit* target = GetHitUnit();
+        if (_frozenFactor <= 0.0f || !target)
+            return;
+
+        LanceHitData* data = GetCaster()->CustomData.GetDefault<LanceHitData>(LANCE_HIT_KEY);
+        data->target = target->GetGUID();
+        data->splinterDamage = MysticEnchants::AmpIceLance::SplinterDamage(GetHitDamage(), _frozenFactor);
+    }
+
+    void Register() override
+    {
+        OnEffectLaunchTarget += SpellEffectFn(spell_custom_amp_ice_lance_lance::HandleLaunchTarget, EFFECT_0,
+            SPELL_EFFECT_SCHOOL_DAMAGE);
+        OnHit += SpellHitFn(spell_custom_amp_ice_lance_lance::HandleHit);
+    }
+};
 
 // 226980 - Splintering Ice, the slotted enchant. Its spell_proc row is every landed harmful spell hit (family 0,
 // phase HIT); Ice Lance, or a spell that counts as it, launches the splinter 226981 at the nearest other enemy within
@@ -84,8 +154,23 @@ class spell_custom_amp_ice_lance_enchant : public AuraScript
     {
         PreventDefaultAction();
         Unit* caster = GetTarget();
-        if (Unit* splinterTarget = FindSplinterTarget(caster, eventInfo.GetActionTarget()))
-            caster->CastSpell(splinterTarget, MysticEnchants::AmpIceLance::SPELL_SPLINTER, true);
+        Unit* lanceTarget = eventInfo.GetActionTarget();
+
+        // The Lance's share, noted by spell_custom_amp_ice_lance_lance for this very hit; taken either way, so a stale
+        // value never reaches a later Lance.
+        int32 splinterDamage = 0;
+        if (LanceHitData* data = caster->CustomData.Get<LanceHitData>(LANCE_HIT_KEY))
+        {
+            if (data->target == lanceTarget->GetGUID())
+                splinterDamage = data->splinterDamage;
+            caster->CustomData.Erase(LANCE_HIT_KEY);
+        }
+
+        // The share rides in effect 2's value (the splinter has no effect 2); 0 falls back to the splinter's own
+        // potency (a spell that counts as Ice Lance without the Lance's script).
+        if (Unit* splinterTarget = FindSplinterTarget(caster, lanceTarget))
+            caster->CastCustomSpell(MysticEnchants::AmpIceLance::SPELL_SPLINTER, SPELLVALUE_BASE_POINT1,
+                                    splinterDamage, splinterTarget, true);
     }
 
     void Register() override
@@ -96,8 +181,9 @@ class spell_custom_amp_ice_lance_enchant : public AuraScript
 };
 
 // 226981 - Splintering Ice, the copy. Family 0, so the Mage case of the done-damage mods (Ice Lance's icon-186 triple,
-// Frostbite Mastery, Ice Shards) never runs for it; this applies the triple itself, on its own target only. OnHit
-// comes after the done and taken bonuses and before the crit multiplier, as for Ice Lance's own triple.
+// Frostbite Mastery, Ice Shards) never runs for it; its damage is the Lance's share passed in effect 2's value (50% of
+// the Lance's hit before crit, without the Lance's own triple), and this applies the triple itself, on its own target
+// only. OnHit comes after the done and taken bonuses and before the crit multiplier, as for Ice Lance's own triple.
 class spell_custom_amp_ice_lance_splinter : public SpellScript
 {
     PrepareSpellScript(spell_custom_amp_ice_lance_splinter);
@@ -106,7 +192,8 @@ class spell_custom_amp_ice_lance_splinter : public SpellScript
     {
         Unit* caster = GetCaster();
         Unit* victim = GetHitUnit();
-        int32 const damage = GetHitDamage();
+        int32 const passed = GetSpellValue()->EffectBasePoints[EFFECT_1];
+        int32 const damage = passed > 0 ? passed : GetHitDamage();
         if (!caster || !victim || damage <= 0)
             return;
 
@@ -116,7 +203,7 @@ class spell_custom_amp_ice_lance_splinter : public SpellScript
         float const factor = MysticEnchants::AmpIceLance::FrozenMultiplier(frozen,
             owner->HasAura(MysticEnchants::AmpIceLance::SPELL_GLYPH_OF_ICE_LANCE),
             victim->GetLevel() > owner->GetLevel());
-        if (factor != 1.0f)
+        if (passed > 0 || factor != 1.0f)
             SetHitDamage(int32(damage * factor));
     }
 
@@ -128,6 +215,7 @@ class spell_custom_amp_ice_lance_splinter : public SpellScript
 
 void AddSC_custom_enchant_amp_ice_lance()
 {
+    RegisterSpellScript(spell_custom_amp_ice_lance_lance);
     RegisterSpellScript(spell_custom_amp_ice_lance_enchant);
     RegisterSpellScript(spell_custom_amp_ice_lance_splinter);
 }

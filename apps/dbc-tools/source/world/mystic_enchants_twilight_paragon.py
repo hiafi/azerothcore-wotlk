@@ -80,9 +80,10 @@ twilight_sear_226686 = spell(
     effects=[Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=P.MIND_SEAR_TICK_POTENCY * P.DARKNESS_BONUS_PCT / 100,
                     potency_kind='direct', implicit_target_a=TARGET_UNIT_TARGET_ENEMY)],
     spell_icon_id=P.ICON_MIND_SEAR,
-    notes='Classless enchants W2, Twilight Paragon: a Mind Sear tick\'s extra hit on each enemy it hits during '
-          'Paragon of Darkness, 30% of the tick\'s potency (default time basis, as 49821), Shadow + Holy. Mind Sear '
-          'never hits its channel target, so every enemy it hits counts. Family 0; suppresses the caster\'s procs.',
+    notes='Classless enchants W2, Twilight Paragon: a Mind Sear tick\'s extra hit during Paragon of Darkness, 30% of '
+          'the tick\'s potency (default time basis, as 49821), Shadow + Holy. Mind Sear never hits its channel '
+          'target, so only the enemy a tick hits nearest the channel target gets it, one per tick. Family 0; '
+          'suppresses the caster\'s procs.',
     raw_overrides=kit_raw(
         'Deals {pot1} Shadow and Holy damage.', instant=True, AttributesEx=kit.ATTR1_NO_THREAT,
         AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT, AttributesEx3=kit.ATTR3_SUPPRESS_CASTER_PROCS, DefenseType=1,

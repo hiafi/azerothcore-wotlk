@@ -64,7 +64,7 @@ class SolarFlareTest(unittest.TestCase):
         (enchant,) = P.ENCHANTS
         hot_streak, solar = enchant.clauses
         self.assertEqual(hot_streak.requires, T.all_of(P.WRATH, P.HOT_STREAK))
-        self.assertEqual(solar.requires, T.all_of(P.STARFIRE, P.ECLIPSE))
+        self.assertEqual(solar.requires, T.all_of(P.ECLIPSE))   # the talent alone: Earth Shock enters Solar too
         self.assertIn("clears Heating Up", hot_streak.text)     # the talent's rule, said
         for clause in enchant.clauses:
             self.assertNotIn("Requires", clause.text)

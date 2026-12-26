@@ -39,6 +39,7 @@ namespace MysticEnchants::AmpIceLance
 
     constexpr uint8 CLAUSE = 1;
     constexpr float SPLINTER_RADIUS = 8.0f;
+    constexpr int32 COPY_PCT = 50;      // the splinter deals this much of the Lance's hit
 
     // ---- pure rules ----
 
@@ -58,6 +59,18 @@ namespace MysticEnchants::AmpIceLance
         if (!frozen)
             return 1.0f;
         return glyph && victimHigherLevel ? 4.0f : 3.0f;
+    }
+
+    // The splinter's damage before its own frozen rule and crit: COPY_PCT of the Lance's hit before crit
+    // (`lanceHit`, done and taken bonuses in), without the Lance's own frozen multiplier (`lanceFrozenFactor`,
+    // FrozenMultiplier for the Lance's target, 1 when it was not frozen). At least 1 for a hit that dealt anything.
+    constexpr int32 SplinterDamage(int32 lanceHit, float lanceFrozenFactor)
+    {
+        if (lanceHit <= 0)
+            return 0;
+        float const unfrozen = lanceFrozenFactor > 1.0f ? float(lanceHit) / lanceFrozenFactor : float(lanceHit);
+        int32 const copy = int32(unfrozen * float(COPY_PCT) / 100.0f);
+        return copy > 0 ? copy : 1;
     }
 }
 

@@ -18,6 +18,7 @@
 // Custom: classless enchants W2, Verdant Convergence: the scripts (EnchantVerdantConvergence.h). Every effect is gated
 // by MysticEnchants::IsClauseActive.
 
+#include "DataMap.h"
 #include "EnchantEclipse.h"
 #include "EnchantVerdantConvergence.h"
 #include "MysticEnchants.h"
@@ -113,14 +114,28 @@ class spell_enchant_verdant_convergence_sunburst : public SpellScript
     }
 };
 
+namespace
+{
+    // The Dawns granted during the current Lunar Eclipse, in the player's CustomData keyed to that Lunar's
+    // application, so a new clock (an unslot and reslot) resumes the count instead of granting them again.
+    constexpr char const* DAWN_COUNT_KEY = "MysticEnchants.VerdantConvergence.DawnCount";
+
+    struct DawnCountData : public DataMap::Base
+    {
+        time_t lunarApplied = 0;    // Aura::GetApplyTime of the Lunar Eclipse counted
+        uint8 granted = 0;
+    };
+}
+
 // 226623 - clause 3's clock: every 0.5 s it reads how long Lunar Eclipse has been up and grants the Dawns owed, one per
-// 4 s of it. The count is this aura's, reset whenever no Lunar Eclipse is up (a side comes back after 30 s at the
-// soonest, so there is always a look without one in between). While the clause is not usable, Dawn is taken away.
+// 4 s of it. The count lives in the player's CustomData, keyed to the Lunar Eclipse application (a side comes back
+// after 30 s at the soonest, so two applications never share an apply time). A Lunar seen for the first time counts
+// what has already passed of it as granted: the clock sees a new Lunar within 0.5 s, so only a Lunar already up when
+// the enchant went on, or one saved over a relog (CustomData is per Player object), starts that way, and neither
+// pays out twice. While the clause is not usable, Dawn is taken away.
 class spell_enchant_verdant_convergence_dawn_clock : public AuraScript
 {
     PrepareAuraScript(spell_enchant_verdant_convergence_dawn_clock);
-
-    uint8 _grantedThisLunar = 0;
 
     void HandleTick(AuraEffect const* /*aurEff*/)
     {
@@ -131,23 +146,27 @@ class spell_enchant_verdant_convergence_dawn_clock : public AuraScript
         if (!MysticEnchants::IsClauseActive(player, MysticEnchants::ENCHANT_VERDANT_CONVERGENCE,
             MysticEnchants::VerdantConvergence::CLAUSE_DAWN))
         {
-            _grantedThisLunar = 0;
             player->RemoveAurasDueToSpell(MysticEnchants::VerdantConvergence::SPELL_DAWN);
             return;
         }
 
         Aura const* lunar = player->GetAura(MysticEnchants::Eclipse::SPELL_ECLIPSE_LUNAR);
         if (!lunar)
-        {
-            _grantedThisLunar = 0;
             return;
-        }
 
         uint32 const elapsed = MysticEnchants::VerdantConvergence::ElapsedMs(lunar->GetMaxDuration(),
             lunar->GetDuration());
-        if (uint8 const due = MysticEnchants::VerdantConvergence::DawnsDue(elapsed, _grantedThisLunar))
+        DawnCountData* count = player->CustomData.GetDefault<DawnCountData>(DAWN_COUNT_KEY);
+        if (count->lunarApplied != lunar->GetApplyTime())
         {
-            _grantedThisLunar += due;
+            count->lunarApplied = lunar->GetApplyTime();
+            count->granted = MysticEnchants::VerdantConvergence::DawnsDue(elapsed, 0);
+            return;
+        }
+
+        if (uint8 const due = MysticEnchants::VerdantConvergence::DawnsDue(elapsed, count->granted))
+        {
+            count->granted += due;
             MysticEnchants::VerdantConvergence::GrantDawn(player, due);
         }
     }

@@ -80,7 +80,7 @@ ENCHANTS: tuple[Enchant, ...] = (
         id=ENCHANT_VERDANT_CONVERGENCE, name='Verdant Convergence', item=ITEM_SCROLL_VERDANT_CONVERGENCE,
         aura=SPELL_VERDANT_CONVERGENCE_AURA, icon=TEXTURE_SUNBURST,
         clauses=(
-            Clause(SOLAR_TEXT, all_of(ECLIPSE, EARTH_SHOCK), aura=SPELL_VERDANT_CONVERGENCE_SOLAR),
+            Clause(SOLAR_TEXT, all_of(EARTH_SHOCK, ECLIPSE), aura=SPELL_VERDANT_CONVERGENCE_SOLAR),
             Clause(SUNBURST_TEXT),
             Clause(DAWN_TEXT, all_of(ECLIPSE), aura=SPELL_VERDANT_CONVERGENCE_DAWN),
         ),
