@@ -32,7 +32,32 @@ namespace MysticEnchants::AmpExorcism
     enum Spells : uint32
     {
         SPELL_AMP_EXORCISM_AURA = 227020,
+        SPELL_AMP_EXORCISM_BUFF = 227021,   // the next Exorcism is instant; removed by the next Exorcism cast
+        SPELL_HOLY_FIRE         = 14914,    // single rank; a spell that counts as it (OriginalOf) grants too
+        SPELL_EXORCISM          = 879,      // first rank; a spell that counts as it (OriginalOf) spends
     };
+
+    constexpr uint8 CLAUSE = 1;
+
+    // What one non-triggered harmful cast does to the buff.
+    enum class CastEffect : uint8
+    {
+        None,
+        Grant,      // Holy Fire: (re)apply the buff
+        Spend,      // Exorcism: remove the buff
+    };
+
+    // ---- pure rules ----
+
+    // `original` is OriginalOf of the cast's id. The proc row never sees a triggered cast.
+    constexpr CastEffect OnCast(uint32 original)
+    {
+        if (original == SPELL_HOLY_FIRE)
+            return CastEffect::Grant;
+        if (original == SPELL_EXORCISM)
+            return CastEffect::Spend;
+        return CastEffect::None;
+    }
 }
 
 #endif

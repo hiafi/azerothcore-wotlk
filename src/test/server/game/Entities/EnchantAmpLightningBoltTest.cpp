@@ -26,9 +26,35 @@ namespace
 {
 using namespace MysticEnchants;
 
-TEST(EnchantAmpLightningBoltTest, TheAuraStartsItsIdBlock)
+TEST(EnchantAmpLightningBoltTest, TheSpellsStartTheirIdBlock)
 {
     EXPECT_EQ(AmpLightningBolt::SPELL_AMP_LIGHTNING_BOLT_AURA,
               227010u + 10u * (ENCHANT_AMP_LIGHTNING_BOLT - ENCHANT_AMP_LIGHTNING_BOLT));
+    EXPECT_EQ(AmpLightningBolt::SPELL_FORK, AmpLightningBolt::SPELL_AMP_LIGHTNING_BOLT_AURA + 1u);
+}
+
+TEST(EnchantAmpLightningBoltTest, OnlyLightningBoltForks)
+{
+    EXPECT_TRUE(AmpLightningBolt::Forks(403));
+    EXPECT_FALSE(AmpLightningBolt::Forks(421));                         // Chain Lightning
+    EXPECT_FALSE(AmpLightningBolt::Forks(202591));                      // the Lightning Overload copy
+    EXPECT_FALSE(AmpLightningBolt::Forks(AmpLightningBolt::SPELL_FORK)); // the fork itself
+}
+
+TEST(EnchantAmpLightningBoltTest, TheForkIsThirtyPercentOfTheHit)
+{
+    EXPECT_EQ(AmpLightningBolt::COPY_PCT, 30);
+    EXPECT_EQ(AmpLightningBolt::ForkDamage(1000), 300);
+    EXPECT_EQ(AmpLightningBolt::ForkDamage(1001), 300);
+    EXPECT_EQ(AmpLightningBolt::ForkDamage(2), 1);         // anything that hit forks for at least 1
+    EXPECT_EQ(AmpLightningBolt::ForkDamage(0), 0);
+    EXPECT_EQ(AmpLightningBolt::ForkDamage(-5), 0);
+    EXPECT_EQ(AmpLightningBolt::ForkDamage(2000000000), 600000000);  // no overflow
+}
+
+TEST(EnchantAmpLightningBoltTest, TheForkReachesEightYards)
+{
+    EXPECT_FLOAT_EQ(AmpLightningBolt::FORK_RADIUS, 8.0f);
+    EXPECT_EQ(AmpLightningBolt::CLAUSE, 1);
 }
 }

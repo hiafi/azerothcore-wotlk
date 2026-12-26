@@ -32,7 +32,33 @@ namespace MysticEnchants::AmpLightningBolt
     enum Spells : uint32
     {
         SPELL_AMP_LIGHTNING_BOLT_AURA = 227010,
+        SPELL_FORK                    = 227011,     // the copy: family 0, not a helper of Lightning Bolt
+        SPELL_LIGHTNING_BOLT          = 403,        // single rank; a spell that counts as it (OriginalOf) forks too
     };
+
+    constexpr uint8 CLAUSE = 1;
+    constexpr float FORK_RADIUS = 8.0f;
+    constexpr int32 COPY_PCT = 30;      // the fork deals this much of the bolt's hit
+
+    // ---- pure rules ----
+
+    // A landed hit forks when it is, or counts as, Lightning Bolt (`original` is OriginalOf of its id). The proc row
+    // never sees a triggered cast, so the fork itself and the Lightning Overload copies (their own ids, triggered)
+    // never fork.
+    constexpr bool Forks(uint32 original)
+    {
+        return original == SPELL_LIGHTNING_BOLT;
+    }
+
+    // The fork's damage before its own crit: COPY_PCT of the bolt's hit before crit (`boltHit`, done and taken
+    // bonuses in). At least 1 for a hit that dealt anything.
+    constexpr int32 ForkDamage(int32 boltHit)
+    {
+        if (boltHit <= 0)
+            return 0;
+        int32 const copy = int32(int64(boltHit) * COPY_PCT / 100);
+        return copy > 0 ? copy : 1;
+    }
 }
 
 #endif

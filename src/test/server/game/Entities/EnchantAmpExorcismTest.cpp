@@ -26,9 +26,25 @@ namespace
 {
 using namespace MysticEnchants;
 
-TEST(EnchantAmpExorcismTest, TheAuraStartsItsIdBlock)
+TEST(EnchantAmpExorcismTest, TheSpellsStartTheirIdBlock)
 {
     EXPECT_EQ(AmpExorcism::SPELL_AMP_EXORCISM_AURA,
               227010u + 10u * (ENCHANT_AMP_EXORCISM - ENCHANT_AMP_LIGHTNING_BOLT));
+    EXPECT_EQ(AmpExorcism::SPELL_AMP_EXORCISM_BUFF, AmpExorcism::SPELL_AMP_EXORCISM_AURA + 1u);
+}
+
+TEST(EnchantAmpExorcismTest, HolyFireGrantsAndExorcismSpends)
+{
+    EXPECT_EQ(AmpExorcism::OnCast(14914), AmpExorcism::CastEffect::Grant);
+    EXPECT_EQ(AmpExorcism::OnCast(879), AmpExorcism::CastEffect::Spend);
+}
+
+TEST(EnchantAmpExorcismTest, OtherCastsDoNothing)
+{
+    EXPECT_EQ(AmpExorcism::OnCast(585), AmpExorcism::CastEffect::None);      // Smite
+    EXPECT_EQ(AmpExorcism::OnCast(20473), AmpExorcism::CastEffect::None);    // Holy Shock
+    EXPECT_EQ(AmpExorcism::OnCast(48801), AmpExorcism::CastEffect::None);    // an old Exorcism rank nobody learns
+    EXPECT_EQ(AmpExorcism::OnCast(AmpExorcism::SPELL_AMP_EXORCISM_BUFF), AmpExorcism::CastEffect::None);
+    EXPECT_EQ(AmpExorcism::OnCast(0), AmpExorcism::CastEffect::None);
 }
 }

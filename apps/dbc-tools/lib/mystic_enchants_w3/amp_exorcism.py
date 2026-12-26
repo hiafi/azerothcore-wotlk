@@ -13,21 +13,25 @@ from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of
 
 ENCHANT_AMP_EXORCISM = 48
 SPELL_AMP_EXORCISM_AURA = 227020
+SPELL_AMP_EXORCISM_BUFF = 227021    # visible: the next Exorcism is instant; spent by the next Exorcism cast
 ITEM_SCROLL_AMP_EXORCISM = 79246
 
 # The player spells the enchant names (first ranks).
 EXORCISM = 879                  # Exorcism
+HOLY_FIRE = 14914               # Holy Fire: the grant (not a requirement: the amplifier needs only its spell)
 
-TEXTURE_PLACEHOLDER = 'Interface\\Icons\\INV_Misc_QuestionMark'
+BUFF_DURATION_S = 15            # default: the spec names none (Exorcism's cooldown)
 
-# Stub (W3 WP1): the clause is a placeholder. The key ability goes first in `all_of`.
+ICON, TEXTURE = 158, 'Interface\\Icons\\Spell_Holy_Excorcism'     # the older Exorcism icon (879 shows 292)
+
+PURGING_FIRE_TEXT = 'Casting Holy Fire makes your next Exorcism instant.'
+
 ENCHANTS: tuple[Enchant, ...] = (
     Enchant(
         id=ENCHANT_AMP_EXORCISM, name='Purging Fire', item=ITEM_SCROLL_AMP_EXORCISM,
-        aura=SPELL_AMP_EXORCISM_AURA, icon=TEXTURE_PLACEHOLDER,
+        aura=SPELL_AMP_EXORCISM_AURA, icon=TEXTURE,
         clauses=(
-            Clause('Purging Fire placeholder.',
-                   all_of(EXORCISM)),
+            Clause(PURGING_FIRE_TEXT, all_of(EXORCISM)),
         ),
     ),
 )
