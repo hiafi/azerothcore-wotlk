@@ -8,8 +8,9 @@ section 4, Holy Ascension). Ids, numbers and definitions: `lib/mystic_enchants_w
   never proc. Its removal takes 226821 and 226823 away.
 - 226821 Holy Ascension: the visible buff, 15 sec. EFFECT_0 is the Exorcism part (its percent, 0 once spent or when
   clause 1 is not active), EFFECT_1 the Holy Shock part (100, likewise for clause 2). The server reads the two amounts;
-  the buff goes when both are 0. Second bindings on Exorcism 879 (OnHit +30%, then the wave) and on Holy Shock's damage
-  25912 (spends; its sure crit is a hook in Unit::SpellDoneCritChance) spend their part.
+  the buff goes when both are 0. Second bindings on Exorcism 879 (BeforeHit +30%, then the wave) and on Holy Shock's
+  damage 25912 (spends; its sure crit is a hook in Unit::SpellDoneCritChance, only inside a real Holy Shock's cast, so
+  never on Divine Toll's Shocks) spend their part.
 - 226822 Ascended Wave: the Exorcism part's Holy wave, at up to 5 other enemies within 8 yd of the Exorcism's target.
   Its damage is 50% of that Exorcism's hit (passed in effect 2's value and set by its script); its own potency, half of
   Exorcism's, is only the fallback and the tooltip number. Family 0 and category 0, so it never inherits Exorcism's sure

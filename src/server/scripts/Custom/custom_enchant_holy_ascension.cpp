@@ -76,16 +76,16 @@ class spell_custom_holy_ascension_enchant : public AuraScript
 };
 
 // 879 - Exorcism, a second binding beside spell_pal_exorcism_radiant and spell_pal_seal_builder. A landed,
-// non-triggered Exorcism while the Exorcism part of Holy Ascension is up (clause 1) deals 30% more (OnHit: after the
-// done and taken bonuses, before the crit, so the crit and Exorcism's sure crit on Demons and Undead multiply it), then
-// spends the part and sends the wave: 50% of the raised hit, without its target's taken modifiers, at up to 5 other
-// enemies within 8 yd of the target. Whether Radiant Exorcism's cleave, which reads the hit in its own OnHit, sees the
-// 30% depends on which of the two OnHit hooks runs first.
+// non-triggered Exorcism while the Exorcism part of Holy Ascension is up (clause 1) deals 30% more (BeforeHit: the
+// launch already holds the done and taken bonuses, and the crit comes after OnHit, so the crit and Exorcism's sure
+// crit on Demons and Undead multiply it), then spends the part and sends the wave: 50% of the raised hit, without its
+// target's taken modifiers, at up to 5 other enemies within 8 yd of the target. Raising in BeforeHit, before every
+// OnHit, means Radiant Exorcism's cleave (it reads the hit in its OnHit) always copies the raised hit, whatever the
+// order of the script bindings.
 class spell_custom_holy_ascension_exorcism : public SpellScript
 {
     PrepareSpellScript(spell_custom_holy_ascension_exorcism);
 
-    bool _hit = false;
     bool _spend = false;
     int32 _wave = 0;
 
@@ -124,18 +124,13 @@ class spell_custom_holy_ascension_exorcism : public SpellScript
         return found;
     }
 
-    // A reflected spell reaches the hit hooks too, with the caster as its target.
+    // A reflected spell reaches the hit hooks too, with the caster as its target: it is not SPELL_MISS_NONE here.
     void HandleBeforeHit(SpellMissInfo missInfo)
-    {
-        _hit = missInfo == SPELL_MISS_NONE;
-    }
-
-    void HandleHit()
     {
         Unit* caster = GetCaster();
         Unit* target = GetHitUnit();
         _spend = false;
-        if (!_hit || !target || target == caster || GetSpell()->IsTriggered())
+        if (missInfo != SPELL_MISS_NONE || !target || target == caster || GetSpell()->IsTriggered())
             return;
 
         int32 const pct = MysticEnchants::HolyAscension::PartOf(caster,
@@ -150,6 +145,13 @@ class spell_custom_holy_ascension_exorcism : public SpellScript
             float(target->SpellDamageBonusTaken(caster, GetSpellInfo(), 10000, SPELL_DIRECT_DAMAGE)) / 10000.0f;
         _wave = MysticEnchants::HolyAscension::WaveDamage(raised, taken);
         _spend = true;
+    }
+
+    // The hit can still fail after BeforeHit (an immunity found by the effects): its damage is then 0, nothing spent.
+    void HandleHit()
+    {
+        if (_spend && GetHitDamage() <= 0)
+            _spend = false;
     }
 
     void HandleAfterHit()
@@ -208,16 +210,39 @@ class spell_custom_holy_ascension_wave : public SpellScript
 
 // 25912 - Holy Shock's damage (20473 casts it at an enemy, triggered), a second binding beside
 // spell_pal_holy_shock_hit. Its sure crit is rolled at launch (Unit::SpellDoneCritChance, HolyAscension::
-// ApplyCritChance); a landed hit then spends the Holy Shock part (clause 2). The heal 25914 is not touched.
+// ApplyCritChance), which runs between OnCast and AfterCast (Spell::_cast has no return between them): OnCast marks
+// the cast as a real Holy Shock's when the player's own Holy Shock 20473 is the cast in progress, AfterCast unmarks
+// it. Divine Toll's Shocks are other spells that only borrow 25912's SpellInfo for their crit roll
+// (Paladin::RollShockCrit), so they never see the sure crit and never spend it. A landed real hit then spends the Holy
+// Shock part (clause 2). The heal 25914 is not touched.
 class spell_custom_holy_ascension_holy_shock : public SpellScript
 {
     PrepareSpellScript(spell_custom_holy_ascension_holy_shock);
 
     bool _hit = false;
+    bool _real = false;
 
     bool Load() override
     {
         return GetCaster()->IsPlayer();
+    }
+
+    // The player's own Holy Shock (not triggered, so it holds the generic cast slot) is the cast casting this one.
+    void HandleOnCast()
+    {
+        Unit* caster = GetCaster();
+        Spell const* parent = caster->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+        SpellInfo const* parentInfo = parent ? parent->GetSpellInfo() : nullptr;
+        _real = parentInfo && !parent->IsTriggered() &&
+            parentInfo->GetFirstRankSpell()->Id == MysticEnchants::HolyAscension::SPELL_HOLY_SHOCK;
+        if (_real)
+            MysticEnchants::HolyAscension::SetRealShock(caster);
+    }
+
+    void HandleAfterCast()
+    {
+        if (_real)
+            MysticEnchants::HolyAscension::SetRealShock(nullptr);
     }
 
     void HandleBeforeHit(SpellMissInfo missInfo)
@@ -229,7 +254,7 @@ class spell_custom_holy_ascension_holy_shock : public SpellScript
     {
         Unit* caster = GetCaster();
         Unit* target = GetHitUnit();
-        if (!_hit || !target || target == caster ||
+        if (!_real || !_hit || !target || target == caster ||
             MysticEnchants::HolyAscension::PartOf(caster, MysticEnchants::HolyAscension::PART_HOLY_SHOCK) <= 0 ||
             !MysticEnchants::IsClauseActive(caster, MysticEnchants::ENCHANT_HOLY_ASCENSION,
                                             MysticEnchants::HolyAscension::CLAUSE_HOLY_SHOCK))
@@ -240,6 +265,8 @@ class spell_custom_holy_ascension_holy_shock : public SpellScript
 
     void Register() override
     {
+        OnCast += SpellCastFn(spell_custom_holy_ascension_holy_shock::HandleOnCast);
+        AfterCast += SpellCastFn(spell_custom_holy_ascension_holy_shock::HandleAfterCast);
         BeforeHit += BeforeSpellHitFn(spell_custom_holy_ascension_holy_shock::HandleBeforeHit);
         AfterHit += SpellHitFn(spell_custom_holy_ascension_holy_shock::HandleAfterHit);
     }

@@ -73,6 +73,15 @@ TEST(EnchantHolyAscensionTest, TheWaveIsHalfTheRaisedHitWithoutTheTargetsTakenMo
     EXPECT_EQ(HolyAscension::WaveDamage(0, 1.0f), 0);
 }
 
+TEST(EnchantHolyAscensionTest, OnlyARealHolyShockIsASureCrit)
+{
+    EXPECT_TRUE(HolyAscension::ForcesCrit(HolyAscension::SPELL_HOLY_SHOCK_DAMAGE, true, 100, true));
+    EXPECT_FALSE(HolyAscension::ForcesCrit(HolyAscension::SPELL_HOLY_SHOCK_DAMAGE, false, 100, true)); // Divine Toll
+    EXPECT_FALSE(HolyAscension::ForcesCrit(HolyAscension::SPELL_HOLY_SHOCK_DAMAGE, true, 0, true));    // spent
+    EXPECT_FALSE(HolyAscension::ForcesCrit(HolyAscension::SPELL_HOLY_SHOCK_DAMAGE, true, 100, false)); // no clause
+    EXPECT_FALSE(HolyAscension::ForcesCrit(HolyAscension::SPELL_EXORCISM, true, 100, true));
+}
+
 TEST(EnchantHolyAscensionTest, TheWaveHitsAtMostFive)
 {
     EXPECT_EQ(HolyAscension::WaveCount(0), 0u);

@@ -26,6 +26,9 @@
 
 namespace MysticEnchants::HolyAscension
 {
+    // The caster whose real Holy Shock damage cast is running on this thread (SetRealShock), or null.
+    static thread_local Unit const* realShockCaster = nullptr;
+
     void Grant(Unit* caster)
     {
         if (!caster || !caster->IsPlayer())
@@ -78,10 +81,17 @@ namespace MysticEnchants::HolyAscension
 
     void ApplyCritChance(Unit const* caster, SpellInfo const* spellInfo, float& critChance)
     {
-        if (spellInfo && OriginalOf(spellInfo->Id) == SPELL_HOLY_SHOCK_DAMAGE &&
-            PartOf(caster, PART_HOLY_SHOCK) > 0 &&
-            IsClauseActive(caster, ENCHANT_HOLY_ASCENSION, CLAUSE_HOLY_SHOCK))
+        if (!spellInfo || !caster || OriginalOf(spellInfo->Id) != SPELL_HOLY_SHOCK_DAMAGE)
+            return;
+
+        if (ForcesCrit(SPELL_HOLY_SHOCK_DAMAGE, realShockCaster == caster, PartOf(caster, PART_HOLY_SHOCK),
+                       IsClauseActive(caster, ENCHANT_HOLY_ASCENSION, CLAUSE_HOLY_SHOCK)))
             critChance = GUARANTEED_CRIT_CHANCE;
+    }
+
+    void SetRealShock(Unit const* caster)
+    {
+        realShockCaster = caster;
     }
 
     void Clear(Unit* unit)

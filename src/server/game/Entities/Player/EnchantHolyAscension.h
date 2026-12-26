@@ -41,6 +41,7 @@ namespace MysticEnchants::HolyAscension
         SPELL_LIGHT_OF_THE_ASCENDED = 226823,   // the next Smite deals more
         SPELL_HOLY_FIRE             = 14914,
         SPELL_EXORCISM              = 879,
+        SPELL_HOLY_SHOCK            = 20473,    // the player's cast; it casts 25912 (triggered) at an enemy
         SPELL_HOLY_SHOCK_DAMAGE     = 25912,    // Holy Shock 20473 casts it at an enemy (25914 at an ally)
         SPELL_SMITE                 = 585,
     };
@@ -100,6 +101,14 @@ namespace MysticEnchants::HolyAscension
         return raisedHit <= 0 ? 0 : int32(float(raisedHit) / factor * float(WAVE_PCT) / 100.0f);
     }
 
+    // Whether a crit roll with the spell `original` (OriginalOf of its id) is forced: it is the damaging Holy Shock,
+    // rolled by a real Holy Shock's own 25912 cast (`realShock`: not Divine Toll's Shocks, which roll their crit with
+    // 25912's SpellInfo outside any 25912 cast), while the Holy Shock part is up and clause 2 is active.
+    constexpr bool ForcesCrit(uint32 original, bool realShock, int32 holyShockPart, bool clauseActive)
+    {
+        return original == SPELL_HOLY_SHOCK_DAMAGE && realShock && holyShockPart > 0 && clauseActive;
+    }
+
     // How many of the `found` enemies near the Exorcism's target the wave hits.
     constexpr std::size_t WaveCount(std::size_t found)
     {
@@ -118,8 +127,14 @@ namespace MysticEnchants::HolyAscension
     // fresh (clause 3).
     void SpendPart(Unit* caster, uint8 part);
 
-    // Unit::SpellDoneCritChance: the damaging Holy Shock always crits while its part is up and clause 2 is active.
+    // Unit::SpellDoneCritChance: the damaging Holy Shock always crits while its part is up and clause 2 is active, but
+    // only inside a real Holy Shock's 25912 cast (ForcesCrit).
     void ApplyCritChance(Unit const* caster, SpellInfo const* spellInfo, float& critChance);
+
+    // spell_custom_holy_ascension_holy_shock: `caster`'s 25912 cast from a player-cast Holy Shock runs from its
+    // OnCast to its AfterCast (its crit is rolled at launch, in between); null ends it. One per thread, as the map
+    // updates run.
+    void SetRealShock(Unit const* caster);
 
     // The enchant came off: both buffs go.
     void Clear(Unit* unit);
