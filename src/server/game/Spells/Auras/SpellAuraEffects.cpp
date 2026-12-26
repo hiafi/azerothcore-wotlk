@@ -22,6 +22,7 @@
 #include "CellImpl.h"
 #include "CharmInfo.h"
 #include "Common.h"
+#include "EnchantArcaneThunderSeer.h" // Custom: classless enchants W3, Arcane Thunder Seer (channel cut)
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "HeroMechanics.h" // Custom: Classless Hero HC3 (pools kept across shifts)
@@ -698,6 +699,8 @@ void AuraEffect::CalculatePeriodic(Unit* caster, bool create, bool load)
             bool const hasteAffectsPeriodic = IsHasteAffectedPeriodic(caster, m_spellInfo);
             if (hasteAffectsPeriodic && !IsFixedCadencePeriodic(m_spellInfo->Id))
                 m_amplitude = int32(double(m_amplitude) * caster->GetFloatValue(UNIT_MOD_CAST_SPEED));
+            // Custom: classless enchants W3, Thunder Seer cuts the interval after haste, as the channel length
+            m_amplitude = MysticEnchants::ArcaneThunderSeer::CutChannel(caster, m_spellInfo, m_amplitude);
         }
     }
 

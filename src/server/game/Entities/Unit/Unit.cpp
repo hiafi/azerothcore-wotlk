@@ -37,9 +37,11 @@
 #include "DisableMgr.h"
 #include "DruidMechanics.h" // Custom: druid-rework Balance pass (CORE-AUDIT row 1)
 #include "DynamicVisibility.h"
+#include "EnchantArcaneThunderSeer.h" // Custom: classless enchants W3, Arcane Thunder Seer
 #include "EnchantAtonement.h" // Custom: classless enchants P1, Atonement
 #include "EnchantControlledBurn.h" // Custom: classless enchants W1, Controlled Burn
 #include "EnchantEndlessAgony.h" // Custom: classless enchants W2, Endless Agony
+#include "EnchantHolyAscension.h" // Custom: classless enchants W3, Holy Ascension
 #include "EnchantIceLash.h" // Custom: classless enchants P1 (Ice Lash always crits with Fingers of Frost)
 #include "EnchantProphetOfWrath.h" // Custom: classless enchants W2, Prophet of Wrath
 #include "Errors.h"
@@ -8609,6 +8611,8 @@ float Unit::SpellPctDamageModsDone(Unit* victim, SpellInfo const* spellProto, Da
     Priest::ApplyDoneDamagePctMods(this, victim, spellProto, damagetype, DoneTotalMod);
     // Custom: druid-rework Balance pass (CORE-AUDIT row 1) - Eclipse/Celestial Alignment/Mastery/Improved Insect Swarm
     Druid::ApplyDoneDamagePctMods(this, victim, spellProto, damagetype, DoneTotalMod);
+    // Custom: classless enchants W3, Arcane Thunder (Lightning Bolt and Chain Lightning; copies never match)
+    MysticEnchants::ArcaneThunderSeer::ApplyDamageDone(this, spellProto, damagetype, DoneTotalMod);
 
     // Custom scripted damage
     switch (spellProto->SpellFamilyName)
@@ -9158,6 +9162,7 @@ float Unit::SpellDoneCritChance(Unit const* /*victim*/, SpellInfo const* spellPr
         Priest::ApplySpellCritChanceMods(this, spellProto, crit_chance);
 
     MysticEnchants::IceLash::ApplyCritChance(this, spellProto, crit_chance); // Custom: Ice Lash, Fingers of Frost
+    MysticEnchants::HolyAscension::ApplyCritChance(this, spellProto, crit_chance); // Custom: Holy Ascension, Holy Shock
 
     // xinef: can be negative!
     return crit_chance;
