@@ -30,5 +30,57 @@ TEST(EnchantWinterSolsticeTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(WinterSolstice::SPELL_WINTER_SOLSTICE_AURA,
               226600u + 20u * (ENCHANT_WINTER_SOLSTICE - ENCHANT_ASTRAL_BOMBER));
+    EXPECT_EQ(WinterSolstice::SPELL_WINTER_SKY, WinterSolstice::SPELL_WINTER_SOLSTICE_AURA + 1);
+    EXPECT_EQ(WinterSolstice::SPELL_COMET, WinterSolstice::SPELL_WINTER_SOLSTICE_AURA + 2);
+}
+
+TEST(EnchantWinterSolsticeTest, FrostboltAndIceLanceBuildStarsurgeSpends)
+{
+    using WinterSolstice::HitRole;
+    EXPECT_EQ(WinterSolstice::RoleOf(116), HitRole::Builder);
+    EXPECT_EQ(WinterSolstice::RoleOf(30455), HitRole::Builder);
+    EXPECT_EQ(WinterSolstice::RoleOf(200333), HitRole::Spender);
+    // Starfire, Wrath, Fireball, the Comet itself: nothing.
+    EXPECT_EQ(WinterSolstice::RoleOf(2912), HitRole::None);
+    EXPECT_EQ(WinterSolstice::RoleOf(5176), HitRole::None);
+    EXPECT_EQ(WinterSolstice::RoleOf(133), HitRole::None);
+    EXPECT_EQ(WinterSolstice::RoleOf(WinterSolstice::SPELL_COMET), HitRole::None);
+}
+
+TEST(EnchantWinterSolsticeTest, ASpendUsesEveryStackUpToFive)
+{
+    EXPECT_EQ(WinterSolstice::StacksSpent(0), 0);
+    EXPECT_EQ(WinterSolstice::StacksSpent(1), 1);
+    EXPECT_EQ(WinterSolstice::StacksSpent(5), 5);
+    EXPECT_EQ(WinterSolstice::StacksSpent(9), 5);
+}
+
+TEST(EnchantWinterSolsticeTest, TheCometDealsOneStacksDamagePerStack)
+{
+    EXPECT_EQ(WinterSolstice::CometDamage(300, 1), 300);
+    EXPECT_EQ(WinterSolstice::CometDamage(300, 3), 900);
+    EXPECT_EQ(WinterSolstice::CometDamage(300, 5), 1500);
+    EXPECT_EQ(WinterSolstice::CometDamage(300, 7), 1500);
+    // A cast without a stack value still deals one stack's.
+    EXPECT_EQ(WinterSolstice::CometDamage(300, 0), 300);
+}
+
+TEST(EnchantWinterSolsticeTest, OneFingersOfFrostChargePerTwoStacks)
+{
+    EXPECT_EQ(WinterSolstice::ChargesEarned(0), 0);
+    EXPECT_EQ(WinterSolstice::ChargesEarned(1), 0);
+    EXPECT_EQ(WinterSolstice::ChargesEarned(2), 1);
+    EXPECT_EQ(WinterSolstice::ChargesEarned(3), 1);
+    EXPECT_EQ(WinterSolstice::ChargesEarned(4), 2);
+    EXPECT_EQ(WinterSolstice::ChargesEarned(5), 2);
+}
+
+TEST(EnchantWinterSolsticeTest, TheChargesStopAtTwo)
+{
+    EXPECT_EQ(WinterSolstice::ChargesAfterGain(0, 1), 1);
+    EXPECT_EQ(WinterSolstice::ChargesAfterGain(0, 2), 2);
+    EXPECT_EQ(WinterSolstice::ChargesAfterGain(1, 1), 2);
+    EXPECT_EQ(WinterSolstice::ChargesAfterGain(1, 2), 2);
+    EXPECT_EQ(WinterSolstice::ChargesAfterGain(2, 2), 2);
 }
 }
