@@ -96,6 +96,18 @@ namespace MysticEnchants
         ENCHANT_AMP_WRATH               = 26,
         ENCHANT_AMP_LAVA_LASH           = 27,
         ENCHANT_AMP_SMITE               = 28,
+        // Classless enchants W2 (apps/dbc-tools/lib/mystic_enchants_w2/): seven caster enchants, then the three spell
+        // amplifiers
+        ENCHANT_ASTRAL_BOMBER           = 29,
+        ENCHANT_VERDANT_CONVERGENCE     = 30,
+        ENCHANT_WINTER_SOLSTICE         = 31,
+        ENCHANT_PROPHET_OF_WRATH        = 32,
+        ENCHANT_TWILIGHT_PARAGON        = 33,
+        ENCHANT_SOLAR_FLARE             = 34,
+        ENCHANT_ENDLESS_AGONY           = 35,
+        ENCHANT_AMP_ICE_LANCE           = 36,
+        ENCHANT_AMP_PYROBLAST           = 37,
+        ENCHANT_AMP_HOLY_FIRE           = 38,
     };
 
     // The Evoker's clauses (1-based, the order of the definitions and of the mask bits).
