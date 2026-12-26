@@ -83,6 +83,7 @@ void AddSC_custom_enchant_demonic_persistence();
 void AddSC_custom_enchant_legacy_of_the_arcanist();
 void AddSC_custom_enchant_amp_lightning_bolt();
 void AddSC_custom_enchant_amp_exorcism();
+void AddSC_custom_enchant_twins();
 
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
@@ -154,4 +155,5 @@ void AddCustomScripts()
     AddSC_custom_enchant_legacy_of_the_arcanist();
     AddSC_custom_enchant_amp_lightning_bolt();
     AddSC_custom_enchant_amp_exorcism();
+    AddSC_custom_enchant_twins();
 }

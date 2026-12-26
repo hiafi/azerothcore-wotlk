@@ -39,6 +39,8 @@
 #include "EnchantBurningDarkness.h" // Custom: classless enchants W1 (stacks for the next Conflagrate)
 #include "EnchantConsumedByFire.h" // Custom: classless enchants W1 (Immolate triggers Backdraft)
 #include "EnchantControlledBurn.h" // Custom: classless enchants W1 (Chaos Bolt saves Immolate from Conflagrate)
+#include "EnchantTwins.h" // Custom: classless enchants W3 (Conflagrate eats a twin of Immolate)
+#include "MysticEnchants.h" // Custom: classless enchants W3 - MysticEnchants::OriginalOf
 #include "SpellHistory.h"
 #include "WarlockMechanics.h"
 #include "Cell.h"
@@ -447,8 +449,10 @@ class spell_warl_conflagrate : public SpellScript
         if (!caster || !target)
             return SPELL_FAILED_BAD_TARGETS;
 
+        // Custom: classless enchants W3, or a twin of Immolate (EnchantTwins.h)
         bool const hasDot = target->HasAura(Warlock::SPELL_IMMOLATE, caster->GetGUID()) ||
-                             target->HasAura(Warlock::SPELL_SHADOWFLAME_DOT, caster->GetGUID());
+                             target->HasAura(Warlock::SPELL_SHADOWFLAME_DOT, caster->GetGUID()) ||
+                             MysticEnchants::Twins::FindDot(target, Warlock::SPELL_IMMOLATE, caster->GetGUID());
         return hasDot ? SPELL_CAST_OK : SPELL_FAILED_TARGET_AURASTATE;
     }
 
@@ -469,15 +473,18 @@ class spell_warl_conflagrate : public SpellScript
             return;
         }
 
-        int32 const immolateTotal =
-            ComputeFullDurationTotal(target->GetAuraEffect(Warlock::SPELL_IMMOLATE, EFFECT_0, caster->GetGUID()));
+        // Custom: classless enchants W3, Immolate's DoT or, without it, a twin's (EnchantTwins.h)
+        AuraEffect const* immolate = MysticEnchants::Twins::FindDot(target, Warlock::SPELL_IMMOLATE, caster->GetGUID());
+        int32 const immolateTotal = ComputeFullDurationTotal(immolate);
         int32 const shadowflameTotal = ComputeFullDurationTotal(
             target->GetAuraEffect(Warlock::SPELL_SHADOWFLAME_DOT, EFFECT_0, caster->GetGUID()));
 
         // Tie -> Immolate (Q21).
         bool const useShadowflame = shadowflameTotal > immolateTotal;
         int32 const total = useShadowflame ? shadowflameTotal : immolateTotal;
-        _consumedSpellId = useShadowflame ? Warlock::SPELL_SHADOWFLAME_DOT : Warlock::SPELL_IMMOLATE;
+        // Custom: classless enchants W3, a twin's own id, so the twin is the one consumed
+        _consumedSpellId = useShadowflame ? Warlock::SPELL_SHADOWFLAME_DOT
+                                          : immolate ? immolate->GetId() : Warlock::SPELL_IMMOLATE;
         if (total <= 0)
         {
             _consumedSpellId = 0;
@@ -536,7 +543,8 @@ class spell_warl_conflagrate : public SpellScript
             return;
 
         // Custom: classless enchants W1, Controlled Burn - an Immolate saved by Chaos Bolt survives this Conflagrate.
-        if (_consumedSpellId == Warlock::SPELL_IMMOLATE && MysticEnchants::ControlledBurn::UseSave(caster, target))
+        if (MysticEnchants::OriginalOf(_consumedSpellId) == Warlock::SPELL_IMMOLATE && // Custom: W3, a twin too
+            MysticEnchants::ControlledBurn::UseSave(caster, target))
             return;
 
         target->RemoveAura(_consumedSpellId, caster->GetGUID());

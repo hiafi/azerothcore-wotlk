@@ -94,3 +94,10 @@ mystic_scroll_222223 = spell(
                           'Advancement window.', instant=True, AttributesEx=kit.ATTR1_NO_THREAT),
 )
 scripted_by(mystic_scroll_222223, SCROLL_SCRIPT_NAME)
+
+# Classless enchants W3, the twins in Lightning Overload (src/server/game/Entities/Player/EnchantTwins.h): a second
+# binding on the three overload copies (shaman_elemental.py, beside spell_sha_ele_overload_copy) scales a copy cast for
+# a twin of its parent to the twin's hit. A copy cast for the original is left alone.
+OVERLOAD_COPIES = (202591, 202592, 202593)     # Lightning Bolt, Chain Lightning, Lava Burst
+for _copy in OVERLOAD_COPIES:
+    scripted_by(_copy, 'spell_custom_enchant_twin_overload_copy')
