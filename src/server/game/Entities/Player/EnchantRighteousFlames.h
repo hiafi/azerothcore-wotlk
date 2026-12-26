@@ -55,11 +55,11 @@ namespace MysticEnchants::RighteousFlames
 
     // ---- pure rules ----
 
-    // Whether a finished, non-triggered cast of `spellId` builds: a mage or warlock spell (or Fuego, taught by Warden of
-    // Demonreach) with Fire in its school (Chaos Bolt and Hand of Gul'dan count), a base cast time in its Spell.dbc row
-    // and no channel. The base cast time, not the cast's own: a Pyroblast Hot Streak made instant, a Backlash Immolate
-    // or a Molten Core Soul Fire still counts (Fire and Brimstone's rule); an instant spell (Fire Blast, Living Bomb,
-    // Conflagrate) never does.
+    // Whether a finished, non-triggered cast of `spellId` builds: a mage or warlock spell (or Fuego, taught by Warden
+    // of Demonreach) with Fire in its school (Chaos Bolt and Hand of Gul'dan count), a base cast time in its Spell.dbc
+    // row and no channel. The base cast time, not the cast's own: a Pyroblast Hot Streak made instant, a Backlash
+    // Immolate or a Molten Core Soul Fire still counts (Fire and Brimstone's rule); an instant spell (Fire Blast,
+    // Living Bomb, Conflagrate) never does.
     constexpr bool IsFireBuilder(uint32 spellId, uint32 family, uint32 schoolMask, int32 baseCastMs, bool channeled)
     {
         return (schoolMask & SCHOOL_MASK_FIRE) && baseCastMs > 0 && !channeled &&

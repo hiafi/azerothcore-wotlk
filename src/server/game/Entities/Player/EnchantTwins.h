@@ -18,11 +18,11 @@
 #ifndef AZEROTHCORE_ENCHANT_TWINS_H
 #define AZEROTHCORE_ENCHANT_TWINS_H
 
-// Custom: classless enchants W3, the twins in the last exact-id checks of the caster wave (mapping section 3): Lightning
-// Overload (spell_sha_ele_lightning_overload, spell_shaman_elemental.cpp) and Conflagrate (spell_warl_conflagrate,
-// spell_warlock_destruction.cpp). A twin is an added spell that counts as an original (MysticEnchants::OriginalOf);
-// it exists only while its enchant is on, so a character without one sees no change. The pure rule is unit tested
-// (src/test/server/game/Entities/EnchantTwinsTest.cpp).
+// Custom: classless enchants W3, the twins in the last exact-id checks of the caster wave (mapping section 3):
+// Lightning Overload (spell_sha_ele_lightning_overload, spell_shaman_elemental.cpp) and Conflagrate
+// (spell_warl_conflagrate, spell_warlock_destruction.cpp). A twin is an added spell that counts as an original
+// (MysticEnchants::OriginalOf); it exists only while its enchant is on, so a character without one sees no change. The
+// pure rule is unit tested (src/test/server/game/Entities/EnchantTwinsTest.cpp).
 
 #include "Define.h"
 #include "ObjectGuid.h"

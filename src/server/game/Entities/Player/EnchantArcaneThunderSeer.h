@@ -110,9 +110,10 @@ namespace MysticEnchants::ArcaneThunderSeer
     void ApplyDamageDone(Unit const* caster, SpellInfo const* spellInfo, DamageEffectType damageType,
         float& doneTotalMod);
 
-    // The Thunder Seer percent kept of `caster`'s cast of `spellInfo`: below 100 only for a channel that is or counts as Arcane
-    // Missiles, with Thunder Seer up and clause 2 active. The three channel sites (Spell::handle_immediate, the channel
-    // aura's duration, AuraEffect::CalculatePeriodic) all read it inside the cast, before its AfterCast spends it.
+    // The Thunder Seer percent kept of `caster`'s cast of `spellInfo`: below 100 only for a channel that is or counts
+    // as Arcane Missiles, with Thunder Seer up and clause 2 active. The three channel sites (Spell::handle_immediate,
+    // the channel aura's duration, AuraEffect::CalculatePeriodic) all read it inside the cast, before its AfterCast
+    // spends it.
     int32 ChannelKeptPctOf(Unit const* caster, SpellInfo const* spellInfo);
 
     // `value` cut by ChannelKeptPctOf (one line at each site).

@@ -107,7 +107,8 @@ water_bolt_226761 = spell(
           'and enchant. Its look is stock Water Bolt 31012\'s, its icon that spell\'s.',
     raw_overrides=kit_raw(
         'Launches a bolt of water at the enemy, causing {pot2} Frost damage and slowing movement speed by $s1% for '
-        f'$d, and Douses it for {P.DOUSE_DURATION_S} sec: ' + _ELECTROCUTE + '\n\nCounts as Frostbolt.',
+        f'$d. If you know Lightning Bolt or Chain Lightning, it also Douses the enemy for {P.DOUSE_DURATION_S} sec: '
+        + _ELECTROCUTE + '\n\nCounts as Frostbolt.',
         'Movement slowed by $s1%.',
         AttributesEx6=ATTR6_FROSTBOLT, BaseLevel=SPELL_LEVEL_FROSTBOLT, SpellLevel=SPELL_LEVEL_FROSTBOLT,
         MaxLevel=MAX_LEVEL, DefenseType=1, FacingCasterFlags=1, InterruptFlags=15, PreventionType=1, ProcChance=101,
@@ -142,8 +143,9 @@ water_nova_226762 = spell(
           'spell_sha_earthquake does with its tick. The look is stock Water Nova 38237\'s.',
     raw_overrides=kit_raw(
         f'Blasts the target with water, dealing {{pot1}} Frost damage to it and every enemy within '
-        f'{P.NOVA_RADIUS:g} yards, and leaves a pool of water there for $d. The blast Douses the enemies it hits for '
-        f'{P.DOUSE_DURATION_S} sec, and the pool Douses the enemies inside it again each second: ' + _ELECTROCUTE,
+        f'{P.NOVA_RADIUS:g} yards, and leaves a pool of water there for $d. If you know Lightning Bolt or Chain '
+        f'Lightning, the blast Douses the enemies it hits for {P.DOUSE_DURATION_S} sec, and the pool Douses the '
+        'enemies inside it again each second: ' + _ELECTROCUTE,
         'Standing in a pool of water.', instant=True,
         AttributesEx5=ATTR5_NO_CASTER_AURA_ICON, BaseLevel=SPELL_LEVEL_FROSTBOLT, SpellLevel=SPELL_LEVEL_FROSTBOLT,
         MaxLevel=MAX_LEVEL, DefenseType=1, FacingCasterFlags=1, InterruptFlags=8, PreventionType=1, ProcChance=101,
@@ -159,13 +161,14 @@ for _added in P.ADDED_SPELLS:
 hydromancer_226760 = kit.enchant_aura(
     P.SPELL_HYDROMANCER_AURA, 'Hydromancer',
     'Teaches you Water Bolt, a Frostbolt of water that counts as Frostbolt, and Water Nova, an instant blast of water '
-    'that leaves a pool. Both Douse the enemies they hit, and the pool Douses again each second. Your Lightning Bolt '
-    'or Chain Lightning on a Doused enemy uses up the Douse and Electrocutes it for Nature damage.',
+    'that leaves a pool. If you know Lightning Bolt or Chain Lightning, both Douse the enemies they hit, the pool '
+    'Douses again each second, and your Lightning Bolt or Chain Lightning on a Doused enemy uses up the Douse and '
+    'Electrocutes it for Nature damage.',
     icon=P.ICON_ENCHANT, school=School.FROST,
     notes='Classless enchants W3, Hydromancer: the slotted enchant aura (hidden, never saved), also clause 3\'s '
           'lightning hit. Its proc row is every direct Nature hit of the holder, family 0, not triggered '
-          '(AttributesMask 0): Lightning Overload\'s copies and the Forked Bolt copy never reach it. spell_custom_hydromancer_electrocute '
-          'keeps OriginalOf in {403, 421} on an enemy with the holder\'s Douse.',
+          '(AttributesMask 0): Lightning Overload\'s copies and the Forked Bolt copy never reach it. '
+          'spell_custom_hydromancer_electrocute keeps OriginalOf in {403, 421} on an enemy with the holder\'s Douse.',
     ProcTypeMask=PROC_FLAG_DONE_SPELL_MAGIC_DMG_CLASS_NEG, ProcChance=100,
 )
 procs_on(hydromancer_226760, PROC_FLAG_DONE_SPELL_MAGIC_DMG_CLASS_NEG, school_mask=SCHOOL_MASK_NATURE,
