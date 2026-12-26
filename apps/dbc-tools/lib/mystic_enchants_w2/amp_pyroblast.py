@@ -18,20 +18,26 @@ ITEM_SCROLL_AMP_PYROBLAST = 79243
 # The player spells the enchant names (first ranks).
 PYROBLAST = 11366               # Pyroblast
 
-TEXTURE_PLACEHOLDER = 'Interface\\Icons\\INV_Misc_QuestionMark'
+SPREAD_TARGETS = 2              # [start]
+SPREAD_RADIUS = 8               # [start] yards around Pyroblast's target
 
-# Stub (W2 WP1): the clause is a placeholder. The key ability goes first in `all_of`.
+ICON, TEXTURE = 184, 'Interface\\Icons\\Spell_Fire_Fireball02'     # Pyroblast's own icon
+
+SPREADING_FLAME_TEXT = (
+    f'When your Pyroblast hits, its damage over time also spreads to the {SPREAD_TARGETS} nearest other enemies within '
+    f'{SPREAD_RADIUS} yards of the target, at the same strength. The spread burns set off nothing else.')
+
 ENCHANTS: tuple[Enchant, ...] = (
     Enchant(
         id=ENCHANT_AMP_PYROBLAST, name='Spreading Flame', item=ITEM_SCROLL_AMP_PYROBLAST,
-        aura=SPELL_AMP_PYROBLAST_AURA, icon=TEXTURE_PLACEHOLDER,
+        aura=SPELL_AMP_PYROBLAST_AURA, icon=TEXTURE,
         clauses=(
-            Clause('Spreading Flame placeholder.',
-                   all_of(PYROBLAST)),
+            Clause(SPREADING_FLAME_TEXT, all_of(PYROBLAST)),
         ),
     ),
 )
 
 # The spells the enchant adds: `taught_spell(enchant, spell, class_id, original)` for one the player learns,
 # `helper_spell(enchant, spell, original)` for one only cast by scripts or triggers (lib/mystic_enchants_types.py).
+# None: the spread is Pyroblast's own aura (AddAura), never a helper of Pyroblast.
 ADDED_SPELLS: tuple[AddedSpell, ...] = ()

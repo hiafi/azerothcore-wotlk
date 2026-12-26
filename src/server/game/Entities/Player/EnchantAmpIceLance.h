@@ -14,7 +14,6 @@
  * You should have received a copy of the GNU General Public License along
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-
 #ifndef AZEROTHCORE_ENCHANT_AMP_ICE_LANCE_H
 #define AZEROTHCORE_ENCHANT_AMP_ICE_LANCE_H
 
@@ -32,7 +31,34 @@ namespace MysticEnchants::AmpIceLance
     enum Spells : uint32
     {
         SPELL_AMP_ICE_LANCE_AURA = 226980,
+        SPELL_SPLINTER           = 226981,  // the copy: family 0, not a helper of Ice Lance (OriginalOf is its own id)
+        SPELL_ICE_LANCE          = 30455,   // single rank; a spell that counts as it (OriginalOf) splinters too
+        SPELL_SHATTERING_COLD    = 200003,  // caster-scoped "frozen" debuff (MageMechanics.cpp)
+        SPELL_GLYPH_OF_ICE_LANCE = 56377,   // x4 instead of x3 on a higher-level target
     };
+
+    constexpr uint8 CLAUSE = 1;
+    constexpr float SPLINTER_RADIUS = 8.0f;
+
+    // ---- pure rules ----
+
+    // A landed hit splinters when it is, or counts as, Ice Lance (`original` is OriginalOf of its id). The proc row
+    // never sees a triggered cast, so the splinter itself (its own id, triggered) never splinters.
+    constexpr bool Splinters(uint32 original)
+    {
+        return original == SPELL_ICE_LANCE;
+    }
+
+    // Ice Lance's frozen rule for the splinter, on the splinter's own target (MageMechanics.cpp Ice Lance): x3, x4 with
+    // the Glyph of Ice Lance on a higher-level enemy. `frozen` is a real freeze or the caster's Shattering Cold on that
+    // enemy; the caster's Fingers of Frost charge does not count (Mage::IsFrozenTarget's charge test would triple
+    // every splinter while a charge is held, without spending it).
+    constexpr float FrozenMultiplier(bool frozen, bool glyph, bool victimHigherLevel)
+    {
+        if (!frozen)
+            return 1.0f;
+        return glyph && victimHigherLevel ? 4.0f : 3.0f;
+    }
 }
 
 #endif

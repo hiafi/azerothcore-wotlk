@@ -14,7 +14,6 @@
  * You should have received a copy of the GNU General Public License along
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-
 // Custom: classless enchants W2, Sacred Embers - pins the pure rules (EnchantAmpHolyFire.h). No Player or world is
 // needed.
 
@@ -30,5 +29,13 @@ TEST(EnchantAmpHolyFireTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(AmpHolyFire::SPELL_AMP_HOLY_FIRE_AURA,
               226980u + 10u * (ENCHANT_AMP_HOLY_FIRE - ENCHANT_AMP_ICE_LANCE));
+}
+
+TEST(EnchantAmpHolyFireTest, OnlyHolyFireTicksReset)
+{
+    EXPECT_TRUE(AmpHolyFire::Resets(14914));
+    EXPECT_FALSE(AmpHolyFire::Resets(585));     // Smite
+    EXPECT_FALSE(AmpHolyFire::Resets(589));     // Shadow Word: Pain
+    EXPECT_FALSE(AmpHolyFire::Resets(0));
 }
 }

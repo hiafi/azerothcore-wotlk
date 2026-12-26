@@ -14,7 +14,6 @@
  * You should have received a copy of the GNU General Public License along
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-
 // Custom: classless enchants W2, Spreading Flame - pins the pure rules (EnchantAmpPyroblast.h). No Player or world is
 // needed.
 
@@ -30,5 +29,20 @@ TEST(EnchantAmpPyroblastTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(AmpPyroblast::SPELL_AMP_PYROBLAST_AURA,
               226980u + 10u * (ENCHANT_AMP_PYROBLAST - ENCHANT_AMP_ICE_LANCE));
+}
+
+TEST(EnchantAmpPyroblastTest, OnlyPyroblastSpreads)
+{
+    EXPECT_TRUE(AmpPyroblast::Spreads(11366));
+    EXPECT_FALSE(AmpPyroblast::Spreads(133));   // Fireball
+    EXPECT_FALSE(AmpPyroblast::Spreads(0));
+}
+
+TEST(EnchantAmpPyroblastTest, AtMostTwoEnemiesGetTheBurn)
+{
+    EXPECT_EQ(AmpPyroblast::SpreadCount(0), 0u);
+    EXPECT_EQ(AmpPyroblast::SpreadCount(1), 1u);
+    EXPECT_EQ(AmpPyroblast::SpreadCount(2), 2u);
+    EXPECT_EQ(AmpPyroblast::SpreadCount(7), 2u);
 }
 }

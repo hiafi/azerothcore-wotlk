@@ -14,7 +14,6 @@
  * You should have received a copy of the GNU General Public License along
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
-
 // Custom: classless enchants W2, Splintering Ice - pins the pure rules (EnchantAmpIceLance.h). No Player or world is
 // needed.
 
@@ -30,5 +29,24 @@ TEST(EnchantAmpIceLanceTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(AmpIceLance::SPELL_AMP_ICE_LANCE_AURA,
               226980u + 10u * (ENCHANT_AMP_ICE_LANCE - ENCHANT_AMP_ICE_LANCE));
+    EXPECT_EQ(AmpIceLance::SPELL_SPLINTER, AmpIceLance::SPELL_AMP_ICE_LANCE_AURA + 1u);
+}
+
+TEST(EnchantAmpIceLanceTest, OnlyIceLanceSplinters)
+{
+    EXPECT_TRUE(AmpIceLance::Splinters(30455));
+    EXPECT_FALSE(AmpIceLance::Splinters(AmpIceLance::SPELL_SPLINTER)); // the copy never splinters
+    EXPECT_FALSE(AmpIceLance::Splinters(116));                         // Frostbolt
+    EXPECT_FALSE(AmpIceLance::Splinters(0));
+}
+
+TEST(EnchantAmpIceLanceTest, TheSplinterIsTripledOnlyOnAFrozenTarget)
+{
+    EXPECT_FLOAT_EQ(AmpIceLance::FrozenMultiplier(false, false, false), 1.0f);
+    EXPECT_FLOAT_EQ(AmpIceLance::FrozenMultiplier(false, true, true), 1.0f);
+    EXPECT_FLOAT_EQ(AmpIceLance::FrozenMultiplier(true, false, false), 3.0f);
+    EXPECT_FLOAT_EQ(AmpIceLance::FrozenMultiplier(true, false, true), 3.0f);
+    EXPECT_FLOAT_EQ(AmpIceLance::FrozenMultiplier(true, true, false), 3.0f);
+    EXPECT_FLOAT_EQ(AmpIceLance::FrozenMultiplier(true, true, true), 4.0f);
 }
 }
