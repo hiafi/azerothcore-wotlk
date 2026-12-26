@@ -66,9 +66,12 @@ class spell_custom_amp_lightning_bolt_bolt : public SpellScript
                                             MysticEnchants::AmpLightningBolt::CLAUSE))
             return;
 
+        // The bolt target's taken modifiers come out; the fork applies its own target's (spell_custom_..._fork).
+        float const taken =
+            float(target->SpellDamageBonusTaken(caster, GetSpellInfo(), 10000, SPELL_DIRECT_DAMAGE)) / 10000.0f;
         BoltHitData* data = caster->CustomData.GetDefault<BoltHitData>(BOLT_HIT_KEY);
         data->target = target->GetGUID();
-        data->forkDamage = MysticEnchants::AmpLightningBolt::ForkDamage(GetHitDamage());
+        data->forkDamage = MysticEnchants::AmpLightningBolt::ForkDamage(GetHitDamage(), taken);
     }
 
     void Register() override
@@ -160,17 +163,23 @@ class spell_custom_amp_lightning_bolt_enchant : public AuraScript
 };
 
 // 227011 - Forked Bolt, the copy. Family 0, so no Lightning Bolt class-mask modifier or proc row reaches it; its damage
-// is the bolt's share passed in effect 2's value (30% of the bolt's hit before crit, the bolt's modifiers already in).
-// OnHit comes after the done and taken bonuses and before the crit multiplier, so the fork rolls its own crit.
+// is the bolt's share passed in effect 2's value (30% of the bolt's hit before crit: the bolt's done modifiers in, its
+// target's taken modifiers out), times this target's own taken modifiers. OnHit comes after the done and taken bonuses
+// and before the crit multiplier, so the fork rolls its own crit.
 class spell_custom_amp_lightning_bolt_fork : public SpellScript
 {
     PrepareSpellScript(spell_custom_amp_lightning_bolt_fork);
 
     void HandleHit()
     {
+        Unit* caster = GetCaster();
+        Unit* victim = GetHitUnit();
         int32 const passed = GetSpellValue()->EffectBasePoints[EFFECT_1];
-        if (passed > 0 && GetHitUnit())
-            SetHitDamage(passed);
+        if (!caster || !victim || passed <= 0)
+            return;
+
+        SetHitDamage(int32(victim->SpellDamageBonusTaken(caster, GetSpellInfo(), uint32(passed),
+            SPELL_DIRECT_DAMAGE)));
     }
 
     void Register() override

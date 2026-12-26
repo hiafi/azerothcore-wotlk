@@ -50,13 +50,16 @@ namespace MysticEnchants::AmpLightningBolt
         return original == SPELL_LIGHTNING_BOLT;
     }
 
-    // The fork's damage before its own crit: COPY_PCT of the bolt's hit before crit (`boltHit`, done and taken
-    // bonuses in). At least 1 for a hit that dealt anything.
-    constexpr int32 ForkDamage(int32 boltHit)
+    // The fork's damage before its own crit and its own target's taken modifiers: COPY_PCT of the bolt's hit before
+    // crit (`boltHit`, done and taken bonuses in) with the bolt target's taken factor divided out (`takenFactor`, the
+    // bolt target's SpellDamageBonusTaken of 10000 over 10000; 0 or less counts as 1). At least 1 for a hit that dealt
+    // anything.
+    constexpr int32 ForkDamage(int32 boltHit, float takenFactor = 1.0f)
     {
         if (boltHit <= 0)
             return 0;
-        int32 const copy = int32(int64(boltHit) * COPY_PCT / 100);
+        double const factor = takenFactor > 0.0f ? double(takenFactor) : 1.0;
+        int32 const copy = int32(double(boltHit) / factor * COPY_PCT / 100.0);
         return copy > 0 ? copy : 1;
     }
 }

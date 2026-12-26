@@ -52,6 +52,13 @@ TEST(EnchantAmpLightningBoltTest, TheForkIsThirtyPercentOfTheHit)
     EXPECT_EQ(AmpLightningBolt::ForkDamage(2000000000), 600000000);  // no overflow
 }
 
+TEST(EnchantAmpLightningBoltTest, TheForkDropsTheBoltTargetsTakenModifiers)
+{
+    EXPECT_EQ(AmpLightningBolt::ForkDamage(1300, 1.3f), 300);  // the bolt's target took 30% more
+    EXPECT_EQ(AmpLightningBolt::ForkDamage(500, 0.5f), 300);   // the bolt's target took half
+    EXPECT_EQ(AmpLightningBolt::ForkDamage(1000, 0.0f), 300);  // a factor of 0 counts as 1
+}
+
 TEST(EnchantAmpLightningBoltTest, TheForkReachesEightYards)
 {
     EXPECT_FLOAT_EQ(AmpLightningBolt::FORK_RADIUS, 8.0f);

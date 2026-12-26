@@ -20,7 +20,6 @@ from lib import mystic_enchants_data as M  # noqa: E402
 from lib import mystic_enchants_types as T  # noqa: E402
 from lib.dsl import registry  # noqa: E402
 from lib.mystic_enchants_w3 import amp_lightning_bolt as P  # noqa: E402
-from lib.mystic_enchants_w3 import elemental_destruction as ED  # noqa: E402
 
 IDS = source.load_ids(TOOL_ROOT / "source" / "ids.yaml")
 SOURCE = TOOL_ROOT / "source" / "world" / "mystic_enchants_amp_lightning_bolt.py"
@@ -40,7 +39,6 @@ class AmpLightningBoltTest(unittest.TestCase):
     def test_the_ids(self):
         (enchant,) = P.ENCHANTS
         self.assertEqual((enchant.id, enchant.aura, enchant.item), (47, FIRST, 79245))
-        self.assertEqual(P.ENCHANT_ELEMENTAL_DESTRUCTION, ED.ENCHANT_ELEMENTAL_DESTRUCTION)
 
     def test_every_spell_is_in_the_block_and_matches_the_header(self):
         self.assertIn(FIRST, self.spells)
@@ -69,8 +67,8 @@ class AmpLightningBoltTest(unittest.TestCase):
     def test_the_clause_needs_only_lightning_bolt(self):
         (enchant,) = P.ENCHANTS
         (clause,) = enchant.clauses
-        # Lightning Bolt, or Elemental Destruction on (it teaches Energy Bolt, a twin of Lightning Bolt).
-        self.assertEqual(clause.requires, T.all_of(T.any_of(P.LIGHTNING_BOLT, T.enchant_on(41))))
+        # Lightning Bolt only: Energy Bolt (Elemental Destruction's twin) needs Lightning Bolt to be castable.
+        self.assertEqual(clause.requires, T.all_of(P.LIGHTNING_BOLT))
         self.assertLessEqual(len(clause.text), 550)
         self.assertNotIn("Requires", clause.text)
         self.assertIn(f"{P.COPY_PCT}%", clause.text)
