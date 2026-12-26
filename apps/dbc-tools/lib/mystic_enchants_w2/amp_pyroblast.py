@@ -21,7 +21,7 @@ PYROBLAST = 11366               # Pyroblast
 SPREAD_TARGETS = 2              # [start]
 SPREAD_RADIUS = 8               # [start] yards around Pyroblast's target
 
-ICON, TEXTURE = 184, 'Interface\\Icons\\Spell_Fire_Fireball02'     # Pyroblast's own icon
+ICON, TEXTURE = 136, 'Interface\\Icons\\Spell_Fire_Flare'   # Pyroblast's own icon is Consumed by Fire's
 
 SPREADING_FLAME_TEXT = (
     f'When your Pyroblast hits, its damage over time also spreads to the {SPREAD_TARGETS} nearest other enemies within '

@@ -25,8 +25,8 @@ HOT_STREAK = 44445              # Hot Streak, the talent (Fire row 8)
 STARFIRE = 2912                 # Starfire: its hits enter Solar Eclipse
 ECLIPSE = 48516                 # Eclipse, the talent (Balance row 8)
 
-ICON = 192                      # Spell_Fire_SunKey
-TEXTURE = 'Interface\\Icons\\Spell_Fire_SunKey'
+ICON = 3449                     # Ability_Druid_EclipseOrange (Solar Eclipse's)
+TEXTURE = 'Interface\\Icons\\Ability_Druid_EclipseOrange'
 
 HOT_STREAK_TEXT = ('Your Wrath hits count toward Hot Streak as Fire spells do: two critical strikes in a row grant it, '
                    'and a Wrath that does not crit clears Heating Up.')
