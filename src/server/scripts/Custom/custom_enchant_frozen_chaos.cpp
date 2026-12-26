@@ -37,7 +37,7 @@ class spell_custom_frozen_chaos_enchant : public AuraScript
     bool CheckProc(ProcEventInfo& eventInfo)
     {
         SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
-        return spellInfo && FrozenChaos::GrantsCharge(spellInfo->Id) &&
+        return spellInfo && FrozenChaos::GrantsCharge(OriginalOf(spellInfo->Id)) && // W3: Water Bolt counts
             IsClauseActive(GetTarget(), ENCHANT_FROZEN_CHAOS, FrozenChaos::CLAUSE);
     }
 

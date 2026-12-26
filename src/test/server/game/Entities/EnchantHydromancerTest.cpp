@@ -31,4 +31,46 @@ TEST(EnchantHydromancerTest, TheAuraStartsItsIdBlock)
     EXPECT_EQ(Hydromancer::SPELL_HYDROMANCER_AURA,
               226740u + 20u * (ENCHANT_HYDROMANCER - ENCHANT_ARCANE_THUNDER_SEER));
 }
+
+TEST(EnchantHydromancerTest, TheSpellsAreInTheBlock)
+{
+    for (uint32 spell : { uint32(Hydromancer::SPELL_WATER_BOLT), uint32(Hydromancer::SPELL_WATER_NOVA),
+                          uint32(Hydromancer::SPELL_DOUSE), uint32(Hydromancer::SPELL_ELECTROCUTE) })
+    {
+        EXPECT_GT(spell, uint32(Hydromancer::SPELL_HYDROMANCER_AURA));
+        EXPECT_LT(spell, uint32(Hydromancer::SPELL_HYDROMANCER_AURA) + 20u);
+    }
+}
+
+TEST(EnchantHydromancerTest, EachTaughtSpellHasItsClause)
+{
+    EXPECT_EQ(Hydromancer::ClauseOfTaught(Hydromancer::SPELL_WATER_BOLT), Hydromancer::CLAUSE_WATER_BOLT);
+    EXPECT_EQ(Hydromancer::ClauseOfTaught(Hydromancer::SPELL_WATER_NOVA), Hydromancer::CLAUSE_WATER_NOVA);
+    EXPECT_EQ(Hydromancer::ClauseOfTaught(Hydromancer::SPELL_DOUSE), 0);
+    EXPECT_EQ(Hydromancer::ClauseOfTaught(Hydromancer::SPELL_ELECTROCUTE), 0);
+    EXPECT_EQ(Hydromancer::ClauseOfTaught(116), 0);
+}
+
+TEST(EnchantHydromancerTest, LightningBoltAndChainLightningSpendADouse)
+{
+    EXPECT_TRUE(Hydromancer::SpendsDouse(403, false));
+    EXPECT_TRUE(Hydromancer::SpendsDouse(421, false));
+}
+
+TEST(EnchantHydromancerTest, TriggeredCopiesSpendNoDouse)
+{
+    // Lightning Overload's copies count as nothing and are triggered; a triggered Lightning Bolt spends none either.
+    EXPECT_FALSE(Hydromancer::SpendsDouse(403, true));
+    EXPECT_FALSE(Hydromancer::SpendsDouse(421, true));
+    EXPECT_FALSE(Hydromancer::SpendsDouse(202591, false));
+    EXPECT_FALSE(Hydromancer::SpendsDouse(202592, true));
+}
+
+TEST(EnchantHydromancerTest, OtherNatureSpellsSpendNoDouse)
+{
+    EXPECT_FALSE(Hydromancer::SpendsDouse(51505, false));   // Lava Burst
+    EXPECT_FALSE(Hydromancer::SpendsDouse(8042, false));    // Earth Shock
+    EXPECT_FALSE(Hydromancer::SpendsDouse(5176, false));    // Wrath
+    EXPECT_FALSE(Hydromancer::SpendsDouse(Hydromancer::SPELL_ELECTROCUTE, false));
+}
 }
