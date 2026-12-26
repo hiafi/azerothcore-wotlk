@@ -30,5 +30,53 @@ TEST(EnchantHolyAscensionTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(HolyAscension::SPELL_HOLY_ASCENSION_AURA,
               226740u + 20u * (ENCHANT_HOLY_ASCENSION - ENCHANT_ARCANE_THUNDER_SEER));
+    EXPECT_EQ(HolyAscension::SPELL_HOLY_ASCENSION_BUFF, HolyAscension::SPELL_HOLY_ASCENSION_AURA + 1);
+    EXPECT_EQ(HolyAscension::SPELL_ASCENDED_WAVE, HolyAscension::SPELL_HOLY_ASCENSION_AURA + 2);
+    EXPECT_EQ(HolyAscension::SPELL_LIGHT_OF_THE_ASCENDED, HolyAscension::SPELL_HOLY_ASCENSION_AURA + 3);
+}
+
+TEST(EnchantHolyAscensionTest, OnlyHolyFireGrants)
+{
+    EXPECT_TRUE(HolyAscension::Grants(HolyAscension::SPELL_HOLY_FIRE));
+    EXPECT_FALSE(HolyAscension::Grants(HolyAscension::SPELL_SMITE));
+    EXPECT_FALSE(HolyAscension::Grants(HolyAscension::SPELL_EXORCISM));
+}
+
+TEST(EnchantHolyAscensionTest, EachPartComesOnlyWithItsClause)
+{
+    EXPECT_EQ(HolyAscension::PartAmount(true, HolyAscension::EXORCISM_BONUS_PCT), 30);
+    EXPECT_EQ(HolyAscension::PartAmount(false, HolyAscension::EXORCISM_BONUS_PCT), 0);
+    EXPECT_EQ(HolyAscension::PartAmount(true, HolyAscension::HOLY_SHOCK_PART), 100);
+}
+
+TEST(EnchantHolyAscensionTest, TheBuffLastsUntilBothPartsAreSpent)
+{
+    EXPECT_FALSE(HolyAscension::IsUsedUp(30, 100));
+    EXPECT_FALSE(HolyAscension::IsUsedUp(0, 100));
+    EXPECT_FALSE(HolyAscension::IsUsedUp(30, 0));
+    EXPECT_TRUE(HolyAscension::IsUsedUp(0, 0));
+}
+
+TEST(EnchantHolyAscensionTest, ExorcismAndSmiteRaises)
+{
+    EXPECT_EQ(HolyAscension::Raised(1000, HolyAscension::EXORCISM_BONUS_PCT), 1300);
+    EXPECT_EQ(HolyAscension::Raised(1000, HolyAscension::LIGHT_BONUS_PCT), 1400);
+    EXPECT_EQ(HolyAscension::Raised(0, 30), 0);
+    EXPECT_EQ(HolyAscension::Raised(-5, 30), 0);
+}
+
+TEST(EnchantHolyAscensionTest, TheWaveIsHalfTheRaisedHitWithoutTheTargetsTakenModifiers)
+{
+    EXPECT_EQ(HolyAscension::WaveDamage(1300, 1.0f), 650);
+    EXPECT_EQ(HolyAscension::WaveDamage(1300, 1.3f), 500);
+    EXPECT_EQ(HolyAscension::WaveDamage(1300, 0.0f), 650);
+    EXPECT_EQ(HolyAscension::WaveDamage(0, 1.0f), 0);
+}
+
+TEST(EnchantHolyAscensionTest, TheWaveHitsAtMostFive)
+{
+    EXPECT_EQ(HolyAscension::WaveCount(0), 0u);
+    EXPECT_EQ(HolyAscension::WaveCount(2), 2u);
+    EXPECT_EQ(HolyAscension::WaveCount(8), 5u);
 }
 }

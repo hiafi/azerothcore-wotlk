@@ -19,3 +19,13 @@
 // (EnchantRighteousFlames.h).
 
 #include "EnchantRighteousFlames.h"
+#include "Unit.h"
+
+namespace MysticEnchants::RighteousFlames
+{
+    void Clear(Unit* unit)
+    {
+        if (unit)
+            unit->RemoveAurasDueToSpell(SPELL_RIGHTEOUS_FLAMES_BUFF);
+    }
+}
