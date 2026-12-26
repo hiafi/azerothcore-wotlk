@@ -182,12 +182,14 @@ class MysticEnchantTableTest(unittest.TestCase):
     def test_the_sql_sorts_after_the_first_table_files(self):
         # The updater applies pending files in name order: on a new database the last file that creates the tables wins.
         # Each file rewrites every enchant (write_mystic_enchants.py), so the newest one must sort last.
-        self.assertEqual(W.SQL_PATH.name, "rev_classless_ui_w1_enchants.sql")
+        self.assertEqual(W.SQL_PATH.name, "rev_classless_ui_w2_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_h4_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_p1_enchants.sql")
+        self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w1_enchants.sql")
         pending = [f.name for f in W.SQL_PATH.parent.glob("*.sql")
                    if "CREATE TABLE `mystic_enchant` " in f.read_text(encoding="utf-8", errors="replace")]
         self.assertIn("rev_classless_ui_p1_enchants.sql", pending)
+        self.assertIn("rev_classless_ui_w1_enchants.sql", pending)
         self.assertTrue(all(name <= W.SQL_PATH.name for name in pending), pending)
 
     def test_the_applied_p1_file_is_kept(self):
@@ -195,6 +197,12 @@ class MysticEnchantTableTest(unittest.TestCase):
         p1 = W.SQL_PATH.parent / "rev_classless_ui_p1_enchants.sql"
         self.assertTrue(p1.is_file())
         self.assertNotEqual(W.SQL_PATH, p1)
+
+    def test_the_applied_w1_file_is_kept(self):
+        # Applied on the live database 2026-12-25 (stage W1), so never edited again.
+        w1 = W.SQL_PATH.parent / "rev_classless_ui_w1_enchants.sql"
+        self.assertTrue(w1.is_file())
+        self.assertNotEqual(W.SQL_PATH, w1)
 
     def test_every_requirement_kind_and_added_spells_are_written(self):
         enchants = (dataclasses.replace(M.ENCHANTS[0], clauses=(
