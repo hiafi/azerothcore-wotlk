@@ -2,8 +2,8 @@
 Class Advancement UI H4: the enchants of the Mystic tab (`.agents/plans/classless-ui/h4-census/H4-BUILD-SPEC.md`;
 rulings 180B-197A, open decisions 198-207 built as option A) and the classless enchants stage P1
 (`.agents/plans/classless-fusions/`). Evoker is declared here, each P1 pilot in its own file under
-`lib/mystic_enchants_p1/` (stage W1: `lib/mystic_enchants_w1/`), and `ENCHANTS` / `ADDED_SPELLS` below hold them
-all. Pure data, the one table every copy comes from:
+`lib/mystic_enchants_p1/` (stage W1: `lib/mystic_enchants_w1/`, stage W2: `lib/mystic_enchants_w2/`), and `ENCHANTS` /
+`ADDED_SPELLS` below hold them all. Pure data, the one table every copy comes from:
 
 - `source/world/mystic_enchants.py` and `source/world/mystic_enchants_<pilot>.py` declare the spells;
 - `write_mystic_enchants.py` writes the client table `MysticEnchantData.lua` (patch-X) and the pending world SQL: the
@@ -26,6 +26,10 @@ from lib.mystic_enchants_w1 import (
     amp_arcane_missiles, amp_chaos_bolt, amp_frostbolt, amp_haunt, amp_lava_lash, amp_shadow_bolt, amp_smite, amp_wrath,
     burning_darkness, consumed_by_fire, controlled_burn, fingers_of_death, frost_bomb, harbinger_of_flame, hot_hands,
     midnight_flames, snowblind, warden,
+)
+from lib.mystic_enchants_w2 import (
+    amp_holy_fire, amp_ice_lance, amp_pyroblast, astral_bomber, endless_agony, prophet_of_wrath, solar_flare,
+    twilight_paragon, verdant_convergence, winter_solstice,
 )
 from lib.mystic_enchants_types import (  # noqa: F401 - re-exported
     KIND_ENCHANT, KIND_OFFHAND, KIND_SPELL, KINDS, OFFHAND_WEAPON, AddedSpell, Clause, Enchant, Requirement, all_of,
@@ -88,7 +92,12 @@ W1_ENCHANTS = (
     amp_shadow_bolt, amp_arcane_missiles, amp_frostbolt, amp_chaos_bolt, amp_haunt, amp_wrath, amp_lava_lash, amp_smite,
 )
 # Every enchant package (one file each under lib/mystic_enchants_p1/ or lib/mystic_enchants_w1/), in enchant id order.
-PILOTS = P1_PILOTS + W1_ENCHANTS
+# Stage W2, in enchant id order: seven caster enchants (29-35), then the three spell amplifiers (36-38).
+W2_ENCHANTS = (
+    astral_bomber, verdant_convergence, winter_solstice, prophet_of_wrath, twilight_paragon, solar_flare, endless_agony,
+    amp_ice_lance, amp_pyroblast, amp_holy_fire,
+)
+PILOTS = P1_PILOTS + W1_ENCHANTS + W2_ENCHANTS
 
 ENCHANTS: tuple[Enchant, ...] = EVOKER_ENCHANTS + tuple(e for pilot in PILOTS for e in pilot.ENCHANTS)
 

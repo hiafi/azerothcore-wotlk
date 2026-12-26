@@ -61,6 +61,11 @@ _FAMILY_WIDE_ALLOWED: set[tuple[int, int]] = {
     (44566, 1),
     (44567, 1),
     (44568, 1),
+    # Dawn 226624 effects 1-2 (classless enchants W2, Verdant Convergence): family 14, which only Sunburst 226622 has.
+    # No mask on purpose: a bit would go out in the stock modifier packets and make the client's own-family spells at
+    # that bit instant.
+    (226624, 1),
+    (226624, 2),
 }
 _SPELLMOD_AURAS = {107, 108}  # SPELL_AURA_ADD_FLAT_MODIFIER, SPELL_AURA_ADD_PCT_MODIFIER
 _LETTERS = ("A", "B", "C")

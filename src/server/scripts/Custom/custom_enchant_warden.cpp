@@ -37,12 +37,12 @@ class spell_enchant_warden_aura : public AuraScript
 
     void HandleApply(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
     {
-        Warden::StripHotStreak(GetTarget());
+        MysticEnchants::Warden::StripHotStreak(GetTarget());
     }
 
     void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
     {
-        Warden::RemoveEmpowers(GetTarget());
+        MysticEnchants::Warden::RemoveEmpowers(GetTarget());
     }
 
     void Register() override
@@ -62,14 +62,15 @@ class spell_enchant_warden_bolt : public SpellScript
 
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
-        return ValidateSpellInfo({ Warden::SPELL_EMPOWERED_ARCTIS, Warden::SPELL_EMPOWERED_FUEGO });
+        return ValidateSpellInfo({ MysticEnchants::Warden::SPELL_EMPOWERED_ARCTIS,
+            MysticEnchants::Warden::SPELL_EMPOWERED_FUEGO });
     }
 
     void HandleAfterCast()
     {
         Unit* caster = GetCaster();
-        if (uint32 empower = Warden::EmpowerGrantedBy(GetSpellInfo()->Id))
-            if (IsClauseActive(caster, ENCHANT_WARDEN, Warden::CLAUSE_BOLTS))
+        if (uint32 empower = MysticEnchants::Warden::EmpowerGrantedBy(GetSpellInfo()->Id))
+            if (IsClauseActive(caster, ENCHANT_WARDEN, MysticEnchants::Warden::CLAUSE_BOLTS))
                 caster->CastSpell(caster, empower, true);
     }
 
@@ -87,7 +88,7 @@ class spell_enchant_warden_bolt : public SpellScript
 
     void UseEmpower()
     {
-        if (uint32 empower = Warden::EmpowerOf(GetSpellInfo()->Id))
+        if (uint32 empower = MysticEnchants::Warden::EmpowerOf(GetSpellInfo()->Id))
             GetCaster()->RemoveAurasDueToSpell(empower);
     }
 
@@ -108,13 +109,13 @@ class spell_enchant_warden_bolt_aura : public AuraScript
     void CalcDot(AuraEffect const* /*aurEff*/, int32& amount, bool& canBeRecalculated)
     {
         Unit* caster = GetCaster();
-        uint32 const empower = Warden::EmpowerOf(GetId());
+        uint32 const empower = MysticEnchants::Warden::EmpowerOf(GetId());
         if (!caster || !empower)
             return;
 
         if (AuraEffect const* buff = caster->GetAuraEffect(empower, EFFECT_0))
         {
-            amount = Warden::RaisedDot(amount, buff->GetAmount());
+            amount = MysticEnchants::Warden::RaisedDot(amount, buff->GetAmount());
             canBeRecalculated = false;  // a later recalculation would lose the bonus with the buff gone
         }
     }
@@ -136,7 +137,7 @@ public:
     bool OnIsAffectedBySpellModCheck(SpellInfo const* affectSpell, SpellInfo const* checkSpell,
                                      SpellModifier const* /*mod*/) override
     {
-        return !(affectSpell && checkSpell && Warden::EmpowerReaches(affectSpell->Id, checkSpell->Id));
+        return !(affectSpell && checkSpell && MysticEnchants::Warden::EmpowerReaches(affectSpell->Id, checkSpell->Id));
     }
 };
 

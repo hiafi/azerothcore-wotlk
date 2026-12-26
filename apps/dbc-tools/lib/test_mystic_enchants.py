@@ -182,12 +182,14 @@ class MysticEnchantTableTest(unittest.TestCase):
     def test_the_sql_sorts_after_the_first_table_files(self):
         # The updater applies pending files in name order: on a new database the last file that creates the tables wins.
         # Each file rewrites every enchant (write_mystic_enchants.py), so the newest one must sort last.
-        self.assertEqual(W.SQL_PATH.name, "rev_classless_ui_w1_enchants.sql")
+        self.assertEqual(W.SQL_PATH.name, "rev_classless_ui_w2_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_h4_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_p1_enchants.sql")
+        self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w1_enchants.sql")
         pending = [f.name for f in W.SQL_PATH.parent.glob("*.sql")
                    if "CREATE TABLE `mystic_enchant` " in f.read_text(encoding="utf-8", errors="replace")]
         self.assertIn("rev_classless_ui_p1_enchants.sql", pending)
+        self.assertIn("rev_classless_ui_w1_enchants.sql", pending)
         self.assertTrue(all(name <= W.SQL_PATH.name for name in pending), pending)
 
     def test_the_applied_p1_file_is_kept(self):
@@ -195,6 +197,12 @@ class MysticEnchantTableTest(unittest.TestCase):
         p1 = W.SQL_PATH.parent / "rev_classless_ui_p1_enchants.sql"
         self.assertTrue(p1.is_file())
         self.assertNotEqual(W.SQL_PATH, p1)
+
+    def test_the_applied_w1_file_is_kept(self):
+        # Applied on the live database 2026-12-25 (stage W1), so never edited again.
+        w1 = W.SQL_PATH.parent / "rev_classless_ui_w1_enchants.sql"
+        self.assertTrue(w1.is_file())
+        self.assertNotEqual(W.SQL_PATH, w1)
 
     def test_every_requirement_kind_and_added_spells_are_written(self):
         enchants = (dataclasses.replace(M.ENCHANTS[0], clauses=(
@@ -253,14 +261,20 @@ class PilotTest(unittest.TestCase):
             for module in M.PILOTS}
 
     def test_ids_follow_the_blocks(self):
-        # Ids 2-20: 20 spells each from 226220, scrolls from 79200. The spell amplifiers 21 and up: 10 spells each from
-        # 226900, scrolls from 79234 (the caster wave keeps 226400-226899 and 79209-79233 for its 25 enchants).
+        # Ids 2-20: 20 spells each from 226220, scrolls from 79200. The spell amplifiers 21-28: 10 spells each from
+        # 226900, scrolls from 79234 (the caster wave keeps 226400-226899 and 79209-79233 for its 25 enchants). Stage
+        # W2 goes on in both blocks: the caster enchants 29-35 from 226600 and 79219, the amplifiers 36-38 from 226980
+        # and 79242.
         for index, enchant in enumerate(M.ENCHANTS[1:]):
             enchant_id = 2 + index
             if enchant_id <= 20:
                 expected = (enchant_id, 226220 + 20 * index, 79200 + index)
-            else:
+            elif enchant_id <= 28:
                 expected = (enchant_id, 226900 + 10 * (enchant_id - 21), 79234 + (enchant_id - 21))
+            elif enchant_id <= 35:
+                expected = (enchant_id, 226600 + 20 * (enchant_id - 29), 79219 + (enchant_id - 29))
+            else:
+                expected = (enchant_id, 226980 + 10 * (enchant_id - 36), 79242 + (enchant_id - 36))
             self.assertEqual((enchant.id, enchant.aura, enchant.item), expected)
 
     def test_the_spells_are_in_the_reservation_and_the_scope(self):

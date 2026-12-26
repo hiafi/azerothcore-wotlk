@@ -63,6 +63,16 @@ void AddSC_custom_enchant_amp_haunt();
 void AddSC_custom_enchant_amp_wrath();
 void AddSC_custom_enchant_amp_lava_lash();
 void AddSC_custom_enchant_amp_smite();
+void AddSC_custom_enchant_astral_bomber();
+void AddSC_custom_enchant_verdant_convergence();
+void AddSC_custom_enchant_winter_solstice();
+void AddSC_custom_enchant_prophet_of_wrath();
+void AddSC_custom_enchant_twilight_paragon();
+void AddSC_custom_enchant_solar_flare();
+void AddSC_custom_enchant_endless_agony();
+void AddSC_custom_enchant_amp_ice_lance();
+void AddSC_custom_enchant_amp_pyroblast();
+void AddSC_custom_enchant_amp_holy_fire();
 
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
@@ -114,4 +124,14 @@ void AddCustomScripts()
     AddSC_custom_enchant_amp_wrath();
     AddSC_custom_enchant_amp_lava_lash();
     AddSC_custom_enchant_amp_smite();
+    AddSC_custom_enchant_astral_bomber();
+    AddSC_custom_enchant_verdant_convergence();
+    AddSC_custom_enchant_winter_solstice();
+    AddSC_custom_enchant_prophet_of_wrath();
+    AddSC_custom_enchant_twilight_paragon();
+    AddSC_custom_enchant_solar_flare();
+    AddSC_custom_enchant_endless_agony();
+    AddSC_custom_enchant_amp_ice_lance();
+    AddSC_custom_enchant_amp_pyroblast();
+    AddSC_custom_enchant_amp_holy_fire();
 }

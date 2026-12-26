@@ -39,7 +39,9 @@
 #include "DynamicVisibility.h"
 #include "EnchantAtonement.h" // Custom: classless enchants P1, Atonement
 #include "EnchantControlledBurn.h" // Custom: classless enchants W1, Controlled Burn
+#include "EnchantEndlessAgony.h" // Custom: classless enchants W2, Endless Agony
 #include "EnchantIceLash.h" // Custom: classless enchants P1 (Ice Lash always crits with Fingers of Frost)
+#include "EnchantProphetOfWrath.h" // Custom: classless enchants W2, Prophet of Wrath
 #include "Errors.h"
 #include "GameObjectAI.h"
 #include "GameTime.h"
@@ -8895,6 +8897,7 @@ uint32 Unit::SpellDamageBonusTaken(Unit* caster, SpellInfo const* spellProto, ui
         });
     }
     MysticEnchants::ControlledBurn::ApplyFireTaken(this, caster, spellProto, TakenTotalMod); // Custom: Controlled Burn
+    MysticEnchants::EndlessAgony::ApplyBaneTaken(this, caster, spellProto, TakenTotalMod); // Custom: Endless Agony
 
     if (uint64 mechanicMask = spellProto->GetAllEffectsMechanicMask())
     {
@@ -9408,6 +9411,7 @@ uint32 Unit::SpellCriticalDamageBonus(Unit const* caster, SpellInfo const* spell
     if (caster)
     {
         crit_mod += caster->GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_CRIT_DAMAGE_BONUS, spellProto->GetSchoolMask());
+        crit_mod += MysticEnchants::ProphetOfWrath::CritDamageBonusPct(caster, spellProto); // Custom: Shadow Missile
 
         if (victim)
             crit_mod += caster->GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_CRIT_PERCENT_VERSUS, victim->GetCreatureTypeMask());
