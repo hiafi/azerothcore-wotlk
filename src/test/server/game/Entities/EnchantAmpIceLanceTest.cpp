@@ -59,4 +59,12 @@ TEST(EnchantAmpIceLanceTest, TheSplinterIsHalfTheLancesHitWithoutTheLancesOwnTri
     EXPECT_EQ(AmpIceLance::SplinterDamage(0, 1.0f), 0);
     EXPECT_EQ(AmpIceLance::SplinterDamage(-5, 3.0f), 0);
 }
+
+TEST(EnchantAmpIceLanceTest, TheSplinterDropsTheLanceTargetsTakenModifiers)
+{
+    EXPECT_EQ(AmpIceLance::SplinterDamage(1250, 1.0f, 1.25f), 500); // the Lance's target took 25% more
+    EXPECT_EQ(AmpIceLance::SplinterDamage(3750, 3.0f, 1.25f), 500); // and was frozen
+    EXPECT_EQ(AmpIceLance::SplinterDamage(500, 1.0f, 0.5f), 500);   // the Lance's target took half
+    EXPECT_EQ(AmpIceLance::SplinterDamage(1000, 1.0f, 0.0f), 500);  // a factor of 0 counts as 1
+}
 }

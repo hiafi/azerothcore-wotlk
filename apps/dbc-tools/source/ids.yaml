@@ -888,8 +888,10 @@ reservations:
   # 226400-227699 later waves (stage W1: enchants 11-20 at 226400-226599, 20 each, scrolls 79209-79218; the spell
   # amplifiers 21-28 at 226900-226979, 10 each, scrolls 79234-79241; checked free 2026-12-25; stage W2: enchants
   # 29-35 at 226600-226739, 20 each, scrolls 79219-79225; the spell amplifiers 36-38 at 226980-227009, 10 each, scrolls
-  # 79242-79244; checked free 2026-12-25). Items: scrolls 79200-79208 in that order (items.csv rows, item_template in
-  # the writer's pending world SQL). SkillLineAbility: two rows per taught spell at 33000 + 2 x (spell - 226200)
+  # 79242-79244; checked free 2026-12-25; stage W3: enchants 39-46 at 226740-226899, 20 each, scrolls 79226-79233,
+  # which fills the caster wave's block; the spell amplifiers 47-48 at 227010-227029, 10 each, scrolls 79245-79246;
+  # checked free 2026-12-26). Items: scrolls 79200-79208 in that order (items.csv rows, item_template in the writer's
+  # pending world SQL). SkillLineAbility: two rows per taught spell at 33000 + 2 x (spell - 226200)
   # (lib/mystic_enchants_kit.taught_spell_rows). spell_group: twins that share one place on a target, 1320 onward.
   # Checked free 2026-12-24: live spell_dbc tops out at 224712 and skilllineability_dbc at 32897, no item_template or
   # item_dbc row at 79200-79499, no spell_group at 1307-1389, nothing declared or reserved there on any branch (the

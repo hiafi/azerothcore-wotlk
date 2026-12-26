@@ -73,6 +73,17 @@ void AddSC_custom_enchant_endless_agony();
 void AddSC_custom_enchant_amp_ice_lance();
 void AddSC_custom_enchant_amp_pyroblast();
 void AddSC_custom_enchant_amp_holy_fire();
+void AddSC_custom_enchant_arcane_thunder_seer();
+void AddSC_custom_enchant_hydromancer();
+void AddSC_custom_enchant_elemental_destruction();
+void AddSC_custom_enchant_righteous_flames();
+void AddSC_custom_enchant_holy_ascension();
+void AddSC_custom_enchant_echoing_light();
+void AddSC_custom_enchant_demonic_persistence();
+void AddSC_custom_enchant_legacy_of_the_arcanist();
+void AddSC_custom_enchant_amp_lightning_bolt();
+void AddSC_custom_enchant_amp_exorcism();
+void AddSC_custom_enchant_twins();
 
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
@@ -134,4 +145,15 @@ void AddCustomScripts()
     AddSC_custom_enchant_amp_ice_lance();
     AddSC_custom_enchant_amp_pyroblast();
     AddSC_custom_enchant_amp_holy_fire();
+    AddSC_custom_enchant_arcane_thunder_seer();
+    AddSC_custom_enchant_hydromancer();
+    AddSC_custom_enchant_elemental_destruction();
+    AddSC_custom_enchant_righteous_flames();
+    AddSC_custom_enchant_holy_ascension();
+    AddSC_custom_enchant_echoing_light();
+    AddSC_custom_enchant_demonic_persistence();
+    AddSC_custom_enchant_legacy_of_the_arcanist();
+    AddSC_custom_enchant_amp_lightning_bolt();
+    AddSC_custom_enchant_amp_exorcism();
+    AddSC_custom_enchant_twins();
 }

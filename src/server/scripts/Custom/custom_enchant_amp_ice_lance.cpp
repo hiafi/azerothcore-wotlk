@@ -87,9 +87,12 @@ class spell_custom_amp_ice_lance_lance : public SpellScript
         if (_frozenFactor <= 0.0f || !target)
             return;
 
+        // The Lance target's taken modifiers come out; the splinter applies its own target's (W3 review L2).
+        float const taken =
+            float(target->SpellDamageBonusTaken(GetCaster(), GetSpellInfo(), 10000, SPELL_DIRECT_DAMAGE)) / 10000.0f;
         LanceHitData* data = GetCaster()->CustomData.GetDefault<LanceHitData>(LANCE_HIT_KEY);
         data->target = target->GetGUID();
-        data->splinterDamage = MysticEnchants::AmpIceLance::SplinterDamage(GetHitDamage(), _frozenFactor);
+        data->splinterDamage = MysticEnchants::AmpIceLance::SplinterDamage(GetHitDamage(), _frozenFactor, taken);
     }
 
     void Register() override
@@ -182,8 +185,9 @@ class spell_custom_amp_ice_lance_enchant : public AuraScript
 
 // 226981 - Splintering Ice, the copy. Family 0, so the Mage case of the done-damage mods (Ice Lance's icon-186 triple,
 // Frostbite Mastery, Ice Shards) never runs for it; its damage is the Lance's share passed in effect 2's value (50% of
-// the Lance's hit before crit, without the Lance's own triple), and this applies the triple itself, on its own target
-// only. OnHit comes after the done and taken bonuses and before the crit multiplier, as for Ice Lance's own triple.
+// the Lance's hit before crit, without the Lance's own triple or its target's taken modifiers), and this applies its
+// own target's taken modifiers and the triple itself, on its own target only. OnHit comes after the done and taken
+// bonuses and before the crit multiplier, as for Ice Lance's own triple.
 class spell_custom_amp_ice_lance_splinter : public SpellScript
 {
     PrepareSpellScript(spell_custom_amp_ice_lance_splinter);
@@ -193,8 +197,13 @@ class spell_custom_amp_ice_lance_splinter : public SpellScript
         Unit* caster = GetCaster();
         Unit* victim = GetHitUnit();
         int32 const passed = GetSpellValue()->EffectBasePoints[EFFECT_1];
-        int32 const damage = passed > 0 ? passed : GetHitDamage();
-        if (!caster || !victim || damage <= 0)
+        if (!caster || !victim)
+            return;
+
+        // A passed share has no taken modifiers in it: this target's own come in here.
+        int32 const damage = passed > 0 ? int32(victim->SpellDamageBonusTaken(caster, GetSpellInfo(), uint32(passed),
+            SPELL_DIRECT_DAMAGE)) : GetHitDamage();
+        if (damage <= 0)
             return;
 
         Unit const* owner = caster->GetOwner() ? caster->GetOwner() : caster;

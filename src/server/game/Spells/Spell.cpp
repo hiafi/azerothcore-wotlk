@@ -25,6 +25,7 @@
 #include "ConditionMgr.h"
 #include "DisableMgr.h"
 #include "DynamicObject.h"
+#include "EnchantArcaneThunderSeer.h" // Custom: classless enchants W3, Arcane Thunder Seer (channel cut)
 #include "GameObjectAI.h"
 #include "GameTime.h"
 #include "GridNotifiers.h"
@@ -3356,6 +3357,8 @@ SpellMissInfo Spell::DoSpellHitOnUnit(Unit* unit, uint32 effectMask, bool scaleA
                 // channel and its hasted interval fits the base tick count (Arcane Missiles: 5 missiles).
                 if (m_spellInfo->IsChanneled())
                     duration = CalcHastedChannelDuration(m_originalCaster, m_spellInfo, duration);
+                // Custom: classless enchants W3, Thunder Seer cuts the channel's aura after haste, as the channel
+                duration = MysticEnchants::ArcaneThunderSeer::CutChannel(m_originalCaster, m_spellInfo, duration);
 
                 if (m_spellValue->AuraDuration != 0)
                 {
@@ -4316,6 +4319,8 @@ void Spell::handle_immediate()
             // Apply haste mods
             if (unitCaster && (unitCaster->HasAuraTypeWithAffectMask(SPELL_AURA_PERIODIC_HASTE, m_spellInfo) || m_spellInfo->HasAttribute(SPELL_ATTR5_SPELL_HASTE_AFFECTS_PERIODIC)))
                 duration = int32(duration * unitCaster->GetFloatValue(UNIT_MOD_CAST_SPEED));
+            // Custom: classless enchants W3, Thunder Seer cuts the channel after haste (cuts multiply)
+            duration = MysticEnchants::ArcaneThunderSeer::CutChannel(unitCaster, m_spellInfo, duration);
 
             m_spellState = SPELL_STATE_CASTING;
             if (unitCaster)

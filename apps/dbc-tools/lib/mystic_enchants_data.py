@@ -2,8 +2,9 @@
 Class Advancement UI H4: the enchants of the Mystic tab (`.agents/plans/classless-ui/h4-census/H4-BUILD-SPEC.md`;
 rulings 180B-197A, open decisions 198-207 built as option A) and the classless enchants stage P1
 (`.agents/plans/classless-fusions/`). Evoker is declared here, each P1 pilot in its own file under
-`lib/mystic_enchants_p1/` (stage W1: `lib/mystic_enchants_w1/`, stage W2: `lib/mystic_enchants_w2/`), and `ENCHANTS` /
-`ADDED_SPELLS` below hold them all. Pure data, the one table every copy comes from:
+`lib/mystic_enchants_p1/` (stage W1: `lib/mystic_enchants_w1/`, stage W2: `lib/mystic_enchants_w2/`, stage W3:
+`lib/mystic_enchants_w3/`), and `ENCHANTS` / `ADDED_SPELLS` below hold them all. Pure data, the one table every copy
+comes from:
 
 - `source/world/mystic_enchants.py` and `source/world/mystic_enchants_<pilot>.py` declare the spells;
 - `write_mystic_enchants.py` writes the client table `MysticEnchantData.lua` (patch-X) and the pending world SQL: the
@@ -30,6 +31,10 @@ from lib.mystic_enchants_w1 import (
 from lib.mystic_enchants_w2 import (
     amp_holy_fire, amp_ice_lance, amp_pyroblast, astral_bomber, endless_agony, prophet_of_wrath, solar_flare,
     twilight_paragon, verdant_convergence, winter_solstice,
+)
+from lib.mystic_enchants_w3 import (
+    amp_exorcism, amp_lightning_bolt, arcane_thunder_seer, demonic_persistence, echoing_light, elemental_destruction,
+    holy_ascension, hydromancer, legacy_of_the_arcanist, righteous_flames,
 )
 from lib.mystic_enchants_types import (  # noqa: F401 - re-exported
     KIND_ENCHANT, KIND_OFFHAND, KIND_SPELL, KINDS, OFFHAND_WEAPON, AddedSpell, Clause, Enchant, Requirement, all_of,
@@ -97,7 +102,13 @@ W2_ENCHANTS = (
     astral_bomber, verdant_convergence, winter_solstice, prophet_of_wrath, twilight_paragon, solar_flare, endless_agony,
     amp_ice_lance, amp_pyroblast, amp_holy_fire,
 )
-PILOTS = P1_PILOTS + W1_ENCHANTS + W2_ENCHANTS
+# Stage W3, in enchant id order: eight caster enchants (39-46), then the two spell amplifiers (47-48).
+W3_ENCHANTS = (
+    arcane_thunder_seer, hydromancer, elemental_destruction, righteous_flames, holy_ascension, echoing_light,
+    demonic_persistence, legacy_of_the_arcanist,
+    amp_lightning_bolt, amp_exorcism,
+)
+PILOTS = P1_PILOTS + W1_ENCHANTS + W2_ENCHANTS + W3_ENCHANTS
 
 ENCHANTS: tuple[Enchant, ...] = EVOKER_ENCHANTS + tuple(e for pilot in PILOTS for e in pilot.ENCHANTS)
 

@@ -33,7 +33,9 @@
 #include "CooldownMechanics.h"
 #include "Creature.h"
 #include "DataMap.h"
+#include "EnchantTwins.h" // Custom: classless enchants W3 (a twin of Lightning Bolt overloads)
 #include "GameTime.h"
+#include "MysticEnchants.h" // Custom: classless enchants W3 - MysticEnchants::OriginalOf
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "ProcChanceCooldown.h"
@@ -335,7 +337,7 @@ class spell_sha_ele_lightning_overload : public AuraScript
     // The copy for a parent spell id; 0 for anything else (or a Lava Burst without the capstone)
     uint32 GetCopySpell(Player const* player, uint32 parentId) const
     {
-        switch (parentId)
+        switch (MysticEnchants::OriginalOf(parentId)) // Custom: classless enchants W3, a twin overloads as its original
         {
             case ShamanData::SPELL_LIGHTNING_BOLT:
                 return ShamanData::SPELL_LIGHTNING_BOLT_OVERLOAD;
@@ -399,7 +401,8 @@ class spell_sha_ele_lightning_overload : public AuraScript
         for (uint8 i = 0; i < copies; ++i)
         {
             // A copy that fails its cast (target gone, line of sight) grants nothing
-            if (player->CastSpell(target, copy, true) != SPELL_CAST_OK)
+            // Custom: classless enchants W3, a twin's copy is scaled to the twin's hit (EnchantTwins.h)
+            if (MysticEnchants::Twins::CastOverloadCopy(player, target, copy, spellInfo->Id) != SPELL_CAST_OK)
                 return;
 
             // Booming Echoes capstone: 1 Echo per copy (per target for Chain Lightning), refreshed to ECHO_DURATION_MS
@@ -513,7 +516,7 @@ class spell_sha_ele_spell_hooks : public SpellScript
     SpellCastResult HandleCheckCast()
     {
         Player* player = GetPlayerCaster();
-        if (!player || !IsNatureCast(GetSpellInfo()->Id))
+        if (!player || !IsNatureCast(MysticEnchants::OriginalOf(GetSpellInfo()->Id))) // Custom: W3, Energy Bolt too
             return SPELL_CAST_OK;
 
         // Prepare-time check: the cast time is not on the Spell yet, so compute it (no Spell passed: no charge use)
@@ -640,7 +643,7 @@ class spell_sha_ele_spell_hooks : public SpellScript
         if (!player)
             return;
 
-        uint32 const id = GetSpellInfo()->Id;
+        uint32 const id = MysticEnchants::OriginalOf(GetSpellInfo()->Id); // Custom: W3, Energy Bolt counts as LB
         if (IsNatureCast(id))
             GetState(player)->natureCastUntilMs = 0;  // finished: no longer "being cast"
 
@@ -746,7 +749,7 @@ class spell_sha_ele_spell_hooks : public SpellScript
         if (!player)
             return;
 
-        uint32 const id = GetSpellInfo()->Id;
+        uint32 const id = MysticEnchants::OriginalOf(GetSpellInfo()->Id); // Custom: W3, Energy Bolt counts as LB
         bool const dealtDamage = GetHitDamage() > 0;
         switch (id)
         {
@@ -932,7 +935,8 @@ class spell_sha_ele_lightning_mastery : public AuraScript
         if (player->HasAura(ShamanData::SPELL_LIGHTNING_MASTERY_BUFF))
             return;
 
-        bool const lightning = spellInfo->Id == ShamanData::SPELL_LIGHTNING_BOLT ||
+        // Custom: classless enchants W3, Energy Bolt counts as Lightning Bolt
+        bool const lightning = MysticEnchants::OriginalOf(spellInfo->Id) == ShamanData::SPELL_LIGHTNING_BOLT ||
             spellInfo->Id == ShamanData::SPELL_CHAIN_LIGHTNING;
         if (lightning)
         {

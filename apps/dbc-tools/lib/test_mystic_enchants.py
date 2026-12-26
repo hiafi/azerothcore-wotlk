@@ -39,6 +39,9 @@ ATTR0_PASSIVE = 0x40
 ATTR0_CU_AURA_CANNOT_BE_SAVED = 0x01000000
 
 RESERVATIONS = ("mystic_enchants", "mystic_enchants_2")
+# The stock spell groups an enchant adds a member to (generate.py passes every live group id): Immolate's place, 1099
+# (Elemental Destruction's Elemental Immolation).
+STOCK_GROUPS = {1099}
 PLAYER_DIR = HEADER.parent
 
 
@@ -99,8 +102,17 @@ class MysticEnchantSpellsTest(unittest.TestCase):
         use = self.spells[M.SPELL_MYSTIC_SCROLL]
         self.assertEqual(use["effect1"]["type"], SCRIPT_EFFECT)
         self.assertEqual(use["effect1"]["implicit_target_a"], 1)
-        self.assertEqual(self.scripts, [(M.SPELL_MYSTIC_SCROLL, "spell_custom_mystic_scroll")])
+        self.assertEqual([row for row in self.scripts if row[0] == M.SPELL_MYSTIC_SCROLL],
+                         [(M.SPELL_MYSTIC_SCROLL, "spell_custom_mystic_scroll")])
         self.assertIn('RegisterSpellScript(spell_custom_mystic_scroll)', SCRIPT.read_text())
+
+    def test_the_overload_copies_scale_for_a_twin(self):
+        # Stage W3 (EnchantTwins.h): a second binding on the three Lightning Overload copies, nothing else.
+        name = "spell_custom_enchant_twin_overload_copy"
+        self.assertEqual([row for row in self.scripts if row[0] != M.SPELL_MYSTIC_SCROLL],
+                         [(202591, name), (202592, name), (202593, name)])
+        cpp = REPO_ROOT / "src" / "server" / "scripts" / "Custom" / "custom_enchant_twins.cpp"
+        self.assertIn(f"RegisterSpellScript({name})", cpp.read_text())
 
     def test_the_scope_owns_the_file_and_the_reservation(self):
         scopes = scope.load_scopes(TOOL_ROOT / "source" / "scopes.yaml", IDS)
@@ -182,14 +194,16 @@ class MysticEnchantTableTest(unittest.TestCase):
     def test_the_sql_sorts_after_the_first_table_files(self):
         # The updater applies pending files in name order: on a new database the last file that creates the tables wins.
         # Each file rewrites every enchant (write_mystic_enchants.py), so the newest one must sort last.
-        self.assertEqual(W.SQL_PATH.name, "rev_classless_ui_w2_enchants.sql")
+        self.assertEqual(W.SQL_PATH.name, "rev_classless_ui_w3_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_h4_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_p1_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w1_enchants.sql")
+        self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w2_enchants.sql")
         pending = [f.name for f in W.SQL_PATH.parent.glob("*.sql")
                    if "CREATE TABLE `mystic_enchant` " in f.read_text(encoding="utf-8", errors="replace")]
         self.assertIn("rev_classless_ui_p1_enchants.sql", pending)
         self.assertIn("rev_classless_ui_w1_enchants.sql", pending)
+        self.assertIn("rev_classless_ui_w2_enchants.sql", pending)
         self.assertTrue(all(name <= W.SQL_PATH.name for name in pending), pending)
 
     def test_the_applied_p1_file_is_kept(self):
@@ -203,6 +217,12 @@ class MysticEnchantTableTest(unittest.TestCase):
         w1 = W.SQL_PATH.parent / "rev_classless_ui_w1_enchants.sql"
         self.assertTrue(w1.is_file())
         self.assertNotEqual(W.SQL_PATH, w1)
+
+    def test_the_applied_w2_file_is_kept(self):
+        # Applied on the live database 2026-12-26 (stage W2), so never edited again.
+        w2 = W.SQL_PATH.parent / "rev_classless_ui_w2_enchants.sql"
+        self.assertTrue(w2.is_file())
+        self.assertNotEqual(W.SQL_PATH, w2)
 
     def test_every_requirement_kind_and_added_spells_are_written(self):
         enchants = (dataclasses.replace(M.ENCHANTS[0], clauses=(
@@ -257,14 +277,16 @@ class PilotTest(unittest.TestCase):
     def setUpClass(cls):
         cls.registries = {
             pilot_name(module): registry.load_class_file(
-                SOURCE.with_name(f"mystic_enchants_{pilot_name(module)}.py"), ids_cfg=IDS)
+                SOURCE.with_name(f"mystic_enchants_{pilot_name(module)}.py"), ids_cfg=IDS,
+                existing_group_ids=STOCK_GROUPS)
             for module in M.PILOTS}
 
     def test_ids_follow_the_blocks(self):
         # Ids 2-20: 20 spells each from 226220, scrolls from 79200. The spell amplifiers 21-28: 10 spells each from
         # 226900, scrolls from 79234 (the caster wave keeps 226400-226899 and 79209-79233 for its 25 enchants). Stage
         # W2 goes on in both blocks: the caster enchants 29-35 from 226600 and 79219, the amplifiers 36-38 from 226980
-        # and 79242.
+        # and 79242. Stage W3 too: the caster enchants 39-46 from 226740 and 79226 (the caster wave's block ends at
+        # 226899 and 79233), the amplifiers 47-48 from 227010 and 79245.
         for index, enchant in enumerate(M.ENCHANTS[1:]):
             enchant_id = 2 + index
             if enchant_id <= 20:
@@ -273,8 +295,12 @@ class PilotTest(unittest.TestCase):
                 expected = (enchant_id, 226900 + 10 * (enchant_id - 21), 79234 + (enchant_id - 21))
             elif enchant_id <= 35:
                 expected = (enchant_id, 226600 + 20 * (enchant_id - 29), 79219 + (enchant_id - 29))
-            else:
+            elif enchant_id <= 38:
                 expected = (enchant_id, 226980 + 10 * (enchant_id - 36), 79242 + (enchant_id - 36))
+            elif enchant_id <= 46:
+                expected = (enchant_id, 226740 + 20 * (enchant_id - 39), 79226 + (enchant_id - 39))
+            else:
+                expected = (enchant_id, 227010 + 10 * (enchant_id - 47), 79245 + (enchant_id - 47))
             self.assertEqual((enchant.id, enchant.aura, enchant.item), expected)
 
     def test_the_spells_are_in_the_reservation_and_the_scope(self):

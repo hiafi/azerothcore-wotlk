@@ -18,6 +18,7 @@
 // Custom: classless enchants W1, Controlled Burn: the hook functions called from other files (EnchantControlledBurn.h).
 
 #include "EnchantControlledBurn.h"
+#include "EnchantTwins.h"
 #include "MysticEnchants.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
@@ -53,7 +54,9 @@ namespace MysticEnchants::ControlledBurn
         if (!caster || !target || caster == target || !IsClauseActive(caster, ENCHANT_CONTROLLED_BURN, CLAUSE_SAVE))
             return;
 
-        Aura* immolate = target->GetAura(SPELL_IMMOLATE, caster->GetGUID());
+        // W3: a twin of Immolate (Elemental Immolation) counts as it
+        Aura* immolate = target->GetAura(Twins::OwnAuraIdCountingAs(target, caster->GetGUID(), SPELL_IMMOLATE),
+            caster->GetGUID());
         if (!immolate)
             return;
 
@@ -82,7 +85,8 @@ namespace MysticEnchants::ControlledBurn
             return false;
 
         // Nor does a marker that outlived the Immolate it saved; it is used up either way.
-        Aura const* immolate = target->GetAura(SPELL_IMMOLATE, caster->GetGUID());
+        Aura const* immolate = target->GetAura(Twins::OwnAuraIdCountingAs(target, caster->GetGUID(), SPELL_IMMOLATE),
+            caster->GetGUID());
         bool const covers = immolate && SaveCovers(immolate->GetApplyTime(), save->GetApplyTime());
         save->Remove();
         return covers;

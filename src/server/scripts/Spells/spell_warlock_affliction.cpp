@@ -32,6 +32,7 @@
 #include "Cell.h"
 #include "CellImpl.h"
 #include "DBCStores.h"
+#include "EnchantTwins.h" // Custom: classless enchants W3 (a twin of Immolate counts as it)
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "ObjectAccessor.h"
@@ -1635,7 +1636,7 @@ class spell_warl_soul_harvest : public SpellScript
             // Devouring Plague too, alongside the warlock's own Corruption / Bane of Agony.
             if (unit->HasAura(Warlock::SPELL_CORRUPTION, caster->GetGUID()) ||
                 unit->HasAura(Warlock::SPELL_BANE_OF_AGONY, caster->GetGUID()) ||
-                unit->HasAura(SPELL_IMMOLATE, caster->GetGUID()) ||
+                MysticEnchants::Twins::FindDot(unit, SPELL_IMMOLATE, caster->GetGUID()) || // Custom: W3, a twin too
                 unit->HasAura(SPELL_SHADOW_WORD_PAIN, caster->GetGUID()) ||
                 unit->HasAura(SPELL_DEVOURING_PLAGUE, caster->GetGUID()))
                 ++n;
