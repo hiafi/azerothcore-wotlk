@@ -108,6 +108,18 @@ namespace MysticEnchants
         ENCHANT_AMP_ICE_LANCE           = 36,
         ENCHANT_AMP_PYROBLAST           = 37,
         ENCHANT_AMP_HOLY_FIRE           = 38,
+        // Classless enchants W3 (apps/dbc-tools/lib/mystic_enchants_w3/): eight caster enchants, then the two spell
+        // amplifiers
+        ENCHANT_ARCANE_THUNDER_SEER     = 39,
+        ENCHANT_HYDROMANCER             = 40,
+        ENCHANT_ELEMENTAL_DESTRUCTION   = 41,
+        ENCHANT_RIGHTEOUS_FLAMES        = 42,
+        ENCHANT_HOLY_ASCENSION          = 43,
+        ENCHANT_ECHOING_LIGHT           = 44,
+        ENCHANT_DEMONIC_PERSISTENCE     = 45,
+        ENCHANT_LEGACY_OF_THE_ARCANIST  = 46,
+        ENCHANT_AMP_LIGHTNING_BOLT      = 47,
+        ENCHANT_AMP_EXORCISM            = 48,
     };
 
     // The Evoker's clauses (1-based, the order of the definitions and of the mask bits).

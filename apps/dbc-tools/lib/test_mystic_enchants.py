@@ -264,7 +264,8 @@ class PilotTest(unittest.TestCase):
         # Ids 2-20: 20 spells each from 226220, scrolls from 79200. The spell amplifiers 21-28: 10 spells each from
         # 226900, scrolls from 79234 (the caster wave keeps 226400-226899 and 79209-79233 for its 25 enchants). Stage
         # W2 goes on in both blocks: the caster enchants 29-35 from 226600 and 79219, the amplifiers 36-38 from 226980
-        # and 79242.
+        # and 79242. Stage W3 too: the caster enchants 39-46 from 226740 and 79226 (the caster wave's block ends at
+        # 226899 and 79233), the amplifiers 47-48 from 227010 and 79245.
         for index, enchant in enumerate(M.ENCHANTS[1:]):
             enchant_id = 2 + index
             if enchant_id <= 20:
@@ -273,8 +274,12 @@ class PilotTest(unittest.TestCase):
                 expected = (enchant_id, 226900 + 10 * (enchant_id - 21), 79234 + (enchant_id - 21))
             elif enchant_id <= 35:
                 expected = (enchant_id, 226600 + 20 * (enchant_id - 29), 79219 + (enchant_id - 29))
-            else:
+            elif enchant_id <= 38:
                 expected = (enchant_id, 226980 + 10 * (enchant_id - 36), 79242 + (enchant_id - 36))
+            elif enchant_id <= 46:
+                expected = (enchant_id, 226740 + 20 * (enchant_id - 39), 79226 + (enchant_id - 39))
+            else:
+                expected = (enchant_id, 227010 + 10 * (enchant_id - 47), 79245 + (enchant_id - 47))
             self.assertEqual((enchant.id, enchant.aura, enchant.item), expected)
 
     def test_the_spells_are_in_the_reservation_and_the_scope(self):
