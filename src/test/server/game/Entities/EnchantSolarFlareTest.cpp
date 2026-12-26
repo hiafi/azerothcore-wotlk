@@ -30,4 +30,36 @@ TEST(EnchantSolarFlareTest, TheAuraStartsItsIdBlock)
     EXPECT_EQ(SolarFlare::SPELL_SOLAR_FLARE_AURA,
               226600u + 20u * (ENCHANT_SOLAR_FLARE - ENCHANT_ASTRAL_BOMBER));
 }
+
+TEST(EnchantSolarFlareTest, SolarRaisesFireSpells)
+{
+    EXPECT_FLOAT_EQ(SolarFlare::SolarFirePct(true, false, 30.0f, 0.0f, 0.0f), 30.0f);
+    EXPECT_FLOAT_EQ(SolarFlare::SolarFirePct(true, false, 30.0f, 0.0f, 20.0f), 50.0f);    // with the Mastery share
+}
+
+TEST(EnchantSolarFlareTest, NothingWithoutSolarOrForOtherSchools)
+{
+    EXPECT_FLOAT_EQ(SolarFlare::SolarFirePct(true, false, 0.0f, 0.0f, 20.0f), 0.0f);      // Lunar or none: no bonus
+    EXPECT_FLOAT_EQ(SolarFlare::SolarFirePct(false, false, 30.0f, 0.0f, 0.0f), 0.0f);     // Arcane, Frost, ...
+    EXPECT_FLOAT_EQ(SolarFlare::SolarFirePct(false, true, 30.0f, 0.0f, 0.0f), 0.0f);      // Nature: Eclipse's own
+}
+
+TEST(EnchantSolarFlareTest, ASpellWithNatureIsNotRaisedTwice)
+{
+    EXPECT_FLOAT_EQ(SolarFlare::SolarFirePct(true, true, 30.0f, 0.0f, 0.0f), 0.0f);
+}
+
+TEST(EnchantSolarFlareTest, CelestialAlignmentCountsAsSolar)
+{
+    EXPECT_FLOAT_EQ(SolarFlare::SolarFirePct(true, false, 0.0f, 30.0f, 0.0f), 30.0f);
+    EXPECT_FLOAT_EQ(SolarFlare::SolarFirePct(true, false, 20.0f, 30.0f, 10.0f), 40.0f);   // at least its amount
+    EXPECT_FLOAT_EQ(SolarFlare::SolarFirePct(true, false, 40.0f, 30.0f, 0.0f), 40.0f);
+}
+
+TEST(EnchantSolarFlareTest, TheClausesAreTheDataOnes)
+{
+    EXPECT_EQ(SolarFlare::CLAUSE_HOT_STREAK, 1);
+    EXPECT_EQ(SolarFlare::CLAUSE_SOLAR_FIRE, 2);
+    EXPECT_EQ(SolarFlare::SPELL_WRATH, 5176u);
+}
 }

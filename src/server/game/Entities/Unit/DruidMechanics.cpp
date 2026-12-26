@@ -31,6 +31,8 @@
 #include "DataMap.h"
 #include "Duration.h"
 #include "EnchantHarbinger.h" // Custom: classless enchants P1
+#include "EnchantSolarFlare.h" // Custom: classless enchants W2
+#include "MysticEnchants.h" // Custom: classless enchants W2 - MysticEnchants::OriginalOf
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -113,7 +115,8 @@ namespace Druid
         if (victim)
         {
             bool const isWrath = spellProto->Id == SPELL_WRATH;
-            bool const isStarfire = spellProto->Id == SPELL_STARFIRE || spellProto->Id == SPELL_STARFIRE_CLEAVE;
+            uint32 const starfireId = MysticEnchants::OriginalOf(spellProto->Id); // Custom: Astral Flare and its cleave
+            bool const isStarfire = starfireId == SPELL_STARFIRE || starfireId == SPELL_STARFIRE_CLEAVE;
 
             if (isWrath || isStarfire)
             {
@@ -148,6 +151,9 @@ namespace Druid
         // druid_hooks.cpp. Before the nature/arcane early-out: the clauses are physical/any school.
         if (IsDruidOrHero(player))
             doneTotalMod *= GetFeralDamageDoneMultiplier(player, victim, spellProto, spellProto->GetSchoolMask());
+
+        // Custom: classless enchants W2, Solar Flare - Solar Eclipse also raises Fire spells (before the early-out).
+        MysticEnchants::SolarFlare::ApplySolarFire(player, spellProto, doneTotalMod);
 
         // Eclipse / Celestial Alignment / Eclipse Mastery - BALANCE.md §7 "Eclipse".
         SpellSchoolMask const schoolMask = spellProto->GetSchoolMask();

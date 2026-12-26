@@ -18,3 +18,19 @@
 // Custom: classless enchants W2, Astral Bomber: the hook functions called from other files (EnchantAstralBomber.h).
 
 #include "EnchantAstralBomber.h"
+#include "DruidMechanics.h"
+#include "MysticEnchants.h"
+#include "Player.h"
+#include "SpellHistory.h"
+
+namespace MysticEnchants::AstralBomber
+{
+    void OnFuryOfElune(Player* caster)
+    {
+        if (!caster || !IsClauseActive(caster, ENCHANT_ASTRAL_BOMBER, CLAUSE_PLASMA))
+            return;
+
+        if (uint32 remaining = caster->GetSpellHistory()->GetRemainingCooldown(SPELL_ASTRAL_PLASMA))
+            Druid::ReduceSpellCooldown(caster, SPELL_ASTRAL_PLASMA, FuryOfEluneCut(remaining));
+    }
+}

@@ -39,6 +39,7 @@
 #include "Cell.h"
 #include "CellImpl.h"
 #include "DruidMechanics.h"
+#include "EnchantAstralBomber.h" // Custom: classless enchants W2
 #include "EnchantEclipse.h" // Custom: classless enchants W2
 #include "EnchantHarbinger.h" // Custom: classless enchants P1
 #include "GameTime.h"
@@ -171,6 +172,7 @@ class spell_dru_fury_of_elune : public SpellScript
 
         if (uint32 remaining = caster->GetSpellHistory()->GetRemainingCooldown(Druid::SPELL_STARSURGE))
             Druid::ReduceSpellCooldown(caster, Druid::SPELL_STARSURGE, remaining / 2);
+        MysticEnchants::AstralBomber::OnFuryOfElune(caster); // Custom: Astral Plasma counts as Starsurge
     }
 
     void Register() override
