@@ -39,6 +39,9 @@ ATTR0_PASSIVE = 0x40
 ATTR0_CU_AURA_CANNOT_BE_SAVED = 0x01000000
 
 RESERVATIONS = ("mystic_enchants", "mystic_enchants_2")
+# The stock spell groups an enchant adds a member to (generate.py passes every live group id): Immolate's place, 1099
+# (Elemental Destruction's Elemental Immolation).
+STOCK_GROUPS = {1099}
 PLAYER_DIR = HEADER.parent
 
 
@@ -274,7 +277,8 @@ class PilotTest(unittest.TestCase):
     def setUpClass(cls):
         cls.registries = {
             pilot_name(module): registry.load_class_file(
-                SOURCE.with_name(f"mystic_enchants_{pilot_name(module)}.py"), ids_cfg=IDS)
+                SOURCE.with_name(f"mystic_enchants_{pilot_name(module)}.py"), ids_cfg=IDS,
+                existing_group_ids=STOCK_GROUPS)
             for module in M.PILOTS}
 
     def test_ids_follow_the_blocks(self):

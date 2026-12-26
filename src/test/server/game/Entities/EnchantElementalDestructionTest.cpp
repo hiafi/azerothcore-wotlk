@@ -30,5 +30,36 @@ TEST(EnchantElementalDestructionTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(ElementalDestruction::SPELL_ELEMENTAL_DESTRUCTION_AURA,
               226740u + 20u * (ENCHANT_ELEMENTAL_DESTRUCTION - ENCHANT_ARCANE_THUNDER_SEER));
+    EXPECT_EQ(ElementalDestruction::SPELL_ENERGY_BOLT, ElementalDestruction::SPELL_ELEMENTAL_DESTRUCTION_AURA + 1);
+    EXPECT_EQ(ElementalDestruction::SPELL_ELEMENTAL_IMMOLATION,
+              ElementalDestruction::SPELL_ELEMENTAL_DESTRUCTION_AURA + 2);
+}
+
+TEST(EnchantElementalDestructionTest, EachTaughtSpellNeedsItsOwnClause)
+{
+    EXPECT_EQ(ElementalDestruction::ClauseOfTaught(ElementalDestruction::SPELL_ENERGY_BOLT),
+              ElementalDestruction::CLAUSE_ENERGY_BOLT);
+    EXPECT_EQ(ElementalDestruction::ClauseOfTaught(ElementalDestruction::SPELL_ELEMENTAL_IMMOLATION),
+              ElementalDestruction::CLAUSE_IMMOLATION);
+    EXPECT_EQ(ElementalDestruction::ClauseOfTaught(ElementalDestruction::SPELL_LIGHTNING_BOLT), 0);
+    EXPECT_EQ(ElementalDestruction::ClauseOfTaught(ElementalDestruction::SPELL_IMMOLATE), 0);
+    EXPECT_EQ(ElementalDestruction::ClauseOfTaught(ElementalDestruction::SPELL_ELEMENTAL_DESTRUCTION_AURA), 0);
+}
+
+TEST(EnchantElementalDestructionTest, TheFinisherScalesByThePointsSpent)
+{
+    // 20% per point now and 20% over 15 s: one point's worth times the points.
+    EXPECT_EQ(ElementalDestruction::FinisherAmount(100, 1), 100);
+    EXPECT_EQ(ElementalDestruction::FinisherAmount(100, 3), 300);
+    EXPECT_EQ(ElementalDestruction::FinisherAmount(100, 5), 500);
+    EXPECT_EQ(ElementalDestruction::FinisherAmount(37, 4), 148);
+}
+
+TEST(EnchantElementalDestructionTest, ThePointsCountOneToFive)
+{
+    EXPECT_EQ(ElementalDestruction::FinisherAmount(100, 0), 100);   // no points (a GM aura): one point's worth
+    EXPECT_EQ(ElementalDestruction::FinisherAmount(100, 6), 500);
+    EXPECT_EQ(ElementalDestruction::FinisherAmount(100, 255), 500);
+    EXPECT_EQ(ElementalDestruction::FinisherAmount(0, 5), 0);
 }
 }

@@ -383,7 +383,7 @@ private:
         {
             return unit == havocTarget || !unit->IsAlive() || !owner->IsValidAttackTarget(unit) ||
                    !unit->IsInCombatWith(owner) || !me->IsWithinLOSInMap(unit) ||
-                   (!unit->HasAura(Warlock::SPELL_IMMOLATE, owner->GetGUID()) &&
+                   (!MysticEnchants::Twins::FindDot(unit, Warlock::SPELL_IMMOLATE, owner->GetGUID()) && // Custom: W3
                     !unit->HasAura(Warlock::SPELL_CONFLAGRATE, owner->GetGUID()));
         });
 
@@ -885,7 +885,8 @@ class spell_warl_improved_immolate_eruption : public AuraScript
         if (!caster || !target)
             return;
 
-        AuraEffect const* immolate = target->GetAuraEffect(Warlock::SPELL_IMMOLATE, EFFECT_0, caster->GetGUID());
+        // Custom: classless enchants W3, a twin of Immolate (Elemental Immolation) erupts too
+        AuraEffect const* immolate = MysticEnchants::Twins::FindDot(target, Warlock::SPELL_IMMOLATE, caster->GetGUID());
         if (!immolate)
             return;
 
@@ -1044,6 +1045,10 @@ class spell_warl_fury_of_the_void : public SpellScript
 
         // AddAura applies only Immolate's aura effects (DoT + the F&B aura-271 effect), no direct
         // hit and no cast - Backlash's charge is untouched (G13/QA #23).
+        // Custom: classless enchants W3 - a twin of Immolate already there counts as it; Immolate would replace it
+        if (MysticEnchants::Twins::OwnAuraIdCountingAs(target, caster->GetGUID(), Warlock::SPELL_IMMOLATE) !=
+            Warlock::SPELL_IMMOLATE)
+            return;
         caster->AddAura(Warlock::SPELL_IMMOLATE, target);
     }
 
@@ -1176,7 +1181,7 @@ class spell_warl_soul_leech_destruction : public AuraScript
 
         // Non-triggered ids only - copies/echoes/Rift Bolts are triggered anyway and never reach
         // this filter.
-        switch (spellInfo->Id)
+        switch (MysticEnchants::OriginalOf(spellInfo->Id)) // Custom: classless enchants W3, twins count
         {
             case SPELL_SHADOW_BOLT:
             case Warlock::SPELL_IMMOLATE:

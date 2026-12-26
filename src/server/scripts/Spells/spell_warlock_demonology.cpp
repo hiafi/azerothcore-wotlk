@@ -38,11 +38,13 @@
 #include "Containers.h"
 #include "CooldownMechanics.h"
 #include "DBCStores.h"
+#include "EnchantTwins.h" // Custom: classless enchants W3 (a twin of Immolate counts as it)
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "Map.h"
 #include "MotionMaster.h"
+#include "MysticEnchants.h" // Custom: classless enchants W3 - MysticEnchants::OriginalOf
 #include "ObjectAccessor.h"
 #include "Pet.h"
 #include "Player.h"
@@ -511,8 +513,9 @@ private:
 
     void HandleFelImmolationSpread(Player* player, Unit* target)
     {
+        // Custom: classless enchants W3 - a twin of Immolate (Elemental Immolation) counts as it, here and below
         if (!player->HasAura(Warlock::RANKS_FEL_IMMOLATION[2]) || !Warlock::IsInDarkApotheosis(player) ||
-            !target->HasAura(Warlock::SPELL_IMMOLATE, player->GetGUID()))
+            !MysticEnchants::Twins::FindDot(target, Warlock::SPELL_IMMOLATE, player->GetGUID()))
             return;
 
         std::list<Unit*> nearby;
@@ -523,7 +526,8 @@ private:
         nearby.remove_if([&](Unit* u)
         {
             return u == target || !u->IsAlive() || !player->IsValidAttackTarget(u) ||
-                   !u->IsInCombatWith(player) || u->HasAura(Warlock::SPELL_IMMOLATE, player->GetGUID()) ||
+                   !u->IsInCombatWith(player) ||
+                   MysticEnchants::Twins::FindDot(u, Warlock::SPELL_IMMOLATE, player->GetGUID()) ||
                    u->HasAura(Warlock::SPELL_UNSTABLE_AFFLICTION, player->GetGUID());
         });
 
@@ -1119,7 +1123,8 @@ class spell_warl_fel_immolation_leech : public AuraScript
 
         SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
         return spellInfo &&
-            (spellInfo->Id == Warlock::SPELL_IMMOLATE || spellInfo->Id == Warlock::SPELL_IMMOLATION_AURA_TICK);
+            (MysticEnchants::OriginalOf(spellInfo->Id) == Warlock::SPELL_IMMOLATE || // Custom: W3, a twin too
+             spellInfo->Id == Warlock::SPELL_IMMOLATION_AURA_TICK);
     }
 
     void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
@@ -1157,7 +1162,7 @@ class spell_warl_fel_reprisal : public AuraScript
         if (eventInfo.GetTypeMask() & PROC_FLAG_DONE_PERIODIC)
         {
             SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
-            return spellInfo && spellInfo->Id == Warlock::SPELL_IMMOLATE;
+            return spellInfo && MysticEnchants::OriginalOf(spellInfo->Id) == Warlock::SPELL_IMMOLATE; // Custom: W3
         }
 
         return true;

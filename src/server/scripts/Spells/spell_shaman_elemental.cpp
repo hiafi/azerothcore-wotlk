@@ -33,6 +33,7 @@
 #include "CooldownMechanics.h"
 #include "Creature.h"
 #include "DataMap.h"
+#include "EnchantEchoingLight.h" // Custom: classless enchants W3 (Surging Echoes: an overload rolls Surge of Light)
 #include "EnchantTwins.h" // Custom: classless enchants W3 (a twin of Lightning Bolt overloads)
 #include "GameTime.h"
 #include "MysticEnchants.h" // Custom: classless enchants W3 - MysticEnchants::OriginalOf
@@ -408,6 +409,7 @@ class spell_sha_ele_lightning_overload : public AuraScript
             // Booming Echoes capstone: 1 Echo per copy (per target for Chain Lightning), refreshed to ECHO_DURATION_MS
             if (player->HasAura(ShamanData::SPELL_BOOMING_ECHOES_RANK3))
                 Shaman::AddEcho(player, 1);
+            MysticEnchants::EchoingLight::OnOverloadCopy(player); // Custom: classless enchants W3, Surging Echoes
         }
     }
 
@@ -516,7 +518,7 @@ class spell_sha_ele_spell_hooks : public SpellScript
     SpellCastResult HandleCheckCast()
     {
         Player* player = GetPlayerCaster();
-        if (!player || !IsNatureCast(GetSpellInfo()->Id))
+        if (!player || !IsNatureCast(MysticEnchants::OriginalOf(GetSpellInfo()->Id))) // Custom: W3, Energy Bolt too
             return SPELL_CAST_OK;
 
         // Prepare-time check: the cast time is not on the Spell yet, so compute it (no Spell passed: no charge use)
@@ -643,7 +645,7 @@ class spell_sha_ele_spell_hooks : public SpellScript
         if (!player)
             return;
 
-        uint32 const id = GetSpellInfo()->Id;
+        uint32 const id = MysticEnchants::OriginalOf(GetSpellInfo()->Id); // Custom: W3, Energy Bolt counts as LB
         if (IsNatureCast(id))
             GetState(player)->natureCastUntilMs = 0;  // finished: no longer "being cast"
 
@@ -749,7 +751,7 @@ class spell_sha_ele_spell_hooks : public SpellScript
         if (!player)
             return;
 
-        uint32 const id = GetSpellInfo()->Id;
+        uint32 const id = MysticEnchants::OriginalOf(GetSpellInfo()->Id); // Custom: W3, Energy Bolt counts as LB
         bool const dealtDamage = GetHitDamage() > 0;
         switch (id)
         {
@@ -935,7 +937,8 @@ class spell_sha_ele_lightning_mastery : public AuraScript
         if (player->HasAura(ShamanData::SPELL_LIGHTNING_MASTERY_BUFF))
             return;
 
-        bool const lightning = spellInfo->Id == ShamanData::SPELL_LIGHTNING_BOLT ||
+        // Custom: classless enchants W3, Energy Bolt counts as Lightning Bolt
+        bool const lightning = MysticEnchants::OriginalOf(spellInfo->Id) == ShamanData::SPELL_LIGHTNING_BOLT ||
             spellInfo->Id == ShamanData::SPELL_CHAIN_LIGHTNING;
         if (lightning)
         {
