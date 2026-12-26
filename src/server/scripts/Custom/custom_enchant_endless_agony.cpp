@@ -18,6 +18,47 @@
 // Custom: classless enchants W2, Endless Agony: the scripts (EnchantEndlessAgony.h). Every effect is gated by
 // MysticEnchants::IsClauseActive.
 
+#include "EnchantEndlessAgony.h"
+#include "MysticEnchants.h"
+#include "ScriptMgr.h"
+#include "Spell.h"
+#include "SpellInfo.h"
+#include "SpellScript.h"
+#include "SpellScriptLoader.h"
+
+// 58381 - Mind Flay's damage tick: each tick that hits adds a stack of Endless Agony to the target, per caster. A
+// second binding (Twilight Paragon adds another); Madness hangs on the channel 15407 and is not touched.
+class spell_custom_endless_agony_builder : public SpellScript
+{
+    PrepareSpellScript(spell_custom_endless_agony_builder);
+
+    bool _hit = false;
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ MysticEnchants::EndlessAgony::SPELL_ENDLESS_AGONY_STACK });
+    }
+
+    // A reflected spell reaches AfterHit too, with the caster as its target.
+    void HandleBeforeHit(SpellMissInfo missInfo)
+    {
+        _hit = missInfo == SPELL_MISS_NONE;
+    }
+
+    void HandleAfterHit()
+    {
+        if (_hit && MysticEnchants::EndlessAgony::BuildsStack(MysticEnchants::OriginalOf(GetSpellInfo()->Id)))
+            MysticEnchants::EndlessAgony::AddStack(GetCaster(), GetHitUnit());
+    }
+
+    void Register() override
+    {
+        BeforeHit += BeforeSpellHitFn(spell_custom_endless_agony_builder::HandleBeforeHit);
+        AfterHit += SpellHitFn(spell_custom_endless_agony_builder::HandleAfterHit);
+    }
+};
+
 void AddSC_custom_enchant_endless_agony()
 {
+    RegisterSpellScript(spell_custom_endless_agony_builder);
 }

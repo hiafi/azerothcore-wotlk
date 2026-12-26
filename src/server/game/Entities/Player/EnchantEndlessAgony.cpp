@@ -18,3 +18,35 @@
 // Custom: classless enchants W2, Endless Agony: the hook functions called from other files (EnchantEndlessAgony.h).
 
 #include "EnchantEndlessAgony.h"
+#include "MysticEnchants.h"
+#include "SharedDefines.h"
+#include "SpellAuras.h"
+#include "SpellInfo.h"
+#include "Unit.h"
+
+namespace MysticEnchants::EndlessAgony
+{
+    void AddStack(Unit* caster, Unit* target)
+    {
+        if (!caster || !target || caster == target || !caster->IsPlayer() || !target->IsAlive() ||
+            !IsClauseActive(caster, ENCHANT_ENDLESS_AGONY, CLAUSE_AGONY))
+            return;
+
+        // AddAura on an existing per-caster debuff adds a stack (CumulativeAura 5) and refreshes its duration.
+        caster->AddAura(SPELL_ENDLESS_AGONY_STACK, target);
+    }
+
+    void ApplyBaneTaken(Unit const* victim, Unit const* caster, SpellInfo const* spellInfo, float& takenMod)
+    {
+        // Runs for every spell damage in the world: the cheap checks first. Both banes are Shadow.
+        if (!victim || !caster || !spellInfo || !(spellInfo->GetSchoolMask() & SPELL_SCHOOL_MASK_SHADOW) ||
+            !IsBane(OriginalOf(spellInfo->Id)))
+            return;
+
+        Aura const* stacks = victim->GetAura(SPELL_ENDLESS_AGONY_STACK, caster->GetGUID());
+        if (!stacks || !IsClauseActive(caster, ENCHANT_ENDLESS_AGONY, CLAUSE_AGONY))
+            return;
+
+        AddPct(takenMod, BaneTakenPct(stacks->GetStackAmount()));
+    }
+}
