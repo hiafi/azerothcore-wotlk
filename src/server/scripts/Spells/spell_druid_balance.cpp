@@ -39,6 +39,7 @@
 #include "Cell.h"
 #include "CellImpl.h"
 #include "DruidMechanics.h"
+#include "EnchantEclipse.h" // Custom: classless enchants W2
 #include "EnchantHarbinger.h" // Custom: classless enchants P1
 #include "GameTime.h"
 #include "GridNotifiers.h"
@@ -899,59 +900,25 @@ class spell_dru_eclipse_balance : public AuraScript
 
         // Checked by id, not family flag - the Starfire cleave (200337) deliberately shares
         // Starfire's bit and must not proc this.
-        bool const isStarfire = spellInfo->Id == Druid::SPELL_STARFIRE;
-        bool const isWrath = spellInfo->Id == Druid::SPELL_WRATH;
-        if (!isStarfire && !isWrath)
+        // Custom: classless enchants W2. The id check (taught twins count as Starfire and Wrath), the 30 s per side and
+        // the one-side-at-a-time rule are the shared trigger's (EnchantEclipse.h), so enchants share the limit.
+        MysticEnchants::Eclipse::Side side;
+        if (!MysticEnchants::Eclipse::SideOf(spellInfo->Id, side))
             return false;
 
-        uint32 const now = GameTime::GetGameTimeMS().count();
-        if (isStarfire && _solarIcdEnd > now)
-            return false;
-        if (isWrath && _lunarIcdEnd > now)
-            return false;
-
-        // Fail if either Eclipse side is already up. Celestial Alignment is not checked.
-        if (target->HasAura(Druid::SPELL_ECLIPSE_SOLAR) || target->HasAura(Druid::SPELL_ECLIPSE_LUNAR))
-            return false;
-
-        return true;
+        return MysticEnchants::Eclipse::CanTrigger(target, side);
     }
 
     void HandleProc(AuraEffect const* aurEff, ProcEventInfo& eventInfo)
     {
         PreventDefaultAction();
 
-        SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
-        bool const isStarfire = spellInfo->Id == Druid::SPELL_STARFIRE;
-        uint32 const triggeredSpell = isStarfire ? Druid::SPELL_ECLIPSE_SOLAR : Druid::SPELL_ECLIPSE_LUNAR;
-
-        Unit* target = GetTarget();
-        target->CastCustomSpell(triggeredSpell, SPELLVALUE_BASE_POINT0, aurEff->GetAmount(), target,
-                                 TRIGGERED_FULL_MASK);
-
-        uint32 const now = GameTime::GetGameTimeMS().count();
-        if (isStarfire)
-            _solarIcdEnd = now + 30000;
-        else
-            _lunarIcdEnd = now + 30000;
-
-        // Balance of Power capstone (talent table 5,2): both effects (EFFECT_0 damage,
-        // EFFECT_1 healing) get the talent rank's own amount - a single-mod CastCustomSpell
-        // call only overrides EFFECT_0 and leaves EFFECT_1 at its static DBC value, so this
-        // needs both SPELLVALUE_BASE_POINT0 and _BASE_POINT1 set together (code review caught
-        // the healing side silently never scaling). Only one rank is ever active at a time.
-        Player* player = target->ToPlayer();
-        AuraEffect const* bop = player->GetAuraEffect(Druid::TALENT_BALANCE_OF_POWER_R2, EFFECT_0);
-        if (!bop)
-            bop = player->GetAuraEffect(Druid::TALENT_BALANCE_OF_POWER_R1, EFFECT_0);
-
-        if (bop)
-        {
-            CustomSpellValues values;
-            values.AddSpellMod(SPELLVALUE_BASE_POINT0, bop->GetAmount());
-            values.AddSpellMod(SPELLVALUE_BASE_POINT1, bop->GetAmount());
-            target->CastCustomSpell(Druid::SPELL_BALANCE_OF_POWER_BUFF, values, target, TRIGGERED_FULL_MASK);
-        }
+        // Custom: classless enchants W2. Starfire enters Solar, Wrath Lunar; the cast with the talent's amount, the
+        // side's 30 s and the Balance of Power capstone (both effects get the talent rank's own amount) are the shared
+        // trigger's (EnchantEclipse.cpp).
+        MysticEnchants::Eclipse::Side side;
+        if (MysticEnchants::Eclipse::SideOf(eventInfo.GetSpellInfo()->Id, side))
+            MysticEnchants::Eclipse::Trigger(GetTarget(), side, aurEff);
     }
 
     void Register() override
@@ -959,10 +926,6 @@ class spell_dru_eclipse_balance : public AuraScript
         DoCheckProc += AuraCheckProcFn(spell_dru_eclipse_balance::CheckProc);
         OnEffectProc += AuraEffectProcFn(spell_dru_eclipse_balance::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
     }
-
-private:
-    uint32 _solarIcdEnd = 0;
-    uint32 _lunarIcdEnd = 0;
 };
 
 // 24905 - Moonkin Form (mana-on-cast proc) - rewrite of stock spell_dru_moonkin_form_passive_proc
