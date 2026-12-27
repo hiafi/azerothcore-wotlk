@@ -30,13 +30,17 @@ SHREDDING_SENTINEL = 0x100               # d2 b8, never carried by any spell (WP
 # Classless enchants W4 (Fury of the Titans): Titanic Strike 227071 and its off-hand strike 227072 only
 # (lib/mystic_enchants_w4/fury_of_the_titans.py TITANIC_STRIKE_MASK_D2).
 TITANIC_STRIKE = 0x100000                # d2 b20
+# Classless enchants W4 (Wind Rager): Wind Strike 227131/227132 and Hurricane Strike 227133/227134, read by nothing
+# (lib/mystic_enchants_w4/wind_rager.py).
+HURRICANE_STRIKE = 0x20000000            # d2 b29
+WIND_STRIKE = 0x40000000                 # d2 b30
 
 # Reserved, not named until a stage takes them (a name here would read as taken):
 #   d2 b4 (0x10)  Colossus Smash debuff, if C1 splits it from the button
 #   d2 b5 (0x20)  Avatar
 #   d2 b6 (0x40)  Skull Banner
 #   d2 b7 (0x80)  the rage-cost group
-# d2 b8-b30 are spare (W0a deleted the P0 spike that held b28-b30); nothing here names them yet. Never d2 b31.
+# d2 b8-b19, b21-b28 are spare (W0a deleted the P0 spike that held b28-b30); nothing here names them yet. Never d2 b31.
 
 # --- "never take" bits (FAMILY-BITS section 3.3; lib/lint.py WARRIOR_FAMILY_RULES bans them on custom carriers) ---
 # d0 b0, b1, b17, b24: Charge's bit (and its readers: Improved Charge, Glyph of Charge, Juggernaut's proc row), the DR
