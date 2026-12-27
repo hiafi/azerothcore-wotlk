@@ -31,7 +31,7 @@ TEST(EnchantBloodForTheBloodGodTest, TheAuraStartsItsIdBlock)
     EXPECT_EQ(BloodForTheBloodGod::SPELL_BLOOD_FOR_THE_BLOOD_GOD_AURA,
               227030u + 20u * (ENCHANT_BLOOD_FOR_THE_BLOOD_GOD - ENCHANT_MASTER_OF_SHADOWS));
     EXPECT_EQ(BloodForTheBloodGod::SPELL_BATHE_IN_BLOOD, 227151u);
-    EXPECT_EQ(BloodForTheBloodGod::SPELL_FAVOUR_OF_THE_SOULFLAYER, 227152u);
+    EXPECT_EQ(BloodForTheBloodGod::SPELL_FAVOR_OF_THE_SOULFLAYER, 227152u);
 }
 
 TEST(EnchantBloodForTheBloodGodTest, OnlyTheThreeFinishersGiveStacks)
@@ -80,14 +80,14 @@ TEST(EnchantBloodForTheBloodGodTest, AtThirtyItCanNoLongerBeRefreshed)
     EXPECT_FALSE(GainRefreshes(12, 0));     // no bleed of yours: nothing
 }
 
-TEST(EnchantBloodForTheBloodGodTest, FavourIsOneStacksWorthTimesTheStacksSpent)
+TEST(EnchantBloodForTheBloodGodTest, FavorIsOneStacksWorthTimesTheStacksSpent)
 {
     using namespace BloodForTheBloodGod;
-    EXPECT_EQ(FavourDamage(100, 1), 100);
-    EXPECT_EQ(FavourDamage(100, 12), 1200);
-    EXPECT_EQ(FavourDamage(100, 30), 3000);
-    EXPECT_EQ(FavourDamage(100, 45), 3000);
-    EXPECT_EQ(FavourDamage(100, 0), 100);
-    EXPECT_EQ(FavourDamage(100, -3), 100);
+    EXPECT_EQ(FavorDamage(100, 1), 100);
+    EXPECT_EQ(FavorDamage(100, 12), 1200);
+    EXPECT_EQ(FavorDamage(100, 30), 3000);
+    EXPECT_EQ(FavorDamage(100, 45), 3000);
+    EXPECT_EQ(FavorDamage(100, 0), 100);
+    EXPECT_EQ(FavorDamage(100, -3), 100);
 }
 }

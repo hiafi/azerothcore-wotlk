@@ -142,7 +142,7 @@ class spell_enchant_bathe_in_blood : public SpellScript
     }
 };
 
-// 51662 - Hunger for Blood: a cast by the player consumes every Bathe in Blood for Favour of the Soulflayer, the stacks
+// 51662 - Hunger for Blood: a cast by the player consumes every Bathe in Blood for Favor of the Soulflayer, the stacks
 // spent passed in its EFFECT_1. A SpellScript beside the stock AuraScript (spell_rog_hunger_for_blood); Hunger for
 // Blood itself is unchanged. Triggered casts spend nothing.
 class spell_enchant_blood_for_the_blood_god_spend : public SpellScript
@@ -152,7 +152,7 @@ class spell_enchant_blood_for_the_blood_god_spend : public SpellScript
     bool Validate(SpellInfo const* /*spellInfo*/) override
     {
         return ValidateSpellInfo({ MysticEnchants::BloodForTheBloodGod::SPELL_BATHE_IN_BLOOD,
-            MysticEnchants::BloodForTheBloodGod::SPELL_FAVOUR_OF_THE_SOULFLAYER });
+            MysticEnchants::BloodForTheBloodGod::SPELL_FAVOR_OF_THE_SOULFLAYER });
     }
 
     void HandleAfterCast()
@@ -172,7 +172,7 @@ class spell_enchant_blood_for_the_blood_god_spend : public SpellScript
 
         CustomSpellValues values;
         values.AddSpellMod(SPELLVALUE_BASE_POINT1, stacks);
-        caster->CastCustomSpell(SPELL_FAVOUR_OF_THE_SOULFLAYER, values, caster, TRIGGERED_FULL_MASK);
+        caster->CastCustomSpell(SPELL_FAVOR_OF_THE_SOULFLAYER, values, caster, TRIGGERED_FULL_MASK);
     }
 
     void Register() override
@@ -181,12 +181,12 @@ class spell_enchant_blood_for_the_blood_god_spend : public SpellScript
     }
 };
 
-// 227152 - Favour of the Soulflayer: only enemies in combat with the caster, so it never pulls a pack standing nearby.
+// 227152 - Favor of the Soulflayer: only enemies in combat with the caster, so it never pulls a pack standing nearby.
 // Its potency is one stack's worth; OnHit (after the done and taken bonuses, before the crit and armor, which apply to
 // the whole hit) multiplies it by the stacks spent.
-class spell_enchant_favour_of_the_soulflayer : public SpellScript
+class spell_enchant_favor_of_the_soulflayer : public SpellScript
 {
-    PrepareSpellScript(spell_enchant_favour_of_the_soulflayer);
+    PrepareSpellScript(spell_enchant_favor_of_the_soulflayer);
 
     int32 _stacks = 0;
 
@@ -209,14 +209,14 @@ class spell_enchant_favour_of_the_soulflayer : public SpellScript
     void HandleHit()
     {
         if (int32 const damage = GetHitDamage())
-            SetHitDamage(MysticEnchants::BloodForTheBloodGod::FavourDamage(damage, _stacks));
+            SetHitDamage(MysticEnchants::BloodForTheBloodGod::FavorDamage(damage, _stacks));
     }
 
     void Register() override
     {
-        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_enchant_favour_of_the_soulflayer::FilterTargets,
+        OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(spell_enchant_favor_of_the_soulflayer::FilterTargets,
             EFFECT_0, TARGET_UNIT_SRC_AREA_ENEMY);
-        OnHit += SpellHitFn(spell_enchant_favour_of_the_soulflayer::HandleHit);
+        OnHit += SpellHitFn(spell_enchant_favor_of_the_soulflayer::HandleHit);
     }
 };
 
@@ -225,5 +225,5 @@ void AddSC_custom_enchant_blood_for_the_blood_god()
     RegisterSpellScript(spell_enchant_blood_for_the_blood_god_enchant);
     RegisterSpellScript(spell_enchant_bathe_in_blood);
     RegisterSpellScript(spell_enchant_blood_for_the_blood_god_spend);
-    RegisterSpellScript(spell_enchant_favour_of_the_soulflayer);
+    RegisterSpellScript(spell_enchant_favor_of_the_soulflayer);
 }

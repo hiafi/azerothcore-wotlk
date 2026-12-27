@@ -65,14 +65,14 @@ class BloodForTheBloodGodTest(unittest.TestCase):
         unsaved = {r["spell_id"] for r in self.reg.custom_attrs if r["attributes"] & kit.ATTR0_CU_AURA_CANNOT_BE_SAVED}
         self.assertEqual(unsaved, {P.SPELL_BLOOD_FOR_THE_BLOOD_GOD_AURA, P.SPELL_BATHE_IN_BLOOD})
 
-    def test_favour_of_the_soulflayer(self):
-        favour = self.spells[P.SPELL_FAVOUR_OF_THE_SOULFLAYER]
-        hit, carrier = favour["effect1"], favour["effect2"]
-        self.assertEqual(favour["school"], PHYSICAL)
+    def test_favor_of_the_soulflayer(self):
+        favor = self.spells[P.SPELL_FAVOR_OF_THE_SOULFLAYER]
+        hit, carrier = favor["effect1"], favor["effect2"]
+        self.assertEqual(favor["school"], PHYSICAL)
         self.assertEqual(hit["type"], SCHOOL_DAMAGE)
         # decision 2: attack power only, 15% per stack
         potency = hit["_potency"]
-        self.assertEqual((potency["total_potency"], potency["kind"]), (P.FAVOUR_POTENCY_PER_STACK, "direct"))
+        self.assertEqual((potency["total_potency"], potency["kind"]), (P.FAVOR_POTENCY_PER_STACK, "direct"))
         self.assertGreater(potency["ap_coefficient"], 0)
         self.assertEqual(potency["sp_coefficient"], 0)
         self.assertEqual((hit["implicit_target_a"], hit["implicit_target_b"], hit["radius_yards"]),
@@ -81,8 +81,11 @@ class BloodForTheBloodGodTest(unittest.TestCase):
         # or the caster would take the OnHit
         self.assertEqual((carrier["type"], carrier["die_sides"], carrier["implicit_target_a"]),
                          (DUMMY_EFFECT, 0, TARGET_SRC_CASTER))
-        self.assertEqual(self.raw(P.SPELL_FAVOUR_OF_THE_SOULFLAYER, "DefenseType"), DMG_CLASS_MELEE)
-        self.assertEqual(self.raw(P.SPELL_FAVOUR_OF_THE_SOULFLAYER, "SpellLevel"), 50)
+        self.assertEqual(self.raw(P.SPELL_FAVOR_OF_THE_SOULFLAYER, "DefenseType"), DMG_CLASS_MELEE)
+        self.assertEqual(self.raw(P.SPELL_FAVOR_OF_THE_SOULFLAYER, "SpellLevel"), 50)
+        # like Dragon Fury 227112: no dodge, parry or block, and no caster procs per enemy hit
+        self.assertTrue(favor["attributes"] & 0x00200000)
+        self.assertTrue(self.raw(P.SPELL_FAVOR_OF_THE_SOULFLAYER, "AttributesEx3") & kit.ATTR3_SUPPRESS_CASTER_PROCS)
 
     def test_class_sets_and_icons(self):
         for spell_id in self.spells:
@@ -91,8 +94,8 @@ class BloodForTheBloodGodTest(unittest.TestCase):
                 self.assertFalse(self.raw(spell_id, f"SpellClassMask_{word}"), spell_id)
             self.assertNotEqual(self.spells[spell_id]["spell_icon_id"], ICE_LANCE_ICON, spell_id)
         self.assertEqual(self.spells[P.SPELL_BATHE_IN_BLOOD]["spell_icon_id"], P.ICON_BATHE_IN_BLOOD)
-        self.assertEqual(self.spells[P.SPELL_FAVOUR_OF_THE_SOULFLAYER]["spell_icon_id"], P.ICON_FAVOUR)
-        self.assertEqual(self.raw(P.SPELL_FAVOUR_OF_THE_SOULFLAYER, "SpellVisualID_1"), P.VISUAL_FAVOUR)
+        self.assertEqual(self.spells[P.SPELL_FAVOR_OF_THE_SOULFLAYER]["spell_icon_id"], P.ICON_FAVOR)
+        self.assertEqual(self.raw(P.SPELL_FAVOR_OF_THE_SOULFLAYER, "SpellVisualID_1"), P.VISUAL_FAVOR)
 
     def test_no_spell_modifies_or_procs_off_other_spells(self):
         self.assertEqual(self.reg.spell_procs, [])
@@ -109,7 +112,7 @@ class BloodForTheBloodGodTest(unittest.TestCase):
     def test_the_bindings(self):
         self.assertEqual(self.scripts, {
             (P.SPELL_BLOOD_FOR_THE_BLOOD_GOD_AURA, "spell_enchant_blood_for_the_blood_god_enchant"),
-            (P.SPELL_FAVOUR_OF_THE_SOULFLAYER, "spell_enchant_favour_of_the_soulflayer"),
+            (P.SPELL_FAVOR_OF_THE_SOULFLAYER, "spell_enchant_favor_of_the_soulflayer"),
             (P.EVISCERATE, "spell_enchant_bathe_in_blood"), (P.ENVENOM, "spell_enchant_bathe_in_blood"),
             (P.DEADLY_THROW, "spell_enchant_bathe_in_blood"),
             (P.HUNGER_FOR_BLOOD, "spell_enchant_blood_for_the_blood_god_spend")})
@@ -134,7 +137,7 @@ class BloodForTheBloodGodTest(unittest.TestCase):
                 text = self.raw(spell_id, column) or ""
                 self.assertLessEqual(len(text), 550, (spell_id, column))
         # the potency text, expanded on attack power
-        for spell_id, column in ((P.SPELL_FAVOUR_OF_THE_SOULFLAYER, "Description_Lang_enUS"),
+        for spell_id, column in ((P.SPELL_FAVOR_OF_THE_SOULFLAYER, "Description_Lang_enUS"),
                                  (P.SPELL_BATHE_IN_BLOOD, "AuraDescription_Lang_enUS"),
                                  (P.SPELL_BLOOD_FOR_THE_BLOOD_GOD_AURA, "Description_Lang_enUS")):
             self.assertIn("$AP", self.raw(spell_id, column), spell_id)
@@ -142,7 +145,7 @@ class BloodForTheBloodGodTest(unittest.TestCase):
 
     def test_the_core_names_the_same_ids(self):
         header = HEADER.read_text()
-        for name in ("SPELL_BLOOD_FOR_THE_BLOOD_GOD_AURA", "SPELL_BATHE_IN_BLOOD", "SPELL_FAVOUR_OF_THE_SOULFLAYER"):
+        for name in ("SPELL_BLOOD_FOR_THE_BLOOD_GOD_AURA", "SPELL_BATHE_IN_BLOOD", "SPELL_FAVOR_OF_THE_SOULFLAYER"):
             self.assertRegex(header, rf"\b{name}\s*=\s*{getattr(P, name)},")
         for name in ("EVISCERATE", "ENVENOM", "DEADLY_THROW", "HUNGER_FOR_BLOOD"):
             self.assertRegex(header, rf"\bSPELL_{name}\s*=\s*{getattr(P, name)},")

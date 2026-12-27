@@ -33,7 +33,7 @@ namespace MysticEnchants::BloodForTheBloodGod
     {
         SPELL_BLOOD_FOR_THE_BLOOD_GOD_AURA  = 227150,   // the enchant
         SPELL_BATHE_IN_BLOOD                = 227151,   // the visible stacks
-        SPELL_FAVOUR_OF_THE_SOULFLAYER      = 227152,   // the hit; EFFECT_1 carries the stacks spent
+        SPELL_FAVOR_OF_THE_SOULFLAYER       = 227152,   // the hit; EFFECT_1 carries the stacks spent
 
         SPELL_EVISCERATE                    = 2098,
         SPELL_ENVENOM                       = 32645,
@@ -82,9 +82,9 @@ namespace MysticEnchants::BloodForTheBloodGod
         return bleeds > 0 && current < MAX_STACKS;
     }
 
-    // Favour of the Soulflayer's hit: its potency is one stack's worth, times the stacks spent (1 to 30). A cast
+    // Favor of the Soulflayer's hit: its potency is one stack's worth, times the stacks spent (1 to 30). A cast
     // without the cast value (a GM's) counts as 1.
-    constexpr int32 FavourDamage(int32 oneStack, int32 stacks)
+    constexpr int32 FavorDamage(int32 oneStack, int32 stacks)
     {
         int32 const spent = stacks < 1 ? 1 : (stacks > MAX_STACKS ? MAX_STACKS : stacks);
         return oneStack * spent;
