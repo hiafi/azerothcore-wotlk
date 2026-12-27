@@ -84,6 +84,16 @@ void AddSC_custom_enchant_legacy_of_the_arcanist();
 void AddSC_custom_enchant_amp_lightning_bolt();
 void AddSC_custom_enchant_amp_exorcism();
 void AddSC_custom_enchant_twins();
+void AddSC_custom_enchant_master_of_shadows();
+void AddSC_custom_enchant_blood_and_guts();
+void AddSC_custom_enchant_fury_of_the_titans();
+void AddSC_custom_enchant_warriors_edge();
+void AddSC_custom_enchant_dragon_warrior();
+void AddSC_custom_enchant_wind_rager();
+void AddSC_custom_enchant_blood_for_the_blood_god();
+void AddSC_custom_enchant_titanic_mutilate();
+void AddSC_custom_enchant_fury_frost();
+void AddSC_custom_enchant_warrior_points();
 
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
@@ -156,4 +166,14 @@ void AddCustomScripts()
     AddSC_custom_enchant_amp_lightning_bolt();
     AddSC_custom_enchant_amp_exorcism();
     AddSC_custom_enchant_twins();
+    AddSC_custom_enchant_master_of_shadows();
+    AddSC_custom_enchant_blood_and_guts();
+    AddSC_custom_enchant_fury_of_the_titans();
+    AddSC_custom_enchant_warriors_edge();
+    AddSC_custom_enchant_dragon_warrior();
+    AddSC_custom_enchant_wind_rager();
+    AddSC_custom_enchant_blood_for_the_blood_god();
+    AddSC_custom_enchant_titanic_mutilate();
+    AddSC_custom_enchant_fury_frost();
+    AddSC_custom_enchant_warrior_points();
 }
