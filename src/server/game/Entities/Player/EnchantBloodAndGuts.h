@@ -30,10 +30,49 @@ namespace MysticEnchants::BloodAndGuts
     // apps/dbc-tools/lib/mystic_enchants_w4/blood_and_guts.py
     enum Spells : uint32
     {
-        SPELL_BLOOD_AND_GUTS_AURA = 227050,
-        SPELL_BLOOD_AND_GUTS_DISEMBOWEL = 227051,  // reserved (W4 WP1): the rogue bleed finisher WP3 builds;
-                                                   // Rogue::IsRogueBleed names it
+        SPELL_BLOOD_AND_GUTS_AURA       = 227050,   // the enchant
+        SPELL_BLOOD_AND_GUTS_DISEMBOWEL = 227051,   // taught: the rogue bleed finisher; Rogue::IsRogueBleed names it
+        SPELL_BLOOD_AND_GUTS_SPLASH     = 227052,   // the Physical splash an Execute on a Disemboweled target sends
+
+        SPELL_EXECUTE_DAMAGE            = 20647,    // Execute's damage (spell_warr_execute_fury casts it)
     };
+
+    // The one clause: teaches Disembowel and makes Execute spend it (needs Execute and a rogue builder).
+    constexpr uint8 CLAUSE = 1;
+
+    constexpr uint8 MAX_COMBO_POINTS = 5;
+    constexpr int32 SPLASH_PCT = 50;            // [start] of the Execute hit
+    constexpr uint32 SPLASH_TARGETS = 5;        // other enemies
+    constexpr float SPLASH_RADIUS = 8.0f;       // yards around the Execute's target
+
+    // ---- pure rules ----
+
+    // Disembowel's tick: its potency is one combo point's worth, so the tick is that times the points spent, 1 to 5.
+    // A cast always spends at least 1 (the core's finisher check); a calculation without points (an aura added by a
+    // GM) counts as 1.
+    constexpr int32 TickAmount(int32 onePoint, uint8 points)
+    {
+        uint8 const spent = points < 1 ? 1 : (points > MAX_COMBO_POINTS ? MAX_COMBO_POINTS : points);
+        return onePoint * int32(spent);
+    }
+
+    // The splash value: SPLASH_PCT of the Execute hit (after the caster's done bonuses and the main target's taken
+    // modifiers, before armor and the crit) with the main target's taken modifiers divided out (`taken`, their
+    // multiplier, 1 = none); each splash target applies its own. 0 when there is nothing to send.
+    constexpr int32 SplashValue(int32 executeHit, float taken)
+    {
+        if (executeHit <= 0 || taken <= 0.0f)
+            return 0;
+
+        float const share = float(executeHit) / taken * float(SPLASH_PCT) / 100.0f;
+        return share >= 1.0f ? int32(share + 0.5f) : 0;
+    }
+
+    // How many of the enemies found near the target are hit: at most SPLASH_TARGETS.
+    constexpr uint32 SplashCount(uint32 found)
+    {
+        return found < SPLASH_TARGETS ? found : SPLASH_TARGETS;
+    }
 }
 
 #endif

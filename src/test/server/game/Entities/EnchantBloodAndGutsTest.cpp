@@ -36,4 +36,41 @@ TEST(EnchantBloodAndGutsTest, DisembowelIsTheSecondSpellOfTheBlock)
 {
     EXPECT_EQ(BloodAndGuts::SPELL_BLOOD_AND_GUTS_DISEMBOWEL, BloodAndGuts::SPELL_BLOOD_AND_GUTS_AURA + 1u);
 }
+
+TEST(EnchantBloodAndGutsTest, TheSplashIsTheThirdSpellOfTheBlock)
+{
+    EXPECT_EQ(BloodAndGuts::SPELL_BLOOD_AND_GUTS_SPLASH, BloodAndGuts::SPELL_BLOOD_AND_GUTS_AURA + 2u);
+    EXPECT_EQ(BloodAndGuts::SPELL_EXECUTE_DAMAGE, 20647u);
+}
+
+TEST(EnchantBloodAndGutsTest, TheTickIsOnePointTimesThePointsSpent)
+{
+    EXPECT_EQ(BloodAndGuts::TickAmount(100, 1), 100);
+    EXPECT_EQ(BloodAndGuts::TickAmount(100, 3), 300);
+    EXPECT_EQ(BloodAndGuts::TickAmount(100, 5), 500);
+    // No points (a GM aura) counts as 1; more than 5 (never by a cast) is capped at 5.
+    EXPECT_EQ(BloodAndGuts::TickAmount(100, 0), 100);
+    EXPECT_EQ(BloodAndGuts::TickAmount(100, 7), 500);
+}
+
+TEST(EnchantBloodAndGutsTest, TheSplashIsHalfTheHitWithoutTheMainTargetsTakenModifiers)
+{
+    EXPECT_EQ(BloodAndGuts::SplashValue(1000, 1.0f), 500);
+    // The main target takes 25% more (a debuff): divided out before the half.
+    EXPECT_EQ(BloodAndGuts::SplashValue(1250, 1.25f), 500);
+    // The main target takes 50% less: the splash is not cut by it.
+    EXPECT_EQ(BloodAndGuts::SplashValue(500, 0.5f), 500);
+    EXPECT_EQ(BloodAndGuts::SplashValue(0, 1.0f), 0);
+    EXPECT_EQ(BloodAndGuts::SplashValue(1000, 0.0f), 0);
+    EXPECT_EQ(BloodAndGuts::SplashValue(1, 1.0f), 0);
+}
+
+TEST(EnchantBloodAndGutsTest, AtMostFiveOtherEnemies)
+{
+    EXPECT_EQ(BloodAndGuts::SplashCount(0), 0u);
+    EXPECT_EQ(BloodAndGuts::SplashCount(3), 3u);
+    EXPECT_EQ(BloodAndGuts::SplashCount(5), 5u);
+    EXPECT_EQ(BloodAndGuts::SplashCount(12), 5u);
+    EXPECT_FLOAT_EQ(BloodAndGuts::SPLASH_RADIUS, 8.0f);
+}
 }

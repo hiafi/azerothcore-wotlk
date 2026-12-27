@@ -215,12 +215,13 @@ wound_poison_13218 = spell(
         'the bonus; effect2 ap_potency 10 direct, time_basis_ms 1500 (the potency row stays on effect_index '
         '1); effect3 aura 197 untouched; range 100 (the RangeIndex 2 / 5 yd raw key is gone: a script-cast '
         'payload is range-checked even when triggered, handoff C4); SpellClassMask_2 keeps d1 b19. '
+        'Classless enchants W4 (Blood and Guts): the aura-271 reader mask is now WOUND_BLEED_READ_W4 (S2\'s + Disembowel d2 b25, 227051). '
         'rogue-rework S2a A2: the aura-271 reader mask is now WOUND_BLEED_READ_S2 (S1\'s + Hemorrhage d2 b12: the bleed 204160 and its tick 204161). '
         'rogue-rework S1a A2: the aura-271 reader mask is now WOUND_BLEED_READ_S1 (Rupture + Garrote d0, Doomblade d2 b11: '
         'the Doomblade bleed 203829 and its tick 203830 take the bonus); spell_rog_wound_poison_mastery adds WOUND_MASTERY_PCT % of Mastery '
         'to eff0 when the caster holds the Improved Poisons capstone 14115.'
     ),
-    raw_overrides={'AttributesEx': 136, 'AttributesEx2': 16777216, 'AttributesEx3': 131200, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': "Taking more damage from the rogue's bleeds.", 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Deals {pot2} Nature damage and wounds the target for $13218d, causing the rogue's bleeds to deal $13218s1% more damage to it.", **m.read_mask_keys(0, m.WOUND_BLEED_READ_S2), 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 32768, 'SpellClassMask_1': m.WOUND_POISON, 'SpellClassMask_2': m.POISON_GROUP, 'SpellClassSet': 8, 'SpellLevel': 32, 'SpellVisualID_1': 5100},
+    raw_overrides={'AttributesEx': 136, 'AttributesEx2': 16777216, 'AttributesEx3': 131200, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': "Taking more damage from the rogue's bleeds.", 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': "Deals {pot2} Nature damage and wounds the target for $13218d, causing the rogue's bleeds to deal $13218s1% more damage to it.", **m.read_mask_keys(0, m.WOUND_BLEED_READ_W4), 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 32768, 'SpellClassMask_1': m.WOUND_POISON, 'SpellClassMask_2': m.POISON_GROUP, 'SpellClassSet': 8, 'SpellLevel': 32, 'SpellVisualID_1': 5100},
 )
 
 

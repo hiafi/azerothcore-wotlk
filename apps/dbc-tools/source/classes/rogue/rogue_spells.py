@@ -1963,10 +1963,11 @@ hunger_for_blood_51662 = spell(
     notes=(
         'pulled from existing data'
         "rogue-rework S1a A4 (section 10.5): self buff 10 s, pct ACTIVATION_TIME -50 on HUNGER_FOR_BLOOD_READ, Dispel Enrage kept, off the GCD (0 / 0), no cost, 120 s cooldown, no DUMMY, no TargetAuraState, visible with the doc's aura text. "
-        "S2a A4 (R7): reader mask = HUNGER_FOR_BLOOD_READ_S2 (d2 += b12, the Hemorrhage bleed) through m.read_mask_keys(0, ...)."
+        "S2a A4 (R7): reader mask = HUNGER_FOR_BLOOD_READ_S2 (d2 += b12, the Hemorrhage bleed) through m.read_mask_keys(0, ...). "
+        "Classless enchants W4 (Blood and Guts): reader mask = HUNGER_FOR_BLOOD_READ_W4 (d2 += b25, Disembowel 227051)."
         " Duration 10 s -> 20 s (2026-11-29, gear-scaling GS5 C1, user ruling: Assassination Cooldown Haste levers A + C (Toxic Blade 30% for 10 sec with Shiv on cooldown, Hunger for Blood 20 sec, Kingsbane x1.5; FERAL-ASSA-CDH.md), paid for by Envenom x0.75, Mutilate 115% -> 90% and Vile Poisons 10/15/20%)."
     ),
-    raw_overrides={'AttributesEx': 1056, 'AttributesEx3': 64, 'AttributesEx6': 4, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Enraged. Your poisons and bleeds deal damage faster.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Enrages you, causing the periodic damage of your poisons and bleeds to tick twice as fast for $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, **m.read_mask_keys(0, m.HUNGER_FOR_BLOOD_READ_S2), 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712172, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'SpellClassMask_2': 16777216, 'SpellClassSet': 8, 'SpellVisualID_1': 11821, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
+    raw_overrides={'AttributesEx': 1056, 'AttributesEx3': 64, 'AttributesEx6': 4, 'AuraDescription_Lang_Mask': 16712190, 'AuraDescription_Lang_enUS': 'Enraged. Your poisons and bleeds deal damage faster.', 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Enrages you, causing the periodic damage of your poisons and bleeds to tick twice as fast for $d.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, **m.read_mask_keys(0, m.HUNGER_FOR_BLOOD_READ_W4), 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712172, 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'SpellClassMask_2': 16777216, 'SpellClassSet': 8, 'SpellVisualID_1': 11821, 'StartRecoveryCategory': 0, 'StartRecoveryTime': 0},
 )
 
 scripted_by(hunger_for_blood_51662, 'spell_rog_hunger_for_blood')

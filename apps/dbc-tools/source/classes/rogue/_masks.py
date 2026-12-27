@@ -338,3 +338,11 @@ FORBIDDEN_BETWEEN_THE_EYES_D0 = EVISCERATE                 # never d0 b17 on 203
 # Never on a copy or triggered strike (203986, 203988, 203991-203995, 57841, 57842): Sinister Strike's identity, Pistol
 # Shot's identity, the direct-builder group.
 FORBIDDEN_COPY_S3 = (SINISTER_STRIKE, 0, PISTOL_SHOT | DIRECT_BUILDER_GROUP)
+
+# --- W4 (classless enchants, Blood and Guts): Disembowel 227051's identity bit, read by Hunger for Blood and Wound
+# Poison only (d2 b25: no other carrier, reader or proc row, census-w4 D section 4) ---
+DISEMBOWEL = 0x2000000                     # d2 b25
+DISEMBOWEL_CLASS = (0, 0, DISEMBOWEL | FINISHER_GROUP)
+HUNGER_FOR_BLOOD_READ_W4 = (
+    HUNGER_FOR_BLOOD_READ_S2[0], HUNGER_FOR_BLOOD_READ_S2[1], HUNGER_FOR_BLOOD_READ_S2[2] | DISEMBOWEL)
+WOUND_BLEED_READ_W4 = (WOUND_BLEED_READ_S2[0], WOUND_BLEED_READ_S2[1], WOUND_BLEED_READ_S2[2] | DISEMBOWEL)
