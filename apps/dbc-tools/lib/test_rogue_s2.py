@@ -129,6 +129,8 @@ COMPOSITES = {
     "MOMA_READ": (0x20000, 0x40109, 0x1A0580),
     "HUNGER_FOR_BLOOD_READ_S2": (0x110100, 0, 0x1A00),
     "WOUND_BLEED_READ_S2": (0x100100, 0, 0x1800),
+    "HUNGER_FOR_BLOOD_READ_W4": (0x110100, 0, 0x2001A00),     # classless enchants W4: + Disembowel d2 b25
+    "WOUND_BLEED_READ_W4": (0x100100, 0, 0x2001800),
     "FIND_WEAKNESS_READ_S2": (0x100, 0xC0100, 0x1E0780),
     "MOMA_READ_S3": (0x20000, 0x40109, 0x1A85A0),                       # S3 (U65): + Between the Eyes, Blade Rush
     "FIND_WEAKNESS_READ_S3": (0x100, 0xC0100, 0x1E87A0),
@@ -160,8 +162,8 @@ READERS = (
     + [(i, 2, "DEADLINESS_DOT_READ", AURA_PCT, OP["DOT"]) for i in (30902, 30903, 30904)]
     + [(i, 1, "SERRATED_BLADES_DOT_READ", AURA_PCT, OP["DOT"]) for i in (14171, 14172, 14173)]
     + [(MOMA_BUFF, 1, "MOMA_READ_S3", AURA_FLAT, OP["CRIT"]),
-       (HFB, 1, "HUNGER_FOR_BLOOD_READ_S2", AURA_PCT, OP["ACTIVATION"]),
-       (WOUND, 1, "WOUND_BLEED_READ_S2", 271, None)]
+       (HFB, 1, "HUNGER_FOR_BLOOD_READ_W4", AURA_PCT, OP["ACTIVATION"]),
+       (WOUND, 1, "WOUND_BLEED_READ_W4", 271, None)]
     + [(i, 1, "FIND_WEAKNESS_READ_S3", AURA_FLAT, OP["CRIT"]) for i in (31234, 31235, 31236)]
 )
 # effects that must read NO mask at all (stale twins cleared): (spell id, effect 1-based)

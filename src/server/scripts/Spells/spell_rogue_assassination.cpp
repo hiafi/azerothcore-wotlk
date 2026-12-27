@@ -28,6 +28,7 @@
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "ItemTemplate.h"
+#include "MysticEnchants.h" // Custom: classless enchants W4, OriginalOf (Titanic Mutilate)
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "RogueMechanics.h"
@@ -52,6 +53,7 @@ namespace
     // (Rogue::ResolveDualStrike), so no talent proc may fire from a hand.
     bool IsMutilateHand(uint32 spellId)
     {
+        spellId = MysticEnchants::OriginalOf(spellId); // Custom: W4, Titanic Mutilate's strike counts as a hand
         return spellId == RogueData::SPELL_MUTILATE_MH || spellId == RogueData::SPELL_MUTILATE_OH;
     }
 

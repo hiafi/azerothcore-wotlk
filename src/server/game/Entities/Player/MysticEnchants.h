@@ -120,6 +120,17 @@ namespace MysticEnchants
         ENCHANT_LEGACY_OF_THE_ARCANIST  = 46,
         ENCHANT_AMP_LIGHTNING_BOLT      = 47,
         ENCHANT_AMP_EXORCISM            = 48,
+        // Classless enchants W4 (apps/dbc-tools/lib/mystic_enchants_w4/): the melee wave's batch 4, seven engines, then
+        // the two epics
+        ENCHANT_MASTER_OF_SHADOWS       = 49,
+        ENCHANT_BLOOD_AND_GUTS          = 50,
+        ENCHANT_FURY_OF_THE_TITANS      = 51,
+        ENCHANT_WARRIORS_EDGE           = 52,
+        ENCHANT_DRAGON_WARRIOR          = 53,
+        ENCHANT_WIND_RAGER              = 54,
+        ENCHANT_BLOOD_FOR_THE_BLOOD_GOD = 55,
+        ENCHANT_TITANIC_MUTILATE        = 56,
+        ENCHANT_FURY_FROST              = 57,
     };
 
     // The Evoker's clauses (1-based, the order of the definitions and of the mask bits).

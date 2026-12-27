@@ -230,8 +230,10 @@ def check_payload_effects(rows: dict[int, dict]) -> list[str]:
         if _i(w, "EffectAura_1") != 271 or _i(w, "EffectBasePoints_1") != 19:
             bad.append(f"13218: effect 1 aura/base {w.get('EffectAura_1')}/{w.get('EffectBasePoints_1')}, expected 271/19")
         # S1 widens the reader by Doomblade's d2 b11 (WOUND_BLEED_READ_S1); the RG0a part (Rupture | Garrote) must stay.
-        if effect_mask(w, 1) not in ((0x100100, 0, 0), (0x100100, 0, 0x800), (0x100100, 0, 0x1800)):   # + S2 d2 b12 (Hemorrhage)
-            bad.append(f"13218: EffectSpellClassMaskA {_hex(effect_mask(w, 1))}, expected (0x100100, 0x0, 0x0 / 0x800 / 0x1800)")
+        if effect_mask(w, 1) not in ((0x100100, 0, 0), (0x100100, 0, 0x800), (0x100100, 0, 0x1800),
+                                  (0x100100, 0, 0x2001800)):   # + S2 d2 b12 (Hemorrhage), W4 d2 b25 (Disembowel)
+            bad.append(f"13218: EffectSpellClassMaskA {_hex(effect_mask(w, 1))}, "
+                       "expected (0x100100, 0x0, 0x0 / 0x800 / 0x1800 / 0x2001800)")
         for i in (1, 2, 3):
             if _i(w, f"EffectAura_{i}") == 118:
                 bad.append(f"13218: effect {i} still carries aura 118")

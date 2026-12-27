@@ -17,6 +17,7 @@
 
 #include "RogueMechanics.h"
 #include "DataMap.h"
+#include "EnchantBloodAndGuts.h" // Custom: classless enchants W4, Disembowel in IsRogueBleed
 #include "GameTime.h"
 #include "Group.h"
 #include "GroupReference.h"
@@ -27,6 +28,7 @@
 #include "Map.h"
 #include "MotionMaster.h"
 #include "MoveSpline.h"
+#include "MysticEnchants.h" // Custom: classless enchants W4, OriginalOf (Titanic Mutilate)
 #include "ObjectAccessor.h"
 #include "ObjectGuid.h"
 #include "Player.h"
@@ -198,7 +200,7 @@ namespace
     // The stamped parent a recorded strike belongs to, 0 for anything else.
     uint32 GetStrikeParent(uint32 spellId)
     {
-        switch (spellId)
+        switch (MysticEnchants::OriginalOf(spellId)) // Custom: W4, Titanic Mutilate counts as Mutilate
         {
             case RogueData::SPELL_MUTILATE_MH:
             case RogueData::SPELL_MUTILATE_OH:
@@ -1014,7 +1016,7 @@ namespace
     // Maneuvers' strike is a triggered area hit and rolls no Hack and Slash).
     bool IsDualStrikeHand(uint32 spellId)
     {
-        switch (spellId)
+        switch (MysticEnchants::OriginalOf(spellId)) // Custom: W4, Titanic Mutilate counts as Mutilate
         {
             case 5374:
             case 27576:
@@ -1195,7 +1197,8 @@ namespace Rogue
 
             // 3a'. Triggered casts roll nothing, except the allow-listed halves above.
             if (spell->IsTriggered() &&
-                std::find(std::begin(TRIGGERED_ROLLERS), std::end(TRIGGERED_ROLLERS), spellInfo->Id) ==
+                std::find(std::begin(TRIGGERED_ROLLERS), std::end(TRIGGERED_ROLLERS),
+                    MysticEnchants::OriginalOf(spellInfo->Id)) == // Custom: W4, Titanic Mutilate's strike
                     std::end(TRIGGERED_ROLLERS))
                 return false;
 
@@ -1464,14 +1467,15 @@ namespace Rogue
                 UpdatePreyCritDebuff(rogue, explicitTarget);
 
         // The once-per-cast stamp: a fresh record, before the hands' (or the missile's) hits can reach it.
-        switch (spellInfo->Id)
+        switch (MysticEnchants::OriginalOf(spellInfo->Id)) // Custom: W4, Titanic Mutilate counts as Mutilate
         {
             case RogueData::SPELL_MUTILATE:
             case RogueData::SPELL_KINGSBANE:
             case FAN_OF_KNIVES_SPELL_ID:
             {
                 StrikeCastRecord& record =
-                    rogue->CustomData.GetDefault<StrikeCastState>(STRIKE_CAST_STATE_KEY)->byParent[spellInfo->Id];
+                    rogue->CustomData.GetDefault<StrikeCastState>(STRIKE_CAST_STATE_KEY)->byParent[
+                        MysticEnchants::OriginalOf(spellInfo->Id)]; // Custom: W4, keyed as Mutilate
                 record = StrikeCastRecord();
                 record.target = spell->m_targets.GetUnitTargetGUID();
 
@@ -1678,6 +1682,7 @@ namespace Rogue
             case RogueData::SPELL_DOOMBLADE_TICK:
             case RogueData::SPELL_HEMORRHAGE_BLEED:
             case RogueData::SPELL_HEMORRHAGE_TICK:
+            case MysticEnchants::BloodAndGuts::SPELL_BLOOD_AND_GUTS_DISEMBOWEL: // Custom: classless enchants W4
                 return true;
             default:
                 return false;
@@ -2668,7 +2673,8 @@ namespace Rogue
         // U54 (b): a damage hit of the stamped builder (or of its dual-strike hands) landed: at 5 points nothing rises,
         // so this flag is what tells the stamp's event the gain was granted.
         if (BuilderStamp* stamp = rogue->CustomData.Get<BuilderStamp>(BUILDER_STAMP_KEY))
-            if (stamp->live && (stamp->spellId == spellInfo->Id || GetStrikeParent(spellInfo->Id) == stamp->spellId))
+            if (stamp->live && (stamp->spellId == spellInfo->Id || // Custom: W4, a twin's stamp matches as Mutilate
+                GetStrikeParent(spellInfo->Id) == MysticEnchants::OriginalOf(stamp->spellId)))
                 stamp->landed = true;
 
         // Blade Twisting: the five named casts' own ids only (copies, the second strike and the extra shots carry

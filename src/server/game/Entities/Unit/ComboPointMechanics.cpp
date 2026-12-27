@@ -44,6 +44,7 @@
  */
 
 #include "Duration.h"
+#include "EnchantWarriorPoints.h" // Custom: classless enchants W4, warrior points follow the player
 #include "ObjectAccessor.h"
 #include "SharedDefines.h"
 #include "Unit.h"
@@ -51,6 +52,8 @@
 
 bool Unit::KeepsComboPointsOnSelf() const
 {
+    if (MysticEnchants::WarriorPoints::IsActive(this)) // Custom: classless enchants W4, decision 4b
+        return true;
     // A Classless Hero keeps them when it knows a rogue kit or a druid form (custom_hero_class.cpp).
     return IsPlayer() && (IsClass(CLASS_ROGUE, CLASS_CONTEXT_ABILITY) || IsClass(CLASS_DRUID, CLASS_CONTEXT_ABILITY));
 }
