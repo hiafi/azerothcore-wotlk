@@ -22,6 +22,7 @@ from lib import mystic_enchants_types as T  # noqa: E402
 from lib import test_id_blocks as id_blocks  # noqa: E402
 from lib.dsl import registry  # noqa: E402
 from lib.mystic_enchants_w4 import blood_and_guts as P  # noqa: E402
+from lib.mystic_enchants_w4 import blood_for_the_blood_god as BB  # noqa: E402
 from source.classes.rogue import _masks as m  # noqa: E402
 
 IDS = source.load_ids(TOOL_ROOT / "source" / "ids.yaml")
@@ -183,6 +184,9 @@ class BloodAndGutsTest(unittest.TestCase):
         self.assertEqual(len(set(icons)), 3)
         self.assertNotIn(ICE_LANCE_ICON, icons)
         self.assertNotIn(self.rupture["spell_icon_id"], icons)
+        # no W4 enchant's icon and not Bathe in Blood's (Blood for the Blood God's 2774 and 2957)
+        for other in (BB.ICON_ENCHANT, BB.ICON_BATHE_IN_BLOOD, BB.ICON_FAVOR):
+            self.assertNotIn(other, (P.ICON_DISEMBOWEL, P.ICON_SPLASH))
 
     @unittest.skipUnless(SPELL_ICON_DBC.exists(), "the full SpellIcon.dbc is in the main checkout")
     def test_the_enchant_texture_is_its_icon(self):
@@ -220,7 +224,9 @@ class BloodAndGutsTest(unittest.TestCase):
     def test_the_clause_key_ability_first(self):
         (enchant,) = P.ENCHANTS
         (clause,) = enchant.clauses
-        self.assertEqual(clause.requires, T.all_of(P.EXECUTE, T.any_of(P.SINISTER_STRIKE, P.BACKSTAB, P.MUTILATE)))
+        # ruling B: a warrior's points count too (Fury of the Titans 51 or Warrior's Edge 52 slotted)
+        self.assertEqual(clause.requires, T.all_of(P.EXECUTE, T.any_of(P.SINISTER_STRIKE, P.BACKSTAB, P.MUTILATE,
+                                                                       T.enchant_on(51), T.enchant_on(52))))
         self.assertEqual(P.CLAUSE, 1)
         self.assertNotIn("Requires", clause.text)
         for number in ("50%", "5 other enemies", "8 yards", "6 sec"):

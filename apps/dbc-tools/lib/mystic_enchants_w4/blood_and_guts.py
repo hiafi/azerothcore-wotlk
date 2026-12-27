@@ -17,7 +17,9 @@ enemies within 8 yards, and grants Remorseless Attacks if you know the talent.
 
 from __future__ import annotations
 
-from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of, any_of, taught_spell
+from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of, any_of, enchant_on, taught_spell
+from lib.mystic_enchants_w4.fury_of_the_titans import ENCHANT_FURY_OF_THE_TITANS
+from lib.mystic_enchants_w4.warriors_edge import ENCHANT_WARRIORS_EDGE
 
 ENCHANT_BLOOD_AND_GUTS = 50
 SPELL_BLOOD_AND_GUTS_AURA = 227050
@@ -52,8 +54,8 @@ SPLASH_RADIUS = 8                   # yards around the Execute's target
 
 # SpellIcon.dbc ids and texture paths (stock icons).
 ICON_ENCHANT, TEXTURE = 2237, 'Interface\\Icons\\Ability_Rogue_Disembowel'
-ICON_DISEMBOWEL = 2774      # Ability_Warrior_BloodBath (no player spell uses it)
-ICON_SPLASH = 2957          # Ability_Rogue_BloodSplatter
+ICON_DISEMBOWEL = 494       # Ability_Druid_Disembowel (no enchant's icon; no core icon check reads it)
+ICON_SPLASH = 2725          # Spell_DeathKnight_BloodBoil (Bathe in Blood keeps 2957)
 
 TEXT = (
     f'Teaches you Disembowel: a finishing move that makes the target bleed for Physical damage over '
@@ -68,7 +70,11 @@ ENCHANTS: tuple[Enchant, ...] = (
         aura=SPELL_BLOOD_AND_GUTS_AURA, icon=TEXTURE,
         clauses=(
             # One clause: Disembowel is only worth taking for its Execute (the spec's "Needs: Execute; combo points").
-            Clause(TEXT, all_of(EXECUTE, any_of(SINISTER_STRIKE, BACKSTAB, MUTILATE))),
+            # The points come from a rogue builder or a warrior one (Fury of the Titans or Warrior's Edge slotted:
+            # Heroic Strike, Mortal Strike and Slam build them; W4 ruling B).
+            Clause(TEXT, all_of(EXECUTE, any_of(SINISTER_STRIKE, BACKSTAB, MUTILATE,
+                                                enchant_on(ENCHANT_FURY_OF_THE_TITANS),
+                                                enchant_on(ENCHANT_WARRIORS_EDGE)))),
         ),
     ),
 )

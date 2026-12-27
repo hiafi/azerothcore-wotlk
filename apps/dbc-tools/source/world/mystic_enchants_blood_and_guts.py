@@ -27,7 +27,8 @@ from source.classes.rogue import _masks as m
 FAMILY_ROGUE = 8
 MECHANIC_BLEED = 15
 TARGET_UNIT_TARGET_ENEMY = 6
-RANGE_ANY = 50000.0                 # script-cast on a unit up to 8 yd past the target: a spell without a range gets none
+RANGE_ANY = 50000.0                 # script-cast on a unit up to 8 yd past the target (a spell without a range gets
+                                    # none)
 LINE_ROGUE_ASSASSINATION = 253      # write_class_advancement.SPEC_SKILL_LINES
 
 # Rupture 1943's columns (source/classes/rogue/rogue_spells.py).
@@ -60,9 +61,9 @@ disembowel_227051 = spell(
     notes='Classless enchants W4, Blood and Guts: taught while the enchant is on; cast only while its clause is usable '
           '(spell_custom_disembowel). A rogue finishing move and bleed: 20 attack power potency per combo point over 6 '
           'sec (3 ticks of 2 sec; the tick potency is one point\'s worth and the script multiplies it by the points '
-          'spent), 25 energy, Rupture 1943\'s range, weapon, attributes, GCD and look. Family 8 with the finisher group '
-          'd2 b18 and its own d2 b25 (Hunger for Blood 51662 and Wound Poison 13218 read it); Rogue::IsRogueBleed '
-          'names it. An Execute on its target spends it (spell_custom_blood_and_guts_execute).',
+          'spent), 25 energy, Rupture 1943\'s range, weapon, attributes, GCD and look. Family 8 with the finisher '
+          'group d2 b18 and its own d2 b25 (Hunger for Blood 51662 and Wound Poison 13218 read it); '
+          'Rogue::IsRogueBleed names it. An Execute on its target spends it (spell_custom_blood_and_guts_execute).',
     raw_overrides=kit_raw(
         'Finishing move that disembowels the target, causing {pot1.total} Physical damage over $d for each combo '
         'point.',
