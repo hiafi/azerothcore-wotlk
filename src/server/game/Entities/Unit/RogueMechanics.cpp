@@ -17,6 +17,7 @@
 
 #include "RogueMechanics.h"
 #include "DataMap.h"
+#include "EnchantBloodAndGuts.h" // Custom: classless enchants W4, Disembowel in IsRogueBleed
 #include "GameTime.h"
 #include "Group.h"
 #include "GroupReference.h"
@@ -1678,6 +1679,7 @@ namespace Rogue
             case RogueData::SPELL_DOOMBLADE_TICK:
             case RogueData::SPELL_HEMORRHAGE_BLEED:
             case RogueData::SPELL_HEMORRHAGE_TICK:
+            case MysticEnchants::BloodAndGuts::SPELL_BLOOD_AND_GUTS_DISEMBOWEL: // Custom: classless enchants W4
                 return true;
             default:
                 return false;
