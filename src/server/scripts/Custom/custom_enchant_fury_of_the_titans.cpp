@@ -41,7 +41,7 @@ namespace
     }
 
     // The core takes the points in the cast's finish phase, after every target's hit and after the off-hand strike
-    // the main hand's AfterHit casts, so both strikes read them on the caster (Elemental Destruction's rule).
+    // the main hand's OnCast casts, so both strikes read them on the caster (Elemental Destruction's rule).
     void RaiseForPoints(SpellScript* script, Unit* caster)
     {
         if (!caster || !script->GetHitDamage())
@@ -53,8 +53,9 @@ namespace
 }
 
 // 227071 - Titanic Strike: a warrior finisher (the core needs 1 point on the target and spends them). The main-hand
-// strike is raised by 20% per point; a landed hit casts the off-hand strike 227072 when an off-hand weapon is wielded
-// and sets Titanic Momentum to 3 stacks. A miss, dodge or parry does neither, and the core keeps the points.
+// strike is raised by 20% per point. The cast itself (OnCast, before the main hand rolls and before the finish phase
+// takes the points) casts the off-hand strike 227072 when an off-hand weapon is wielded and sets Titanic Momentum to 3
+// stacks: each hand rolls its own hit, so a main-hand miss, dodge or parry still gives the off hand and Momentum.
 class spell_custom_titanic_strike : public SpellScript
 {
     PrepareSpellScript(spell_custom_titanic_strike);
@@ -76,11 +77,11 @@ class spell_custom_titanic_strike : public SpellScript
         RaiseForPoints(this, GetCaster());
     }
 
-    void HandleAfterHit()
+    void HandleOnCast()
     {
         Player* player = GetCaster()->ToPlayer();
-        Unit* target = GetHitUnit();
-        if (!player || !target)
+        Unit* target = GetExplTargetUnit();
+        if (!player || !target || target == player)
             return;
 
         // The Rampage shape: the off-hand strike rows skip the cast-time weapon check (EquippedItemClass -1), so no
@@ -100,11 +101,11 @@ class spell_custom_titanic_strike : public SpellScript
         OnCheckCast += SpellCheckCastFn(spell_custom_titanic_strike::HandleCheckCast);
         OnEffectHitTarget += SpellEffectFn(spell_custom_titanic_strike::HandleHit, EFFECT_0,
             SPELL_EFFECT_WEAPON_PERCENT_DAMAGE);
-        AfterHit += SpellHitFn(spell_custom_titanic_strike::HandleAfterHit);
+        OnCast += SpellCastFn(spell_custom_titanic_strike::HandleOnCast);
     }
 };
 
-// 227072 - Titanic Strike (off hand): cast inside the main hand's AfterHit, before the finisher's points are spent.
+// 227072 - Titanic Strike (off hand): cast inside the main hand's OnCast, before the finisher's points are spent.
 class spell_custom_titanic_strike_off_hand : public SpellScript
 {
     PrepareSpellScript(spell_custom_titanic_strike_off_hand);

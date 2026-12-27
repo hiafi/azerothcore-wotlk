@@ -69,10 +69,11 @@ namespace MysticEnchants::WarriorPoints
     }
 
     // The points one landed hit awards. The hook runs once per hit, not once per enchant, so both enchants slotted
-    // still give POINTS_PER_HIT (decision 4a: "slotting both gives 1 point per hit, not 2").
-    constexpr uint8 PointsForHit(uint32 originalId, bool furyBuilderActive, bool edgeActive)
+    // still give POINTS_PER_HIT (decision 4a: "slotting both gives 1 point per hit, not 2"). A hit of a cast that spent
+    // a Titanic Momentum stack (`stackPaid`) gives none: the stack's point replaces the builder point (W4 ruling A).
+    constexpr uint8 PointsForHit(uint32 originalId, bool furyBuilderActive, bool edgeActive, bool stackPaid = false)
     {
-        return IsBuilder(originalId) && EitherActive(furyBuilderActive, edgeActive) ? POINTS_PER_HIT : 0;
+        return !stackPaid && IsBuilder(originalId) && EitherActive(furyBuilderActive, edgeActive) ? POINTS_PER_HIT : 0;
     }
 
     // Unit::KeepsComboPointsOnSelf with the enchants (decision 4b): a player keeps its points across targets when it

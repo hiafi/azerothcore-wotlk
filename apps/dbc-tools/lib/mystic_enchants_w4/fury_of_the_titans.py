@@ -10,9 +10,10 @@ Spells 227070-227089 (`reservations.mystic_enchants_2`).
 Titanic Strike is a new warrior finisher (family 4, AttributesEx FINISHING_MOVE_DAMAGE): it needs 1 combo point on
 its target and the core spends them (decision 4 B). It strikes with the main hand, and with the off hand when one is
 wielded (the Rampage shape: a hidden off-hand strike cast by the script). Each strike's weapon percent is one base
-(80%) and the script raises it by 20% per point. A landed Titanic Strike sets Titanic Momentum to 3 stacks; each other
-direct warrior ability (family 4, not triggered, `Warrior::IsStrikeCast`) spends one: 15% more damage for that press
-and 1 combo point (`WarriorPoints::AwardPoints`). Clause 2, the builder, is WP1's (EnchantWarriorPoints.h).
+(80%) and the script raises it by 20% per point. A Titanic Strike cast sets Titanic Momentum to 3 stacks, hit or miss;
+each other direct warrior ability (family 4, not triggered, `Warrior::IsStrikeCast`) spends one: 15% more damage for
+that press and 1 combo point (`WarriorPoints::AwardPoints`). On a Heroic Strike, Mortal Strike or Slam that point
+replaces the builder point (ruling A: 1 in all). Clause 2, the builder, is WP1's (EnchantWarriorPoints.h).
 """
 
 from __future__ import annotations
@@ -46,7 +47,7 @@ WEAPON_PCT = 80                 # each strike's base, the points add to it
 PER_POINT_PCT = 20              # per combo point spent
 MAX_COMBO_POINTS = 5
 MOMENTUM_PCT = 15               # the next other direct warrior ability
-MOMENTUM_STACKS = 3             # a landed Titanic Strike sets the buff to 3
+MOMENTUM_STACKS = 3             # a Titanic Strike cast sets the buff to 3
 MOMENTUM_DURATION_S = 15        # default: the spec gives none
 PRESS_WINDOW_MS = 2000          # the press marker: Rampage's last strike is 1 s after the cast
 

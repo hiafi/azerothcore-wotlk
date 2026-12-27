@@ -10,7 +10,8 @@ Scripts: `src/server/scripts/Custom/custom_enchant_fury_of_the_titans.cpp`.
   FINISHING_MOVE_DAMAGE), so the core needs 1 combo point on the target and spends them in the cast's finish phase.
   Mortal Strike's strike frame (melee, weapon required, facing, GCD), 30 rage, 6 sec. Its main-hand strike is 80%
   weapon damage; spell_custom_titanic_strike raises it by 20% per point, casts the off-hand strike 227072 when an
-  off-hand weapon is wielded, and sets Titanic Momentum 227073 to 3 stacks on a landed hit. Its own class bit d2 b20.
+  off-hand weapon is wielded, and sets Titanic Momentum 227073 to 3 stacks, both at the cast (each hand rolls its own
+  hit, so a main-hand miss still gives them). Its own class bit d2 b20.
 - 227072 Titanic Strike (off hand): hidden, script cast, the Rampage off-hand strike frame (REQUIRES_OFF_HAND_WEAPON
   so it reads the off-hand weapon and Dual Wield Specialization, EquippedItemClass -1 with the script's weapon guard,
   no procs), 80% weapon damage raised by 20% per point by spell_custom_titanic_strike_off_hand.
@@ -102,7 +103,7 @@ titanic_momentum_227073 = spell(
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF,
     duration_ms=P.MOMENTUM_DURATION_S * 1000, effects=[kit.self_aura(AuraType.DUMMY, P.MOMENTUM_PCT)],
     spell_icon_id=P.ICON_MOMENTUM,
-    notes='Classless enchants W4, Fury of the Titans: a landed Titanic Strike sets it to 3 stacks (removed first, then '
+    notes='Classless enchants W4, Fury of the Titans: a Titanic Strike cast sets it to 3 stacks (removed first, then '
           'added fresh). Each other direct warrior ability (family 4, not triggered, Warrior::IsStrikeCast) spends '
           'one in C++ (custom_enchant_fury_of_the_titans_cast): 15% more damage for that press and 1 combo point. A '
           'DUMMY: the amount is for the tooltip. Not saved, removed by death and with the enchant aura.',

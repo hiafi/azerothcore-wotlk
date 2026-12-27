@@ -62,6 +62,17 @@ TEST(EnchantWarriorPointsTest, OnePointPerHitWithEitherOrBothEnchants)
     EXPECT_EQ(WarriorPoints::PointsForHit(23881, true, true), 0);
 }
 
+TEST(EnchantWarriorPointsTest, AHitWhoseCastSpentAMomentumStackGivesNoSecondPoint)
+{
+    // ruling A: the stack's point (awarded at the cast) replaces the builder point, with either or both enchants
+    for (uint32 builder : { 78u, 12294u, 1464u })
+    {
+        EXPECT_EQ(WarriorPoints::PointsForHit(builder, true, false, true), 0);
+        EXPECT_EQ(WarriorPoints::PointsForHit(builder, true, true, true), 0);
+        EXPECT_EQ(WarriorPoints::PointsForHit(builder, true, false, false), 1);
+    }
+}
+
 TEST(EnchantWarriorPointsTest, RoguesAndDruidsKeepTheirPointsAsBefore)
 {
     // KeepsPoints(isPlayer, rogueKit, druidKit, builderActive)

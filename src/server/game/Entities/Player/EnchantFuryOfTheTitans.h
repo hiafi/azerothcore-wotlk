@@ -53,7 +53,7 @@ namespace MysticEnchants::FuryOfTheTitans
     constexpr int32 PER_POINT_PCT = 20;         // per combo point spent
     constexpr uint8 MAX_COMBO_POINTS = 5;
     constexpr int32 MOMENTUM_PCT = 15;          // the press that spends a stack
-    constexpr uint8 MOMENTUM_STACKS = 3;        // a landed Titanic Strike sets the buff to this
+    constexpr uint8 MOMENTUM_STACKS = 3;        // a Titanic Strike cast sets the buff to this
     constexpr uint32 SPELLFAMILY_WARRIOR_ID = 4;
     // d2 b3, the warrior damaging-ability group (source/classes/warrior/_masks.py DAMAGING_ABILITY_GROUP): nearly every
     // warrior strike carries it, so it never ties a hit to a press.
@@ -113,6 +113,13 @@ namespace MysticEnchants::FuryOfTheTitans
         return (hit0 & press0) || (hit1 & press1) || (hit2 & press2 & ~GROUP_FLAG_2);
     }
 
+    // A hit of the cast that spent the stack (the press marker's spell id): its builder point is the stack's, already
+    // awarded at the cast (W4 ruling A: Heroic Strike, Mortal Strike or Slam spending a stack gives 1 point in all).
+    constexpr bool IsStackPaidHit(uint32 pressId, uint32 hitId)
+    {
+        return pressId && hitId == pressId;
+    }
+
     // The press's hit raised by MOMENTUM_PCT.
     constexpr int32 MomentumAmount(int32 hit)
     {
@@ -123,13 +130,18 @@ namespace MysticEnchants::FuryOfTheTitans
 
     // The player pressed a warrior-family spell (PlayerScript OnPlayerSpellCast, not triggered): a cast that
     // EndsPress ends the old press; one that SpendsStack takes one Titanic Momentum stack, awards 1 combo point
-    // (WarriorPoints::AwardPoints) on its target or melee victim and becomes the press.
+    // (WarriorPoints::AwardPoints) on its target or melee victim and becomes the press. A builder's hit of that press
+    // awards no second point (StackPaidHit).
     void OnWarriorCast(Player* player, Spell const* spell);
 
     // Every spell hit's pre-mitigation damage (UnitScript ModifySpellDamageTaken): a hit of the press, 15% more.
     void ModifyPressHit(Unit* attacker, int32& damage, SpellInfo const* spellInfo);
 
-    // A landed Titanic Strike: Titanic Momentum fresh at 3 stacks.
+    // Whether this hit belongs to the cast that spent a Titanic Momentum stack (IsStackPaidHit on the press marker),
+    // for WarriorPoints::OnSpellHit. One aura lookup; false without the marker.
+    bool StackPaidHit(Player* player, uint32 hitId);
+
+    // A Titanic Strike cast (hit or miss): Titanic Momentum fresh at 3 stacks.
     void GrantMomentum(Player* player);
 
     // The enchant aura went (unslot, or the aura for any reason): the buff and the press go with it.

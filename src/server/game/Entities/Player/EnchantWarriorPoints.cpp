@@ -64,7 +64,8 @@ namespace MysticEnchants::WarriorPoints
 
         bool const fury = player->HasAura(FURY_AURA) && IsClauseActive(player, FURY_OF_THE_TITANS, FURY_BUILDER_CLAUSE);
         bool const edge = player->HasAura(EDGE_AURA) && IsClauseActive(player, WARRIORS_EDGE, EDGE_BUILDER_CLAUSE);
-        if (uint8 const points = PointsForHit(original, fury, edge))
+        bool const stackPaid = FuryOfTheTitans::StackPaidHit(player, spellInfo->Id);
+        if (uint8 const points = PointsForHit(original, fury, edge, stackPaid))
             player->AddComboPoints(target, int8(points));
     }
 }

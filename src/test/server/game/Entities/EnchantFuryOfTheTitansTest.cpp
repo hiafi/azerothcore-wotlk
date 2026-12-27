@@ -122,6 +122,14 @@ TEST(EnchantFuryOfTheTitansTest, TheGroupBitAndUnflaggedSharesAreNoPressHit)
     EXPECT_FALSE(IsPressHit(FAMILY_ROGUE, 12294, 0x2000000, 0, 0x8, 12294, 0x2000000, 0, 0x8));
 }
 
+TEST(EnchantFuryOfTheTitansTest, OnlyThePressingCastsHitIsStackPaid)
+{
+    EXPECT_TRUE(IsStackPaidHit(78, 78));            // Heroic Strike spent the stack: its hit gives no builder point
+    EXPECT_TRUE(IsStackPaidHit(12294, 12294));
+    EXPECT_FALSE(IsStackPaidHit(12294, 1464));      // a Slam after a Mortal Strike press
+    EXPECT_FALSE(IsStackPaidHit(0, 78));            // no press: the builder point as usual
+}
+
 TEST(EnchantFuryOfTheTitansTest, ThePressDealsFifteenPercentMore)
 {
     EXPECT_EQ(MomentumAmount(1000), 1150);

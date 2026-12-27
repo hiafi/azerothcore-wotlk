@@ -77,7 +77,8 @@ namespace MysticEnchants::FuryOfTheTitans
             return;
         }
 
-        // One stack per ability (the last removes the buff): 1 point and the press's 15%.
+        // One stack per ability (the last removes the buff): 1 point and the press's 15%. On a Heroic Strike, Mortal
+        // Strike or Slam this is the cast's only point: its hit sees the press and skips the builder point.
         momentum->ModStackAmount(-1);
         WarriorPoints::AwardPoints(player, PointTarget(player, spell), 1);
 
@@ -110,6 +111,15 @@ namespace MysticEnchants::FuryOfTheTitans
             return;
 
         damage = MomentumAmount(damage);
+    }
+
+    bool StackPaidHit(Player* player, uint32 hitId)
+    {
+        if (!player)
+            return false;
+
+        AuraEffect const* press = player->GetAuraEffect(SPELL_TITANIC_MOMENTUM_PRESS, EFFECT_0);
+        return press && IsStackPaidHit(uint32(press->GetAmount()), hitId);
     }
 
     void GrantMomentum(Player* player)
