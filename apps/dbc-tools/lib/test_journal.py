@@ -15,10 +15,11 @@ Data tests (the real source):
     `extra=` boss-kit entries), and its `map` is that file's `dungeon(<map>, ...)`;
   - coverage: every boss with a rework script has a page. A boss is a `boss_*` script registered in
     modules/mod-dungeon-bosses/src/<Dungeon>/*.cpp (`Register...(boss_x)` or a `"boss_x"` script name) whose
-    ScriptName a source/npcs declaration binds to a creature entry; that entry must be some page's `creature` or
-    `covers` in the instance's journal file. Dungeons on NOT_WRITTEN_YET and held instances (`status: held`) are
-    skipped (J4 shrinks the list); a listed dungeon that has a journal file, or a dungeon with boss scripts on neither
-    side, fails;
+    ScriptName a source/npcs declaration binds to a creature entry, or a script on EXTRA_BOSS_SCRIPTS (reworked
+    bosses and encounter partners registered under an `npc_` name, with their entries); that entry must be some
+    page's `creature` or `covers` in the instance's journal file. Dungeons on NOT_WRITTEN_YET and held instances
+    (`status: held`) are skipped (J4 shrinks the list); a listed dungeon that has a journal file, or a dungeon with
+    boss scripts on neither side, fails;
   - the render is deterministic.
 
 Run directly:
@@ -61,6 +62,41 @@ INSTANCE_OF_DIR = {
 NOT_WRITTEN_YET = frozenset(INSTANCE_OF_DIR) - {"Deadmines", "RagefireChasm"}
 
 _SCRIPT_RES = (re.compile(r"Register\w*\(\s*(boss_[a-z0-9_]+)"), re.compile(r'"(boss_[a-z0-9_]+)"'))
+_ANY_SCRIPT_RE = re.compile(r"Register\w*\(\s*([a-z][a-z0-9_]+)")
+
+# Reworked bosses and boss-encounter partners whose script is not named boss_* (J2 review M3), by dungeon dir:
+# script -> the creature entries it drives (the page's `creature` or `covers`). The entries are written out because
+# some are bound by hand SQL, not by source/npcs (Sergeant Bly's crew: rev_skeleton_zul_farrak.sql); where source/npcs
+# binds the script too, the test checks the two agree. Audited 2026-12-27 against every non-boss_ creature script
+# in modules/mod-dungeon-bosses/src and each dungeon doc's encounter list: adds, event NPCs, look-alike copies and
+# hard-mode-only scripts (the BRD Ring encore, Maraudon's khans, Scholomance's examiners) stay off. Recheck a
+# dungeon's doc against this list when its J4 wave starts. Ribbly Screwspigot and Plugger Spazzring (BRD) have no
+# rework creature script, so no script test can see them; their pages are checked by hand.
+EXTRA_BOSS_SCRIPTS: dict[str, dict[str, tuple[int, ...]]] = {
+    "BlackrockDepths": {
+        "npc_fineous_darkvire_rework": (9056,),     # Fineous Darkvire, required (encounter list row 5)
+        "npc_phalanx_rework": (9502,),              # Phalanx, optional
+        "npc_verek_rework": (9042,),                # Verek, with Warder Stilgiss
+    },
+    "DireMaul": {
+        "npc_dm_chorush_the_observer": (14324,),    # Cho'Rush the Observer, in King Gordok's encounter
+        "npc_pimgib_rework": (14349,),              # Pimgib, with Lethtendris
+        "npc_ferra_rework": (14308,),               # Ferra, with Illyanna Ravenoak
+    },
+    "Scholomance": {
+        "npc_sc_master_corvane": (300542,),         # Master Corvane, with the Ravenian
+    },
+    "ZulFarrak": {                                  # Sergeant Bly's crew (Weegli never fights)
+        "npc_bly_crew_bly": (7604,), "npc_bly_crew_raven": (7605,), "npc_bly_crew_oro": (7606,),
+        "npc_bly_crew_murta": (7608,),
+    },
+    "ZulGurub": {
+        "npc_zealot_lorkhan_rework": (11347,),      # Zealot Lor'Khan, in High Priest Thekal's encounter
+        "npc_zealot_zath_rework": (11348,),         # Zealot Zath, the same
+        "npc_zg_mandokir_ohgan": (14988,),          # Ohgan, Bloodlord Mandokir's raptor
+        "npc_zg_edge_champion": (301473, 301474, 301475),   # the Edge of Madness champions' heroic bodies
+    },
+}
 
 
 def boss_scripts_by_dir() -> dict[str, set[str]]:
@@ -71,6 +107,14 @@ def boss_scripts_by_dir() -> dict[str, set[str]]:
         for pattern in _SCRIPT_RES:
             for name in pattern.findall(text):
                 out.setdefault(cpp.parent.name, set()).add(name)
+    return out
+
+
+def registered_scripts_by_dir() -> dict[str, set[str]]:
+    """<Dungeon> dir -> every script name its .cpp files register (any `Register...(name`)."""
+    out: dict[str, set[str]] = {}
+    for cpp in MODULE_SRC.glob("*/*.cpp"):
+        out.setdefault(cpp.parent.name, set()).update(_ANY_SCRIPT_RE.findall(cpp.read_text(encoding="utf-8")))
     return out
 
 
@@ -164,14 +208,70 @@ class RuleTests(unittest.TestCase):
 
     def test_numbers_are_flagged(self):
         for text in ("Deals 20% of your health.", "Lasts 6 sec.", "Every 15 seconds.", "Hits 3 players.",
-                     "Takes 40 percent."):
+                     "Takes 40 percent.", "The bite takes 40% health.", "Lose 30% health every second.",
+                     "Heals him for 25% health."):
             self.assertTrue(W.number_problems(text), text)
 
     def test_thresholds_and_stacks_are_allowed(self):
         for text in ("At 50% health he calls his allies.", "Below 30% health he attacks faster.",
-                     "At 67% and 34% health he stomps.", "Seasoned stacks up to 10 stacks.",
-                     "Weakened, up to 7 stacks.", "Each strike adds 1 stack."):
+                     "At 67% and 34% health he stomps.", "He cannot drop until 25% health.",
+                     "Seasoned stacks up to 10 stacks.", "Weakened, up to 7 stacks.", "Each strike adds 1 stack."):
             self.assertEqual(W.number_problems(text), [], text)
+
+    def test_pipes_are_rejected(self):
+        problems = "\n".join(W.validate([_instance([_ability(text="Step |cffff0000out|r.")])]))
+        self.assertIn("a | in player text", problems)
+        inst = _instance()
+        inst["bosses"][0]["name"] = "Boss|n"
+        self.assertIn("a | in player text", "\n".join(W.validate([inst])))
+
+    def test_bools_are_not_integers(self):
+        inst = _instance([_ability(spell=True)], creature=True)
+        inst["map"] = True
+        inst["heroic_level"] = True
+        problems = "\n".join(W.validate([inst]))
+        for message in ("map must be an integer", "heroic_level must be an integer",
+                        "creature entries must be integers", "spell must be an integer"):
+            self.assertIn(message, problems)
+
+    def test_heroic_must_show_something(self):
+        heroic = dict(_instance([_ability(), _ability(normal_only=True)]), heroic_level=60)
+        self.assertEqual(W.validate([heroic]), [])
+        heroic = dict(_instance(sections=[{"title": "T", "abilities": [_ability()]},
+                                          {"title": "N", "abilities": [_ability(normal_only=True)]}]),
+                      heroic_level=60)
+        self.assertIn("every row is normal only", "\n".join(W.validate([heroic])))
+        heroic = dict(_instance([_ability(normal_only=True)]), heroic_level=60)
+        problems = "\n".join(W.validate([heroic]))
+        self.assertIn("nothing shows on Heroic", problems)
+        # No heroic level: no Heroic page, so normal-only rows everywhere are fine.
+        self.assertEqual(W.validate([_instance([_ability(normal_only=True)])]), [])
+
+    def test_heroic_overview(self):
+        inst = dict(_instance(heroic_overview="On Heroic he alternates."), heroic_level=60)
+        self.assertEqual(W.validate([inst]), [])
+        self.assertIn("heroic_overview in an instance with no heroic_level",
+                      "\n".join(W.validate([_instance(heroic_overview="X.")])))
+        text = W.render_lua([inst], {("x", "b", 0, 0): "Interface\\Icons\\A"})
+        self.assertIn('heroicOverview = "On Heroic he alternates."', text)
+
+    def test_zone_names(self):
+        inst = dict(_instance(), zone_names=["The X Caverns", "X Depths"])
+        self.assertEqual(W.validate([inst]), [])
+        text = W.render_lua([inst], {("x", "b", 0, 0): "Interface\\Icons\\A"})
+        self.assertIn('zoneNames = { "The X Caverns", "X Depths" },', text)
+        self.assertNotIn("zoneNames = ", W.render_lua([_instance()], {("x", "b", 0, 0): "I"}))
+        for bad, message in (("X Caverns", "must be a non-empty list"), ([], "must be a non-empty list"),
+                             (["X"], "repeats a name"), (["A", "A"], "repeats a name"), ([3], "must be names")):
+            problems = "\n".join(W.validate([dict(_instance(), zone_names=bad)]))
+            self.assertIn(message, problems, bad)
+
+    def test_tags_render_in_display_order(self):
+        inst = dict(_instance([_ability(tags=["tank", "poison"], heroic_tags=["deadly", "weakened", "interrupt"])]),
+                    heroic_level=60)
+        text = W.render_lua([inst], {("x", "b", 0, 0): "Interface\\Icons\\A"})
+        self.assertIn('tags = { "poison", "tank" }', text)
+        self.assertIn('heroicTags = { "interrupt", "weakened", "deadly" }', text)
 
     def test_lint_reaches_every_player_field(self):
         inst = _instance([_ability(text="Hits for 20%.", heroic_text="Every 10 sec.")])
@@ -227,7 +327,7 @@ class RuleTests(unittest.TestCase):
         text = W.render_lua([inst], icons)
         self.assertTrue(text.startswith("-- Generated by apps/dbc-tools/write_journal.py"))
         for snippet in ('ENCOUNTER_JOURNAL_TAG_TEXT = {\n  interrupt = "', 'heroicLevel = 60', 'covers = { 2 }',
-                        'kind = "rare"', 'icon = "Interface\\\\Icons\\\\A"', 'heroicTags = { "tank", "interrupt" }',
+                        'kind = "rare"', 'icon = "Interface\\\\Icons\\\\A"', 'heroicTags = { "interrupt", "tank" }',
                         'heroicOnly = true', 'normalOnly = true', 'heroicText = "Kick it."',
                         "ENCOUNTER_JOURNAL_BY_MAP = {\n  [1] = 1,\n}"):
             self.assertIn(snippet, text)
@@ -293,6 +393,32 @@ class DataTests(unittest.TestCase):
                 for entry in sorted(entries or ()):
                     if entry not in pages.get(instance, set()):
                         problems.append(f"{dungeon}: {script} (creature {entry}) has no journal page")
+            for script, entries in sorted(EXTRA_BOSS_SCRIPTS.get(dungeon, {}).items()):
+                for entry in entries:
+                    if entry not in pages.get(instance, set()):
+                        problems.append(f"{dungeon}: {script} (creature {entry}, EXTRA_BOSS_SCRIPTS) has no journal "
+                                        "page")
+        self.assertEqual(problems, [])
+
+    def test_extra_boss_scripts_are_real(self):
+        """Every EXTRA_BOSS_SCRIPTS script is registered in its dungeon dir and is no boss_* script (the main loop has
+        those); where source/npcs binds it, the entries match."""
+        registered = registered_scripts_by_dir()
+        bindings = script_bindings(self.registries)
+        problems = []
+        for dungeon, scripts in sorted(EXTRA_BOSS_SCRIPTS.items()):
+            if dungeon not in INSTANCE_OF_DIR:
+                problems.append(f"{dungeon}: not in INSTANCE_OF_DIR")
+            for script, entries in sorted(scripts.items()):
+                if script.startswith("boss_"):
+                    problems.append(f"{dungeon}: {script} is a boss_ script, the main coverage loop has it")
+                if script not in registered.get(dungeon, set()):
+                    problems.append(f"{dungeon}: {script} is registered in no .cpp of the dir")
+                if not entries:
+                    problems.append(f"{dungeon}: {script} lists no creature entry")
+                if script in bindings and bindings[script] != set(entries):
+                    problems.append(f"{dungeon}: {script} is bound to {sorted(bindings[script])} in source/npcs, the "
+                                    f"list says {sorted(entries)}")
         self.assertEqual(problems, [])
 
     def test_not_written_yet_names_real_dungeons(self):

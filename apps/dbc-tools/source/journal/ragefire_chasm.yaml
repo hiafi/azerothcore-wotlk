@@ -148,6 +148,11 @@ bosses:
       Every Sinister Strike on the tank gives Bazzalan a combo point, shown as a stacking buff on him. At five points
       he names a finisher in an emote and roots himself for a short cast. Each finisher comes once before any repeats.
       His ridge drops away at the edges, and a fall hurts and means a long walk back.
+    heroic_overview: >-
+      Every Sinister Strike on the tank gives Bazzalan a combo point, shown as a stacking buff on him. At five points
+      he names a finisher in an emote. His finishers alternate: Eviscerate or Envenom, which you can interrupt, then
+      Rupture or Shadowstep, which you cannot. Which one of each pair comes is random every time, so the same one can
+      come twice in a row. His ridge drops away at the edges, and a fall hurts and means a long walk back.
     roles:
       tank: Use a defensive for Eviscerate. Step out of Fan of Knives with the melee.
       healer: Heal the tank through Eviscerate and the bleeding Rupture target. Curing his poisons helps.

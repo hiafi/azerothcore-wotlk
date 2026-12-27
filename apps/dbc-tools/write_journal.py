@@ -15,6 +15,8 @@ Source schema (one file per instance; every key below is checked by `validate`):
     band: Early                    # one of BANDS
     levels: "17-20"                # the level range shown on the instance page (text, "N-M")
     heroic_level: 60               # optional: the instance has a Heroic at this level
+    zone_names: [Deadmines]        # optional: other names the client may report for the instance (GetInstanceInfo's
+                                   # name or the zone text), matched like `name` when the window opens inside it
     story: >-                      # the instance page's paragraph
     bosses:                        # in kill order
       - key: rhahkzor
@@ -24,6 +26,7 @@ Source schema (one file per instance; every key below is checked by `validate`):
         kind: rare                 # optional: rare | optional
         lore: >-
         overview: >-
+        heroic_overview: >-                  # optional: replaces overview on Heroic
         roles: {tank: ..., healer: ..., damage: ...}
         heroic_roles: {healer: ...}          # optional: replaces those lines on Heroic
         sections:                            # headers: phases, "Throughout", adds
@@ -34,7 +37,7 @@ Source schema (one file per instance; every key below is checked by `validate`):
               - name: Cave In
                 spell: 205210                # optional: the icon (and J2's optional hover tooltip)
                 icon: Interface\\Icons\\X    # optional: a texture instead of the spell's icon
-                tags: [weakened]             # TAGS; shown on both difficulties
+                tags: [weakened]             # TAGS; both difficulties; output sorted in TAGS order
                 heroic_tags: [interrupt]     # optional: the tags on Heroic instead
                 heroic_only: true            # optional: Heroic only (J2 adds the Heroic tag)
                 normal_only: true            # optional: Normal only (Heroic replaces it; Bazzalan's Fan of Knives)
@@ -42,7 +45,8 @@ Source schema (one file per instance; every key below is checked by `validate`):
                 heroic_text: ...             # optional: replaces text on Heroic
 
 Writing rules (PLAN section 3, J1 handoff, the user's rulings on the J1 report 2026-12-27): player voice, no damage or
-healing numbers, health thresholds and stack counts stay as numbers (`number_problems` is the lint).
+healing numbers, health thresholds and stack counts stay as numbers (`number_problems` is the lint). No `|` in any
+text: the client reads it as a UI escape (`|c`, `|r`, `|T`, `|n`).
 
 - Magnitudes (`MAGNITUDES`, `magnitude_word`): the share of the target's max health, from the code's percent of the
   reference row (a tank hit: the tank row). light 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme
@@ -65,15 +69,15 @@ Output (the Lua contract J2 reads; every string escaped, the file is determinist
     ENCOUNTER_JOURNAL_TAGS = { "interrupt", ... }      -- TAGS in display order; labels are J2's
     ENCOUNTER_JOURNAL_TAG_TEXT = { interrupt = "...", ... }  -- TAG_TEXT: every tag's tooltip, one line or two
     ENCOUNTER_JOURNAL = {                               -- instances by band, then the first level, then the name
-      { key, name, map, band, levels, heroicLevel?, story,
+      { key, name, map, band, levels, heroicLevel?, zoneNames? = { ... }, story,
         bosses = {                                      -- kill order
-          { key, name, creature, covers?, kind?, lore, overview,
+          { key, name, creature, covers?, kind?, lore, overview, heroicOverview?,
             roles = { tank, healer, damage }, heroicRoles? = { tank?, healer?, damage? },
             sections = {
               { title, heroicTitle?, heroicOnly?,
                 abilities = {
                   { name, spell?, icon, tags = { ... }, heroicTags? = { ... }, heroicOnly?, normalOnly?, text,
-                    heroicText? },
+                    heroicText? },               -- tags and heroicTags in ENCOUNTER_JOURNAL_TAGS order
                 } },
             } },
         } },
@@ -82,8 +86,10 @@ Output (the Lua contract J2 reads; every string escaped, the file is determinist
 
 `icon` is always set: the texture path resolved here (the YAML `icon`, else the spell's SpellIconID through
 SpellIcon.dbc), so the client needs no Spell.dbc lookup. A Normal page hides `heroicOnly` rows and sections; a Heroic
-page shows them tagged Heroic, hides `normalOnly` rows, and uses `heroicText` / `heroicTags` / `heroicTitle` /
-`heroicRoles` where set.
+page shows them tagged Heroic, hides `normalOnly` rows, and uses `heroicOverview` / `heroicText` / `heroicTags` /
+`heroicTitle` / `heroicRoles` where set. The window jumps to the instance you stand in by matching the client's
+instance name or zone text against `name` and every `zoneNames` entry (lower case, letters and digits only, a leading
+"the" dropped); the 3.3.5 client reports no map id, so `ENCOUNTER_JOURNAL_BY_MAP` is used only by a client that does.
 
 Spell and icon sources, all offline (`SpellIndex`): the spells every `source/npcs/*` package and file declares (the
 DSL registry, loaded without the SQL replay, about 1 s), then the stock `Spell.dbc` (`var/extractors/dbc/`); icon
@@ -169,10 +175,13 @@ CAPS = {
 }
 
 # "No numbers" lint (decision 2 B): a digit or a % sign in player text is flagged unless it is part of one of these.
-# Health thresholds ("at 50% health", "Below 30% health", "at 67% and 34% health") and stack counts ("up to 3
-# stacks", "10 stacks") are structure, not damage. Counts and durations are written in words.
+# Health thresholds ("at 50% health", "Below 30% health", "until 25% health", "at 67% and 34% health") and stack
+# counts ("up to 3 stacks", "10 stacks") are structure, not damage. A percent of health is allowed only as such a
+# threshold, after at / below / above / under / over / until; "takes 40% health" is damage and is flagged. Counts and
+# durations are written in words.
 NUMBER_ALLOWED = (
-    re.compile(r"\b\d{1,3}%(?:(?:,| and| or) \d{1,3}%)* health\b"),
+    re.compile(r"\b(?:[Aa]t|[Bb]elow|[Aa]bove|[Uu]nder|[Oo]ver|[Uu]ntil) "
+               r"\d{1,3}%(?:(?:,| and| or) \d{1,3}%)* health\b"),
     re.compile(r"\b\d{1,2} stacks?\b"),
 )
 NUMBER_RE = re.compile(r"[0-9][0-9.,]*%?|%")
@@ -192,6 +201,11 @@ def number_problems(text: str) -> list[str]:
 
 class JournalError(ValueError):
     pass
+
+
+def is_int(value) -> bool:
+    """An integer, and not a bool (YAML `true` is a Python bool, which `isinstance(x, int)` accepts)."""
+    return type(value) is int
 
 
 # --- loading and validation ------------------------------------------------------------------------------------------
@@ -233,6 +247,8 @@ def _check_text(where: str, value, cap: str, problems: list[str], numbers: bool 
         problems.append(f"{where}: {len(value)} characters, cap {CAPS[cap]}")
     if value != value.strip() or "  " in value:
         problems.append(f"{where}: stray whitespace")
+    if "|" in value:
+        problems.append(f"{where}: a | in player text (the client reads it as a UI escape)")
     if numbers:
         for excerpt in number_problems(value):
             problems.append(f"{where}: a number in player text: ...{excerpt}...")
@@ -252,9 +268,9 @@ def _check_tags(where: str, tags, problems: list[str]) -> None:
 
 
 INSTANCE_REQUIRED = ("instance", "name", "map", "band", "levels", "story", "bosses")
-INSTANCE_OPTIONAL = ("heroic_level", "status", "held_reason")
+INSTANCE_OPTIONAL = ("heroic_level", "zone_names", "status", "held_reason")
 BOSS_REQUIRED = ("key", "name", "creature", "lore", "overview", "roles", "sections")
-BOSS_OPTIONAL = ("covers", "kind", "heroic_roles")
+BOSS_OPTIONAL = ("covers", "kind", "heroic_overview", "heroic_roles")
 SECTION_REQUIRED = ("title", "abilities")
 SECTION_OPTIONAL = ("heroic_title", "heroic_only")
 ABILITY_REQUIRED = ("name", "text")
@@ -275,7 +291,7 @@ def validate(instances: list[dict]) -> list[str]:
         if key in keys:
             problems.append(f"{where}: duplicate instance {key!r}")
         keys.add(key)
-        if not isinstance(inst.get("map"), int):
+        if not is_int(inst.get("map")):
             problems.append(f"{where}: map must be an integer")
         elif inst["map"] in maps:
             problems.append(f"{where}: duplicate map {inst['map']}")
@@ -290,9 +306,21 @@ def validate(instances: list[dict]) -> list[str]:
         if (status == "held") != bool(inst.get("held_reason")):
             problems.append(f"{where}: held_reason goes with status: held, and only with it")
         heroic_level = inst.get("heroic_level")
-        if heroic_level is not None and not isinstance(heroic_level, int):
+        if heroic_level is not None and not is_int(heroic_level):
             problems.append(f"{where}: heroic_level must be an integer")
         _check_text(f"{where}: name", inst.get("name"), "instance_name", problems, numbers=False)
+        zone_names = inst.get("zone_names")
+        if zone_names is not None:
+            if not isinstance(zone_names, list) or not zone_names:
+                problems.append(f"{where}: zone_names must be a non-empty list")
+            else:
+                for alias in zone_names:
+                    if not isinstance(alias, str) or not alias:
+                        problems.append(f"{where}: zone_names entries must be names")
+                        continue
+                    _check_text(f"{where}: zone_names", alias, "instance_name", problems, numbers=False)
+                if len(set(zone_names)) != len(zone_names) or inst.get("name") in zone_names:
+                    problems.append(f"{where}: zone_names repeats a name")
         _check_text(f"{where}: story", inst.get("story"), "story", problems)
         bosses = inst.get("bosses") or []
         if not isinstance(bosses, list):
@@ -307,7 +335,7 @@ def validate(instances: list[dict]) -> list[str]:
                 problems.append(f"{bwhere}: duplicate key")
             boss_keys.add(boss.get("key"))
             for entry in [boss.get("creature"), *(boss.get("covers") or [])]:
-                if not isinstance(entry, int):
+                if not is_int(entry):
                     problems.append(f"{bwhere}: creature entries must be integers")
                 elif entry in entries:
                     problems.append(f"{bwhere}: creature {entry} is on two pages")
@@ -317,6 +345,9 @@ def validate(instances: list[dict]) -> list[str]:
             _check_text(f"{bwhere}: name", boss.get("name"), "boss_name", problems, numbers=False)
             _check_text(f"{bwhere}: lore", boss.get("lore"), "lore", problems)
             _check_text(f"{bwhere}: overview", boss.get("overview"), "overview", problems)
+            _check_text(f"{bwhere}: heroic_overview", boss.get("heroic_overview"), "overview", problems)
+            if boss.get("heroic_overview") is not None and heroic_level is None:
+                problems.append(f"{bwhere}: heroic_overview in an instance with no heroic_level")
             for block, required in (("roles", ROLES), ("heroic_roles", ())):
                 roles = boss.get(block)
                 if roles is None:
@@ -324,15 +355,17 @@ def validate(instances: list[dict]) -> list[str]:
                 if _check_keys(f"{bwhere}: {block}", roles, required, ROLES, problems):
                     for role, line in roles.items():
                         _check_text(f"{bwhere}: {block}.{role}", line, "role", problems)
-            _validate_sections(bwhere, boss.get("sections"), problems)
+            _validate_sections(bwhere, boss.get("sections"), problems, has_heroic=heroic_level is not None)
     return problems
 
 
-def _validate_sections(bwhere: str, sections, problems: list[str]) -> None:
+def _validate_sections(bwhere: str, sections, problems: list[str], has_heroic: bool = True) -> None:
+    """Every section with rows shows at least one row on each difficulty it appears on (a header with nothing under
+    it is a bug), and the boss shows something on Normal and, when the instance has one, on Heroic."""
     if not isinstance(sections, list):
         problems.append(f"{bwhere}: sections must be a list")
         return
-    has_normal = False
+    has_normal = has_heroic_row = False
     for section in sections:
         swhere = f"{bwhere}: section {section.get('title', '?') if isinstance(section, dict) else '?'}"
         if not _check_keys(swhere, section, SECTION_REQUIRED, SECTION_OPTIONAL, problems):
@@ -343,7 +376,7 @@ def _validate_sections(bwhere: str, sections, problems: list[str]) -> None:
         if section_heroic and section.get("heroic_title"):
             problems.append(f"{swhere}: heroic_title on a heroic_only section (use title)")
         abilities = section.get("abilities") or []
-        normal_rows = 0
+        normal_rows = heroic_rows = 0
         for ability in abilities:
             awhere = f"{swhere}: {ability.get('name', '?') if isinstance(ability, dict) else '?'}"
             if not _check_keys(awhere, ability, ABILITY_REQUIRED, ABILITY_OPTIONAL, problems):
@@ -366,19 +399,26 @@ def _validate_sections(bwhere: str, sections, problems: list[str]) -> None:
                         problems.append(f"{awhere}: {key} on a normal-only row")
             if section_heroic and "heroic_only" in ability:
                 problems.append(f"{awhere}: heroic_only inside a heroic_only section")
-            if ability.get("spell") is not None and not isinstance(ability["spell"], int):
+            if ability.get("spell") is not None and not is_int(ability["spell"]):
                 problems.append(f"{awhere}: spell must be an integer")
             if ability.get("spell") is None and not ability.get("icon"):
                 problems.append(f"{awhere}: needs a spell or an icon")
             if not heroic_only:
                 normal_rows += 1
+            if not ability.get("normal_only"):
+                heroic_rows += 1
         if not abilities:
             problems.append(f"{swhere}: no abilities")
         if not section_heroic and abilities and not normal_rows:
             problems.append(f"{swhere}: every row is heroic only (mark the section heroic_only)")
+        if has_heroic and abilities and not heroic_rows:
+            problems.append(f"{swhere}: every row is normal only (the Heroic page shows an empty header)")
         has_normal = has_normal or (not section_heroic and normal_rows > 0)
+        has_heroic_row = has_heroic_row or heroic_rows > 0
     if not has_normal:
         problems.append(f"{bwhere}: nothing shows on Normal")
+    if has_heroic and not has_heroic_row:
+        problems.append(f"{bwhere}: nothing shows on Heroic")
 
 
 def is_held(inst: dict) -> bool:
@@ -396,6 +436,8 @@ def tag_text_problems() -> list[str]:
     problems += [f"TAG_TEXT: {tag!r} is not a tag" for tag in TAG_TEXT if tag not in TAGS]
     for tag, text in TAG_TEXT.items():
         problems += [f"TAG_TEXT {tag}: a number in player text: ...{e}..." for e in number_problems(text)]
+        if "|" in text:
+            problems.append(f"TAG_TEXT {tag}: a | in player text (the client reads it as a UI escape)")
     return problems
 
 
@@ -581,13 +623,14 @@ def instance_order(instances: list[dict]) -> list[dict]:
 
 HEADER = (
     "-- Generated by apps/dbc-tools/write_journal.py from apps/dbc-tools/source/journal/*.yaml. Do not edit.\n"
-    "-- ENCOUNTER_JOURNAL = { { key, name, map, band, levels, heroicLevel, story, bosses = { { key, name, creature,\n"
-    "-- covers, kind, lore, overview, roles = { tank, healer, damage }, heroicRoles, sections = { { title,\n"
-    "-- heroicTitle, heroicOnly, abilities = { { name, spell, icon, tags, heroicTags, heroicOnly, normalOnly,\n"
-    "-- text, heroicText } } } } } } } }, instances by band then level, bosses in kill order. A Normal page hides\n"
-    "-- heroicOnly rows and sections; a Heroic page hides normalOnly rows and uses heroicText, heroicTags,\n"
-    "-- heroicTitle and heroicRoles where set. icon is the resolved texture path. ENCOUNTER_JOURNAL_TAG_TEXT[tag]\n"
-    "-- is each tag's tooltip\n"
+    "-- ENCOUNTER_JOURNAL = { { key, name, map, band, levels, heroicLevel, zoneNames, story, bosses = { { key, name,\n"
+    "-- creature, covers, kind, lore, overview, heroicOverview, roles = { tank, healer, damage }, heroicRoles,\n"
+    "-- sections = { { title, heroicTitle, heroicOnly, abilities = { { name, spell, icon, tags, heroicTags,\n"
+    "-- heroicOnly, normalOnly, text, heroicText } } } } } } } }, instances by band then level, bosses in kill order.\n"
+    "-- A Normal page hides heroicOnly rows and sections; a Heroic page hides normalOnly rows and uses\n"
+    "-- heroicOverview, heroicText, heroicTags, heroicTitle and heroicRoles where set. icon is the resolved texture\n"
+    "-- path; tags are in ENCOUNTER_JOURNAL_TAGS order. zoneNames are other names the current-instance jump matches.\n"
+    "-- ENCOUNTER_JOURNAL_TAG_TEXT[tag] is each tag's tooltip\n"
     "-- (.agents/plans/dungeon-journal/dungeon-journal.PLAN.md, section 3).\n"
 )
 
@@ -607,6 +650,8 @@ def render_lua(instances: list[dict], icons: dict[tuple, str]) -> str:
         if inst.get("heroic_level") is not None:
             head += f" heroicLevel = {inst['heroic_level']},"
         lines.append(head)
+        if inst.get("zone_names"):
+            lines.append(f"    zoneNames = {_lua_list(inst['zone_names'])},")
         lines.append(f"    story = {lua_string(inst['story'])},")
         lines.append("    bosses = {")
         for boss in inst["bosses"]:
@@ -617,6 +662,11 @@ def render_lua(instances: list[dict], icons: dict[tuple, str]) -> str:
     lines += [f"  [{inst['map']}] = {n}," for n, inst in enumerate(ordered, 1)]
     lines.append("}")
     return "\n".join(lines) + "\n"
+
+
+def tag_order(tags) -> list[str]:
+    """`tags` in TAGS (display) order."""
+    return sorted(tags or [], key=TAGS.index)
 
 
 def _roles_line(roles: dict) -> str:
@@ -630,8 +680,10 @@ def _boss_lines(inst: dict, boss: dict, icons: dict[tuple, str]) -> list[str]:
         head += f" covers = {_lua_list(boss['covers'])},"
     if boss.get("kind"):
         head += f" kind = {lua_string(boss['kind'])},"
-    lines = [head, f"        lore = {lua_string(boss['lore'])},", f"        overview = {lua_string(boss['overview'])},",
-             f"        roles = {_roles_line(boss['roles'])},"]
+    lines = [head, f"        lore = {lua_string(boss['lore'])},", f"        overview = {lua_string(boss['overview'])},"]
+    if boss.get("heroic_overview"):
+        lines.append(f"        heroicOverview = {lua_string(boss['heroic_overview'])},")
+    lines.append(f"        roles = {_roles_line(boss['roles'])},")
     if boss.get("heroic_roles"):
         lines.append(f"        heroicRoles = {_roles_line(boss['heroic_roles'])},")
     lines.append("        sections = {")
@@ -647,9 +699,9 @@ def _boss_lines(inst: dict, boss: dict, icons: dict[tuple, str]) -> list[str]:
             if ability.get("spell") is not None:
                 parts.append(f"spell = {ability['spell']}")
             parts.append(f"icon = {lua_string(icons[(inst['instance'], boss['key'], si, ai)])}")
-            parts.append(f"tags = {_lua_list(ability.get('tags') or [])}")
+            parts.append(f"tags = {_lua_list(tag_order(ability.get('tags')))}")
             if "heroic_tags" in ability:
-                parts.append(f"heroicTags = {_lua_list(ability['heroic_tags'] or [])}")
+                parts.append(f"heroicTags = {_lua_list(tag_order(ability['heroic_tags']))}")
             if ability.get("heroic_only"):
                 parts.append("heroicOnly = true")
             if ability.get("normal_only"):
