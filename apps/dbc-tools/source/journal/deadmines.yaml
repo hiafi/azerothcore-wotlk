@@ -1,0 +1,625 @@
+# Dungeon Journal: The Deadmines (stage J1). Player-facing text for the journal window; write_journal.py turns it
+# into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the built scripts in
+# modules/mod-dungeon-bosses/src/Deadmines/ (2026-12-27): the code wins over docs/dungeons/deadmines-rework.md.
+# Writing rules: the write_journal.py docstring. Magnitudes (share of max health per hit, write_journal.MAGNITUDES):
+# light under 10%, moderate 10 to 19%, heavy 20 to 34%, very heavy 35% or more.
+instance: deadmines
+name: The Deadmines
+map: 36
+band: Early
+levels: "17-20"
+heroic_level: 60
+story: >-
+  Under Moonbrook, the Defias Brotherhood runs a shipyard like a production line, and every boss fights with what
+  his station makes. The mine digs ore and gold, the lumber mill cuts timber, the foundry casts iron and cannon, and
+  the cove holds the Juggernaut, the warship they all built. At the end, Edwin VanCleef turns the whole yard against
+  you.
+
+bosses:
+  - key: rhahkzor
+    name: Rhahk'Zor
+    creature: 644
+    lore: >-
+      An ogre mercenary hired to guard the Factory Door at the end of the mine. The Defias pay him by the head, and
+      he means to collect.
+    overview: >-
+      Rhahk'Zor fights with a Defias Watchman and a Defias Evoker at his side. Kill the Evoker first, then the
+      Watchman, then the ogre. Step out of falling rocks and get away when he spins. Hits tagged Weakened also lower
+      your damage done for a while, up to 7 stacks.
+    roles:
+      tank: Hold Rhahk'Zor and both adds. Leave the spin like everyone else, and use a defensive for Slam.
+      healer: Heal the room shake on every Cave In and the Evoker's Flamestrike, which lands with no warning.
+      damage: Kill the Evoker, then the Watchman. Get out of the spin and come back when it ends.
+    heroic_roles:
+      healer: >-
+        Heal the room shake and Flamestrike. A missed Fireball Volley hits everyone hard, so top the group off after
+        one.
+      damage: Kill the Evoker, then the Watchman, and interrupt every Fireball Volley. Leave the spin.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Cave In
+            spell: 205210
+            tags: [weakened]
+            text: >-
+              Rhahk'Zor slams the ceiling supports and a circle marks where rocks will fall, under one player other
+              than the tank. Step out before they land, or take heavy damage and Weakened.
+            heroic_text: >-
+              A circle falls under every player, plus five more on open ground. Each one leaves rubble that deals
+              light damage every second and slows you. Step out, and stay out of the rubble.
+          - name: Cave In Tremor
+            spell: 205211
+            tags: [healer]
+            text: Every Cave In also shakes the whole room for light damage to everyone. You cannot avoid it.
+          - name: Whirlwind
+            spell: 205214
+            tags: [weakened, deadly]
+            text: >-
+              After a short cast he roots himself and spins for a few seconds. Everyone, the tank too, gets well away
+              until the spin ends. Each second inside deals moderate damage, and a full spin takes more than half
+              your health.
+            heroic_text: >-
+              After a short cast he roots himself and spins for a few seconds. Everyone gets well away until it ends.
+              Each second inside deals moderate damage and knocks you back, often into rubble.
+          - name: Rhahk'Zor Slam
+            spell: 6304
+            tags: [tank]
+            text: Every so often he slams the tank and stuns them briefly. Use a defensive.
+      - title: Defias Evoker
+        abilities:
+          - name: Fireball
+            spell: 11839
+            text: Between other spells the Evoker casts Fireball at random players. Worth interrupting.
+          - name: Flamestrike
+            spell: 11829
+            tags: [healer]
+            text: >-
+              Flamestrike lands on a random player with no warning on the ground, then leaves burning ground. Step
+              out of the fire.
+          - name: Quick Flame Ward
+            spell: 4979
+            text: The Evoker wards himself against Fire now and then. Worth purging.
+          - name: Fireball Volley
+            spell: 205219
+            heroic_only: true
+            tags: [interrupt]
+            text: >-
+              The Evoker gathers flame in a long cast, then hits every player for very heavy Fire damage. Interrupt
+              it every time.
+      - title: Defias Watchman
+        abilities:
+          - name: Shoot
+            spell: 6660
+            text: The Watchman shoots a player from range.
+          - name: Lookout
+            spell: 205218
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              While the Watchman lives, he calls a second Cave In. Just after the first wave lands, a circle drops
+              under every player where they now stand. Move again. These circles leave no rubble.
+
+  - key: minerjohnson
+    name: Miner Johnson
+    creature: 3586
+    kind: rare
+    lore: >-
+      The Defias foreman of the mine, who keeps the crew digging. The gold they dig pays for the ship. He is not
+      there on every run.
+    overview: >-
+      Johnson stands among four miners hard at work. Every so often he tosses the crew's pay. Catch it before it
+      lands, or the miner it was meant for drops his pick and joins the fight. Kill paid miners before Johnson.
+    roles:
+      tank: Use defensives while Pierce Armor is up, and pick up every paid miner.
+      healer: Watch the tank while Pierce Armor is up, more so with paid miners on them.
+      damage: Catch the pouches, melee the ones near Johnson and ranged the far ones. Kill paid miners first.
+    heroic_roles:
+      tank: Use defensives while Pierce Armor is up and pick up every paid miner. Below 30% health he attacks faster.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Payday
+            spell: 205232
+            text: >-
+              Johnson lobs a pay pouch toward one of his miners, who glints gold, and a circle marks where it lands in
+              front of him. A player other than the tank steps into the circle before it lands to catch it.
+            heroic_text: >-
+              Two pouches fly at once, to two different miners, and they land sooner. Two players other than the tank
+              catch them.
+          - name: Pocketed
+            spell: 205232
+            text: Catching a pouch raises your damage done for a while. Another catch refreshes it.
+          - name: Paid Miner
+            spell: 6016
+            tags: [tank]
+            text: >-
+              A pouch nobody catches pays its miner. He grabs his pick and fights, and his Pierce Armor lowers the
+              tank's armor. Once no miner is left digging, Payday stops.
+            heroic_text: >-
+              A pouch nobody catches pays its miner. He fights, he is much tougher, and his Pierce Armor lowers the
+              tank's armor. Once no miner is left digging, Payday stops.
+          - name: Pierce Armor
+            spell: 12097
+            tags: [tank]
+            text: Johnson cuts the tank's armor sharply for a short window. Plan a defensive for each one.
+          - name: Gold Fever
+            spell: 205233
+            heroic_only: true
+            tags: [tank]
+            text: Below 30% health, Johnson attacks much faster.
+
+  - key: sneed
+    name: Sneed's Shredder and Sneed
+    creature: 642
+    covers: [643]
+    lore: >-
+      A goblin lumber boss who cuts the timber for the ship's hull. His shredder runs on a stolen gnomish part, so it
+      was never going to run right. When it breaks, Sneed climbs out and wants it back.
+    overview: >-
+      Stage one is the Shredder, which malfunctions in three ways. When it breaks down, Sneed climbs out and fights
+      on foot, and keeps running back to repair it. Stop every repair, or the Shredder comes back with Sneed inside.
+      Hits tagged Weakened also lower your damage done for a while, up to 7 stacks.
+    roles:
+      tank: >-
+        Face Splinter Spray away from the group and leave Saw Spin. Pick up Sneed when he climbs out, and drag him off
+        the wreck if it overloads.
+      healer: Tazer jumps between players who stand close. Heal its targets, and heal any repair you could not stop.
+      damage: >-
+        Stand apart for Tazer. Stop every repair, with an interrupt or with burst damage on Sneed while he channels.
+    heroic_roles:
+      damage: Stand apart for Tazer. Interrupt every repair and every Tazer, and dodge the Cluster Bombs.
+    sections:
+      - title: "Stage One: Sneed's Shredder"
+        abilities:
+          - name: Haywire
+            spell: 205255
+            text: >-
+              Every so often the Shredder malfunctions. An emote names the malfunction, then a short cast bar runs. It
+              never does the same one twice in a row.
+            heroic_text: >-
+              Every so often the Shredder malfunctions, and a moment after it resolves a second, different one
+              follows. Read both emotes.
+          - name: Saw Spin
+            spell: 205240
+            tags: [weakened]
+            text: >-
+              The saws spin out of control around the Shredder. Everyone, the tank too, leaves the circle before the
+              cast ends, or takes very heavy damage and Weakened.
+          - name: Splinter Spray
+            spell: 205241
+            tags: [tank, weakened]
+            text: >-
+              The Shredder spews splinters in a cone in front of it. The tank keeps it facing away from the group and
+              takes a heavy hit. Anyone else in the cone takes heavy damage and Weakened.
+          - name: Runaway
+            spell: 205242
+            tags: [weakened]
+            text: >-
+              A line marks the Shredder's path through a player other than the tank. It charges along the line, then
+              returns to the tank. Get off the line, or take very heavy damage and Weakened.
+      - title: "Stage Two: Sneed"
+        abilities:
+          - name: Eject
+            spell: 205254
+            text: >-
+              When the Shredder breaks down, Sneed climbs out and keeps its threat list. The wreck stays where it
+              stopped.
+          - name: Emergency Repairs
+            spell: 205243
+            heroic_tags: [interrupt]
+            text: >-
+              Sneed runs back to the wreck and channels repairs. Interrupt him, or hit him hard enough during the
+              channel to knock him off. If he finishes, the Shredder comes back with part of its health and Sneed
+              inside, and stage one starts again. This can happen twice.
+            heroic_text: >-
+              Sneed runs back to the wreck and channels repairs, faster than on Normal. Interrupt him, or hit him hard
+              enough to knock him off. A finished repair brings the Shredder back with more health. This can happen
+              twice.
+          - name: Tazer
+            spell: 205247
+            tags: [healer]
+            heroic_tags: [interrupt, healer]
+            text: >-
+              A little after each repair begins, Sneed zaps a player other than the tank. The jolt jumps to the
+              nearest player close by, up to three players, weaker each jump. Stand apart. Worth interrupting.
+            heroic_text: >-
+              A little after each repair begins, Sneed zaps a player other than the tank for very heavy damage. It
+              jumps to up to four players close together, weaker each jump. Interrupt it, and stand apart.
+          - name: Saw Boomerang
+            spell: 205249
+            tags: [weakened, deadly]
+            text: >-
+              A line marks Sneed's throw through a player other than the tank. The blade flies out, then back along
+              the same line. Each pass deals heavy damage and Weakened, so standing still costs half your health.
+          - name: Cluster Bomb
+            spell: 205251
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              Sneed lobs a bomb at a player other than the tank, and a circle marks the blast. When it blows, three
+              smaller bomblets scatter nearby, each marked before it blows. Each blast is heavy Fire damage and
+              Weakened.
+      - title: "After Two Reboots"
+        abilities:
+          - name: Wreck Overload
+            spell: 205245
+            tags: [deadly]
+            text: >-
+              If the Shredder breaks down a third time, the wreck overloads instead of waiting for repairs. Get away
+              from it before it blows, and the tank drags Sneed out. The blast deals very heavy Fire damage.
+          - name: Salvaged Saw
+            spell: 205240
+            tags: [weakened]
+            text: >-
+              After the blast, Sneed pries a saw blade from the wreck and casts Saw Spin himself for the rest of the
+              fight. Leave the circle around him. Tazer now comes on its own timer.
+
+  - key: gilnid
+    name: Gilnid
+    creature: 1763
+    lore: >-
+      A goblin foreman who runs the Defias foundry, casting iron for the Juggernaut. He cares about output, and you
+      are a production delay.
+    overview: >-
+      Gilnid's smelting pots roll red-hot iron shot across the foundry floor, each ball aimed at a player. Step off
+      your lane. A ball that rolls through Gilnid knocks him down. Hits tagged Weakened also lower your damage done
+      for a while, up to 7 stacks.
+    roles:
+      tank: Dodge the lanes even while Molten Metal slows you. You can park Gilnid in a lane so a ball bowls him over.
+      healer: Heal the tank through Molten Metal and anyone a ball catches.
+      damage: Step off your own lane and never into another.
+    heroic_roles:
+      tank: >-
+        You are a lane target too, so keep moving Gilnid, and move him off the land mines. Park him in a lane when you
+        can.
+      healer: Heal the tank through Molten Metal and anyone caught in a lane, a molten trail or a mine.
+      damage: Interrupt Molten Metal. Dodge the lanes, the molten trails and the land mines.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Roll Out the Shot
+            spell: 205270
+            tags: [weakened]
+            text: >-
+              Gilnid yells an order and a pot pours. Lanes mark the path of iron shot, one rolling through each of
+              two players other than the tank. Step sideways off your lane and do not step into another. A ball deals
+              heavy damage and Weakened.
+            heroic_text: >-
+              Gilnid yells an order and a pot pours. Every player gets a lane, the tank included. Step sideways off
+              your lane and do not step into another. A ball deals heavy damage and Weakened.
+          - name: Bowled Over
+            spell: 205271
+            text: >-
+              A ball that rolls through Gilnid knocks him down for a moment and takes a chunk of his health. The tank
+              can stand just off a lane with Gilnid in it.
+          - name: Molten Metal
+            spell: 5213
+            tags: [tank]
+            heroic_tags: [tank, interrupt]
+            text: >-
+              A short cast on the tank: Fire damage over time, and slower attacks and movement for a while, which
+              makes the lanes hard to dodge. Worth interrupting.
+            heroic_text: >-
+              A short cast on the tank: Fire damage over time, and slower attacks and movement for a while. Interrupt
+              it, or the tank dodges every lane slowed.
+          - name: Hot Shot
+            spell: 205281
+            heroic_only: true
+            text: >-
+              Each lane stays molten for a few seconds after its ball passes: light Fire damage every second and a
+              slow. Where you dodge to matters.
+          - name: Double Shift
+            spell: 205274
+            heroic_only: true
+            text: Below 50% health, Gilnid orders a double shift and the shot comes much more often.
+          - name: Land Mine
+            spell: 205280
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              Gilnid tosses a mine at a player's feet. It arms a moment later and stays. Being inside as it arms, or
+              lingering in an armed one, sets it off: very heavy Fire damage and Weakened to everyone nearby. A ball
+              rolling over a mine sets it off harmlessly.
+
+  - key: mrsmite
+    name: Mr. Smite
+    creature: 646
+    lore: >-
+      VanCleef's first mate, who runs the dock at the Juggernaut's berth. When the fight turns he stomps, runs to his
+      chest, and comes back with something bigger.
+    overview: >-
+      Smite starts with two cutlasses. At 67% and 34% health he stomps and goes to his chest for a new weapon: his
+      Mighty Hammer and a boarding harpoon, in a random order. Each weapon brings two abilities. Hits tagged Weakened
+      also lower your damage done for a while, up to 7 stacks.
+    roles:
+      tank: Face Sweeping Slash and Shockwave away from the group, and take Smite Slam.
+      healer: Heal the Harpoon Volley targets, and the tank through Thrash.
+      damage: >-
+        Ranged take the charges and leaps and spread for the volley. Melee stay inside the haft for the Harpoon Sweep.
+    heroic_roles:
+      damage: >-
+        Ranged take the charges and leaps and spread wide for the volley. Melee watch for Backswing and step in, then
+        out, for the harpoon.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Smite Stomp
+            spell: 6432
+            text: >-
+              At 67% and 34% health he stomps, stunning everyone nearby briefly, then runs to his chest and swaps
+              weapons. While he rummages you get a few seconds of free damage.
+          - name: Thrash
+            spell: 3391
+            tags: [tank]
+            text: His swings sometimes strike extra times.
+      - title: Dual Cutlasses
+        abilities:
+          - name: Sweeping Slash
+            spell: 205290
+            tags: [tank, weakened]
+            text: >-
+              A short cast, then a cone in front of him. The tank faces him away and takes a heavy hit. Anyone else in
+              front takes heavy damage and Weakened.
+          - name: Backswing
+            spell: 205291
+            heroic_only: true
+            tags: [weakened]
+            text: Right after Sweeping Slash, the same cone hits behind him. Melee step to his sides.
+          - name: Reckless Charge
+            spell: 205292
+            tags: [weakened]
+            text: >-
+              A line marks a charge at a player standing away from him. Get off it, or take very heavy damage and
+              Weakened. He returns to the tank after.
+            heroic_text: >-
+              He charges three times in a row, each from where the last ended, at three different players. The later
+              charges come with a shorter warning. Each hit is very heavy damage and Weakened.
+      - title: Smite's Mighty Hammer
+        abilities:
+          - name: Hammer Drop
+            spell: 205293
+            tags: [weakened]
+            text: >-
+              He leaps at a player standing away from him. Leave the marked circle before he lands, or take very heavy
+              damage and Weakened. He walks back to the tank.
+            heroic_text: >-
+              He leaps at a player standing away from him. Leave the marked circle before he lands. The landing also
+              throws debris: smaller circles under three other players, heavy damage and Weakened each.
+          - name: Shockwave
+            spell: 205296
+            tags: [weakened]
+            text: >-
+              A short cast, then a crack runs far ahead of him in a straight line. The tank faces him away from the
+              group. Anyone in it takes very heavy damage and Weakened.
+            heroic_text: >-
+              A short cast, then a crack runs far ahead of him. A moment later two more cracks run out at an angle to
+              either side. The tank faces him away. Each crack is very heavy damage and Weakened.
+          - name: Smite Slam
+            spell: 205298
+            tags: [tank]
+            text: A short cast that hits the tank for light damage. No stun.
+      - title: Boarding Harpoon
+        abilities:
+          - name: Harpoon Sweep
+            spell: 205299
+            tags: [weakened]
+            text: >-
+              A short cast, then he sweeps the harpoon around him. Right next to him, inside the haft, is safe, and so
+              is far away. In between takes very heavy damage and Weakened.
+          - name: Haft Slam
+            spell: 205300
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              Right after the sweep he slams the haft down around himself. Step in for the sweep, then back out.
+          - name: Harpoon Volley
+            spell: 205301
+            tags: [healer, weakened]
+            text: >-
+              A cast that drops a harpoon on every player but the tank. Each harpoon deals moderate damage to its
+              target and splashes around it. Spread out: a splash on anyone else is heavy damage and Weakened.
+            heroic_text: >-
+              A cast that drops a harpoon on every player but the tank. Each harpoon deals moderate damage to its
+              target, and the splash around it is wider. Spread out: a splash on anyone else is heavy damage and
+              Weakened.
+
+  - key: cookie
+    name: Cookie
+    creature: 645
+    kind: optional
+    lore: >-
+      A murloc cooking for a crew of human pirates. Nobody knows what goes in the pot, and he fights with his cooking.
+    overview: >-
+      Cookie feeds a player one of three dishes, and the eater has to deal with it: breathe fire away from the group,
+      walk the stew to the edge, or run out before a gut bomb goes. Interrupt his cooking. Hits tagged Weakened also
+      lower your damage done for a while, up to 7 stacks.
+    roles:
+      tank: Cookie never feeds the tank. Move him off puddles when they pile up.
+      healer: Heal the eaters and anyone caught by a dish. Curing Acid Splash helps the melee.
+      damage: Interrupt Cookie's Cooking. When fed, take your dish away from the group.
+    heroic_roles:
+      healer: Dispel Pepper Burn. Heal the eaters and anyone caught by a dish.
+      damage: Interrupt every Cookie's Cooking. When fed, take your dish away from the group.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Taste Test
+            spell: 205335
+            text: >-
+              Every so often Cookie feeds a player other than the tank one of three dishes, never the same one twice
+              in a row. An emote and a debuff name the dish.
+            heroic_text: >-
+              Every so often Cookie feeds two players other than the tank at once, two different dishes. An emote and
+              a debuff name each dish.
+          - name: Fire Pepper Chowder
+            spell: 205321
+            tags: [weakened]
+            text: >-
+              The eater breathes fire in a cone in front of them a few times. Face away from everyone. Anyone in a
+              breath takes heavy Fire damage and Weakened.
+          - name: Pepper Burn
+            spell: 205323
+            heroic_only: true
+            tags: [magic]
+            text: Anyone a breath hits also burns for heavy Fire damage over a few seconds. Dispel it.
+          - name: Week-Old Fish Stew
+            spell: 205324
+            text: >-
+              The eater drops a puddle under themselves a few times. Walk to the edge of the group so the puddles land
+              out of the way. A puddle deals moderate Nature damage every second and slows you.
+            heroic_text: >-
+              The eater drops a puddle under themselves a few times. Walk to the edge of the group. Puddles last much
+              longer and deal moderate Nature damage every second, more than on Normal, and slow you.
+          - name: Gut Bomb
+            spell: 205329
+            tags: [weakened]
+            text: >-
+              A few seconds later the eater belches. Run away from everyone. The eater takes moderate damage, and
+              anyone close takes heavy damage and Weakened.
+            heroic_text: >-
+              The belch comes sooner. Run away from everyone. Anyone close takes heavy damage and Weakened and is
+              knocked away from the eater, often into a puddle.
+          - name: Cookie's Cooking
+            spell: 205333
+            heroic_tags: [interrupt]
+            text: >-
+              A short self-heal. When it finishes, Cookie gains Seasoned, which raises all his damage, his dishes
+              included, up to 3 stacks. Worth interrupting.
+            heroic_text: >-
+              A short self-heal that heals more than on Normal. When it finishes, Cookie gains Seasoned, which raises
+              all his damage, up to 10 stacks. Interrupt every cast.
+          - name: Acid Splash
+            spell: 6306
+            text: >-
+              Cookie splashes acid around himself, a Poison that deals Nature damage over time to anyone close, mostly
+              the melee. Worth curing.
+
+  - key: greenskin
+    name: Captain Greenskin
+    creature: 647
+    lore: >-
+      The captain of the Juggernaut, the ship the whole yard has been building. Gilnid cast the shot, and the captain
+      gives the order to fire it.
+    overview: >-
+      Greenskin fights on his own deck. His guns fire lanes across it, and he harpoons players to reel them in.
+      Read the lanes and stand in a gap, and get away from him when roped. Hits tagged Weakened also lower your
+      damage done for a while, up to 7 stacks.
+    roles:
+      tank: Face Cleave away from the group.
+      healer: Heal anyone a lane or a reel catches. Curing the harpoon's poison helps.
+      damage: Ranged snap a rope by running. Melee cut a rope by standing on it or clicking it.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Aboard
+            spell: 205348
+            text: The fight stays on the ship. Anyone off the deck for a moment is hooked back aboard.
+          - name: Fire on My Mark
+            spell: 205343
+            tags: [weakened]
+            text: >-
+              Greenskin yells, and four lanes are marked across the deck at random spots. Then the guns fire. Stand in
+              a gap, or take very heavy damage and Weakened.
+            heroic_text: >-
+              Greenskin yells, and lanes are marked both across the deck and from bow to stern, making a grid, with a
+              little more warning. Stand in a cell between lanes. Where two lanes cross you are hit only once.
+          - name: Burning Deck
+            spell: 205342
+            heroic_only: true
+            text: >-
+              Where two lanes cross, the deck burns for a while. Standing in it deals moderate Fire damage every
+              second.
+          - name: Reel 'Em In
+            spell: 205345
+            tags: [weakened]
+            text: >-
+              A short cast harpoons a player other than the tank standing away from him, poisons them and ropes them
+              to him. A few seconds later he reels them in for heavy damage and Weakened, right into his Cleave. Worth
+              interrupting, and the Poison is worth curing.
+            heroic_text: >-
+              A short cast harpoons two players other than the tank, poisons them and ropes them to him. A few seconds
+              later he reels each one in for heavy damage and Weakened. Each rope is snapped or cut on its own.
+          - name: Snap the Rope
+            spell: 205346
+            text: >-
+              The roped player snaps it by getting far enough away. Anyone else cuts it by standing on the rope for a
+              moment, or by clicking the rope.
+          - name: Cleave
+            spell: 40505
+            tags: [tank]
+            text: Cleave hits the tank and one more player beside him.
+
+  - key: vancleef
+    name: Edwin VanCleef
+    creature: 639
+    lore: >-
+      The stonemason who rebuilt Stormwind, cheated of his wages by its nobles. The Defias Brotherhood is his answer,
+      and the Juggernaut is his masterwork. He is also a master rogue.
+    overview: >-
+      VanCleef arrives once Greenskin falls. He drops on players from the rigging, and as his health falls the yard
+      answers him: the guns, his Blackguards, and his shadow image, each for the rest of the fight. Hits tagged
+      Weakened also lower your damage done for a while, up to 7 stacks.
+    roles:
+      tank: Pick up the Blackguards when they arrive and hold them off the group.
+      healer: Heal the Cheap Shot target and the Rupture bleed.
+      damage: Dodge the Ambush circles and the gun lanes. Kill the Blackguards first.
+    heroic_roles:
+      tank: Pick up the Blackguards and hold them away from the group. Expose Armor stacks on you.
+      damage: Kill the Blackguards first, away from the group. Dodge the Ambush circles and the gun grid.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Ambush from the Rigging
+            spell: 205360
+            tags: [weakened]
+            text: >-
+              VanCleef vanishes into the rigging and cannot be attacked. A moment later his shadow, a circle, falls
+              under a player other than the tank, and he drops onto it. Step out, or take very heavy damage and
+              Weakened. Below 33% health he does it more often.
+          - name: Thrash
+            spell: 3391
+            tags: [tank]
+            text: His swings sometimes strike extra times.
+          - name: Expose Armor
+            spell: 205365
+            heroic_only: true
+            tags: [tank]
+            text: Each Thrash strike lowers the tank's armor, up to 5 stacks.
+      - title: "At 66% Health: The Guns"
+        abilities:
+          - name: The Guns
+            spell: 205343
+            tags: [weakened]
+            text: >-
+              The deck crews man Greenskin's guns for the rest of the fight. Three lanes are marked across the deck at
+              once, then again every so often. Stand in a gap, or take very heavy damage and Weakened.
+            heroic_text: >-
+              The deck crews fire Greenskin's grid for the rest of the fight, across the deck and from bow to stern.
+              Stand in a cell between lanes. Where two lanes cross, the deck burns.
+      - title: "At 50% Health: The Brotherhood"
+        abilities:
+          - name: Defias Blackguard
+            spell: 1833
+            tags: [healer]
+            text: >-
+              Two Blackguards step out of the shadows. Kill them first. Each opens with Cheap Shot, a short stun on its
+              first target.
+          - name: Rupture
+            spell: 14903
+            tags: [healer]
+            text: The Blackguards make their target bleed.
+          - name: Fire Bomb
+            spell: 205364
+            heroic_only: true
+            text: >-
+              A dying Blackguard leaves a burning patch for a while: light Fire damage every second. Kill them away
+              from the group.
+      - title: "At 33% Health: Shadow Image"
+        heroic_title: "At 50% Health: Shadow Image"
+        abilities:
+          - name: Shadow Image
+            spell: 205362
+            tags: [weakened]
+            text: >-
+              Each Ambush now drops two shadows under two players. VanCleef lands on one and his image strikes the
+              other, with the same hit. Step out of both.

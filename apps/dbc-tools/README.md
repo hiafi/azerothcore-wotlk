@@ -347,6 +347,13 @@ safety net if two edits collide).
   comment (and, as of the Frost Mage rework starting, the real pulled-in
   Fire/Frost/Arcane trees); the other class files are still empty
   placeholders that just point back to it.
+- `source/journal/*.yaml` — the Dungeon Journal's player-facing boss pages, one file per instance (schema and
+  writing rules in `write_journal.py`'s docstring; `.agents/plans/dungeon-journal/`). Not part of `generate.py`:
+  `python3 apps/dbc-tools/write_journal.py [--check] [--out PATH]` writes
+  `client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua` (patch-X), resolving each ability's icon from
+  the `source/npcs` spells and the stock `Spell.dbc` (a worktree reads the shared checkout's `var/`, so pass `--out`
+  there). `lib/test_journal.py` checks the schema, the "no numbers" lint, the spells, the creatures and that every
+  boss with a `mod-dungeon-bosses` rework script has a page (`NOT_WRITTEN_YET` lists the dungeons still to write).
 
 `spell_weight` / `coeff_weight` columns are captured as passthrough
 metadata only — turning them into `BasePoints`/`RealPointsPerLevel` is
