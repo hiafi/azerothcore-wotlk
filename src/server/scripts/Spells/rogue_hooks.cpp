@@ -22,6 +22,7 @@
 
 #include "Item.h"
 #include "ItemTemplate.h"
+#include "MysticEnchants.h" // Custom: classless enchants W4, OriginalOf (Titanic Mutilate)
 #include "Player.h"
 #include "PlayerScript.h"
 #include "RogueMechanics.h"
@@ -356,7 +357,7 @@ private:
 
     static bool IsRecordedStrike(uint32 spellId)
     {
-        switch (spellId)
+        switch (MysticEnchants::OriginalOf(spellId)) // Custom: W4, Titanic Mutilate counts as Mutilate
         {
             case RogueData::SPELL_MUTILATE_MH:
             case RogueData::SPELL_MUTILATE_OH:
