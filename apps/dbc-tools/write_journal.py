@@ -8,6 +8,8 @@ shipped in patch-X by `build_patch_x.py`), from one YAML file per instance under
 Source schema (one file per instance; every key below is checked by `validate`):
 
     instance: deadmines            # key, also the file stem
+    status: held                   # optional: held = checked, but not shipped ("Writing rules")
+    held_reason: ...               # required with status: held (why, and what unholds it)
     name: The Deadmines
     map: 36                        # Map.dbc id (the window opens on the instance you stand in)
     band: Early                    # one of BANDS
@@ -35,16 +37,33 @@ Source schema (one file per instance; every key below is checked by `validate`):
                 tags: [weakened]             # TAGS; shown on both difficulties
                 heroic_tags: [interrupt]     # optional: the tags on Heroic instead
                 heroic_only: true            # optional: Heroic only (J2 adds the Heroic tag)
+                normal_only: true            # optional: Normal only (Heroic replaces it; Bazzalan's Fan of Knives)
                 text: ...
                 heroic_text: ...             # optional: replaces text on Heroic
 
-Writing rules (PLAN section 3, J1 handoff): player voice, no damage or healing numbers (the magnitude words of
-`MAGNITUDES`), health thresholds and stack counts stay as numbers (`number_problems` is the lint).
+Writing rules (PLAN section 3, J1 handoff, the user's rulings on the J1 report 2026-12-27): player voice, no damage or
+healing numbers, health thresholds and stack counts stay as numbers (`number_problems` is the lint).
+
+- Magnitudes (`MAGNITUDES`, `magnitude_word`): the share of the target's max health, from the code's percent of the
+  reference row (a tank hit: the tank row). light 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme
+  81% and up. What is measured: one hit; a patch you stand in, written "... every second", one tick; a damage over
+  time, a channel or a mechanic whose parts add up (a full spin, both passes of a blade) the whole of it, and the text
+  says so ("a full spin is very heavy").
+- Tags (`TAGS`) go on both difficulties where they apply: `interrupt` = worth interrupting, `magic` / `poison` /
+  `curse` / `disease` = worth dispelling (or purging), on Normal too; the text can still say the miss is harsher on
+  Heroic. `heroic_tags` only where the Heroic set differs. `tank` / `healer` mark a role's job, `weakened` a hit that
+  gives Weakened, `deadly` a mechanic where one mistake can kill you outright from full health (goes with the extreme
+  word, and with mechanics that add up to a kill, such as a full spin at 20% a second).
+- Weakened (and every tag) is explained once, by the tag's tooltip in the window (`TAG_TEXT`), never in the overviews.
+- Levels are the Dungeon Finder's recommended range (LFGDungeons Target_Level_Min-Target_Level_Max).
+- A held instance (`status: held`) is validated, its spells and creatures checked, but it is not written to the Lua
+  and the coverage test skips it like an instance not written yet (Deadmines, until its rulings 34 and 35 are built).
 
 Output (the Lua contract J2 reads; every string escaped, the file is deterministic):
 
     ENCOUNTER_JOURNAL_BANDS = { "Early", "Mid", "Late", "Level 60", "Raids" }
     ENCOUNTER_JOURNAL_TAGS = { "interrupt", ... }      -- TAGS in display order; labels are J2's
+    ENCOUNTER_JOURNAL_TAG_TEXT = { interrupt = "...", ... }  -- TAG_TEXT: every tag's tooltip, one line or two
     ENCOUNTER_JOURNAL = {                               -- instances by band, then the first level, then the name
       { key, name, map, band, levels, heroicLevel?, story,
         bosses = {                                      -- kill order
@@ -53,7 +72,8 @@ Output (the Lua contract J2 reads; every string escaped, the file is determinist
             sections = {
               { title, heroicTitle?, heroicOnly?,
                 abilities = {
-                  { name, spell?, icon, tags = { ... }, heroicTags? = { ... }, heroicOnly?, text, heroicText? },
+                  { name, spell?, icon, tags = { ... }, heroicTags? = { ... }, heroicOnly?, normalOnly?, text,
+                    heroicText? },
                 } },
             } },
         } },
@@ -62,7 +82,8 @@ Output (the Lua contract J2 reads; every string escaped, the file is determinist
 
 `icon` is always set: the texture path resolved here (the YAML `icon`, else the spell's SpellIconID through
 SpellIcon.dbc), so the client needs no Spell.dbc lookup. A Normal page hides `heroicOnly` rows and sections; a Heroic
-page shows them tagged Heroic and uses `heroicText` / `heroicTags` / `heroicTitle` / `heroicRoles` where set.
+page shows them tagged Heroic, hides `normalOnly` rows, and uses `heroicText` / `heroicTags` / `heroicTitle` /
+`heroicRoles` where set.
 
 Spell and icon sources, all offline (`SpellIndex`): the spells every `source/npcs/*` package and file declares (the
 DSL registry, loaded without the SQL replay, about 1 s), then the stock `Spell.dbc` (`var/extractors/dbc/`); icon
@@ -95,22 +116,50 @@ NPC_DIR = TOOL_ROOT / "source" / "npcs"
 OUT_PATH = REPO_ROOT / "client" / "ui-overrides" / "Interface" / "FrameXML" / "EncounterJournalData.lua"
 
 BANDS = ("Early", "Mid", "Late", "Level 60", "Raids")
-# Display order. interrupt and the four dispel types mark what is EXPECTED on that difficulty (heroic_tags when only
-# Heroic expects it); tank / healer mark a role's job; weakened marks a hit that gives Weakened; deadly marks a
-# mechanic where one failure can take half your health or more.
+# Display order. interrupt and the four dispel types mark a cast worth interrupting or an effect worth dispelling, on
+# every difficulty where the row shows (ruling 2, 2026-12-27); tank / healer mark a role's job; weakened marks a hit
+# that gives Weakened; deadly marks a mechanic where one mistake can kill you outright from full health (ruling 6).
 TAGS = ("interrupt", "magic", "poison", "curse", "disease", "tank", "healer", "weakened", "deadly")
 KINDS = ("rare", "optional")
 ROLES = ("tank", "healer", "damage")
+STATUSES = ("held",)
 
-# The magnitude scale the text uses instead of numbers (J1 proposal, the user rules after Deadmines): the share of the
-# target's max health one hit takes in the code (the reference row of the difficulty; a tank hit uses the tank row).
-# A tick ("every second") is judged per tick. `deadly` (a tag) is for one failure that can take half or more.
+# Every tag's tooltip in the window (ruling 4: Weakened is explained here once, not in each overview). Player voice;
+# the number lint applies (the stack cap is allowed).
+TAG_TEXT = {
+    "interrupt": "Worth interrupting. A kick, a silence or a stun stops the cast.",
+    "magic": "A Magic effect worth dispelling, or a buff on the enemy worth purging.",
+    "poison": "A Poison worth curing.",
+    "curse": "A Curse worth removing.",
+    "disease": "A Disease worth curing.",
+    "tank": "The tank's job.",
+    "healer": "The healers' job.",
+    "weakened": (
+        "Getting hit gives you Weakened: your damage done is lower for a while, more with each stack, up to 7 stacks. "
+        "Each new stack refreshes it. It cannot be dispelled, and dodging the hit gives none."
+    ),
+    "deadly": "One mistake here can kill you from full health.",
+}
+
+# The magnitude scale the text uses instead of numbers (ruling 1, 2026-12-27): the share of the target's max health,
+# inclusive percent bounds (None: no top). What is measured: the module docstring, "Writing rules".
 MAGNITUDES = (
-    ("light", 0, 10),
-    ("moderate", 10, 20),
-    ("heavy", 20, 35),
-    ("very heavy", 35, 1000),
+    ("light", 1, 10),
+    ("moderate", 11, 25),
+    ("heavy", 26, 50),
+    ("very heavy", 51, 80),
+    ("extreme", 81, None),
 )
+
+
+def magnitude_word(pct: float) -> str:
+    """The magnitude word for a hit of `pct` percent of max health (rounded to a whole percent first)."""
+    whole = max(1, round(pct))
+    for word, low, high in MAGNITUDES:
+        if whole >= low and (high is None or whole <= high):
+            return word
+    raise ValueError(pct)
+
 
 # Field length caps J2 lays out (characters).
 CAPS = {
@@ -203,13 +252,13 @@ def _check_tags(where: str, tags, problems: list[str]) -> None:
 
 
 INSTANCE_REQUIRED = ("instance", "name", "map", "band", "levels", "story", "bosses")
-INSTANCE_OPTIONAL = ("heroic_level",)
+INSTANCE_OPTIONAL = ("heroic_level", "status", "held_reason")
 BOSS_REQUIRED = ("key", "name", "creature", "lore", "overview", "roles", "sections")
 BOSS_OPTIONAL = ("covers", "kind", "heroic_roles")
 SECTION_REQUIRED = ("title", "abilities")
 SECTION_OPTIONAL = ("heroic_title", "heroic_only")
 ABILITY_REQUIRED = ("name", "text")
-ABILITY_OPTIONAL = ("spell", "icon", "tags", "heroic_tags", "heroic_only", "heroic_text")
+ABILITY_OPTIONAL = ("spell", "icon", "tags", "heroic_tags", "heroic_only", "normal_only", "heroic_text")
 
 
 def validate(instances: list[dict]) -> list[str]:
@@ -235,6 +284,11 @@ def validate(instances: list[dict]) -> list[str]:
             problems.append(f"{where}: band {inst.get('band')!r} is not one of {BANDS}")
         if not re.fullmatch(r"\d{1,2}(-\d{1,2})?", str(inst.get("levels", ""))):
             problems.append(f"{where}: levels must read N or N-M")
+        status = inst.get("status")
+        if status is not None and status not in STATUSES:
+            problems.append(f"{where}: status {status!r} is not one of {STATUSES}")
+        if (status == "held") != bool(inst.get("held_reason")):
+            problems.append(f"{where}: held_reason goes with status: held, and only with it")
         heroic_level = inst.get("heroic_level")
         if heroic_level is not None and not isinstance(heroic_level, int):
             problems.append(f"{where}: heroic_level must be an integer")
@@ -304,6 +358,12 @@ def _validate_sections(bwhere: str, sections, problems: list[str]) -> None:
                 problems.append(f"{awhere}: heroic_text on a heroic-only row (write it as text)")
             if heroic_only and "heroic_tags" in ability:
                 problems.append(f"{awhere}: heroic_tags on a heroic-only row (write them as tags)")
+            if ability.get("normal_only"):
+                if heroic_only:
+                    problems.append(f"{awhere}: normal_only on a heroic-only row")
+                for key in ("heroic_text", "heroic_tags"):
+                    if key in ability:
+                        problems.append(f"{awhere}: {key} on a normal-only row")
             if section_heroic and "heroic_only" in ability:
                 problems.append(f"{awhere}: heroic_only inside a heroic_only section")
             if ability.get("spell") is not None and not isinstance(ability["spell"], int):
@@ -319,6 +379,24 @@ def _validate_sections(bwhere: str, sections, problems: list[str]) -> None:
         has_normal = has_normal or (not section_heroic and normal_rows > 0)
     if not has_normal:
         problems.append(f"{bwhere}: nothing shows on Normal")
+
+
+def is_held(inst: dict) -> bool:
+    return inst.get("status") == "held"
+
+
+def shipped(instances: list[dict]) -> list[dict]:
+    """The instances the Lua carries: every one but the held ones."""
+    return [inst for inst in instances if not is_held(inst)]
+
+
+def tag_text_problems() -> list[str]:
+    """TAG_TEXT covers exactly TAGS, and every tooltip passes the number lint."""
+    problems = [f"TAG_TEXT: no text for {tag!r}" for tag in TAGS if not TAG_TEXT.get(tag)]
+    problems += [f"TAG_TEXT: {tag!r} is not a tag" for tag in TAG_TEXT if tag not in TAGS]
+    for tag, text in TAG_TEXT.items():
+        problems += [f"TAG_TEXT {tag}: a number in player text: ...{e}..." for e in number_problems(text)]
+    return problems
 
 
 # --- spells and icons ------------------------------------------------------------------------------------------------
@@ -505,17 +583,21 @@ HEADER = (
     "-- Generated by apps/dbc-tools/write_journal.py from apps/dbc-tools/source/journal/*.yaml. Do not edit.\n"
     "-- ENCOUNTER_JOURNAL = { { key, name, map, band, levels, heroicLevel, story, bosses = { { key, name, creature,\n"
     "-- covers, kind, lore, overview, roles = { tank, healer, damage }, heroicRoles, sections = { { title,\n"
-    "-- heroicTitle, heroicOnly, abilities = { { name, spell, icon, tags, heroicTags, heroicOnly, text,\n"
-    "-- heroicText } } } } } } } }, instances by band then level, bosses in kill order. A Normal page hides\n"
-    "-- heroicOnly rows and sections; a Heroic page uses heroicText, heroicTags, heroicTitle and heroicRoles where\n"
-    "-- set. icon is the resolved texture path (.agents/plans/dungeon-journal/dungeon-journal.PLAN.md, section 3).\n"
+    "-- heroicTitle, heroicOnly, abilities = { { name, spell, icon, tags, heroicTags, heroicOnly, normalOnly,\n"
+    "-- text, heroicText } } } } } } } }, instances by band then level, bosses in kill order. A Normal page hides\n"
+    "-- heroicOnly rows and sections; a Heroic page hides normalOnly rows and uses heroicText, heroicTags,\n"
+    "-- heroicTitle and heroicRoles where set. icon is the resolved texture path. ENCOUNTER_JOURNAL_TAG_TEXT[tag]\n"
+    "-- is each tag's tooltip\n"
+    "-- (.agents/plans/dungeon-journal/dungeon-journal.PLAN.md, section 3).\n"
 )
 
 
 def render_lua(instances: list[dict], icons: dict[tuple, str]) -> str:
     ordered = instance_order(instances)
     lines = [HEADER.rstrip("\n"), f"ENCOUNTER_JOURNAL_BANDS = {_lua_list(BANDS)}",
-             f"ENCOUNTER_JOURNAL_TAGS = {_lua_list(TAGS)}", "ENCOUNTER_JOURNAL = {"]
+             f"ENCOUNTER_JOURNAL_TAGS = {_lua_list(TAGS)}", "ENCOUNTER_JOURNAL_TAG_TEXT = {"]
+    lines += [f"  {tag} = {lua_string(TAG_TEXT[tag])}," for tag in TAGS]
+    lines += ["}", "ENCOUNTER_JOURNAL = {"]
     for inst in ordered:
         lines.append("  {")
         lines.append(
@@ -570,6 +652,8 @@ def _boss_lines(inst: dict, boss: dict, icons: dict[tuple, str]) -> list[str]:
                 parts.append(f"heroicTags = {_lua_list(ability['heroic_tags'] or [])}")
             if ability.get("heroic_only"):
                 parts.append("heroicOnly = true")
+            if ability.get("normal_only"):
+                parts.append("normalOnly = true")
             lines.append("              { " + ", ".join(parts) + ",")
             lines.append(f"                text = {lua_string(ability['text'])},")
             if ability.get("heroic_text"):
@@ -586,7 +670,7 @@ def _boss_lines(inst: dict, boss: dict, icons: dict[tuple, str]) -> list[str]:
 def build(journal_dir: Path = JOURNAL_DIR, index: SpellIndex | None = None) -> str:
     """The Lua file's text. Raises JournalError listing every problem."""
     instances = load_instances(journal_dir)
-    problems = validate(instances)
+    problems = validate(instances) + tag_text_problems()
     if problems:
         raise JournalError("\n  ".join(["the journal source has problems:", *problems]))
     index = index or SpellIndex.load()
@@ -594,10 +678,10 @@ def build(journal_dir: Path = JOURNAL_DIR, index: SpellIndex | None = None) -> s
         raise JournalError("no stock Spell.dbc in var/extractors/dbc/ (here or in the shared checkout)")
     if not index.icons:
         raise JournalError("no SpellIcon.dbc working copy or spell_icon_names.csv (here or in the shared checkout)")
-    icons, problems = resolve_icons(instances, index)
+    icons, problems = resolve_icons(instances, index)   # held instances too: their rows must stay sound
     if problems:
         raise JournalError("\n  ".join(["unresolved spells or icons:", *problems]))
-    return render_lua(instances, icons)
+    return render_lua(shipped(instances), icons)
 
 
 def _write(path: Path, text: str, check: bool) -> bool:

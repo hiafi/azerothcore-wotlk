@@ -1,0 +1,307 @@
+# Dungeon Journal: Ragefire Chasm (stage J1b, the pilot after Deadmines was held). Player-facing text for the journal
+# window; write_journal.py turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked
+# against the built scripts in modules/mod-dungeon-bosses/src/RagefireChasm/ (2026-12-27: the boss .cpp files, their
+# *Logic.h, TaragamanFight.h and the tuning block of RagefireChasmRework.h): the code wins over
+# docs/dungeons/ragefire-chasm-rework.md. Hard mode (Starving) is left out. Writing rules: the write_journal.py
+# docstring. Magnitudes (share of max health of the reference row, write_journal.MAGNITUDES): light 1-10%, moderate
+# 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: ragefire_chasm
+name: Ragefire Chasm
+map: 389
+band: Early
+levels: "15-16"
+heroic_level: 60
+story: >-
+  Beneath Orgrimmar, a chain of lava caves runs down to a burning lake. Troggs came up the tunnels and beat Magatha
+  Grimtotem's envoys to death, and the Searing Blade, a cult of orc warlocks, hides deeper in. Its true master waits
+  on a stone plateau in the middle of the lake: Taragaman the Hungerer, a Felguard of the Burning Legion. All four
+  bosses must fall. Taragaman will not fight until the other three are dead.
+
+bosses:
+  - key: oggleflint
+    name: Oggleflint
+    creature: 11517
+    lore: >-
+      The trogg chieftain who ended the peace talks with his club. He keeps a borer, one of the worms of the tunnels
+      outside, as his war beast, and it hunts whoever he points at.
+    overview: >-
+      Oggleflint fights in a small dead-end den. Every so often his Borer tunnels after a player. Stay ahead of the
+      dirt mound, then step out of the circle before the worm bursts up. Between hunts he winds up a big club swing in
+      front of him, so the tank keeps him facing the wall.
+    roles:
+      tank: Face him at the wall, away from the group. When the Borer hunts you, walk him a few steps.
+      healer: Heal the swing and anyone the Borer catches. Keep ahead of the mound when it hunts you.
+      damage: Stay out of the swing. Follow him when the tank walks, and lead the mound away from the group.
+    heroic_roles:
+      damage: >-
+        Stay out of the swing, lead your Borer away from the group, and keep clear of a player he is beating.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Borer Hunt
+            spell: 213552
+            text: >-
+              Oggleflint bellows and names a player, the tank included. A dirt mound tunnels after them for a few
+              seconds, slower than you run, then stops. Keep moving ahead of it and away from the group.
+            heroic_text: >-
+              Oggleflint bellows and names a player, the tank included. The mound tunnels after them faster and more
+              often. Keep moving ahead of it and away from the group.
+          - name: Borer Eruption
+            spell: 213550
+            tags: [weakened]
+            text: >-
+              Where the mound stops, a circle marks the spot, and a moment later the Borer bursts up. Everyone in the
+              circle takes heavy damage and Weakened and is thrown into the air.
+          - name: Club Swing
+            spell: 213554
+            tags: [tank, weakened]
+            text: >-
+              He raises his club high, and a cast bar runs. Then he swings in a cone in front of him. The tank takes a
+              light hit. Anyone else in front takes heavy damage and Weakened.
+          - name: More Borers
+            spell: 213552
+            heroic_only: true
+            text: >-
+              Another Borer joins the hunt every so often, and they never leave. Each hunt sends every Borer after a
+              different player. The longer the fight, the more of you are running.
+          - name: The Beating
+            spell: 213557
+            heroic_only: true
+            tags: [weakened, deadly]
+            text: >-
+              He glares at a player who is not being hunted, the tank included, leaves the tank and leaps at them three
+              times. Each leap lands in a small circle where they stood when it was marked. Keep stepping. Each blow is
+              heavy damage and Weakened, and all three kill you.
+
+  - key: jergosh
+    name: Jergosh the Invoker
+    creature: 11518
+    lore: >-
+      An orc warlock and priest of the Searing Blade, the cult that hides under Orgrimmar. Thrall wants him dead, and
+      quietly.
+    overview: >-
+      Jergosh sets players on fire, one after another, and every so often makes every fire burst at once. If you are
+      burning, move away from everyone before the burst. If you are not, stay out of the rings around burning players.
+      Interrupting Immolate means fewer people burning.
+    roles:
+      tank: Hold him where he stands. When you burn, stay put, and the melee step back from you.
+      healer: Heal the burns and the bursts. A player standing in someone else's ring needs the most.
+      damage: >-
+        Interrupt Immolate when you can. When you burn, spread out. Melee step away from a burning tank before the
+        burst.
+    heroic_roles:
+      healer: Heal the burns and the bursts. A player whose soul was eaten takes less healing for a while.
+      damage: >-
+        Interrupt every Drain Soul first, then Immolate. When you burn, spread out. Catch any soul wisp that gets
+        away, without running through a ring.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Immolate
+            spell: 213580
+            tags: [interrupt]
+            text: >-
+              A short cast that sets a player on fire, the tank included, never one already burning: light damage now,
+              then more over time. He casts it again every few seconds until three players burn. It cannot be
+              dispelled. A kick only stops the one cast.
+            heroic_text: >-
+              A short cast that sets a player on fire, the tank included, never one already burning. It burns harder
+              than on Normal. He casts it again every few seconds until three players burn. It cannot be dispelled.
+              A kick only stops the one cast.
+          - name: Conflagrate
+            spell: 213581
+            tags: [weakened]
+            text: >-
+              Jergosh spreads his hands, and a cast bar runs that cannot be interrupted. A ring shows around every
+              burning player. When it ends, every burn bursts. A burning player takes moderate damage. Anyone else
+              in a ring takes heavy damage and Weakened, so burning players stand apart from everyone.
+            heroic_text: >-
+              Jergosh spreads his hands, and a cast bar runs that cannot be interrupted. Wider rings show around every
+              burning player. When it ends, every burn bursts: moderate damage to the bearer, heavy damage and
+              Weakened to anyone else in a ring. Anyone hit by another's ring also catches fire.
+          - name: Curse of Weakness
+            spell: 18267
+            tags: [tank]
+            text: He curses his target now and then, lowering their physical damage a little.
+          - name: Drain Soul
+            spell: 213584
+            heroic_only: true
+            tags: [interrupt]
+            text: >-
+              Every so often he channels Drain Soul on a player, the tank included. Interrupt it, and nothing happens.
+              If it finishes, the player takes moderate damage and a soul wisp tears out of them.
+          - name: Soul Wisp
+            spell: 213587
+            heroic_only: true
+            text: >-
+              The wisp drifts slowly toward a dark patch on the floor. Any player who touches it sends it home. If it
+              reaches the patch, its owner takes less healing for a while, and Jergosh gains a Tithe stack: more damage
+              for the rest of the fight, with no cap.
+
+  - key: bazzalan
+    name: Bazzalan
+    creature: 11519
+    lore: >-
+      A satyr, the Searing Blade's rogue. He fights by the book of Orgrimmar's Cleft of Shadow: build combo points, then
+      spend them on a finisher.
+    overview: >-
+      Every Sinister Strike on the tank gives Bazzalan a combo point, shown as a stacking buff on him. At five points
+      he names a finisher in an emote and roots himself for a short cast. Each finisher comes once before any repeats.
+      His ridge drops away at the edges, and a fall hurts and means a long walk back.
+    roles:
+      tank: Use a defensive for Eviscerate. Step out of Fan of Knives with the melee.
+      healer: Heal the tank through Eviscerate and the bleeding Rupture target. Curing his poisons helps.
+      damage: Interrupt Eviscerate. Melee step out of Fan of Knives and come back after.
+    heroic_roles:
+      tank: Use a defensive for Eviscerate and Envenom. Cure or outlast the poison stacks before Envenom.
+      healer: Rupture now lasts the whole fight, so the damage adds up. Cure his poisons.
+      damage: >-
+        Interrupt Eviscerate and Envenom. When he appears behind you, step out of his spin. Stay off the edges.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Combo Points
+            spell: 213611
+            text: >-
+              Each Sinister Strike on the tank adds a combo point, up to 5 stacks. At five he readies a finisher. The
+              buff on him shows how close it is.
+            heroic_text: >-
+              Each Sinister Strike on the tank adds a combo point, up to 5 stacks, and he strikes faster than on
+              Normal, so a finisher comes often. Eviscerate or Envenom alternates with Rupture or Shadowstep.
+          - name: Deadly Poison
+            spell: 213622
+            tags: [tank, poison]
+            text: His swings often poison the tank, stacking up, for light Nature damage over time. Worth curing.
+            heroic_text: >-
+              His swings often poison the tank, stacking up, for light Nature damage over time. Each stack also makes
+              Envenom hit harder. Cure it.
+          - name: Wound Poison
+            spell: 213623
+            heroic_only: true
+            tags: [tank, poison]
+            text: His swings also lower the healing the tank takes, up to 3 stacks. Worth curing.
+      - title: Finishers
+        abilities:
+          - name: Eviscerate
+            spell: 213612
+            tags: [interrupt, tank]
+            text: >-
+              A cast on the tank that hits for heavy damage. Interrupt it and his points go for nothing, or the tank
+              uses a defensive.
+          - name: Rupture
+            spell: 213615
+            tags: [healer]
+            text: >-
+              He cuts a random player, the tank included. It cannot be interrupted. The bleed deals heavy damage over
+              several seconds. Heal through it.
+            heroic_text: >-
+              He cuts a player who is not bleeding yet, the tank included. It cannot be interrupted. The bleed deals
+              light damage every few seconds and lasts until the fight ends.
+          - name: Fan of Knives
+            spell: 213618
+            normal_only: true
+            tags: [weakened]
+            text: >-
+              A circle shows around him while he casts. Everyone, the tank too, steps out before it ends, or takes heavy
+              damage and Weakened. He follows the tank after.
+          - name: Envenom
+            spell: 213619
+            heroic_only: true
+            tags: [interrupt, tank, poison]
+            text: >-
+              A cast on the tank that eats every Deadly Poison stack on them. The more stacks, the bigger the hit, up
+              to heavy damage at five. Interrupt it, or cure the poison first.
+          - name: Shadowstep
+            spell: 213620
+            heroic_only: true
+            tags: [weakened, poison]
+            text: >-
+              Shadowstep replaces Fan of Knives. He vanishes and appears behind a player, the tank included, three
+              times in a row, each time a different player. Each time a circle shows around him and he spins. Step
+              out, or take heavy damage, Weakened and a Crippling Poison that slows you. He never picks a player
+              standing at the edge.
+
+  - key: taragaman
+    name: Taragaman the Hungerer
+    creature: 11520
+    lore: >-
+      A Felguard of the Burning Legion and the real master of the Searing Blade. He waits on a stone plateau in the
+      middle of the lava lake, and he can smell blood.
+    overview: >-
+      Taragaman stands still and cannot be attacked until Oggleflint, Jergosh and Bazzalan are dead, then yells across
+      the lake. In the fight he leaps on whoever has the lowest health, so keep everyone topped up. Get out of his
+      spinning Felstorm, and hide behind a stone spike when he casts Searing Nova. Only one of the three happens at a
+      time.
+    roles:
+      tank: Leave Felstorm, hide for the Nova, and pick him back up after every leap.
+      healer: Keep everyone above half health, the marked player first, so his Feast never Gorges him.
+      damage: Leave Felstorm, hide behind a spike for the Nova, and follow him after a leap.
+    heroic_roles:
+      healer: >-
+        Keep everyone above half health, heal through any Devour that gets past the interrupts, and heal the whole
+        group through each Felstorm.
+      damage: >-
+        Interrupt every Devour. Leave the Felstorm ring and dodge the fel spots, and hide behind a spike for the Nova.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Feast
+            spell: 213650
+            tags: [healer]
+            text: >-
+              He names the player with the lowest health, the tank included, and marks them for a few seconds. Then he
+              leaps to them and bites for moderate damage. You cannot dodge it. Heal the marked player.
+            heroic_text: >-
+              He names the player with the lowest health, the tank included, and marks them for a few seconds. Then he
+              leaps to them and bites for heavy damage, more often than on Normal. Heal the marked player.
+          - name: Gorged
+            spell: 213653
+            tags: [healer]
+            text: >-
+              If the prey is below half health when he lands, he Gorges: he heals a little and gains Gorged, more damage
+              on everything he does, up to 3 stacks.
+            heroic_text: >-
+              If the prey is below half health when he lands, he Gorges: he heals a little and gains Gorged, more damage
+              on everything he does. Gorged has no cap.
+          - name: Devour
+            spell: 213655
+            heroic_only: true
+            tags: [interrupt, healer, deadly]
+            text: >-
+              Right after the bite he channels Devour on the prey for a few seconds: very heavy damage in all, and each
+              second heals him. Interrupt it. The bite and a full Devour kill from full health.
+          - name: Felstorm
+            spell: 213658
+            text: >-
+              He raises his blade, and a short cast bar runs. Then he spins where he stands for a few seconds. Everyone,
+              the tank too, gets out of the circle around him. Each second inside deals light damage, and a full spin
+              is heavy.
+            heroic_text: >-
+              He raises his blade, and a short cast bar runs. Then he spins where he stands, with a wider circle.
+              Everyone, the tank too, gets out. Each second inside deals moderate damage, and a full spin kills.
+            heroic_tags: [deadly]
+          - name: Fel Pulse
+            spell: 213661
+            heroic_only: true
+            tags: [healer]
+            text: While he spins, everyone on the plateau takes light Fire damage every second. You cannot avoid it.
+          - name: Fel Eruption
+            spell: 213662
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              While he spins, small circles mark the floor right next to one player after another, the tank included.
+              Read which way is out and step out before it erupts, or take heavy Fire damage and Weakened.
+          - name: Searing Nova
+            spell: 213666
+            text: >-
+              He leaps to the center of the plateau, and three stone spikes rise around it. Then a cast bar runs.
+              Everyone, the tank too, hides behind a spike, out of his sight. Anyone he can see when it ends takes heavy
+              Fire damage. The spikes crumble after.
+            heroic_text: >-
+              He leaps to the center of the plateau, and only two stone spikes rise, opposite each other. Crowd in
+              behind them, out of his sight. Anyone he can see when the cast ends takes very heavy Fire damage.
+          - name: Uppercut
+            spell: 18072
+            tags: [tank]
+            text: Every so often he uppercuts the tank and knocks them into the air.

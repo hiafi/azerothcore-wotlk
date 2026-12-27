@@ -16,8 +16,9 @@ Data tests (the real source):
   - coverage: every boss with a rework script has a page. A boss is a `boss_*` script registered in
     modules/mod-dungeon-bosses/src/<Dungeon>/*.cpp (`Register...(boss_x)` or a `"boss_x"` script name) whose
     ScriptName a source/npcs declaration binds to a creature entry; that entry must be some page's `creature` or
-    `covers` in the instance's journal file. Dungeons on NOT_WRITTEN_YET are skipped (J4 shrinks the list); a listed
-    dungeon that has a journal file, or a dungeon with boss scripts on neither side, fails;
+    `covers` in the instance's journal file. Dungeons on NOT_WRITTEN_YET and held instances (`status: held`) are
+    skipped (J4 shrinks the list); a listed dungeon that has a journal file, or a dungeon with boss scripts on neither
+    side, fails;
   - the render is deterministic.
 
 Run directly:
@@ -55,8 +56,9 @@ INSTANCE_OF_DIR = {
     "ZulFarrak": "zul_farrak", "ZulGurub": "zul_gurub",
 }
 
-# Dungeons whose journal pages are not written yet (J4 and J5 remove them as they land).
-NOT_WRITTEN_YET = frozenset(INSTANCE_OF_DIR) - {"Deadmines"}
+# Dungeons whose journal pages are not written yet (J4 and J5 remove them as they land). A journal file with
+# `status: held` (Deadmines, J1b ruling 3) is skipped by the coverage test the same way, but stays off this list.
+NOT_WRITTEN_YET = frozenset(INSTANCE_OF_DIR) - {"Deadmines", "RagefireChasm"}
 
 _SCRIPT_RES = (re.compile(r"Register\w*\(\s*(boss_[a-z0-9_]+)"), re.compile(r'"(boss_[a-z0-9_]+)"'))
 
@@ -139,6 +141,13 @@ class RuleTests(unittest.TestCase):
                     {"title": "H", "heroic_only": True, "abilities": [_ability(heroic_text="Run.")]}]
         self.assertIn("heroic_text on a heroic-only row", "\n".join(W.validate([_instance(sections=sections)])))
 
+    def test_normal_only_rows(self):
+        self.assertEqual(W.validate([_instance([_ability(), _ability(normal_only=True)])]), [])
+        problems = "\n".join(W.validate([_instance([_ability(), _ability(normal_only=True, heroic_only=True),
+                                                     _ability(normal_only=True, heroic_text="Run.")])]))
+        self.assertIn("normal_only on a heroic-only row", problems)
+        self.assertIn("heroic_text on a normal-only row", problems)
+
     def test_normal_must_show_something(self):
         problems = "\n".join(W.validate([_instance([_ability(heroic_only=True)])]))
         self.assertIn("every row is heroic only", problems)
@@ -172,6 +181,31 @@ class RuleTests(unittest.TestCase):
         problems = [p for p in W.validate([inst]) if "a number in player text" in p]
         self.assertEqual(len(problems), 5, problems)
 
+    def test_held_needs_a_reason(self):
+        inst = _instance()
+        inst["status"] = "held"
+        self.assertIn("held_reason goes with status: held", "\n".join(W.validate([inst])))
+        inst["held_reason"] = "Waiting on the tank rule."
+        self.assertEqual(W.validate([inst]), [])
+        inst["status"] = "draft"
+        self.assertIn("status 'draft' is not one of", "\n".join(W.validate([inst])))
+
+    def test_held_instances_are_not_shipped(self):
+        held = dict(_instance(), status="held", held_reason="Later.")
+        live = dict(_instance(), instance="y", map=2)
+        self.assertEqual([i["instance"] for i in W.shipped([held, live])], ["y"])
+
+    def test_magnitude_scale(self):
+        for pct, word in ((1, "light"), (5, "light"), (10, "light"), (11, "moderate"), (15, "moderate"),
+                          (25, "moderate"), (26, "heavy"), (35, "heavy"), (50, "heavy"), (51, "very heavy"),
+                          (60, "very heavy"), (80, "very heavy"), (81, "extreme"), (100, "extreme"), (110, "extreme")):
+            self.assertEqual(W.magnitude_word(pct), word, pct)
+        self.assertEqual([m[0] for m in W.MAGNITUDES], ["light", "moderate", "heavy", "very heavy", "extreme"])
+
+    def test_every_tag_has_a_tooltip(self):
+        self.assertEqual(W.tag_text_problems(), [])
+        self.assertIn("up to 7 stacks", W.TAG_TEXT["weakened"])
+
     def test_lua_string_escapes(self):
         self.assertEqual(W.lua_string('He said "go"\\\n'), '"He said \\"go\\"\\\\\\n"')
         self.assertEqual(W.lua_string("Rhahk'Zor"), '"Rhahk\'Zor"')
@@ -185,13 +219,16 @@ class RuleTests(unittest.TestCase):
 
     def test_render_shape(self):
         inst = _instance([_ability(tags=["tank"], heroic_tags=["tank", "interrupt"], heroic_text="Kick it."),
-                          _ability(name="Volley", heroic_only=True, tags=["interrupt"])], covers=[2], kind="rare")
+                          _ability(name="Volley", heroic_only=True, tags=["interrupt"]),
+                          _ability(name="Fan", normal_only=True)], covers=[2], kind="rare")
         inst["heroic_level"] = 60
-        icons = {("x", "b", 0, 0): "Interface\\Icons\\A", ("x", "b", 0, 1): "Interface\\Icons\\B"}
+        icons = {("x", "b", 0, 0): "Interface\\Icons\\A", ("x", "b", 0, 1): "Interface\\Icons\\B",
+                 ("x", "b", 0, 2): "Interface\\Icons\\C"}
         text = W.render_lua([inst], icons)
         self.assertTrue(text.startswith("-- Generated by apps/dbc-tools/write_journal.py"))
-        for snippet in ('heroicLevel = 60', 'covers = { 2 }', 'kind = "rare"', 'icon = "Interface\\\\Icons\\\\A"',
-                        'heroicTags = { "tank", "interrupt" }', 'heroicOnly = true', 'heroicText = "Kick it."',
+        for snippet in ('ENCOUNTER_JOURNAL_TAG_TEXT = {\n  interrupt = "', 'heroicLevel = 60', 'covers = { 2 }',
+                        'kind = "rare"', 'icon = "Interface\\\\Icons\\\\A"', 'heroicTags = { "tank", "interrupt" }',
+                        'heroicOnly = true', 'normalOnly = true', 'heroicText = "Kick it."',
                         "ENCOUNTER_JOURNAL_BY_MAP = {\n  [1] = 1,\n}"):
             self.assertIn(snippet, text)
         self.assertEqual(text, W.render_lua([copy.deepcopy(inst)], dict(icons)))
@@ -204,7 +241,8 @@ class DataTests(unittest.TestCase):
         cls.registries = W.load_npc_registries()
 
     def test_there_is_a_journal(self):
-        self.assertIn("deadmines", {i["instance"] for i in self.instances})
+        self.assertIn("ragefire_chasm", {i["instance"] for i in W.shipped(self.instances)})
+        self.assertIn("deadmines", {i["instance"] for i in self.instances if W.is_held(i)})
 
     def test_the_source_validates(self):
         self.assertEqual(W.validate(self.instances), [])
@@ -235,6 +273,7 @@ class DataTests(unittest.TestCase):
         bindings = script_bindings(self.registries)
         pages = {i["instance"]: {e for b in i["bosses"] for e in [b["creature"], *(b.get("covers") or [])]}
                  for i in self.instances}
+        held = {i["instance"] for i in self.instances if W.is_held(i)}
         problems = []
         for dungeon, scripts in sorted(boss_scripts_by_dir().items()):
             instance = INSTANCE_OF_DIR.get(dungeon)
@@ -244,6 +283,8 @@ class DataTests(unittest.TestCase):
             if dungeon in NOT_WRITTEN_YET:
                 if instance in pages:
                     problems.append(f"{dungeon}: has a journal file, take it off NOT_WRITTEN_YET")
+                continue
+            if instance in held:
                 continue
             for script in sorted(scripts):
                 entries = bindings.get(script)
@@ -261,7 +302,10 @@ class DataTests(unittest.TestCase):
         index = W.SpellIndex.load(self.registries)
         if not index.stock_loaded or not index.icons:
             self.skipTest("no stock Spell.dbc or SpellIcon working copy")
-        self.assertEqual(W.build(index=index), W.build(index=index))
+        text = W.build(index=index)
+        self.assertEqual(text, W.build(index=index))
+        for inst in self.instances:
+            self.assertEqual(f'key = "{inst["instance"]}"' in text, not W.is_held(inst), inst["instance"])
 
 
 if __name__ == "__main__":
