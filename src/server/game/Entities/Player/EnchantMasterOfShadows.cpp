@@ -29,8 +29,10 @@ namespace MysticEnchants::MasterOfShadows
 {
     int32 SinisterStrikePct(Player* player)
     {
+        // Only the permanent modifiers: the last argument makes ApplySpellMod skip a modifier whose aura uses charges
+        // (Cold Blood), which Shadow Strike would otherwise read on every trigger without spending it.
         float modified = float(NO_MODIFIER_PCT);
-        player->ApplySpellMod(SPELL_SINISTER_STRIKE, SPELLMOD_DAMAGE, modified);
+        player->ApplySpellMod(SPELL_SINISTER_STRIKE, SPELLMOD_DAMAGE, modified, nullptr, true);
         return ModifierPct(modified);
     }
 

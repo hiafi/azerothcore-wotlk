@@ -114,9 +114,9 @@ namespace MysticEnchants::MasterOfShadows
 
     // ---- the world side (EnchantMasterOfShadows.cpp) ----
 
-    // The player's Sinister Strike damage modifiers as a percent (100: none): Player::ApplySpellMod(1752,
-    // SPELLMOD_DAMAGE), never Sinister Strike's class bit on Shadow Strike. Call it inside the trigger's own cast, so a
-    // charged modifier is charged to it.
+    // The player's permanent Sinister Strike damage modifiers as a percent (100: none): Player::ApplySpellMod(1752,
+    // SPELLMOD_DAMAGE) without the charged ones (Cold Blood), never Sinister Strike's class bit on Shadow Strike. The
+    // same for every trigger (Sinister Strike, Eviscerate, Garrote, Rupture); a charge is never read or spent.
     int32 SinisterStrikePct(Player* player);
 
     // Casts Shadow Strike from `player` at `target` (alive, not the player), a crit when `crit`, scaled by `pct`.
