@@ -3,7 +3,7 @@ Class Advancement UI H4: the enchants of the Mystic tab (`.agents/plans/classles
 rulings 180B-197A, open decisions 198-207 built as option A) and the classless enchants stage P1
 (`.agents/plans/classless-fusions/`). Evoker is declared here, each P1 pilot in its own file under
 `lib/mystic_enchants_p1/` (stage W1: `lib/mystic_enchants_w1/`, stage W2: `lib/mystic_enchants_w2/`, stage W3:
-`lib/mystic_enchants_w3/`), and `ENCHANTS` / `ADDED_SPELLS` below hold them all. Pure data, the one table every copy
+`lib/mystic_enchants_w3/`, stage W4: `lib/mystic_enchants_w4/`), and `ENCHANTS` / `ADDED_SPELLS` below hold them all. Pure data, the one table every copy
 comes from:
 
 - `source/world/mystic_enchants.py` and `source/world/mystic_enchants_<pilot>.py` declare the spells;
@@ -35,6 +35,10 @@ from lib.mystic_enchants_w2 import (
 from lib.mystic_enchants_w3 import (
     amp_exorcism, amp_lightning_bolt, arcane_thunder_seer, demonic_persistence, echoing_light, elemental_destruction,
     holy_ascension, hydromancer, legacy_of_the_arcanist, righteous_flames,
+)
+from lib.mystic_enchants_w4 import (
+    blood_and_guts, blood_for_the_blood_god, dragon_warrior, fury_frost, fury_of_the_titans, master_of_shadows,
+    titanic_mutilate, warriors_edge, wind_rager,
 )
 from lib.mystic_enchants_types import (  # noqa: F401 - re-exported
     KIND_ENCHANT, KIND_OFFHAND, KIND_SPELL, KINDS, OFFHAND_WEAPON, AddedSpell, Clause, Enchant, Requirement, all_of,
@@ -108,7 +112,13 @@ W3_ENCHANTS = (
     demonic_persistence, legacy_of_the_arcanist,
     amp_lightning_bolt, amp_exorcism,
 )
-PILOTS = P1_PILOTS + W1_ENCHANTS + W2_ENCHANTS + W3_ENCHANTS
+# Stage W4, in enchant id order: the melee wave's batch 4, seven engines (49-55), then the two epics (56-57).
+W4_ENCHANTS = (
+    master_of_shadows, blood_and_guts, fury_of_the_titans, warriors_edge, dragon_warrior, wind_rager,
+    blood_for_the_blood_god,
+    titanic_mutilate, fury_frost,
+)
+PILOTS = P1_PILOTS + W1_ENCHANTS + W2_ENCHANTS + W3_ENCHANTS + W4_ENCHANTS
 
 ENCHANTS: tuple[Enchant, ...] = EVOKER_ENCHANTS + tuple(e for pilot in PILOTS for e in pilot.ENCHANTS)
 

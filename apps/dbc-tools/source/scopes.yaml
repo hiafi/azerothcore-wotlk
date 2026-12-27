@@ -120,7 +120,12 @@ scopes:
               world/mystic_enchants_elemental_destruction.py, world/mystic_enchants_righteous_flames.py,
               world/mystic_enchants_holy_ascension.py, world/mystic_enchants_echoing_light.py,
               world/mystic_enchants_demonic_persistence.py, world/mystic_enchants_legacy_of_the_arcanist.py,
-              world/mystic_enchants_amp_lightning_bolt.py, world/mystic_enchants_amp_exorcism.py]
+              world/mystic_enchants_amp_lightning_bolt.py, world/mystic_enchants_amp_exorcism.py,
+              world/mystic_enchants_master_of_shadows.py, world/mystic_enchants_blood_and_guts.py,
+              world/mystic_enchants_fury_of_the_titans.py, world/mystic_enchants_warriors_edge.py,
+              world/mystic_enchants_dragon_warrior.py, world/mystic_enchants_wind_rager.py,
+              world/mystic_enchants_blood_for_the_blood_god.py, world/mystic_enchants_titanic_mutilate.py,
+              world/mystic_enchants_fury_frost.py]
 
 # Reservations no scope owns: a pool whose ids belong to whichever declaration minted them (the item effect spell
 # copies of `item_spell_copy` sit in `items`, `item_copies`, `item_copies_2` and `item_copies_3`, each owned by the
