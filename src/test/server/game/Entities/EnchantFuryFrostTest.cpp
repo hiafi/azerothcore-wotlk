@@ -30,4 +30,36 @@ TEST(EnchantFuryFrostTest, TheAuraStartsItsIdBlock)
     EXPECT_EQ(FuryFrost::SPELL_FURY_FROST_AURA,
               227030u + 20u * (ENCHANT_FURY_FROST - ENCHANT_MASTER_OF_SHADOWS));
 }
+
+TEST(EnchantFuryFrostTest, TheSpellsAreTheStockOnes)
+{
+    EXPECT_EQ(FuryFrost::SPELL_BLOODTHIRST, 23881u);
+    EXPECT_EQ(FuryFrost::SPELL_WHIRLWIND, 1680u);
+    EXPECT_EQ(FuryFrost::SPELL_ICE_LANCE, 30455u);
+    EXPECT_EQ(FuryFrost::SPELL_FINGERS_OF_FROST, 74396u);
+    EXPECT_EQ(FuryFrost::SPELL_FINGERS_OF_FROST_R1, 44543u);
+    EXPECT_EQ(FuryFrost::CLAUSE_FINGERS, 1);
+    EXPECT_EQ(FuryFrost::CLAUSE_ENRAGE, 2);
+    EXPECT_FLOAT_EQ(FuryFrost::FINGERS_CHANCE_PCT, 20.0f);
+}
+
+TEST(EnchantFuryFrostTest, AFingersOfFrostIceLanceCreditsFifteenRage)
+{
+    // Warrior::AddRagePaid takes power units: 15 rage is 150.
+    EXPECT_EQ(FuryFrost::EnrageCreditPower(true, false), 150);
+    EXPECT_EQ(FuryFrost::EnrageCreditPower(false, false), 0);
+    // A triggered Ice Lance is no cast of yours.
+    EXPECT_EQ(FuryFrost::EnrageCreditPower(true, true), 0);
+    EXPECT_EQ(FuryFrost::EnrageCreditPower(false, true), 0);
+}
+
+TEST(EnchantFuryFrostTest, AnEnragedIceLanceGainsTheEnrageBonus)
+{
+    EXPECT_EQ(FuryFrost::EnragedHit(1000, 10.0f), 1100);
+    EXPECT_EQ(FuryFrost::EnragedHit(1000, 15.0f), 1150);
+    EXPECT_EQ(FuryFrost::EnragedHit(999, 12.5f), 1124);    // 1123.875 rounds up
+    EXPECT_EQ(FuryFrost::EnragedHit(1000, 0.0f), 1000);
+    EXPECT_EQ(FuryFrost::EnragedHit(1000, -5.0f), 1000);
+    EXPECT_EQ(FuryFrost::EnragedHit(0, 10.0f), 0);
+}
 }

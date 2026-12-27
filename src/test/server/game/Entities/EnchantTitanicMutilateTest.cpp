@@ -31,4 +31,19 @@ TEST(EnchantTitanicMutilateTest, TheAuraStartsItsIdBlock)
     EXPECT_EQ(TitanicMutilate::SPELL_TITANIC_MUTILATE_AURA,
               227030u + 20u * (ENCHANT_TITANIC_MUTILATE - ENCHANT_MASTER_OF_SHADOWS));
 }
+
+TEST(EnchantTitanicMutilateTest, TheTwinAndItsStrikeFollowTheAura)
+{
+    EXPECT_EQ(TitanicMutilate::SPELL_TITANIC_MUTILATE, TitanicMutilate::SPELL_TITANIC_MUTILATE_AURA + 1);
+    EXPECT_EQ(TitanicMutilate::SPELL_TITANIC_MUTILATE_STRIKE, TitanicMutilate::SPELL_TITANIC_MUTILATE_AURA + 2);
+    EXPECT_EQ(TitanicMutilate::CLAUSE_TITANIC_MUTILATE, 1);
+}
+
+TEST(EnchantTitanicMutilateTest, ABleedOfYoursRaisesTheStrikeByTwentyPercent)
+{
+    EXPECT_EQ(TitanicMutilate::StrikeDamage(1000, true), 1200);
+    EXPECT_EQ(TitanicMutilate::StrikeDamage(1000, false), 1000);
+    EXPECT_EQ(TitanicMutilate::StrikeDamage(1234, true), 1481);    // 1480.8 rounds up
+    EXPECT_EQ(TitanicMutilate::StrikeDamage(0, true), 0);
+}
 }

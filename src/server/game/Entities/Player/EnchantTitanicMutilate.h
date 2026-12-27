@@ -24,14 +24,31 @@
 // are unit tested without the world (src/test/server/game/Entities/EnchantTitanicMutilateTest.cpp).
 
 #include "Define.h"
+#include <cmath>
 
 namespace MysticEnchants::TitanicMutilate
 {
     // apps/dbc-tools/lib/mystic_enchants_w4/titanic_mutilate.py
     enum Spells : uint32
     {
-        SPELL_TITANIC_MUTILATE_AURA = 227170,
+        SPELL_TITANIC_MUTILATE_AURA     = 227170,
+        SPELL_TITANIC_MUTILATE          = 227171,   // taught: counts as Mutilate 1329
+        SPELL_TITANIC_MUTILATE_STRIKE   = 227172,   // its one strike: counts as Mutilate's main-hand hand 203827
     };
+
+    constexpr uint8 CLAUSE_TITANIC_MUTILATE = 1;
+
+    constexpr int32 BLEED_BONUS_PCT = 20;   // more against a target with any bleed you applied [start]
+
+    // The strike's hit after the stock hand rescale: raised by 20% when the target carries a bleed the caster applied
+    // (MysticEnchants::Bleeds::HasOwn).
+    inline int32 StrikeDamage(int32 hit, bool ownBleedOnTarget)
+    {
+        if (hit <= 0 || !ownBleedOnTarget)
+            return hit;
+
+        return int32(std::lround(float(hit) * (1.0f + float(BLEED_BONUS_PCT) / 100.0f)));
+    }
 }
 
 #endif
