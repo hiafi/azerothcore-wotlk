@@ -27,6 +27,9 @@ DAMAGING_ABILITY_GROUP = 0x8             # d2 b3 (R1: the warrior damaging-abili
 # white swings (null spell, EquippedItemClass -1) get the armor penetration: no spell carries d2 b8, so no ability
 # ever matches it. A "never carried" bit: the scope audit and the lint must not "fix" it, nothing may carry it.
 SHREDDING_SENTINEL = 0x100               # d2 b8, never carried by any spell (WP-BRIEF S3 D27)
+# Classless enchants W4 (Fury of the Titans): Titanic Strike 227071 and its off-hand strike 227072 only
+# (lib/mystic_enchants_w4/fury_of_the_titans.py TITANIC_STRIKE_MASK_D2).
+TITANIC_STRIKE = 0x100000                # d2 b20
 
 # Reserved, not named until a stage takes them (a name here would read as taken):
 #   d2 b4 (0x10)  Colossus Smash debuff, if C1 splits it from the button
