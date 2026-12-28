@@ -25,6 +25,7 @@
 #include "HunterMechanics.h"
 #include "CellImpl.h"
 #include "DynamicObject.h"
+#include "EnchantMmRet.h" // Custom: classless enchants W5, Marked for Judgement
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -574,6 +575,7 @@ class spell_hun_aimed_shot_mm : public SpellScript
 
         // Consume (§4.4): on a dead target the auras went with the death, so this is a no-op and the snapshot pays
         Hunter::ConsumeMarks(player, target, _primary);
+        MysticEnchants::MmRet::OnAimedShotMarksSpent(player, GetSpellInfo()->Id, _primary); // Custom: W5 seals
 
         // Viper's Mark -> Viper's Bite with the consumed stacks (alive only)
         CastVipersBite(player, target, _primary.Stacks(Hunter::Mark::Viper));
