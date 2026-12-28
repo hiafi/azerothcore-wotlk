@@ -3,7 +3,8 @@ Shared spell pieces of the classless enchants (`source/world/mystic_enchants*.py
 
 - `enchant_aura(...)`: the hidden aura of a slotted enchant, and of a clause (`Clause.aura`);
 - `self_aura(...)`: one APPLY_AURA effect on the caster;
-- `taught_spell_rows(...)`: the SkillLineAbility rows that put a taught spell on its class tab.
+- `taught_spell_rows(...)`: the SkillLineAbility rows that put a taught spell on its class tab;
+- `strike_hit(...)`: a magic hit off a melee strike (stage W6), cast by `MysticEnchants::StrikeHit::Cast`.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from lib import hero_abilities
 from lib import mystic_enchants_types as T
 from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School
 from lib.dsl.dungeon_kit import kit_raw
-from lib.dsl.registry import custom_attr, skill_line_ability, spell
+from lib.dsl.registry import custom_attr, scripted_by, skill_line_ability, spell
 
 TARGET_UNIT_CASTER = 1
 DURATION_INFINITE = 21
@@ -28,6 +29,14 @@ ATTR4_ALLOW_ENTERING_ARENA = 0x200000
 ATTR0_CU_AURA_CANNOT_BE_SAVED = 0x01000000
 
 ICON_PLACEHOLDER = 1
+
+# strike_hit (stage W6 WP1): the helper's script, its range and targets, and decision 2's spell power share.
+STRIKE_HIT_SCRIPT = 'spell_custom_enchant_strike_hit'
+STRIKE_HIT_SP_SHARE = 0.25          # "attack power plus a quarter of that on spell power"
+RANGE_ANY = 50000.0                 # cast on a unit the strike hit: a spell without a range gets almost none
+TARGET_UNIT_TARGET_ENEMY = 6
+ATTR3_ALWAYS_HIT = 0x00040000       # the strike already landed
+DEFENSE_MAGIC = 1
 
 # source/ids.yaml reservations.mystic_enchants_2: the spell block and the two SkillLineAbility ids per spell of it.
 SPELL_BLOCK_START = 226200
@@ -84,3 +93,34 @@ def taught_spell_rows(added: T.AddedSpell, stock_line: int) -> None:
     for offset, (line, class_mask) in enumerate(rows):
         skill_line_ability(id=row_id + offset, skill_line=line, spell_id=added.spell, class_mask=class_mask,
                            race_mask=0, min_skill_line_rank=1, acquire_method=0)
+
+
+def strike_hit(spell_id: int, name: str, school: School, ap_potency: float, *, spell_level: int, text: str,
+               sp_share: float = STRIKE_HIT_SP_SHARE, icon: int = ICON_PLACEHOLDER, notes: str = '', **raw):
+    """A magic hit off a melee strike (stage W6 WP1, census-w6/WP1-REPORT.md "Shared pieces"; Master of Shadows' Shadow
+    Strike 227031 is the model). Cast only by `MysticEnchants::StrikeHit::Cast` (C++), which passes the strike's crit and
+    a percent multiplier; the script `spell_custom_enchant_strike_hit` is bound here and applies both.
+
+    Family 0 and no class mask (no strike or class talent reads it, no strike proc row sees it), MAGIC, ALWAYS_HIT,
+    SUPPRESS_CASTER_PROCS, a real range, instant, no GCD. Potency: `ap_potency` on attack power (melee attack power for
+    a non-ranged spell) and `sp_share` of it on spell power (decision 2: a quarter; 0 for attack power only).
+    `spell_level` is the potency anchor (the strike's own level). Effect 1 is the hit; effects 2 and 3 are the two
+    DUMMY carriers the script reads (the multiplier in percent, the crit flag). `text` is the tooltip, e.g.
+    'Deals {pot1} Holy damage.'. `raw` adds or replaces raw Spell.dbc columns (SpellVisualID_1, ...)."""
+    carrier = dict(type=EffectType.DUMMY, base_points=0, die_sides=0, implicit_target_a=TARGET_UNIT_TARGET_ENEMY)
+    helper = spell(
+        id=spell_id, name=name, school=school, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0,
+        mana_cost_pct=0, range_yards=RANGE_ANY,
+        effects=[
+            Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=ap_potency, sp_potency=ap_potency * sp_share,
+                   potency_kind='direct', implicit_target_a=TARGET_UNIT_TARGET_ENEMY),
+            Effect(**carrier),   # the multiplier, a percent (0, not passed: 100)
+            Effect(**carrier),   # 1 when the strike crit
+        ],
+        spell_icon_id=icon, notes=notes,
+        raw_overrides=kit_raw(text, instant=True, **{
+            'AttributesEx3': ATTR3_ALWAYS_HIT | ATTR3_SUPPRESS_CASTER_PROCS, 'DefenseType': DEFENSE_MAGIC,
+            'ProcChance': 101, 'SpellLevel': spell_level, **raw}),
+    )
+    scripted_by(helper, STRIKE_HIT_SCRIPT)
+    return helper

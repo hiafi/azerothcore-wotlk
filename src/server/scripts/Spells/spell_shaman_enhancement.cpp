@@ -35,6 +35,7 @@
 #include "CellImpl.h"
 #include "DataMap.h"
 #include "DynamicObject.h"
+#include "EnchantStormstrike.h"
 #include "EngagementMechanics.h"
 #include "GameTime.h"
 #include "GridNotifiers.h"
@@ -856,6 +857,7 @@ class spell_sha_enh_stormstrike : public SpellScript
 
         std::vector<Unit*> const ascendanceStruck = Cleave(player, target);
         LightningShieldCleave(player, target, landed, ascendanceStruck);
+        MysticEnchants::Stormstrike::OnLanded(player, target, landed);   // Custom: classless enchants W6 (WP1)
     }
 
     void HandleAfterCast()

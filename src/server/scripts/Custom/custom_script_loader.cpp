@@ -101,6 +101,8 @@ void AddSC_custom_enchant_locust_ranger();
 void AddSC_custom_enchant_beast_and_blade();
 void AddSC_custom_enchant_fire_watch();
 void AddSC_custom_enchant_mm_ret();
+void AddSC_custom_enchant_strike_hit();
+void AddSC_custom_enchant_stormstrike();
 void AddSC_custom_enchant_templar_of_flame();
 void AddSC_custom_enchant_elemental_assassin();
 void AddSC_custom_enchant_knight_of_the_eclipse();
@@ -202,6 +204,8 @@ void AddCustomScripts()
     AddSC_custom_enchant_beast_and_blade();
     AddSC_custom_enchant_fire_watch();
     AddSC_custom_enchant_mm_ret();
+    AddSC_custom_enchant_strike_hit();
+    AddSC_custom_enchant_stormstrike();
     AddSC_custom_enchant_templar_of_flame();
     AddSC_custom_enchant_elemental_assassin();
     AddSC_custom_enchant_knight_of_the_eclipse();
