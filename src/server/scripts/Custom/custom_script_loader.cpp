@@ -101,6 +101,16 @@ void AddSC_custom_enchant_locust_ranger();
 void AddSC_custom_enchant_beast_and_blade();
 void AddSC_custom_enchant_fire_watch();
 void AddSC_custom_enchant_mm_ret();
+void AddSC_custom_enchant_templar_of_flame();
+void AddSC_custom_enchant_elemental_assassin();
+void AddSC_custom_enchant_knight_of_the_eclipse();
+void AddSC_custom_enchant_white_walker();
+void AddSC_custom_enchant_spell_shredder();
+void AddSC_custom_enchant_one_with_the_light();
+void AddSC_custom_enchant_lava_sweep();
+void AddSC_custom_enchant_stormborn();
+void AddSC_custom_enchant_molten_earth();
+void AddSC_custom_enchant_ret_enh();
 void AddSC_custom_enchant_pet_specials();
 void AddSC_custom_enchant_trap_damage();
 
@@ -192,6 +202,16 @@ void AddCustomScripts()
     AddSC_custom_enchant_beast_and_blade();
     AddSC_custom_enchant_fire_watch();
     AddSC_custom_enchant_mm_ret();
+    AddSC_custom_enchant_templar_of_flame();
+    AddSC_custom_enchant_elemental_assassin();
+    AddSC_custom_enchant_knight_of_the_eclipse();
+    AddSC_custom_enchant_white_walker();
+    AddSC_custom_enchant_spell_shredder();
+    AddSC_custom_enchant_one_with_the_light();
+    AddSC_custom_enchant_lava_sweep();
+    AddSC_custom_enchant_stormborn();
+    AddSC_custom_enchant_molten_earth();
+    AddSC_custom_enchant_ret_enh();
     AddSC_custom_enchant_pet_specials();
     AddSC_custom_enchant_trap_damage();
 }
