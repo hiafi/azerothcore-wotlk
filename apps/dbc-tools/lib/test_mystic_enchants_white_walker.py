@@ -133,7 +133,8 @@ class WhiteWalkerTest(unittest.TestCase):
             tooltip = self.raw(P.SPELL_SLICE_AND_ICE, column)
             self.assertNotIn("$s2", tooltip, column)
             self.assertIn(f"{P.INTELLECT_TO_CRIT_PCT}% of your Intellect", tooltip, column)
-        self.assertEqual(self.raw(P.SPELL_SLICE_AND_ICE, "SpellClassMask_1"), 0x40000)     # duration mods still reach it
+        # The duration mods still reach it.
+        self.assertEqual(self.raw(P.SPELL_SLICE_AND_ICE, "SpellClassMask_1"), 0x40000)
 
     def test_slice_and_ice_shares_slice_and_dices_place(self):
         from lib import mystic_enchants_data as M
