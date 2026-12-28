@@ -15,7 +15,8 @@ section 4 batch 5, Fire Watch). Ids, numbers and definitions: `lib/mystic_enchan
   one per trap hit or tick (at most one a second) and raises each trap hit and tick by 5% per stack. No class mask and
   no spell modifier: both trap DoTs snapshot their done bonus, so only the per-hit hook can apply it.
 
-Lava Lash 60103 and Ice Lash 226361 carry spell_custom_fire_watch_lash beside their stock bindings.
+Lava Lash 60103, Ice Lash 226361 and Lava Sweep 227471 carry spell_custom_fire_watch_lash beside their stock bindings
+(Lava Sweep: a charge on its main target only).
 """
 
 from lib import mystic_enchants_kit as kit
@@ -104,6 +105,7 @@ fire_watch_227310 = kit.enchant_aura(
 )
 scripted_by(fire_watch_227310, 'spell_custom_fire_watch_enchant')
 
-# Second bindings beside the stock ones: spell_sha_stoneskin_grant on both, spell_custom_ice_lash on Ice Lash.
+# Second bindings beside the stock ones: spell_sha_stoneskin_grant on all three, spell_custom_ice_lash on Ice Lash,
+# spell_custom_lava_sweep on Lava Sweep.
 for _lash in P.LAVA_LASH_SPELLS:
     scripted_by(_lash, 'spell_custom_fire_watch_lash')

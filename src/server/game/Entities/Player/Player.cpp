@@ -43,6 +43,7 @@
 #include "CreatureAI.h"
 #include "DatabaseEnv.h"
 #include "DisableMgr.h"
+#include "EnchantLavaSweep.h" // Custom: classless enchants W6 - the shared Lava Lash cooldown
 #include "Formulas.h"
 #include "GameEventMgr.h"
 #include "GameGraveyard.h"
@@ -11173,6 +11174,9 @@ void Player::ApplyCustomCooldownRules(SpellInfo const* spellInfo, uint32 itemId,
             GetSpellHistory()->ModifyCooldown(deferredSpellId, deferredDeltaMs); // Custom: druid-rework A8
         }, GetCooldownHasteCorrectionDelay(spellInfo)); // Custom: CDH-GCD-FIX
     }
+
+    // Custom: classless enchants W6 - Lava Sweep shares Lava Lash's cooldown, Cooldown Haste included
+    MysticEnchants::LavaSweep::OnCooldownStarted(this, spellInfo, itemId, recTime + cooldownHasteDeltaMs);
 
     // Custom: the melee kicks (Kick, Pummel, Mind Freeze, Rebuke, Skull Bash) share one lockout across
     // class families, so a Freepick kit with several of them can't chain them. SpellHistory only links a
