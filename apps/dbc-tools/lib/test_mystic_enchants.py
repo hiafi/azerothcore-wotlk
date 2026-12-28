@@ -194,18 +194,20 @@ class MysticEnchantTableTest(unittest.TestCase):
     def test_the_sql_sorts_after_the_first_table_files(self):
         # The updater applies pending files in name order: on a new database the last file that creates the tables wins.
         # Each file rewrites every enchant (write_mystic_enchants.py), so the newest one must sort last.
-        self.assertEqual(W.SQL_PATH.name, "rev_classless_ui_w4_enchants.sql")
+        self.assertEqual(W.SQL_PATH.name, "rev_classless_ui_w5_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_h4_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_p1_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w1_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w2_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w3_enchants.sql")
+        self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w4_enchants.sql")
         pending = [f.name for f in W.SQL_PATH.parent.glob("*.sql")
                    if "CREATE TABLE `mystic_enchant` " in f.read_text(encoding="utf-8", errors="replace")]
         self.assertIn("rev_classless_ui_p1_enchants.sql", pending)
         self.assertIn("rev_classless_ui_w1_enchants.sql", pending)
         self.assertIn("rev_classless_ui_w2_enchants.sql", pending)
         self.assertIn("rev_classless_ui_w3_enchants.sql", pending)
+        self.assertIn("rev_classless_ui_w4_enchants.sql", pending)
         self.assertTrue(all(name <= W.SQL_PATH.name for name in pending), pending)
 
     def test_the_applied_p1_file_is_kept(self):
@@ -231,6 +233,12 @@ class MysticEnchantTableTest(unittest.TestCase):
         w3 = W.SQL_PATH.parent / "rev_classless_ui_w3_enchants.sql"
         self.assertTrue(w3.is_file())
         self.assertNotEqual(W.SQL_PATH, w3)
+
+    def test_the_applied_w4_file_is_kept(self):
+        # Applied on the live database 2026-12-27 (stage W4), so never edited again.
+        w4 = W.SQL_PATH.parent / "rev_classless_ui_w4_enchants.sql"
+        self.assertTrue(w4.is_file())
+        self.assertNotEqual(W.SQL_PATH, w4)
 
     def test_every_requirement_kind_and_added_spells_are_written(self):
         enchants = (dataclasses.replace(M.ENCHANTS[0], clauses=(
@@ -295,7 +303,7 @@ class PilotTest(unittest.TestCase):
         # W2 goes on in both blocks: the caster enchants 29-35 from 226600 and 79219, the amplifiers 36-38 from 226980
         # and 79242. Stage W3 too: the caster enchants 39-46 from 226740 and 79226 (the caster wave's block ends at
         # 226899 and 79233), the amplifiers 47-48 from 227010 and 79245. Stage W4 opens the melee wave: enchants 49-57
-        # from 227030 and 79247, 20 spells each.
+        # from 227030 and 79247, 20 spells each; stage W5 goes on with enchants 58-64 from 227210 and 79256.
         for index, enchant in enumerate(M.ENCHANTS[1:]):
             enchant_id = 2 + index
             if enchant_id <= 20:
@@ -310,8 +318,10 @@ class PilotTest(unittest.TestCase):
                 expected = (enchant_id, 226740 + 20 * (enchant_id - 39), 79226 + (enchant_id - 39))
             elif enchant_id <= 48:
                 expected = (enchant_id, 227010 + 10 * (enchant_id - 47), 79245 + (enchant_id - 47))
-            else:
+            elif enchant_id <= 57:
                 expected = (enchant_id, 227030 + 20 * (enchant_id - 49), 79247 + (enchant_id - 49))
+            else:
+                expected = (enchant_id, 227210 + 20 * (enchant_id - 58), 79256 + (enchant_id - 58))
             self.assertEqual((enchant.id, enchant.aura, enchant.item), expected)
 
     def test_the_spells_are_in_the_reservation_and_the_scope(self):

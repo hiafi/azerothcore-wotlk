@@ -131,6 +131,15 @@ namespace MysticEnchants
         ENCHANT_BLOOD_FOR_THE_BLOOD_GOD = 55,
         ENCHANT_TITANIC_MUTILATE        = 56,
         ENCHANT_FURY_FROST              = 57,
+        // Classless enchants W5 (apps/dbc-tools/lib/mystic_enchants_w5/): the melee wave's batch 5 (hunters and pets),
+        // six engines, then the epic
+        ENCHANT_ARCANE_GUNSLINGER       = 58,
+        ENCHANT_FLASHPOINT_OPERATIVE    = 59,
+        ENCHANT_DARK_RANGER             = 60,
+        ENCHANT_LOCUST_RANGER           = 61,
+        ENCHANT_BEAST_AND_BLADE         = 62,
+        ENCHANT_FIRE_WATCH              = 63,
+        ENCHANT_MM_RET                  = 64,
     };
 
     // The Evoker's clauses (1-based, the order of the definitions and of the mask bits).

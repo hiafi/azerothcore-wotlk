@@ -94,6 +94,15 @@ void AddSC_custom_enchant_blood_for_the_blood_god();
 void AddSC_custom_enchant_titanic_mutilate();
 void AddSC_custom_enchant_fury_frost();
 void AddSC_custom_enchant_warrior_points();
+void AddSC_custom_enchant_arcane_gunslinger();
+void AddSC_custom_enchant_flashpoint_operative();
+void AddSC_custom_enchant_dark_ranger();
+void AddSC_custom_enchant_locust_ranger();
+void AddSC_custom_enchant_beast_and_blade();
+void AddSC_custom_enchant_fire_watch();
+void AddSC_custom_enchant_mm_ret();
+void AddSC_custom_enchant_pet_specials();
+void AddSC_custom_enchant_trap_damage();
 
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
@@ -176,4 +185,13 @@ void AddCustomScripts()
     AddSC_custom_enchant_titanic_mutilate();
     AddSC_custom_enchant_fury_frost();
     AddSC_custom_enchant_warrior_points();
+    AddSC_custom_enchant_arcane_gunslinger();
+    AddSC_custom_enchant_flashpoint_operative();
+    AddSC_custom_enchant_dark_ranger();
+    AddSC_custom_enchant_locust_ranger();
+    AddSC_custom_enchant_beast_and_blade();
+    AddSC_custom_enchant_fire_watch();
+    AddSC_custom_enchant_mm_ret();
+    AddSC_custom_enchant_pet_specials();
+    AddSC_custom_enchant_trap_damage();
 }
