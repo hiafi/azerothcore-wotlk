@@ -56,7 +56,7 @@ ECHO_WEAPON_PCT = 60.0                        # Righteousness Echo 201401's (def
 SPREAD_RADIUS_YARDS = 8                       # the spread: enemies within 8 yd of the target, in any Flamestrike
 
 # SpellIcon.dbc ids and texture paths (stock icons). Never icon 25 (the SoR passive correction) or 186 (Ice Lance x3).
-ICON_ENCHANT, TEXTURE = 51, 'Interface\\Icons\\Spell_Holy_InnerFire'
+ICON_ENCHANT, TEXTURE = 292, 'Interface\\Icons\\Spell_Holy_Excorcism_02'
 ICON_SEAL = 33                                # Spell_Fire_SealOfFire (seal, passives, Primed, echo)
 ICON_UNLEASH = 3013                           # Ability_Paladin_JudgementRed
 ICON_BURN = 31                                # Spell_Fire_Immolation

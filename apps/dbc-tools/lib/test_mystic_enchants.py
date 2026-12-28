@@ -124,6 +124,10 @@ class MysticEnchantTableTest(unittest.TestCase):
     def test_the_table_ships(self):
         self.assertEqual(W.check(), [])
 
+    def test_every_enchant_texture_is_unique(self):
+        textures = [e.icon.lower() for e in M.ENCHANTS]
+        self.assertEqual(sorted({t for t in textures if textures.count(t) > 1}), [])
+
     def test_check_finds_a_missing_scroll_and_duplicates(self):
         evoker = M.ENCHANTS[0]
         self.assertTrue(W.check((evoker, evoker)))

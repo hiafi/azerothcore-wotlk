@@ -47,7 +47,7 @@ FINGERS_PCT_PER_POINT = 20          # Eviscerate: 20% per combo point spent to g
 SLICE_AND_DICE_ENERGY = 25          # Slice and Dice's cost
 
 # SpellIcon.dbc ids and texture paths (stock icons).
-ICON_ENCHANT, TEXTURE = 2132, 'Interface\\Icons\\Spell_Frost_FrozenCore'
+ICON_ENCHANT, TEXTURE = 2131, 'Interface\\Icons\\Spell_Frost_ArcticWinds'
 ICON_SLICE_AND_ICE = 17             # Spell_Frost_IceShock
 
 WEAPONS_TEXT = 'Needs one two-handed weapon and nothing in the off hand.'
