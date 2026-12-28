@@ -155,7 +155,8 @@ shadow_artillery_227253 = spell(
         f'({P.FALLOFF_TEXT}). Restores {P.ARTILLERY_MANA_PCT}% of your base mana. Needs {P.SHELLS_NEEDED} Shadow '
         'Shells and ' + P.WEAPONS + '.',
         '{pot2} Shadow damage every $t2 seconds.',
-        instant=True, AttributesEx=ATTR1_GROUND, DefenseType=DEFENSE_RANGED, EquippedItemClass=ITEM_CLASS_WEAPON,
+        instant=True, AttributesEx=ATTR1_GROUND, AttributesEx2=ATTR2_DO_NOT_RESET_COMBAT_TIMERS,
+        DefenseType=DEFENSE_RANGED, EquippedItemClass=ITEM_CLASS_WEAPON,
         EquippedItemSubclass=RANGED_AND_WAND, InterruptFlags=15, PreventionType=1, ProcChance=101,
         SpellLevel=P.SPELL_LEVEL, SpellVisualID_1=VISUAL_SHADOWFURY, StartRecoveryCategory=GCD_CATEGORY,
         StartRecoveryTime=GCD_MS, Targets=TARGETS_DEST_LOCATION),
@@ -167,9 +168,9 @@ shadow_shells_227254 = spell(
     category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF,
     duration_ms=P.SHELLS_DURATION_S * 1000, effects=[kit.self_aura(AuraType.DUMMY, 0)],
     spell_icon_id=P.ICON_SHADOW_SHELLS,
-    notes='Classless enchants W5, Dark Ranger: clause 3\'s stacks, one per hunter shot, Shadow Arrow or Blood Arrow '
-          'cast, up to 3, 30 sec (default). Shadow Artillery needs and spends 3. A dummy; never saved, gone on death '
-          'and with the enchant aura.',
+    notes='Classless enchants W5, Dark Ranger: clause 3\'s stacks, one per hunter shot, Explosive Shot, Serpent Sting, '
+          'Shadow Arrow or Blood Arrow cast (not triggered), up to 3, 30 sec (default). Shadow Artillery needs and '
+          'spends 3. A dummy; never saved, gone on death and with the enchant aura.',
     raw_overrides=kit_raw(
         f'At {P.SHELLS_NEEDED} stacks, you can launch Shadow Artillery.',
         f'At {P.SHELLS_NEEDED} stacks, you can launch Shadow Artillery.',
@@ -184,7 +185,8 @@ for _added in P.ADDED_SPELLS:
 dark_ranger_227250 = kit.enchant_aura(
     P.SPELL_DARK_RANGER_AURA, 'Dark Ranger',
     f'Teaches you Shadow Arrow, which counts as Corruption, and Blood Arrow, which counts as Drain Life: warlock '
-    f'spells shot from {P.WEAPONS}. Your hunter shots and both arrows grant Shadow Shells; at {P.SHELLS_NEEDED}, '
+    f'spells shot from {P.WEAPONS}. Your hunter shots, Explosive Shot, Serpent Sting and both arrows grant Shadow '
+    f'Shells; at {P.SHELLS_NEEDED}, '
     f'Shadow Artillery spends them to strike enemies near a spot with Shadow damage based on your ranged attack power '
     f'and restores {P.ARTILLERY_MANA_PCT}% of your base mana.',
     icon=P.ICON_ENCHANT,

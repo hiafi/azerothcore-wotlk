@@ -45,6 +45,8 @@ namespace MysticEnchants::DarkRanger
 
         SPELL_CORRUPTION        = 172,
         SPELL_DRAIN_LIFE        = 689,
+        SPELL_EXPLOSIVE_SHOT    = 53301,    // first rank; outside HUNTER_SHOTS, but grants a Shell (ruling B)
+        SPELL_SERPENT_STING     = 1978,     // first rank; as Explosive Shot
     };
 
     // 1-based, the order of the definitions.
@@ -87,11 +89,13 @@ namespace MysticEnchants::DarkRanger
             (flags1 & HunterData::HUNTER_SHOTS_MASK_1) || (flags2 & HunterData::HUNTER_SHOTS_MASK_2));
     }
 
-    // Whether a cast grants a Shadow Shell: a hunter shot or either arrow, never a triggered cast (a Wild Quiver
-    // shot, a ricochet).
-    constexpr bool GrantsShell(bool hunterShot, uint32 spellId, bool triggered)
+    // Whether a cast grants a Shadow Shell: a hunter shot, Explosive Shot or Serpent Sting (`originalId`: the first
+    // rank through OriginalOf, so every rank and twin counts) or either arrow (`spellId`), never a triggered cast (a
+    // Wild Quiver shot, a ricochet, a spread Serpent Sting). Volley and Glaive Toss do not.
+    constexpr bool GrantsShell(bool hunterShot, uint32 spellId, uint32 originalId, bool triggered)
     {
-        return !triggered && (hunterShot || spellId == SPELL_SHADOW_ARROW || spellId == SPELL_BLOOD_ARROW);
+        return !triggered && (hunterShot || originalId == SPELL_EXPLOSIVE_SHOT || originalId == SPELL_SERPENT_STING ||
+            spellId == SPELL_SHADOW_ARROW || spellId == SPELL_BLOOD_ARROW);
     }
 
     // Whether Shadow Artillery may be launched at `shells` stacks.
@@ -127,8 +131,8 @@ namespace MysticEnchants::DarkRanger
     // slot (EquippedItemClass alone lets an aura spell through without one). Artillery also needs 3 Shells.
     SpellCastResult CheckTaughtCast(Unit* caster, SpellInfo const* spellInfo);
 
-    // A spell the player cast (PlayerScript OnPlayerSpellCast): a hunter shot or an arrow grants a Shadow Shell
-    // (clause 3).
+    // A spell the player cast (PlayerScript OnPlayerSpellCast): a hunter shot, Explosive Shot, Serpent Sting or an
+    // arrow grants a Shadow Shell (clause 3).
     void OnSpellCast(Player* player, Spell const* spell);
 
     // Shadow Artillery was cast: the Shells are spent and 35% of base mana comes back.

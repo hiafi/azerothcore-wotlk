@@ -37,6 +37,7 @@ AURA_PERIODIC_DAMAGE, AURA_PERIODIC_LEECH = 3, 53
 TARGET_UNIT_TARGET_ENEMY, TARGET_DEST_DEST, TARGET_UNIT_DEST_AREA_ENEMY = 6, 87, 16
 ATTR0_USES_RANGED_SLOT = 0x2
 ATTR2_AUTO_REPEAT = 0x20
+ATTR2_DO_NOT_RESET_COMBAT_TIMERS = 0x20000
 RANGED_MASK, WAND_BIT = 262156, 0x80000     # bow, gun, crossbow; wand
 DEFENSE_RANGED = 3
 ICE_LANCE_ICON = 186
@@ -201,6 +202,27 @@ class DarkRangerTest(unittest.TestCase):
         self.assertIn(f"FALLOFF_PCT_PER_ENEMY = {P.ARTILLERY_FALLOFF_PCT};", header)
         self.assertIn(f"MANA_RESTORE_PCT = {P.ARTILLERY_MANA_PCT};", header)
         self.assertIn(f"SHELLS_NEEDED = {P.SHELLS_NEEDED};", header)
+
+    def test_every_w5_taught_shot_keeps_the_swing_timers(self):
+        # Review L1: a pressed spell with InterruptFlags and no DO_NOT_RESET_COMBAT_TIMERS resets Auto Shot and the
+        # melee swing (Spell::_cast). Every spell a W5 enchant teaches is pressed between Auto Shots.
+        import importlib
+        import pkgutil
+        from lib import mystic_enchants_w5
+        checked = []
+        for module in pkgutil.iter_modules(mystic_enchants_w5.__path__):
+            package = importlib.import_module(f"lib.mystic_enchants_w5.{module.name}")
+            if not package.ADDED_SPELLS:
+                continue
+            reg = registry.load_class_file(
+                TOOL_ROOT / "source" / "world" / f"mystic_enchants_{module.name}.py", ids_cfg=IDS)
+            spells = {s["id"]: s for s in reg.spells}
+            for added in package.ADDED_SPELLS:
+                attrs2 = spells[added.spell]["raw_overrides"].get("AttributesEx2", 0)
+                self.assertTrue(attrs2 & ATTR2_DO_NOT_RESET_COMBAT_TIMERS, (module.name, added.spell))
+                checked.append(added.spell)
+        self.assertIn(P.SPELL_SHADOW_ARTILLERY, checked)
+        self.assertGreaterEqual(len(checked), 5)
 
     def test_the_shells_stack_to_three_and_are_never_saved(self):
         self.assertEqual(self.raw(P.SPELL_SHADOW_SHELLS, "CumulativeAura"), P.SHELLS_MAX)

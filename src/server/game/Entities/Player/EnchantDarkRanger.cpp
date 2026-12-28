@@ -56,7 +56,8 @@ namespace MysticEnchants::DarkRanger
         SpellInfo const* spellInfo = spell->GetSpellInfo();
         bool const hunterShot = IsHunterShot(spellInfo->SpellFamilyName, spellInfo->SpellFamilyFlags[0],
             spellInfo->SpellFamilyFlags[1], spellInfo->SpellFamilyFlags[2]);
-        if (!GrantsShell(hunterShot, spellInfo->Id, spell->IsTriggered()) ||
+        uint32 const original = OriginalOf(spellInfo->GetFirstRankSpell()->Id);
+        if (!GrantsShell(hunterShot, spellInfo->Id, original, spell->IsTriggered()) ||
             !IsClauseActive(player, ENCHANT_DARK_RANGER, CLAUSE_ARTILLERY))
             return;
 

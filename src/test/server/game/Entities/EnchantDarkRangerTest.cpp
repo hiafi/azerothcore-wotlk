@@ -64,14 +64,30 @@ TEST(EnchantDarkRangerTest, AHunterShotIsTheHunterFamilyWithAShotBit)
 
 TEST(EnchantDarkRangerTest, HunterShotsAndBothArrowsGrantAShellWhenCast)
 {
-    EXPECT_TRUE(DarkRanger::GrantsShell(true, 3044, false));
-    EXPECT_TRUE(DarkRanger::GrantsShell(false, 227251, false));
-    EXPECT_TRUE(DarkRanger::GrantsShell(false, 227252, false));
+    EXPECT_TRUE(DarkRanger::GrantsShell(true, 3044, 3044, false));
+    // The arrows by their own id (OriginalOf turns them into Corruption and Drain Life).
+    EXPECT_TRUE(DarkRanger::GrantsShell(false, 227251, 172, false));
+    EXPECT_TRUE(DarkRanger::GrantsShell(false, 227252, 689, false));
     // A triggered cast never does (a Wild Quiver shot, a ricochet), nor Artillery, Corruption or Drain Life.
-    EXPECT_FALSE(DarkRanger::GrantsShell(true, 53254, true));
-    EXPECT_FALSE(DarkRanger::GrantsShell(false, 227251, true));
+    EXPECT_FALSE(DarkRanger::GrantsShell(true, 53254, 53254, true));
+    EXPECT_FALSE(DarkRanger::GrantsShell(false, 227251, 172, true));
     for (uint32 other : { 227253u, 172u, 689u, 686u, 75u })
-        EXPECT_FALSE(DarkRanger::GrantsShell(false, other, false)) << other;
+        EXPECT_FALSE(DarkRanger::GrantsShell(false, other, other, false)) << other;
+}
+
+TEST(EnchantDarkRangerTest, ExplosiveShotAndSerpentStingGrantAShellWhenCast)
+{
+    // Any rank or twin: the caller passes the first rank through OriginalOf (60053 -> 53301, 49001 -> 1978).
+    EXPECT_TRUE(DarkRanger::GrantsShell(false, 60053, DarkRanger::SPELL_EXPLOSIVE_SHOT, false));
+    EXPECT_TRUE(DarkRanger::GrantsShell(false, 53301, 53301, false));
+    EXPECT_TRUE(DarkRanger::GrantsShell(false, 49001, DarkRanger::SPELL_SERPENT_STING, false));
+    EXPECT_TRUE(DarkRanger::GrantsShell(false, 1978, 1978, false));
+    // Not triggered (a Serpent Sting spread by another effect).
+    EXPECT_FALSE(DarkRanger::GrantsShell(false, 53301, 53301, true));
+    EXPECT_FALSE(DarkRanger::GrantsShell(false, 1978, 1978, true));
+    // Volley and Glaive Toss stay out.
+    for (uint32 other : { 1510u, 201600u })
+        EXPECT_FALSE(DarkRanger::GrantsShell(false, other, other, false)) << other;
 }
 
 TEST(EnchantDarkRangerTest, ArtilleryNeedsThreeShells)

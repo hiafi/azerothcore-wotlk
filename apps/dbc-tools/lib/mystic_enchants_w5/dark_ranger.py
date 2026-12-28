@@ -94,10 +94,11 @@ BLOOD_ARROW_TEXT = (
     f'Teaches you Blood Arrow: an instant shot of {WEAPONS} with an {BLOOD_ARROW_COOLDOWN_MS // 1000} sec cooldown '
     f'that deals {BLOOD_ARROW_WEAPON_PCT}% weapon damage as Shadow and Shadow damage over '
     f'{BLOOD_ARROW_DURATION_MS // 1000} sec, healing you for {BLOOD_ARROW_HEAL_PCT}% of that damage. Counts as Drain '
-    'Life and takes its place on the target, so your Drain Life talents affect it.'
+    'Life and takes its place on the target: like Shadow Arrow, a warlock spell shot from your ranged weapon.'
 )
 ARTILLERY_TEXT = (
-    f'Your hunter shots, Shadow Arrow and Blood Arrow grant Shadow Shells, stacking up to {SHELLS_MAX} times. Teaches '
+    f'Your hunter shots, Explosive Shot, Serpent Sting, Shadow Arrow and Blood Arrow grant Shadow Shells, stacking up '
+    f'to {SHELLS_MAX} times. Teaches '
     f'you Shadow Artillery: spends {SHELLS_NEEDED} Shadow Shells to deal Shadow damage based on your ranged attack '
     f'power to enemies within {ARTILLERY_RADIUS_YARDS:g} yards of a spot up to {ARTILLERY_RANGE_YARDS:g} yards away, '
     f'and more over {ARTILLERY_DURATION_MS // 1000} sec; each enemy past the first lowers the damage to all of them '
