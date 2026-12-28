@@ -137,7 +137,8 @@ namespace MysticEnchants::BeastAndBlade
         uint32 const original = OriginalOf(spellInfo->Id);
 
         bool const warriorBuilder = WarriorPoints::IsBuilder(original) && WarriorPoints::IsActive(player);
-        if (IsBuilderCast(false, AddsComboPoints(spellInfo), warriorBuilder) &&
+        bool const addsComboPoints = AddsComboPoints(spellInfo) && !IsPointGrantOnly(original);
+        if (IsBuilderCast(false, addsComboPoints, warriorBuilder) &&
             ClauseActive(player, CLAUSE_BLADE_BEAST))
             GrantBladeBeast(player);
 

@@ -25,13 +25,13 @@
 // tested without the world (src/test/server/game/Entities/EnchantBeastAndBladeTest.cpp).
 //
 // Clause 1: each combo point builder the player casts (not triggered: a spell with an ADD_COMBO_POINTS effect, which
-// covers the rogue and cat builders and W3 Energy Bolt, or a W4 warrior builder while WarriorPoints::IsActive) adds a
-// Blade Beast stack to the player's hunter pet, also at 5 points. While the pet has it, each pet special attack cast
-// (MysticEnchants::PetSpecials onCast; Kill Command is the hunter's own hit) gives the player 5 energy, when the
-// player has an energy bar. Clause 2: a finisher (SpellInfo::NeedsComboPoints) that spends N points rolls 20% x N
-// (Proc Chance applies) for a Plan of Attack stack; an Ambush cast (twins through OriginalOf) spends every stack for
-// Double Team, 15% more pet special attack damage per stack spent (PetSpecials modifyDamage). Nothing grants or
-// spends pet focus.
+// covers the rogue and cat builders and W3 Energy Bolt but not Premeditation, or a W4 warrior builder while
+// WarriorPoints::IsActive) adds a Blade Beast stack to the player's hunter pet, also at 5 points. While the pet has it,
+// each pet special attack cast (MysticEnchants::PetSpecials onCast; Kill Command is the hunter's own hit) gives the
+// player 5 energy, when the player has an energy bar. Clause 2: a finisher (SpellInfo::NeedsComboPoints) that spends N
+// points rolls 20% x N (Proc Chance applies) for a Plan of Attack stack; an Ambush cast (twins through OriginalOf)
+// spends every stack for Double Team, 15% more pet special attack damage per stack spent (PetSpecials modifyDamage).
+// Nothing grants or spends pet focus.
 
 #include "Define.h"
 
@@ -49,6 +49,7 @@ namespace MysticEnchants::BeastAndBlade
         SPELL_PLAN_OF_ATTACK        = 227292,   // the player's stacks, from finishers
         SPELL_DOUBLE_TEAM           = 227293,   // the player's buff, from Ambush
         SPELL_AMBUSH                = 8676,
+        SPELL_PREMEDITATION         = 14183,    // grants points, but is not a builder (CENSUS-W5-D)
     };
 
     // Clause 1 Blade Beast (no requirement), clause 2 Plan of Attack and Double Team (Ambush).
@@ -72,6 +73,13 @@ namespace MysticEnchants::BeastAndBlade
     constexpr bool IsBuilderCast(bool triggered, bool addsComboPoints, bool warriorBuilder)
     {
         return !triggered && (addsComboPoints || warriorBuilder);
+    }
+
+    // A spell with an ADD_COMBO_POINTS effect that is a point grant, not a builder: Premeditation (its twins through
+    // OriginalOf). Gouge, Riposte and Cheap Shot stay builders.
+    constexpr bool IsPointGrantOnly(uint32 originalId)
+    {
+        return originalId == SPELL_PREMEDITATION;
     }
 
     // A finisher cast that can spend points: pressed, NeedsComboPoints, with points on the player.

@@ -43,6 +43,15 @@ TEST(EnchantBeastAndBladeTest, ABuilderCastCountsAlsoAtFivePoints)
     EXPECT_FALSE(BeastAndBlade::IsBuilderCast(false, false, false));  // anything else
 }
 
+TEST(EnchantBeastAndBladeTest, PremeditationGrantsPointsButIsNoBuilder)
+{
+    EXPECT_EQ(BeastAndBlade::SPELL_PREMEDITATION, 14183u);
+    EXPECT_TRUE(BeastAndBlade::IsPointGrantOnly(14183));
+    // Gouge, Riposte and Cheap Shot stay builders, as do Sinister Strike and Mangle (Cat).
+    for (uint32 builder : { 1776u, 14251u, 1833u, 1752u, 33876u, 0u })
+        EXPECT_FALSE(BeastAndBlade::IsPointGrantOnly(builder)) << builder;
+}
+
 TEST(EnchantBeastAndBladeTest, AFinisherNeedsPoints)
 {
     EXPECT_TRUE(BeastAndBlade::IsFinisherCast(false, true, 1));
