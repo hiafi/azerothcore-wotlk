@@ -23,16 +23,79 @@
 // apps/dbc-tools/source/world/mystic_enchants_one_with_the_light.py, the scripts
 // src/server/scripts/Custom/custom_enchant_one_with_the_light.cpp. The pure rules take plain values, so they are unit
 // tested without the world (src/test/server/game/Entities/EnchantOneWithTheLightTest.cpp).
+//
+// Crusader Strike and Divine Storm also deal a Holy hit on each target they land on (MysticEnchants::StrikeHit, the
+// strike's crit on that target copied), and each cast that lands gives a stack of Empowered Light (Holy Fire's cast
+// 25% shorter per stack, up to 4). A Holy Fire cast spends the stacks, unless Kindled Faith already makes it instant.
 
 #include "Define.h"
+
+class Player;
+class Spell;
+class Unit;
 
 namespace MysticEnchants::OneWithTheLight
 {
     // apps/dbc-tools/lib/mystic_enchants_w6/one_with_the_light.py
     enum Spells : uint32
     {
-        SPELL_ONE_WITH_THE_LIGHT_AURA = 227450,
+        SPELL_ONE_WITH_THE_LIGHT_AURA   = 227450,   // the slotted enchant
+        SPELL_HOLY_HIT                  = 227451,   // clause 1: the Holy hit (a StrikeHit helper)
+        SPELL_EMPOWERED_LIGHT           = 227452,   // clause 2: the stacks (no charges; spent in C++)
+
+        SPELL_CRUSADER_STRIKE           = 35395,
+        SPELL_DIVINE_STORM              = 53385,
+        SPELL_HOLY_FIRE                 = 14914,
+        SPELL_KINDLED_FAITH_BUFF        = 200190,   // Holy Fire -100% cast, 1 charge (spell_priest_holy.cpp)
     };
+
+    // 1-based, the order of the definitions.
+    enum Clauses : uint8
+    {
+        CLAUSE_HOLY_HIT         = 1,    // the Holy hit (needs Crusader Strike or Divine Storm)
+        CLAUSE_EMPOWERED_LIGHT  = 2,    // Empowered Light (needs a strike and Holy Fire)
+    };
+
+    constexpr uint8 EMPOWERED_LIGHT_MAX_STACKS = 4;     // in the data too: 227452 CumulativeAura
+    constexpr int32 EMPOWERED_LIGHT_PCT = 25;           // per stack; 227452's -25
+
+    // ---- pure rules ----
+
+    // A strike of this enchant: Crusader Strike or Divine Storm (`originalId` through OriginalOf, so a later twin
+    // bound here counts as its original).
+    constexpr bool IsStrike(uint32 originalId)
+    {
+        return originalId == SPELL_CRUSADER_STRIKE || originalId == SPELL_DIVINE_STORM;
+    }
+
+    // Whether a Holy Fire cast spends Empowered Light: a Holy Fire (`originalId` through OriginalOf) cast for real
+    // (not triggered) while stacks are up, unless Kindled Faith's buff already made it instant (default 10: the
+    // stacks are kept then, since a -100% stops every later percent cast-time modifier).
+    constexpr bool SpendsEmpoweredLight(uint32 originalId, bool triggered, uint8 stacks, bool kindledFaith)
+    {
+        return originalId == SPELL_HOLY_FIRE && !triggered && stacks > 0 && !kindledFaith;
+    }
+
+    // Holy Fire's cast time with `stacks` stacks, from `baseMs` (percent cast-time modifiers add, then clamp at 0).
+    constexpr int32 HolyFireCastMs(int32 baseMs, uint8 stacks)
+    {
+        int32 const pct = 100 - EMPOWERED_LIGHT_PCT * int32(stacks > EMPOWERED_LIGHT_MAX_STACKS ?
+            EMPOWERED_LIGHT_MAX_STACKS : stacks);
+        return pct <= 0 || baseMs <= 0 ? 0 : baseMs * pct / 100;
+    }
+
+    // ---- the world side (EnchantOneWithTheLight.cpp) ----
+
+    // A Crusader Strike or Divine Storm (`strike`) landed on `target` (AfterHit, once per target): the Holy hit on it
+    // (clause 1), and, for the first target of the cast (`firstOfCast`), a stack of Empowered Light (clause 2).
+    void OnStrikeHit(Player* player, Spell* strike, Unit* target, bool firstOfCast);
+
+    // A Holy Fire cast passed its last check (OnCast; Kindled Faith's buff is still up then): spends the stacks
+    // (SpendsEmpoweredLight).
+    void OnHolyFireCast(Player* player, uint32 spellId, bool triggered);
+
+    // The enchant came off: Empowered Light goes.
+    void Clear(Unit* unit);
 }
 
 #endif

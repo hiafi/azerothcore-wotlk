@@ -18,6 +18,100 @@
 // Custom: classless enchants W6, One With The Light: the scripts (EnchantOneWithTheLight.h). Every effect is gated by
 // MysticEnchants::IsClauseActive.
 
+#include "EnchantOneWithTheLight.h"
+#include "MysticEnchants.h"
+#include "Player.h"
+#include "ScriptMgr.h"
+#include "Spell.h"
+#include "SpellAuraEffects.h"
+#include "SpellInfo.h"
+#include "SpellScript.h"
+#include "SpellScriptLoader.h"
+
+// 227450 - One With The Light, the slotted enchant. Its Empowered Light does not outlive it.
+class spell_custom_one_with_the_light_enchant : public AuraScript
+{
+    PrepareAuraScript(spell_custom_one_with_the_light_enchant);
+
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        MysticEnchants::OneWithTheLight::Clear(GetTarget());
+    }
+
+    void Register() override
+    {
+        AfterEffectRemove += AuraEffectRemoveFn(spell_custom_one_with_the_light_enchant::HandleRemove, EFFECT_0,
+            SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
+    }
+};
+
+// 35395 Crusader Strike, 53385 Divine Storm: a binding beside the stock scripts. AfterHit runs once for each unit
+// that was hit (a dodged or parried target never arrives); Divine Storm's EFFECT_0 and EFFECT_1 also hit the paladin,
+// skipped. Each enemy gets its own Holy hit; the first of the cast gives the Empowered Light stack.
+class spell_custom_one_with_the_light_strike : public SpellScript
+{
+    PrepareSpellScript(spell_custom_one_with_the_light_strike);
+
+    bool Load() override
+    {
+        return GetCaster()->IsPlayer();
+    }
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ MysticEnchants::OneWithTheLight::SPELL_HOLY_HIT,
+            MysticEnchants::OneWithTheLight::SPELL_EMPOWERED_LIGHT });
+    }
+
+    void HandleAfterHit()
+    {
+        Player* player = GetCaster()->ToPlayer();
+        Unit* target = GetHitUnit();
+        if (!player || !target || target == player ||
+            !MysticEnchants::OneWithTheLight::IsStrike(MysticEnchants::OriginalOf(GetSpellInfo()->Id)))
+            return;
+
+        bool const first = !_landed;
+        _landed = true;
+        MysticEnchants::OneWithTheLight::OnStrikeHit(player, GetSpell(), target, first);
+    }
+
+    void Register() override
+    {
+        AfterHit += SpellHitFn(spell_custom_one_with_the_light_strike::HandleAfterHit);
+    }
+
+private:
+    bool _landed = false;
+};
+
+// 14914 - Holy Fire, a binding beside the stock spell_pri_holy_word_engine. OnCast runs after the cast passed its
+// last check and before the cast's spell modifiers are taken (Kindled Faith's charge is still up), so a Holy Fire that
+// fails at the end of its cast keeps the stacks, and one made instant by Kindled Faith keeps them too.
+class spell_custom_one_with_the_light_holy_fire : public SpellScript
+{
+    PrepareSpellScript(spell_custom_one_with_the_light_holy_fire);
+
+    bool Load() override
+    {
+        return GetCaster()->IsPlayer();
+    }
+
+    void HandleCast()
+    {
+        MysticEnchants::OneWithTheLight::OnHolyFireCast(GetCaster()->ToPlayer(), GetSpellInfo()->Id,
+            GetSpell()->IsTriggered());
+    }
+
+    void Register() override
+    {
+        OnCast += SpellCastFn(spell_custom_one_with_the_light_holy_fire::HandleCast);
+    }
+};
+
 void AddSC_custom_enchant_one_with_the_light()
 {
+    RegisterSpellScript(spell_custom_one_with_the_light_enchant);
+    RegisterSpellScript(spell_custom_one_with_the_light_strike);
+    RegisterSpellScript(spell_custom_one_with_the_light_holy_fire);
 }

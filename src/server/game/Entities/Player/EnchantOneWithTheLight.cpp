@@ -19,3 +19,44 @@
 // (EnchantOneWithTheLight.h).
 
 #include "EnchantOneWithTheLight.h"
+#include "EnchantStrikeHit.h"
+#include "MysticEnchants.h"
+#include "Player.h"
+#include "SpellAuras.h"
+
+namespace MysticEnchants::OneWithTheLight
+{
+    void OnStrikeHit(Player* player, Spell* strike, Unit* target, bool firstOfCast)
+    {
+        if (!player || !strike || !target || target == player)
+            return;
+
+        // Clause 1: the Holy hit on this target, with the strike's crit there (AfterHit: it landed).
+        if (IsClauseActive(player, ENCHANT_ONE_WITH_THE_LIGHT, CLAUSE_HOLY_HIT))
+            StrikeHit::CastFromStrike(player, strike, target, true, SPELL_HOLY_HIT);
+
+        // Clause 2: one stack per cast, however many targets it hit.
+        if (firstOfCast && IsClauseActive(player, ENCHANT_ONE_WITH_THE_LIGHT, CLAUSE_EMPOWERED_LIGHT))
+            player->CastSpell(player, SPELL_EMPOWERED_LIGHT, true);
+    }
+
+    void OnHolyFireCast(Player* player, uint32 spellId, bool triggered)
+    {
+        if (!player)
+            return;
+
+        Aura const* stacks = player->GetAura(SPELL_EMPOWERED_LIGHT);
+        if (!stacks || !SpendsEmpoweredLight(OriginalOf(spellId), triggered, stacks->GetStackAmount(),
+                player->HasAura(SPELL_KINDLED_FAITH_BUFF)))
+            return;
+
+        // Always, clause or not: no stack outlives the Holy Fire that used it.
+        player->RemoveAurasDueToSpell(SPELL_EMPOWERED_LIGHT);
+    }
+
+    void Clear(Unit* unit)
+    {
+        if (unit)
+            unit->RemoveAurasDueToSpell(SPELL_EMPOWERED_LIGHT);
+    }
+}
