@@ -18,3 +18,64 @@
 // Custom: classless enchants W5, Dark Ranger: the hook functions called from other files (EnchantDarkRanger.h).
 
 #include "EnchantDarkRanger.h"
+#include "Item.h"
+#include "MysticEnchants.h"
+#include "Player.h"
+#include "Spell.h"
+#include "SpellAuras.h"
+#include "SpellInfo.h"
+
+namespace MysticEnchants::DarkRanger
+{
+    SpellCastResult CheckTaughtCast(Unit* caster, SpellInfo const* spellInfo)
+    {
+        Player* player = caster ? caster->ToPlayer() : nullptr;
+        uint8 const clause = spellInfo ? ClauseOfTaught(spellInfo->Id) : 0;
+        if (!player || !clause || !IsClauseActive(player, ENCHANT_DARK_RANGER, clause))
+            return SPELL_FAILED_SPELL_UNAVAILABLE;
+
+        Item const* weapon = player->GetWeaponForAttack(RANGED_ATTACK, true);
+        if (!weapon || !weapon->IsFitToSpellRequirements(spellInfo))
+            return SPELL_FAILED_EQUIPPED_ITEM_CLASS;
+
+        if (clause == CLAUSE_ARTILLERY)
+        {
+            Aura const* shells = player->GetAura(SPELL_SHADOW_SHELLS);
+            if (!CanLaunch(shells ? shells->GetStackAmount() : 0))
+                return SPELL_FAILED_CASTER_AURASTATE;
+        }
+
+        return SPELL_CAST_OK;
+    }
+
+    void OnSpellCast(Player* player, Spell const* spell)
+    {
+        if (!player || !spell)
+            return;
+
+        SpellInfo const* spellInfo = spell->GetSpellInfo();
+        bool const hunterShot = IsHunterShot(spellInfo->SpellFamilyName, spellInfo->SpellFamilyFlags[0],
+            spellInfo->SpellFamilyFlags[1], spellInfo->SpellFamilyFlags[2]);
+        if (!GrantsShell(hunterShot, spellInfo->Id, spell->IsTriggered()) ||
+            !IsClauseActive(player, ENCHANT_DARK_RANGER, CLAUSE_ARTILLERY))
+            return;
+
+        player->CastSpell(player, SPELL_SHADOW_SHELLS, TRIGGERED_FULL_MASK);
+    }
+
+    void OnArtilleryCast(Unit* caster)
+    {
+        if (!caster)
+            return;
+
+        caster->RemoveAurasDueToSpell(SPELL_SHADOW_SHELLS);
+        if (uint32 const mana = ManaRestore(caster->GetCreateMana()))
+            caster->EnergizeBySpell(caster, SPELL_SHADOW_ARTILLERY, mana, POWER_MANA);
+    }
+
+    void Clear(Unit* unit)
+    {
+        if (unit)
+            unit->RemoveAurasDueToSpell(SPELL_SHADOW_SHELLS);
+    }
+}

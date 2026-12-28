@@ -33,6 +33,7 @@
 #include "CellImpl.h"
 #include "DBCStores.h"
 #include "EnchantTwins.h" // Custom: classless enchants W3 (a twin of Immolate counts as it)
+#include "MysticEnchants.h" // Custom: classless enchants W5 (Dark Ranger: twins of Corruption and Drain Life)
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "ObjectAccessor.h"
@@ -117,9 +118,10 @@ class spell_warl_corruption_affliction : public AuraScript
             Unit* target = GetTarget();
             int32 const base = _base;
             ObjectGuid const casterGuid = aurEff->GetCasterGUID();
-            target->m_Events.AddEventAtOffset([target, casterGuid, base]()
+            uint32 const auraId = GetId(); // Custom: classless enchants W5, Shadow Arrow (a Corruption twin) too
+            target->m_Events.AddEventAtOffset([target, casterGuid, base, auraId]()
             {
-                if (Aura* current = target->GetAura(Warlock::SPELL_CORRUPTION, casterGuid))
+                if (Aura* current = target->GetAura(auraId, casterGuid)) // Custom: W5, was SPELL_CORRUPTION
                     if (AuraEffect* eff = current->GetEffect(EFFECT_0))
                         eff->SetAmount(base);
             }, Milliseconds(1));
@@ -151,10 +153,11 @@ class spell_warl_corruption_affliction : public AuraScript
 
             // §11 Q21: skip a unit that already carries the caster's Corruption - AddAura on an
             // existing same-caster aura re-snapshots it (SpellAuras.cpp ModStackAmount path).
-            if (unit->HasAura(Warlock::SPELL_CORRUPTION, caster->GetGUID()))
+            if (unit->HasAura(MysticEnchants::Twins::OwnAuraIdCountingAs(unit, caster->GetGUID(), // Custom: W5, a twin
+                    Warlock::SPELL_CORRUPTION), caster->GetGUID()))
                 continue;
 
-            caster->AddAura(Warlock::SPELL_CORRUPTION, unit);
+            caster->AddAura(GetId(), unit); // Custom: classless enchants W5, a twin spreads itself (Corruption: 172)
         }
     }
 
@@ -403,7 +406,8 @@ class spell_warl_everlasting_affliction_refresh : public SpellScript
 
         // Duration only - amount, crit, pctMods, amplitude and the tick counter are untouched
         // (unlike the stock class this replaces, which re-snapshotted SP and haste).
-        if (Aura* aura = target->GetAura(Warlock::SPELL_CORRUPTION, caster->GetGUID()))
+        if (Aura* aura = target->GetAura(MysticEnchants::Twins::OwnAuraIdCountingAs(target, // Custom: W5, a twin too
+                caster->GetGUID(), Warlock::SPELL_CORRUPTION), caster->GetGUID()))
             aura->RefreshDuration();
     }
 
@@ -981,7 +985,7 @@ class spell_warl_siphon_life_affliction : public AuraScript
             return false;
 
         SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
-        if (!spellInfo || spellInfo->Id != Warlock::SPELL_CORRUPTION)
+        if (!spellInfo || MysticEnchants::OriginalOf(spellInfo->Id) != Warlock::SPELL_CORRUPTION) // Custom: W5, twins
             return false;
 
         Player* player = GetTarget()->ToPlayer();
@@ -1049,7 +1053,7 @@ class spell_warl_shadow_pact_tainted_soul : public AuraScript
         if (!spellInfo)
             return false;
 
-        switch (spellInfo->Id)
+        switch (MysticEnchants::OriginalOf(spellInfo->Id)) // Custom: classless enchants W5, twins count as theirs
         {
             case Warlock::SPELL_CORRUPTION:
             case Warlock::SPELL_BANE_OF_AGONY:
@@ -1071,7 +1075,8 @@ class spell_warl_shadow_pact_tainted_soul : public AuraScript
             return;
 
         SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
-        uint8 const stacks = (spellInfo && spellInfo->Id != Warlock::SPELL_CORRUPTION &&
+        // Custom: classless enchants W5, a twin of Corruption adds 1 stack as Corruption does.
+        uint8 const stacks = (spellInfo && MysticEnchants::OriginalOf(spellInfo->Id) != Warlock::SPELL_CORRUPTION &&
                                spellInfo->Id != Warlock::SPELL_PHANTOM_SINGULARITY_DAMAGE) ? 2 : 1;
 
         Warlock::AddTaintedSoul(caster, target, stacks);
@@ -1209,7 +1214,8 @@ class spell_warl_shadow_embrace_affliction : public AuraScript
         }
 
         // Periodic tick: only Drain Life and Drain Soul (not every Shadow DoT).
-        return spellInfo->Id == Warlock::SPELL_DRAIN_LIFE || spellInfo->Id == Warlock::SPELL_DRAIN_SOUL;
+        return MysticEnchants::OriginalOf(spellInfo->Id) == Warlock::SPELL_DRAIN_LIFE || // Custom: W5, Blood Arrow too
+            spellInfo->Id == Warlock::SPELL_DRAIN_SOUL;
     }
 
     void Register() override
@@ -1466,7 +1472,8 @@ class spell_warl_soul_swap : public SpellScript
         if (!caster || !target)
             return SPELL_FAILED_BAD_TARGETS;
 
-        bool const hasDot = target->HasAura(Warlock::SPELL_CORRUPTION, caster->GetGUID()) ||
+        // Custom: classless enchants W5, a twin of Corruption counts (FindDot finds Corruption itself first).
+        bool const hasDot = MysticEnchants::Twins::FindDot(target, Warlock::SPELL_CORRUPTION, caster->GetGUID()) ||
                              target->HasAura(Warlock::SPELL_BANE_OF_AGONY, caster->GetGUID()) ||
                              target->HasAura(Warlock::SPELL_UNSTABLE_AFFLICTION, caster->GetGUID());
 
@@ -1482,10 +1489,12 @@ class spell_warl_soul_swap : public SpellScript
 
         std::vector<Warlock::SoulSwapEntry> entries;
 
-        if (target->HasAura(Warlock::SPELL_CORRUPTION, caster->GetGUID()))
+        if (target->HasAura(Warlock::SPELL_CORRUPTION, caster->GetGUID()) ||
+            MysticEnchants::Twins::FindDot(target, Warlock::SPELL_CORRUPTION, caster->GetGUID())) // Custom: W5, a twin
         {
             Warlock::SoulSwapEntry entry;
-            entry.spellId = Warlock::SPELL_CORRUPTION;
+            entry.spellId = MysticEnchants::Twins::OwnAuraIdCountingAs(target, caster->GetGUID(), // Custom: W5, its id
+                Warlock::SPELL_CORRUPTION);
             entries.push_back(entry);
         }
 
@@ -1576,7 +1585,7 @@ class spell_warl_soul_swap_exhale : public SpellScript
                 continue;
 
             // Corruption is presence-only - a fresh application using current stats (spec).
-            if (entry.spellId == Warlock::SPELL_CORRUPTION)
+            if (MysticEnchants::OriginalOf(entry.spellId) == Warlock::SPELL_CORRUPTION) // Custom: W5, a twin too
                 continue;
 
             if (AuraEffect* effect = aura->GetEffect(EFFECT_0))
@@ -1634,7 +1643,7 @@ class spell_warl_soul_harvest : public SpellScript
 
             // B4: cheap Classless clause - counts a Classless character's Shadow Word: Pain /
             // Devouring Plague too, alongside the warlock's own Corruption / Bane of Agony.
-            if (unit->HasAura(Warlock::SPELL_CORRUPTION, caster->GetGUID()) ||
+            if (MysticEnchants::Twins::FindDot(unit, Warlock::SPELL_CORRUPTION, caster->GetGUID()) || // Custom: W5
                 unit->HasAura(Warlock::SPELL_BANE_OF_AGONY, caster->GetGUID()) ||
                 MysticEnchants::Twins::FindDot(unit, SPELL_IMMOLATE, caster->GetGUID()) || // Custom: W3, a twin too
                 unit->HasAura(SPELL_SHADOW_WORD_PAIN, caster->GetGUID()) ||

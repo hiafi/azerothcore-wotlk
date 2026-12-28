@@ -19,6 +19,7 @@
 #include "CreatureAI.h"
 #include "DBCStores.h"
 #include "EnchantFrozenChaos.h" // Custom: classless enchants P1
+#include "EnchantTwins.h" // Custom: classless enchants W5 (Dark Ranger)
 #include "GameTime.h"
 #include "ObjectAccessor.h"
 #include "ObjectGuid.h"
@@ -618,7 +619,8 @@ namespace Warlock
         {
             if (spellId == excludeSpellId)
                 continue;
-            if (target->HasAura(spellId, casterGuid))
+            // Custom: classless enchants W5, a twin counts as its original (Shadow Arrow as Corruption).
+            if (target->HasAura(MysticEnchants::Twins::OwnAuraIdCountingAs(target, casterGuid, spellId), casterGuid))
                 ++count;
         }
         return count;
