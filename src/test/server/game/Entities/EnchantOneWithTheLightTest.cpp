@@ -56,6 +56,16 @@ TEST(EnchantOneWithTheLightTest, KindledFaithKeepsTheStacks)
     EXPECT_FALSE(OneWithTheLight::SpendsEmpoweredLight(14914, false, 1, true));
 }
 
+TEST(EnchantOneWithTheLightTest, TheCastStartDecides)
+{
+    // The state is read at the cast's start: stacks that shortened the cast are spent even if Kindled Faith procs
+    // during it (W6 review finding 2), and Kindled Faith up at the start keeps them.
+    bool const kindledFaithAtStart = false;
+    EXPECT_TRUE(OneWithTheLight::SpendsEmpoweredLight(14914, false, 2, kindledFaithAtStart));
+    EXPECT_FALSE(OneWithTheLight::SpendsEmpoweredLight(14914, false, 2, !kindledFaithAtStart));
+    EXPECT_FALSE(OneWithTheLight::SpendsEmpoweredLight(14914, false, 0, kindledFaithAtStart));  // none at the start
+}
+
 TEST(EnchantOneWithTheLightTest, NothingElseSpendsThem)
 {
     EXPECT_FALSE(OneWithTheLight::SpendsEmpoweredLight(14914, false, 0, false));    // no stacks

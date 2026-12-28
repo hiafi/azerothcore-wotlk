@@ -85,28 +85,40 @@ private:
     bool _landed = false;
 };
 
-// 14914 - Holy Fire, a binding beside the stock spell_pri_holy_word_engine. OnCast runs after the cast passed its
-// last check and before the cast's spell modifiers are taken (Kindled Faith's charge is still up), so a Holy Fire that
-// fails at the end of its cast keeps the stacks, and one made instant by Kindled Faith keeps them too.
+// 14914 - Holy Fire, a binding beside the stock spell_pri_holy_word_engine. Load runs at the cast's start (in
+// Spell::prepare, before the cast time is taken): it notes the stacks and Kindled Faith then. OnCast runs after the
+// cast passed its last check, so a Holy Fire that fails at the end of its cast keeps the stacks; one Kindled Faith
+// made instant from the start keeps them too, and one the stacks shortened spends them even if Kindled Faith procs
+// during the cast (W6 review finding 2).
 class spell_custom_one_with_the_light_holy_fire : public SpellScript
 {
     PrepareSpellScript(spell_custom_one_with_the_light_holy_fire);
 
     bool Load() override
     {
-        return GetCaster()->IsPlayer();
+        Unit* caster = GetCaster();
+        if (!caster->IsPlayer())
+            return false;
+
+        Aura const* stacks = caster->GetAura(MysticEnchants::OneWithTheLight::SPELL_EMPOWERED_LIGHT);
+        _stacksAtStart = stacks ? stacks->GetStackAmount() : 0;
+        _kindledFaithAtStart = caster->HasAura(MysticEnchants::OneWithTheLight::SPELL_KINDLED_FAITH_BUFF);
+        return true;
     }
 
     void HandleCast()
     {
         MysticEnchants::OneWithTheLight::OnHolyFireCast(GetCaster()->ToPlayer(), GetSpellInfo()->Id,
-            GetSpell()->IsTriggered());
+            GetSpell()->IsTriggered(), _stacksAtStart, _kindledFaithAtStart);
     }
 
     void Register() override
     {
         OnCast += SpellCastFn(spell_custom_one_with_the_light_holy_fire::HandleCast);
     }
+
+    uint8 _stacksAtStart = 0;
+    bool _kindledFaithAtStart = false;
 };
 
 void AddSC_custom_enchant_one_with_the_light()

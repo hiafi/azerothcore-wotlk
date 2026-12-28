@@ -40,14 +40,10 @@ namespace MysticEnchants::OneWithTheLight
             player->CastSpell(player, SPELL_EMPOWERED_LIGHT, true);
     }
 
-    void OnHolyFireCast(Player* player, uint32 spellId, bool triggered)
+    void OnHolyFireCast(Player* player, uint32 spellId, bool triggered, uint8 stacksAtStart, bool kindledFaithAtStart)
     {
-        if (!player)
-            return;
-
-        Aura const* stacks = player->GetAura(SPELL_EMPOWERED_LIGHT);
-        if (!stacks || !SpendsEmpoweredLight(OriginalOf(spellId), triggered, stacks->GetStackAmount(),
-                player->HasAura(SPELL_KINDLED_FAITH_BUFF)))
+        if (!player || !player->HasAura(SPELL_EMPOWERED_LIGHT) ||
+            !SpendsEmpoweredLight(OriginalOf(spellId), triggered, stacksAtStart, kindledFaithAtStart))
             return;
 
         // Always, clause or not: no stack outlives the Holy Fire that used it.

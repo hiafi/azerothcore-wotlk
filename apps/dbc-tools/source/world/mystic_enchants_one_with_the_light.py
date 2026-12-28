@@ -10,8 +10,9 @@ Scripts: `src/server/scripts/Custom/custom_enchant_one_with_the_light.cpp`.
   suppresses the caster's procs; the crit is the strike's on that target).
 - 227452 Empowered Light: clause 2's stacks, one per Crusader Strike or Divine Storm cast that lands, up to 4, 30 sec
   (default). SPELLMOD_CASTING_TIME -25% per stack on Holy Fire's bit (family 6, dword 1 0x100000, Holy Fire's ranks
-  only). No charges: a Holy Fire cast removes them in C++ (OnCast), unless Kindled Faith's buff 200190 is up (it
-  already makes the cast instant; a -100% stops later percent modifiers, `Player::ApplySpellMod`).
+  only). No charges: a Holy Fire cast removes them in C++ (OnCast), unless Kindled Faith's buff 200190 was up at the
+  cast's start (it already makes the cast instant; a -100% stops later percent modifiers, `Player::ApplySpellMod`).
+  The state is read at the start, so a Kindled Faith proc during a shortened cast does not keep the stacks.
 
 Bindings beside the stock scripts: spell_custom_one_with_the_light_strike on Crusader Strike 35395 and Divine Storm
 53385 (spell_pal_crusader_strike_ret and spell_pal_divine_storm_ret stay), spell_custom_one_with_the_light_holy_fire

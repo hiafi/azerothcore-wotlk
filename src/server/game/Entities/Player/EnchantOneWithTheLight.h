@@ -70,7 +70,9 @@ namespace MysticEnchants::OneWithTheLight
 
     // Whether a Holy Fire cast spends Empowered Light: a Holy Fire (`originalId` through OriginalOf) cast for real
     // (not triggered) while stacks are up, unless Kindled Faith's buff already made it instant (default 10: the
-    // stacks are kept then, since a -100% stops every later percent cast-time modifier).
+    // stacks are kept then, since a -100% stops every later percent cast-time modifier). `stacks` and `kindledFaith`
+    // are the state at the cast's start, when its cast time is taken: stacks that shortened the cast are spent even
+    // if Kindled Faith procs during it (W6 review finding 2).
     constexpr bool SpendsEmpoweredLight(uint32 originalId, bool triggered, uint8 stacks, bool kindledFaith)
     {
         return originalId == SPELL_HOLY_FIRE && !triggered && stacks > 0 && !kindledFaith;
@@ -90,9 +92,10 @@ namespace MysticEnchants::OneWithTheLight
     // (clause 1), and, for the first target of the cast (`firstOfCast`), a stack of Empowered Light (clause 2).
     void OnStrikeHit(Player* player, Spell* strike, Unit* target, bool firstOfCast);
 
-    // A Holy Fire cast passed its last check (OnCast; Kindled Faith's buff is still up then): spends the stacks
-    // (SpendsEmpoweredLight).
-    void OnHolyFireCast(Player* player, uint32 spellId, bool triggered);
+    // A Holy Fire cast passed its last check (OnCast): spends the stacks when SpendsEmpoweredLight holds for the
+    // state at its start (`stacksAtStart`, `kindledFaithAtStart`: read in the script's Load, inside Spell::prepare
+    // before the cast time is taken).
+    void OnHolyFireCast(Player* player, uint32 spellId, bool triggered, uint8 stacksAtStart, bool kindledFaithAtStart);
 
     // The enchant came off: Empowered Light goes.
     void Clear(Unit* unit);
