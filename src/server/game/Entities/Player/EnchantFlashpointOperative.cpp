@@ -19,3 +19,64 @@
 // (EnchantFlashpointOperative.h).
 
 #include "EnchantFlashpointOperative.h"
+#include "MysticEnchants.h"
+#include "Player.h"
+#include "SpellAuras.h"
+#include "SpellDefines.h"
+
+namespace MysticEnchants::FlashpointOperative
+{
+    void OnTriggerCast(Player* player, Unit* target, uint32 original, bool triggered)
+    {
+        if (!player || !target || target == player || !FiresBurstShot(original, triggered) || !target->IsAlive() ||
+            !player->IsValidAttackTarget(target) ||
+            !IsClauseActive(player, ENCHANT_FLASHPOINT_OPERATIVE, CLAUSE_BURST_SHOT))
+            return;
+
+        player->CastSpell(target, SPELL_BURST_SHOT, TRIGGERED_FULL_MASK);
+    }
+
+    void OnBurstShotHit(Player* player)
+    {
+        if (player && player->IsAlive() && IsClauseActive(player, ENCHANT_FLASHPOINT_OPERATIVE, CLAUSE_POWDER_BURN))
+            player->CastSpell(player, SPELL_POWDER_BURN, TRIGGERED_FULL_MASK);
+    }
+
+    uint8 OnPyroblastCast(Player* player, uint32 original, bool triggered)
+    {
+        if (!player)
+            return 0;
+
+        Aura* stacks = player->GetAura(SPELL_POWDER_BURN);
+        uint8 const count = stacks ? stacks->GetStackAmount() : 0;
+        if (!SpendsPowderBurn(original, triggered, count) ||
+            !IsClauseActive(player, ENCHANT_FLASHPOINT_OPERATIVE, CLAUSE_POWDER_BURN))
+            return 0;
+
+        // Spent at the cast: a stack gained while this Pyroblast flies is for the next one, and a second Pyroblast
+        // cannot spend these again. The buff comes fresh: the old halves go first (the hunter half's removal takes the
+        // mage half), so a recast while it is up gives the full duration and never removes the new one.
+        stacks->Remove();
+        player->RemoveAurasDueToSpell(SPELL_FLASHPOINT_HUNTER);
+        player->RemoveAurasDueToSpell(SPELL_FLASHPOINT_MAGE);
+        player->CastSpell(player, SPELL_FLASHPOINT_HUNTER, TRIGGERED_FULL_MASK);
+        player->CastSpell(player, SPELL_FLASHPOINT_MAGE, TRIGGERED_FULL_MASK);
+        return count;
+    }
+
+    void OnBuffRemoved(Unit* unit)
+    {
+        if (unit)
+            unit->RemoveAurasDueToSpell(SPELL_FLASHPOINT_MAGE);
+    }
+
+    void Clear(Unit* unit)
+    {
+        if (!unit)
+            return;
+
+        unit->RemoveAurasDueToSpell(SPELL_POWDER_BURN);
+        unit->RemoveAurasDueToSpell(SPELL_FLASHPOINT_HUNTER);
+        unit->RemoveAurasDueToSpell(SPELL_FLASHPOINT_MAGE);
+    }
+}
