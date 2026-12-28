@@ -19,3 +19,43 @@
 // (EnchantArcaneGunslinger.h).
 
 #include "EnchantArcaneGunslinger.h"
+#include "MysticEnchants.h"
+#include "Player.h"
+#include "SpellAuras.h"
+
+namespace MysticEnchants::ArcaneGunslinger
+{
+    uint8 Stacks(Unit const* unit)
+    {
+        Aura const* stacks = unit ? unit->GetAura(SPELL_GUNSLINGER) : nullptr;
+        return stacks && !stacks->IsRemoved() ? stacks->GetStackAmount() : 0;
+    }
+
+    void AddStack(Player* hunter)
+    {
+        if (!hunter || !hunter->IsAlive() || !IsClauseActive(hunter, ENCHANT_ARCANE_GUNSLINGER, CLAUSE_GUNSLINGER))
+            return;
+
+        Aura* stacks = hunter->GetAura(SPELL_GUNSLINGER);
+        if (!stacks || stacks->IsRemoved())
+        {
+            hunter->AddAura(SPELL_GUNSLINGER, hunter);
+            return;
+        }
+
+        stacks->SetStackAmount(StacksAfterGain(stacks->GetStackAmount()));
+        stacks->RefreshDuration();
+    }
+
+    void OnMissileBarrageGained(Unit* unit)
+    {
+        if (unit && unit->HasAura(SPELL_ARCANE_GUNSLINGER_AURA))
+            unit->RemoveAurasDueToSpell(SPELL_GUNSLINGER);
+    }
+
+    void Clear(Unit* unit)
+    {
+        if (unit)
+            unit->RemoveAurasDueToSpell(SPELL_GUNSLINGER);
+    }
+}

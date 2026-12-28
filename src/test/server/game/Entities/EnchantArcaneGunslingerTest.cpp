@@ -30,5 +30,44 @@ TEST(EnchantArcaneGunslingerTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(ArcaneGunslinger::SPELL_ARCANE_GUNSLINGER_AURA,
               227210u + 20u * (ENCHANT_ARCANE_GUNSLINGER - ENCHANT_ARCANE_GUNSLINGER));
+    EXPECT_EQ(ArcaneGunslinger::SPELL_ARCANE_BULLET, 227211u);
+    EXPECT_EQ(ArcaneGunslinger::SPELL_GUNSLINGER, 227212u);
+}
+
+TEST(EnchantArcaneGunslingerTest, AutoShotItselfAndArcaneShotGrantStacks)
+{
+    using namespace ArcaneGunslinger;
+    EXPECT_TRUE(GrantsGunslinger(SPELL_AUTO_SHOT, SPELL_AUTO_SHOT));
+    EXPECT_TRUE(GrantsGunslinger(SPELL_ARCANE_SHOT, SPELL_ARCANE_SHOT));
+    EXPECT_TRUE(GrantsGunslinger(SPELL_ARCANE_SHOT_FREE, SPELL_ARCANE_SHOT_FREE));
+    EXPECT_TRUE(GrantsGunslinger(226999, SPELL_ARCANE_SHOT));       // a twin of Arcane Shot, through OriginalOf
+}
+
+TEST(EnchantArcaneGunslingerTest, OtherShotsGrantNothing)
+{
+    using namespace ArcaneGunslinger;
+    EXPECT_FALSE(GrantsGunslinger(SPELL_WILD_QUIVER_AUTO_SHOT, SPELL_WILD_QUIVER_AUTO_SHOT));   // Auto Shot's bit
+    EXPECT_FALSE(GrantsGunslinger(SPELL_ARCANE_BULLET, SPELL_ARCANE_BULLET));
+    EXPECT_FALSE(GrantsGunslinger(SPELL_ARCANE_BARRAGE, SPELL_ARCANE_BARRAGE));
+    EXPECT_FALSE(GrantsGunslinger(56641, 56641));                   // Steady Shot
+    EXPECT_FALSE(GrantsGunslinger(226999, SPELL_AUTO_SHOT));        // Auto Shot counts by its own id only
+}
+
+TEST(EnchantArcaneGunslingerTest, StacksCapAtFive)
+{
+    using namespace ArcaneGunslinger;
+    EXPECT_EQ(StacksAfterGain(0), 1);
+    EXPECT_EQ(StacksAfterGain(4), 5);
+    EXPECT_EQ(StacksAfterGain(5), 5);
+    EXPECT_EQ(GUNSLINGER_MAX, 5);
+}
+
+TEST(EnchantArcaneGunslingerTest, BarrageGainsFourPercentPerStack)
+{
+    using namespace ArcaneGunslinger;
+    EXPECT_EQ(BarrageBonusPct(0), 0u);
+    EXPECT_EQ(BarrageBonusPct(1), 4u);
+    EXPECT_EQ(BarrageBonusPct(5), 20u);
+    EXPECT_EQ(BarrageBonusPct(9), 20u);
 }
 }
