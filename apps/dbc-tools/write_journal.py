@@ -12,6 +12,10 @@ Source schema (one file per instance; every key below is checked by `validate`):
     held_reason: ...               # required with status: held (why, and what unholds it)
     name: The Deadmines
     map: 36                        # Map.dbc id (the window opens on the instance you stand in)
+    lfg_ids: [6, 301]              # the Dungeon Finder entries this page covers, normal and heroic (the Finder's
+                                   # Journal button opens the page that holds the ticked one)
+    floors: [1]                    # only (and always) on pages that share a map: the page's floors of the client's
+                                   # dungeon map (patch-W DungeonMap.dbc FloorIndex), see "Shared maps"
     band: Early                    # one of BANDS
     levels: "17-20"                # the level range shown on the instance page (text, "N-M")
     heroic_level: 60               # optional: the instance has a Heroic at this level
@@ -47,6 +51,13 @@ Source schema (one file per instance; every key below is checked by `validate`):
                 text: ...
                 heroic_text: ...             # optional: replaces text on Heroic
 
+Shared maps (user 2026-12-28): one page per dungeon, however many Finder sections it has (Wailing Caverns lists four
+entries); only the stock split dungeons get a page per part (the Scarlet Monastery wings, Dire Maul, Blackrock Spire,
+Stratholme). Those pages share `map`, name their map's file in `world_source`, carry the client's instance name in
+`zone_names`, and each lists its `floors`: the 3.3.5 client has no subzone names that tell the parts apart, but the
+dungeon maps patch-W ships (build_patch_w.py) give every part its own floors, which the window reads
+(GetCurrentMapDungeonLevel). No floor, Finder entry or boss may be on two pages.
+
 Writing rules (PLAN section 3, J1 handoff, the user's rulings on the J1 report 2026-12-27): player voice, no damage or
 healing numbers, health thresholds and stack counts stay as numbers (`number_problems` is the lint). No `|` in any
 text: the client reads it as a UI escape (`|c`, `|r`, `|T`, `|n`).
@@ -72,7 +83,8 @@ Output (the Lua contract J2 reads; every string escaped, the file is determinist
     ENCOUNTER_JOURNAL_TAGS = { "interrupt", ... }      -- TAGS in display order; labels are J2's
     ENCOUNTER_JOURNAL_TAG_TEXT = { interrupt = "...", ... }  -- TAG_TEXT: every tag's tooltip, one line or two
     ENCOUNTER_JOURNAL = {                               -- instances by band, then the first level, then the name
-      { key, name, map, band, levels, heroicLevel?, zoneNames? = { ... }, story,
+      { key, name, map, band, levels, heroicLevel?, zoneNames? = { ... }, lfgIds? = { ... }, floors? = { ... },
+        story,
         bosses = {                                      -- kill order
           { key, name, creature, covers?, kind?, lore, overview, heroicOverview?,
             roles = { tank, healer, damage }, heroicRoles? = { tank?, healer?, damage? },
@@ -93,7 +105,7 @@ Output (the Lua contract J2 reads; every string escaped, the file is determinist
     list = { picks? = N (drops N distinct items, only when above 1), chance? = true (explicit-chance rows),
              items = { { id, name, quality, ilvl, slot, type, icon, equip, class, subclass, prof?, classes?,
                          token? = true, chance? = percent }, ... } }   -- items sorted by type, then slot
-    ENCOUNTER_JOURNAL_BY_MAP = { [map] = index into ENCOUNTER_JOURNAL }
+    ENCOUNTER_JOURNAL_BY_MAP = { [map] = index into ENCOUNTER_JOURNAL }   -- the first page of a shared map
 
 `icon` is always set: the texture path resolved here (the YAML `icon`, else the spell's SpellIconID through
 SpellIcon.dbc), so the client needs no Spell.dbc lookup. A Normal page hides `heroicOnly` rows and sections; a Heroic
@@ -174,6 +186,7 @@ TAGS = ("interrupt", "magic", "poison", "curse", "disease", "tank", "healer", "w
 KINDS = ("rare", "optional")
 ROLES = ("tank", "healer", "damage")
 STATUSES = ("held",)
+ICON_RE = r"Interface\\Icons\\[A-Za-z0-9_\-]+"
 
 # Every tag's tooltip in the window (ruling 4: Weakened is explained here once, not in each overview). Player voice;
 # the number lint applies (the stack cap is allowed).
@@ -313,7 +326,7 @@ def _check_tags(where: str, tags, problems: list[str]) -> None:
 
 
 INSTANCE_REQUIRED = ("instance", "name", "map", "band", "levels", "story", "bosses")
-INSTANCE_OPTIONAL = ("heroic_level", "world_source", "zone_names", "status", "held_reason")
+INSTANCE_OPTIONAL = ("heroic_level", "world_source", "zone_names", "lfg_ids", "floors", "status", "held_reason")
 BOSS_REQUIRED = ("key", "name", "creature", "lore", "overview", "roles", "sections")
 BOSS_OPTIONAL = ("covers", "kind", "heroic_overview", "heroic_roles")
 SECTION_REQUIRED = ("title", "abilities")
@@ -325,7 +338,7 @@ ABILITY_OPTIONAL = ("spell", "icon", "tags", "heroic_tags", "heroic_only", "norm
 def validate(instances: list[dict]) -> list[str]:
     """Every schema, tag, difficulty, length and number problem of `instances` (an empty list = shippable)."""
     problems: list[str] = []
-    keys, maps = set(), set()
+    keys = set()
     for inst in instances:
         where = inst.get("_file", "?")
         if not _check_keys(where, inst, INSTANCE_REQUIRED, INSTANCE_OPTIONAL, problems):
@@ -338,9 +351,6 @@ def validate(instances: list[dict]) -> list[str]:
         keys.add(key)
         if not is_int(inst.get("map")):
             problems.append(f"{where}: map must be an integer")
-        elif inst["map"] in maps:
-            problems.append(f"{where}: duplicate map {inst['map']}")
-        maps.add(inst.get("map"))
         if inst.get("band") not in BANDS:
             problems.append(f"{where}: band {inst.get('band')!r} is not one of {BANDS}")
         if not re.fullmatch(r"\d{1,2}(-\d{1,2})?", str(inst.get("levels", ""))):
@@ -357,6 +367,11 @@ def validate(instances: list[dict]) -> list[str]:
         if world_source is not None and not (
                 isinstance(world_source, str) and re.fullmatch(r"[a-z0-9_]+", world_source)):
             problems.append(f"{where}: world_source must name a source/world/dungeons/<stem>.py stem")
+        for id_list in ("lfg_ids", "floors"):
+            ids = inst.get(id_list)
+            if ids is not None and not (isinstance(ids, list) and ids and all(is_int(i) and i > 0 for i in ids)
+                                        and len(set(ids)) == len(ids)):
+                problems.append(f"{where}: {id_list} must be a non-empty list of different positive integers")
         _check_text(f"{where}: name", inst.get("name"), "instance_name", problems, numbers=False)
         zone_names = inst.get("zone_names")
         if zone_names is not None:
@@ -405,6 +420,44 @@ def validate(instances: list[dict]) -> list[str]:
                     for role, line in roles.items():
                         _check_text(f"{bwhere}: {block}.{role}", line, "role", problems)
             _validate_sections(bwhere, boss.get("sections"), problems, has_heroic=heroic_level is not None)
+    if not problems:   # the page-against-page rules need well-formed pages
+        problems += _shared_map_problems(instances)
+    return problems
+
+
+def _shared_map_problems(instances: list[dict]) -> list[str]:
+    """Pages that share a map each list their floors (and only those pages do); no floor or boss of a map, and no
+    Finder entry, is on two pages."""
+    problems: list[str] = []
+    by_map: dict[int, list[dict]] = {}
+    lfg_owner: dict[int, str] = {}
+    for inst in instances:
+        by_map.setdefault(inst["map"], []).append(inst)
+        for lfg_id in inst.get("lfg_ids") or []:
+            if lfg_id in lfg_owner:
+                problems.append(f"lfg id {lfg_id} is on two pages: {lfg_owner[lfg_id]} and {inst['instance']}")
+            lfg_owner[lfg_id] = inst["instance"]
+    for map_id, pages in sorted(by_map.items()):
+        if len(pages) == 1:
+            if pages[0].get("floors"):
+                problems.append(f"{pages[0]['instance']}: floors on a page that shares its map with no other")
+            continue
+        floor_owner: dict[int, str] = {}
+        entry_owner: dict[int, str] = {}
+        for page in pages:
+            if not page.get("floors"):
+                problems.append(f"{page['instance']}: shares map {map_id}, so it needs floors")
+            for floor in page.get("floors") or []:
+                if floor in floor_owner:
+                    problems.append(f"map {map_id} floor {floor} is on two pages: {floor_owner[floor]} and "
+                                    f"{page['instance']}")
+                floor_owner[floor] = page["instance"]
+            for boss in page["bosses"]:
+                for entry in [boss["creature"], *(boss.get("covers") or [])]:
+                    if entry in entry_owner:
+                        problems.append(f"map {map_id} creature {entry} is on two pages: {entry_owner[entry]} and "
+                                        f"{page['instance']}")
+                    entry_owner[entry] = page["instance"]
     return problems
 
 
@@ -452,6 +505,9 @@ def _validate_sections(bwhere: str, sections, problems: list[str], has_heroic: b
                 problems.append(f"{awhere}: spell must be an integer")
             if ability.get("spell") is None and not ability.get("icon"):
                 problems.append(f"{awhere}: needs a spell or an icon")
+            icon = ability.get("icon")
+            if icon is not None and not (isinstance(icon, str) and re.fullmatch(ICON_RE, icon)):
+                problems.append(f"{awhere}: icon must read Interface\\Icons\\<name> (a bare name draws nothing)")
             if not heroic_only:
                 normal_rows += 1
             if not ability.get("normal_only"):
@@ -614,6 +670,7 @@ def resolve_icons(instances: list[dict], index: SpellIndex) -> tuple[dict[tuple,
     """(instance, boss, section index, ability index) -> texture path, and the rows whose spell or icon is missing."""
     icons: dict[tuple, str] = {}
     problems: list[str] = []
+    known = {path.lower() for path in index.icons.values()}
     for inst in instances:
         for boss in inst["bosses"]:
             for si, section in enumerate(boss["sections"]):
@@ -622,6 +679,8 @@ def resolve_icons(instances: list[dict], index: SpellIndex) -> tuple[dict[tuple,
                     spell_id = ability.get("spell")
                     if spell_id is not None and spell_id not in index.spells:
                         problems.append(f"{where}: spell {spell_id} is in neither dbc-tools source nor Spell.dbc")
+                    if ability.get("icon") and ability["icon"].lower() not in known:
+                        problems.append(f"{where}: {ability['icon']} is no SpellIcon.dbc texture")
                     icon = ability.get("icon") or (index.icon_for(spell_id) if spell_id is not None else None)
                     if not icon:
                         problems.append(f"{where}: spell {spell_id} has no icon")
@@ -1106,13 +1165,16 @@ def instance_order(instances: list[dict]) -> list[dict]:
 
 HEADER = (
     "-- Generated by apps/dbc-tools/write_journal.py from apps/dbc-tools/source/journal/*.yaml. Do not edit.\n"
-    "-- ENCOUNTER_JOURNAL = { { key, name, map, band, levels, heroicLevel, zoneNames, story, bosses = { { key, name,\n"
-    "-- creature, covers, kind, lore, overview, heroicOverview, roles = { tank, healer, damage }, heroicRoles,\n"
-    "-- sections = { { title, heroicTitle, heroicOnly, abilities = { { name, spell, icon, tags, heroicTags,\n"
-    "-- heroicOnly, normalOnly, text, heroicText } } } } } } } }, instances by band then level, bosses in kill order.\n"
+    "-- ENCOUNTER_JOURNAL = { { key, name, map, band, levels, heroicLevel, zoneNames, lfgIds, floors, story,\n"
+    "-- bosses = { { key, name, creature, covers, kind, lore, overview, heroicOverview,\n"
+    "-- roles = { tank, healer, damage }, heroicRoles, sections = { { title, heroicTitle, heroicOnly,\n"
+    "-- abilities = { { name, spell, icon, tags, heroicTags, heroicOnly, normalOnly, text,\n"
+    "-- heroicText } } } } } } } }, instances by band then level, bosses in kill order.\n"
     "-- A Normal page hides heroicOnly rows and sections; a Heroic page hides normalOnly rows and uses\n"
     "-- heroicOverview, heroicText, heroicTags, heroicTitle and heroicRoles where set. icon is the resolved texture\n"
     "-- path; tags are in ENCOUNTER_JOURNAL_TAGS order. zoneNames are other names the current-instance jump matches.\n"
+    "-- lfgIds are the page's Dungeon Finder entries. Pages that share a map have floors (the client's dungeon map\n"
+    "-- levels).\n"
     "-- A boss's loot = { normal, heroic, hardMode } holds lists of { picks, chance, items = { { id, name, quality,\n"
     "-- ilvl, slot, type, icon, equip, class, subclass, prof, classes, token, chance } } }, items by type then slot;\n"
     "-- hardMode shows on the Heroic tab. ENCOUNTER_JOURNAL_TAG_TEXT[tag] is each tag's tooltip\n"
@@ -1137,6 +1199,9 @@ def render_lua(instances: list[dict], icons: dict[tuple, str], loot: dict | None
         lines.append(head)
         if inst.get("zone_names"):
             lines.append(f"    zoneNames = {_lua_list(inst['zone_names'])},")
+        for key, lua_key in (("lfg_ids", "lfgIds"), ("floors", "floors")):
+            if inst.get(key):
+                lines.append(f"    {lua_key} = {_lua_list(inst[key])},")
         lines.append(f"    story = {lua_string(inst['story'])},")
         lines.append("    bosses = {")
         for boss in inst["bosses"]:
@@ -1144,7 +1209,10 @@ def render_lua(instances: list[dict], icons: dict[tuple, str], loot: dict | None
         lines += ["    },", "  },"]
     lines.append("}")
     lines.append("ENCOUNTER_JOURNAL_BY_MAP = {")
-    lines += [f"  [{inst['map']}] = {n}," for n, inst in enumerate(ordered, 1)]
+    first_page: dict[int, int] = {}
+    for n, inst in enumerate(ordered, 1):
+        first_page.setdefault(inst["map"], n)
+    lines += [f"  [{map_id}] = {n}," for map_id, n in first_page.items()]
     lines.append("}")
     return "\n".join(lines) + "\n"
 

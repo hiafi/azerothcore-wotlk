@@ -1,0 +1,913 @@
+# Dungeon Journal: Wailing Caverns (stage J4, wave 1). One page for both Dungeon Finder sections (user 2026-12-28).
+# Player-facing text for the journal window; write_journal.py turns it into
+# client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the built scripts in
+# modules/mod-dungeon-bosses/src/WailingCaverns/ (2026-12-28: the boss *Logic.h and .cpp files, FangLordDream.h,
+# NaralexAwakening.h, npc_naralex_awakening_rework.cpp, WailingCavernsRework.h) and the spell data in
+# source/npcs/wailing_caverns/: the code wins over docs/dungeons/wailing-caverns-rework.md. Hard mode is left out, and
+# so are the Fragments of Nightmare, which only serve it. Writing rules: the write_journal.py docstring. Magnitudes
+# (share of max health of the reference row, write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%,
+# very heavy 51-80%, extreme 81%+.
+instance: wailing_caverns
+name: Wailing Caverns
+map: 43
+lfg_ids: [1, 332, 333, 334]
+band: Early
+levels: "17-20"
+heroic_level: 60
+story: >-
+  The druid Naralex entered the Emerald Dream beneath the Barrens to bring the dry land back to life. The Nightmare
+  found him there, and he has not woken since. His disciples became the Druids of the Fang, who guard his sleep. In the
+  northern Pit of Fangs, Lady Anacondra and Lord Cobrahn rule, and the turtle Kresh walks the river between them. In
+  the southern Winding Chasm, Lord Pythas and Lord Serpentis rule, with Skum and Verdan beside them. Serpentis and
+  Verdan wait on a ledge you reach by dropping down from the path. When all four fang lords are dead, in any order,
+  the Disciple of Naralex flies from the entrance to his master's chamber, not far from Lady Anacondra. Speak to him
+  there to begin the awakening, and Mutanus the Devourer comes out of the Nightmare to stop you.
+
+bosses:
+  - key: lady_anacondra
+    name: Lady Anacondra
+    creature: 3671
+    lore: >-
+      One of the disciples who followed Naralex to heal the Barrens, and one of the four fang lords who now keep him
+      asleep. She is the gardener of the Nightmare. She kneels among her Deviate Guardians, channeling, and what she
+      plants grows in both worlds at once.
+    overview: >-
+      Anacondra plants seeds that burst into bramble patches, and the patches stay. Step out of each circle and keep
+      her off the thorns. Interrupt Healing Touch. Every so often she opens a green portal into the Shared Dream.
+      One of you goes in and stomps the seeds there before they sprout.
+    heroic_overview: >-
+      Every bramble patch keeps growing for the whole fight, so space is what you run out of. She plants only at her
+      own feet, and the tank decides where. Interrupt every Healing Touch, because it feeds the garden too. Two of
+      you enter each dream, and each has six seeds to stomp.
+    roles:
+      tank: Walk her out of every circle and off the brambles. Plant her patches at the edges, close together.
+      healer: Heal the volleys that hit everyone. You cannot heal a player who is in the dream.
+      damage: Interrupt Healing Touch. Take the portal and stomp every seed. Stop melee hits while she stands in thorns.
+    heroic_roles:
+      tank: >-
+        She plants at her own feet. Move her a short way along the edge each time, so the patches overlap and the
+        middle stays clear.
+      damage: >-
+        Interrupt every Healing Touch. Two of you take each portal and stomp every seed. Stop melee hits while
+        she stands in thorns.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Sow
+            spell: 219470
+            tags: [weakened]
+            text: >-
+              A circle appears under a random player, the tank included, and the next one under herself, in turns.
+              Step out before the seed bursts. Anyone inside takes moderate damage and Weakened. Each burst leaves a
+              Bramble Patch and sends out a Thorn Volley.
+            heroic_text: >-
+              She plants only at her own feet, less often. Everyone near her steps out, the tank too. Anyone inside
+              takes heavy damage and Weakened. Each burst leaves a Bramble Patch and sends out a Thorn Volley.
+          - name: Bramble Patch
+            spell: 219471
+            text: >-
+              The thorns stay for the fight and lie in both worlds. Standing in them does light damage every second
+              and slows you to half speed. Once there are twelve, a new one withers the oldest.
+            heroic_text: >-
+              The thorns lie in both worlds and never wither. Standing in them does moderate damage every second and
+              slows you to half speed. Every patch keeps growing, and each one is wider in the dream.
+          - name: Thorn Volley
+            spell: 219473
+            tags: [healer]
+            text: >-
+              Every time a seed bursts, thorns hit everyone in both worlds for light damage. You cannot avoid it.
+              Stomp every seed in the dream to avoid the extra one.
+          - name: Thorns in the Garden
+            spell: 219474
+            tags: [tank]
+            text: >-
+              While she stands in a Bramble Patch, every melee attack on her does light damage to the attacker, and
+              her Lightning Bolt hits half again as hard. Walk her out.
+            heroic_text: >-
+              While she stands in a Bramble Patch, every melee attack on her does light damage to the attacker, and
+              her Lightning Bolt hits twice as hard. Walk her out.
+          - name: Healing Touch
+            spell: 219477
+            tags: [interrupt]
+            text: >-
+              A cast that heals her for a small part of her health. Interrupt it, and nothing happens.
+            heroic_text: >-
+              A cast that heals her and makes every Bramble Patch grow at once. Interrupt it, and nothing happens.
+          - name: Lightning Bolt
+            spell: 219475
+            tags: [tank]
+            text: >-
+              A long cast at the tank for light damage. It cannot be interrupted. It hits harder while she stands in
+              thorns.
+            heroic_text: >-
+              A long cast at the tank for moderate damage. It cannot be interrupted. It hits for heavy damage while
+              she stands in thorns.
+      - title: The Shared Dream
+        abilities:
+          - name: Druid's Slumber
+            spell: 219478
+            text: >-
+              About every thirty seconds she opens a green portal near her for ten seconds. It has one place. Click it
+              to enter the dream for up to twelve seconds. You see only the dream there, and nobody awake can see,
+              heal or help you. You wake where you walked to.
+            heroic_text: >-
+              About every thirty seconds she opens a green portal near her for ten seconds. It has two places. Click
+              it to enter the dream for up to ten seconds. You see only the dream there, and nobody awake can see,
+              heal or help you. You wake where you walked to.
+          - name: Sprouting Seeds
+            spell: 219479
+            tags: [weakened]
+            text: >-
+              Three seeds lie in the dream. Walk over each to stomp it. Stomp all three and you wake at once. Each seed
+              left becomes a circle in the waking world: moderate damage, Weakened and a new patch. Together they send
+              out one Thorn Volley. If nobody enters, all three sprout.
+            heroic_text: >-
+              Six seeds grow for each of the two places. Walk over yours to stomp them. Stomp all six and you wake at
+              once. Each seed left becomes a circle in the waking world: heavy damage, Weakened and a new patch.
+              Together they send out one Thorn Volley. A place nobody takes sprouts all six.
+
+  - key: kresh
+    name: Kresh
+    creature: 3653
+    lore: >-
+      An ancient turtle who has walked the underground river since long before the druids came. The Nightmare has no
+      hold on him. He wants only his river, and he leaves you alone until you strike him.
+    overview: >-
+      Kresh hides in a shell that stops much of your damage. He slides through the player farthest from him until he
+      hits a wall. Give him a long run, and the crash flips him onto his back, where he is helpless and takes far
+      more damage. Step out of the lane, burn him, then back off before he spins upright.
+    heroic_overview: >-
+      His shell stops most of your damage, so the flips are the fight. His slides now bounce from wall to wall, one
+      leg more each time. He flips only if every leg is a long run, so spread out along the river and stay away from
+      the wall he just hit.
+    roles:
+      tank: Hold him in the open. Step out of the lane, then back away when he starts to spin upright.
+      healer: Heal the bites, and the quake that hits everyone at each crash.
+      damage: >-
+        The farthest of you aims the slide. Give him a long run, then step aside. Save your big attacks for when he is
+        on his back.
+    heroic_roles:
+      damage: >-
+        Spread along the river so that every leg is long. Move away from the wall he just hit. Save your big attacks
+        for when he is on his back.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Ancient Shell
+            spell: 219520
+            text: >-
+              His shell halves the damage he takes. It is gone while he lies on his back.
+            heroic_text: >-
+              His shell stops three quarters of the damage he takes. It is gone while he lies on his back.
+          - name: Shell Slide
+            spell: 219522
+            tags: [weakened]
+            text: >-
+              He pulls into his shell and marks a lane through the farthest player, the tank included, to the wall
+              behind them. The lane does not follow you. Step out of it. The slide does heavy damage and Weakened. A
+              long run cracks him on the wall. A short one only stops him.
+            heroic_text: >-
+              He pulls into his shell and marks a lane through the farthest player, the tank included, to the wall
+              behind them. The lane does not follow you. Step out of it. The slide does very heavy damage and
+              Weakened.
+          - name: Ricochet
+            spell: 219523
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              His second slide has two legs, his third has three, and so on. At each wall he turns toward whoever is
+              farthest then, and you have only a moment to leave the new lane. He flips only if every leg was a long
+              run. Do not stand near the wall he just hit.
+          - name: Unbroken
+            spell: 219533
+            heroic_only: true
+            text: >-
+              If a slide ends without flipping him, every later slide has one more leg.
+          - name: Churning Water
+            spell: 219532
+            heroic_only: true
+            text: >-
+              Each lane he slides through churns for five seconds. Standing in it does moderate damage every second.
+              Go around it.
+          - name: Cavern Quake
+            spell: 219527
+            tags: [healer]
+            text: >-
+              Every time he hits a wall, the cavern shakes and everyone takes light damage. You cannot avoid it.
+          - name: Crushing Bite
+            spell: 219531
+            tags: [tank]
+            text: >-
+              His slow bites do moderate damage to the tank.
+      - title: On His Back
+        abilities:
+          - name: Flipped
+            spell: 219526
+            text: >-
+              After a hard enough crash he lies on his back for eight seconds. He does nothing, his shell is gone and
+              he takes double damage. This is when you use everything.
+          - name: Righting Spin
+            spell: 219529
+            tags: [weakened]
+            text: >-
+              For the last two seconds on his back he starts to rock, and a circle grows around him. Then he spins
+              upright. Anyone inside, the tank included, takes heavy damage and Weakened and is knocked back. Get out
+              in time.
+            heroic_text: >-
+              For the last two seconds on his back he starts to rock, and a circle grows around him. Then he spins
+              upright. Anyone inside, the tank included, takes very heavy damage and Weakened and is knocked back. Get
+              out in time.
+
+  - key: lord_cobrahn
+    name: Lord Cobrahn
+    creature: 3669
+    lore: >-
+      A fang lord and shapeshifter who waits at the deepest point of the northern caves. He has worn the shape of the
+      serpent for so long that it lives on its own in the dream. Awake he is a man. Asleep, something far larger
+      coils where he stands.
+    overview: >-
+      Cobrahn has two bodies, a man here and a great serpent in the dream, with one health pool. The serpent strikes
+      through both worlds, and only a dreamer sees the whole warning. Send one of you through each portal to call the
+      strikes and hit the serpent as it rears. Interrupt Healing Touch. At 30% health the serpent comes through.
+    heroic_overview: >-
+      His two bodies have separate health. Split into two teams, keep both bodies close in health and kill them within
+      ten seconds of each other. The portal stays open for the whole fight, and staying too long in either world hurts
+      more and more, so the teams keep trading places.
+    roles:
+      tank: Hold him still, and step out of any lane. At 30% health the serpent bites you with venom.
+      healer: Heal the strikes. You cannot heal dreamers from the waking world. Cure the venom on the tank at the end.
+      damage: >-
+        Interrupt Healing Touch. Take the portal, watch for the serpent to rear and hit it hard to cancel its strike.
+    heroic_roles:
+      healer: >-
+        Cure the venom fast. You can only heal the world you are in, so tell your group when you cross.
+      damage: >-
+        Interrupt Healing Touch in your world. Stagger the serpent when it rears. Cross the portal to clear your
+        stacks, and stop attacking a body that falls too far ahead.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Two Bodies
+            spell: 219578
+            text: >-
+              Cobrahn stands awake, and his serpent coils on the same spot in the dream. You can only hit the body in
+              your own world. They share one health pool.
+            heroic_text: >-
+              Cobrahn stands awake, and his serpent coils on the same spot in the dream. You can only hit the body in
+              your own world. Each has its own health.
+          - name: Serpent Strike
+            spell: 219560
+            tags: [weakened]
+            text: >-
+              Every ten seconds the serpent rears and strikes down a lane through a random player in either world, the
+              tank included. It hits both worlds for heavy damage and Weakened. Dreamers see the lane at once. Awake,
+              you see only a late shimmer. Step out.
+            heroic_text: >-
+              The serpent rears and strikes down a lane through a random player in either world, for very heavy damage,
+              Weakened and Venom. Dreamers see the lane at once. Awake, you see only a late shimmer. With nobody in
+              the dream it strikes twice as often.
+          - name: Stagger
+            spell: 219562
+            text: >-
+              If dreamers hit the serpent hard enough while it rears, the strike is canceled, and both of his bodies
+              take a quarter more damage for six seconds.
+          - name: Serpent Venom
+            spell: 219565
+            heroic_only: true
+            tags: [poison]
+            text: >-
+              Serpent Strike also poisons you. The venom does heavy damage in all over ten seconds. Left uncured and
+              unhealed, it kills you after the strike. Cure it at once.
+          - name: Healing Touch
+            spell: 219572
+            tags: [interrupt]
+            text: >-
+              A cast that heals him for a small part of his health. Interrupt it, and nothing happens. He stops casting
+              it at 30% health.
+            heroic_text: >-
+              A cast that heals whichever body has less health. Interrupt it, and nothing happens.
+          - name: Lightning Bolt
+            spell: 219574
+            tags: [tank]
+            text: >-
+              A long cast at the tank for light damage. It cannot be interrupted. He stops casting it at 30% health.
+            heroic_text: >-
+              A long cast at the tank for moderate damage. It cannot be interrupted.
+      - title: The Shared Dream
+        abilities:
+          - name: Druid's Slumber
+            spell: 219576
+            normal_only: true
+            text: >-
+              About every thirty seconds he opens a green portal near him for ten seconds. It has one place. Click it
+              to enter the dream for twenty seconds. You see only the dream there, and nobody awake can see, heal or
+              help you. You wake where you walked to.
+          - name: The Open Door
+            spell: 219576
+            heroic_only: true
+            text: >-
+              The green portal opens at the pull and never closes. Any number of you can click it and stay as long as
+              you like. You see only the dream there, and nobody awake can see, heal or help you. A light on the same
+              spot in the dream takes you back.
+          - name: Waking Nightmare
+            spell: 219566
+            heroic_only: true
+            text: >-
+              Every five seconds you gain a stack of the terror of the world you are in. Each stack does light damage
+              every second, and there is no limit. It cannot be dispelled. Cross to the other world to clear it. About
+              4 stacks is a good time to go.
+          - name: Shudder
+            spell: 219568
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              Each time a player crosses, everyone in both worlds takes light damage. Do not cross more than you need
+              to, and do not all cross at once.
+          - name: One Soul
+            spell: 219571
+            heroic_only: true
+            text: >-
+              The further apart the two bodies are in health, the harder both hit and the faster the serpent strikes.
+              There is no limit. Move players to the healthier body.
+      - title: The End of the Fight
+        abilities:
+          - name: The Serpent Comes Through
+            spell: 219563
+            normal_only: true
+            tags: [weakened]
+            text: >-
+              At 30% health the portal shuts, dreamers wake and he becomes the serpent in the waking world. Every ten
+              seconds he marks a lane from himself through a random player, the tank included. Everyone sees it now.
+              Step out, or take heavy damage and Weakened.
+          - name: Venomous Bite
+            spell: 219564
+            normal_only: true
+            tags: [poison, tank]
+            text: >-
+              The serpent's bites poison the tank. Each stack does light damage over ten seconds, up to 5 stacks. Cure
+              it before it builds.
+          - name: Twin Death
+            spell: 219570
+            heroic_only: true
+            text: >-
+              When one body falls, you have ten seconds to kill the other. If you are too slow, the first one rises
+              again at 30% health. This happens every time.
+
+  - key: lord_pythas
+    name: Lord Pythas
+    creature: 3670
+    lore: >-
+      The teacher of the southern druids, a warrior who carries the storm in his fists. He is one of the four fang
+      lords who keep Naralex asleep. Every blow he lands calls the thunder a little closer, in the dream as well as
+      in the caves.
+    overview: >-
+      Every third attack Pythas makes calls a thunderstorm of circles in both worlds. Keep stepping between them, and
+      run out when he winds up Thunderclap. Every so often he opens a green portal into the Shared Dream. One of you
+      goes in and plants a lightning rod, which draws the next three storms.
+    heroic_overview: >-
+      The storms never end. Each has one circle more than the last, and he attacks faster after each one. Plant the
+      rod in every dream to buy time, and get away from it when it overloads. Run to his feet for the Eye of the
+      Storm, and away from him for Thunderclap.
+    roles:
+      tank: Step out of Thunderclap and the circles. Slowing his attacks also slows the storms.
+      healer: Remove the slow from Thunderclap. You cannot heal a player who is in the dream.
+      damage: >-
+        Take the portal, walk to the rod under the storm cloud and plant it. Step out of circles and Thunderclap.
+    heroic_roles:
+      healer: >-
+        Keep moving, and heal the storms. Remove the slow from Thunderclap at once. Stay close enough to reach his feet
+        for the Eye.
+      damage: >-
+        Plant the rod in every dream. Run to his feet for the Eye of the Storm. Stay clear of the planted rod.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Gathering Storm
+            spell: 219620
+            tags: [tank]
+            text: >-
+              Every third attack he makes starts a Thunderstorm. Slowing his attacks slows the storms.
+            heroic_text: >-
+              Every third attack he makes starts a Thunderstorm, and he attacks faster after each one, without limit.
+              Slowing his attacks slows the storms.
+          - name: Thunderstorm
+            spell: 219622
+            tags: [weakened]
+            text: >-
+              Six circles fall one after another in both worlds, some of them on players, the tank and dreamers
+              included. Step out of each one. Anyone inside takes moderate damage and Weakened.
+            heroic_text: >-
+              Circles fall one after another in both worlds, some of them on players, the tank and dreamers included.
+              Each storm has one more than the last, and the dream gets twice as many. Anyone inside takes heavy damage
+              and Weakened.
+          - name: Charged Ground
+            spell: 219623
+            heroic_only: true
+            text: >-
+              Each storm circle leaves the ground charged for five seconds. Standing in it does moderate damage every
+              second. Keep moving.
+          - name: Thunderclap
+            spell: 219625
+            tags: [magic, weakened]
+            text: >-
+              He winds up for two seconds, with a circle around him. Everyone gets out, the tank too. Anyone inside
+              takes heavy damage and Weakened, and their movement and attacks are slowed. The slow can be dispelled.
+              Dreamers are safe.
+            heroic_text: >-
+              He winds up for two seconds, with a circle around him. Everyone gets out, the tank too. Anyone inside
+              takes very heavy damage and Weakened, and their movement and attacks are slowed. The slow can be
+              dispelled. Dreamers are safe.
+          - name: Storm Leap
+            spell: 219636
+            heroic_only: true
+            text: >-
+              Right before each Thunderclap he leaps to the farthest awake player. If he lands on you, run out of the
+              circle at once.
+          - name: Eye of the Storm
+            spell: 219638
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              He spins, and a wide ring fills the room around him. Only his feet are safe. Run in to him before it goes
+              off. Anyone in the ring takes very heavy damage and Weakened.
+          - name: Lightning Bolt
+            spell: 219629
+            tags: [tank]
+            text: >-
+              When the tank is out of his reach he throws lightning instead of punching. It counts as an attack, so
+              running from him does not stop the storms.
+      - title: The Shared Dream
+        abilities:
+          - name: Druid's Slumber
+            spell: 219628
+            text: >-
+              About every thirty seconds he opens a green portal near him for ten seconds. It has one place. Click it
+              to enter the dream for up to twelve seconds. You see only the dream there, and nobody awake can see, heal
+              or help you. You wake where you walked to.
+          - name: Lightning Rod
+            spell: 219630
+            tags: [weakened, deadly]
+            text: >-
+              In the dream, a rod stands under the storm cloud. Walk to it through the storm and plant it with a short
+              cast. You wake beside it, and every circle of the next three storms lands on that one spot. Get away from
+              it at once. Staying there through a storm kills you. If nobody plants it, the storms keep falling on you.
+          - name: Rod Overload
+            spell: 219635
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              After its third storm the rod bursts. A big circle around it warns you for three seconds. Get out of it.
+              Anyone inside takes very heavy damage and Weakened.
+
+  - key: skum
+    name: Skum
+    creature: 3674
+    lore: >-
+      A thunder lizard that wandered into the caves and was changed by what seeps through them. He paces the smallest
+      chamber in the dungeon, and the air in it crackles. He serves no druid. He just wants you out.
+    overview: >-
+      Every step you take in Skum's den charges you with Static, and at 20 stacks it goes off on you and everyone near
+      you. Move only when you must, then stand still to drain it. The tank keeps him still for the same reason. Step
+      out of Stampede and the sparking pools, and interrupt Chained Bolt.
+    heroic_overview: >-
+      Static no longer drains by standing still. Stand beside a stalagmite to lose it. Stalagmites crumble as they
+      fill, and Stampede shatters any in its way. Every discharge makes Skum stronger for good. When the floor lights
+      up, run to the part marked blue.
+    roles:
+      tank: Hold him still. Dragging him around charges him too. Step out of Stampede until he is back.
+      healer: Stand still when you can. Heal the player who is hit by Chained Bolt or a discharge.
+      damage: Interrupt Chained Bolt. Move in short steps, and stand still until your Static is gone.
+    heroic_roles:
+      tank: >-
+        Park him beside a stalagmite so that he drains too. Drag him only from one to the next. Step out of the lane
+        and stay out until he is back.
+      healer: Stand beside a stalagmite to drain. Spread out, so that bolts have nobody to jump to.
+      damage: >-
+        Interrupt every Chained Bolt. Drain at a stalagmite before 20 stacks, and share them out. Keep spread.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Static
+            spell: 219670
+            text: >-
+              You gain a stack for about every step you take. Stand still, and it drains away. It cannot be dispelled.
+              At 20 stacks you discharge.
+            heroic_text: >-
+              You gain a stack for about every step you take. Standing still does not drain it. Stand beside a
+              stalagmite to lose it. It cannot be dispelled. At 20 stacks you discharge.
+          - name: Discharge
+            spell: 219673
+            tags: [weakened]
+            text: >-
+              At 20 stacks of Static, lightning bursts from you. You take heavy damage and Weakened, and everyone near
+              you takes moderate damage.
+            heroic_text: >-
+              At 20 stacks of Static, lightning bursts from you. You take heavy damage and Weakened. Then it jumps from
+              player to player for as long as someone is close, moderate damage at first and more with every jump.
+          - name: Skum's Static
+            spell: 219671
+            tags: [tank]
+            text: >-
+              Skum gathers Static when the tank drags him around. When he is full he discharges, and everyone takes
+              moderate damage. Hold him still. His Stampede does not count.
+          - name: Stampede
+            spell: 219677
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              He paws the ground and marks a lane through a random player, the tank included. He charges down it and
+              straight back. Step out and stay out. Each pass does heavy damage and Weakened. Below 25% health he does
+              it twice as often.
+            heroic_text: >-
+              He paws the ground and marks a lane through a random player, the tank included. He charges down it and
+              straight back. Each pass does very heavy damage and Weakened, and both together kill you. Step out and
+              stay out. Below 25% health he does it twice as often.
+          - name: Sparking Pool
+            spell: 219681
+            tags: [weakened]
+            text: >-
+              A circle appears under a random player, the tank included. Step out. Anyone inside takes moderate damage
+              and Weakened. It leaves a pool that does light damage every second. At most two pools last at a time.
+            heroic_text: >-
+              A circle appears under a random player, the tank included. Step out. Anyone inside takes heavy damage and
+              Weakened. It leaves a pool that does moderate damage every second. At most two pools last at a time.
+          - name: Chained Bolt
+            spell: 219683
+            tags: [interrupt]
+            text: >-
+              A short cast at a random player, the tank included, for moderate damage. It jumps to others close by, up
+              to two times. Interrupt it, and nothing happens.
+            heroic_text: >-
+              A short cast at a random player, the tank included, for heavy damage. It jumps on for as long as someone
+              is close, and each jump hits harder. Interrupt it every time.
+          - name: Stalagmites
+            spell: 219685
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              Three stand in the room at the pull. Each takes in only so much Static, then crumbles, and Stampede
+              shatters any it runs over. Two more fall at the end of each charge. Step out of their circles, or take
+              heavy damage and Weakened.
+          - name: Charged
+            spell: 219672
+            heroic_only: true
+            text: >-
+              Every discharge, yours or his, makes him hit harder and act faster for the rest of the fight. There is no
+              limit.
+          - name: Live Floor
+            spell: 219687
+            heroic_only: true
+            tags: [weakened, deadly]
+            text: >-
+              Most of the floor lights up, and four seconds later it is live for six. One part, marked blue, stays
+              safe, and it moves each time. Run there. Outside it you take very heavy damage and Weakened, then heavy
+              damage every second. Staying in it kills you.
+
+  - key: deviate_faerie_dragon
+    name: Deviate Faerie Dragon
+    creature: 5912
+    kind: rare
+    lore: >-
+      A creature of the Emerald Dream that drifted out of Naralex's Nightmare and could not find the way home. It is
+      seldom seen. In most visits to the caverns you will not meet it at all.
+    overview: >-
+      The dragon blinks out of sight and comes back somewhere else, then breathes a cloud of mist at one of you. A
+      circle shows where it will return. Leave it, then get out of the cone that follows.
+    heroic_overview: >-
+      The dragon blinks away more often, hits much harder, and its mist hangs in the air after each breath. Leave the
+      circle, leave the cone, and do not walk back through the mist.
+    roles:
+      tank: Pick it up again when it returns. Turn it away from the group if you can.
+      healer: Stay out of the circle and the cone. Heal anyone who was caught.
+      damage: Watch for the circle, then follow the dragon. Go around the cone, not through it.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Phase Shift
+            spell: 219710
+            tags: [weakened]
+            text: >-
+              It vanishes for two seconds, and a circle marks where it will come back. Step out. Anyone inside takes
+              moderate damage and Weakened.
+            heroic_text: >-
+              It vanishes for two seconds, and a circle marks where it will come back. Step out. Anyone inside takes
+              heavy damage and Weakened.
+          - name: Dream Mist
+            spell: 219712
+            tags: [weakened]
+            text: >-
+              As soon as it returns it turns to a random player, the tank included, and breathes in a cone two seconds
+              later. Step out of the front. Anyone inside takes heavy damage and Weakened. It cannot be interrupted.
+            heroic_text: >-
+              As soon as it returns it turns to a random player, the tank included, and breathes in a cone two seconds
+              later, for very heavy damage and Weakened. The mist hangs for five seconds and does moderate damage every
+              second. It cannot be interrupted.
+
+  - key: lord_serpentis
+    name: Lord Serpentis
+    creature: 3673
+    covers: [301790, 301791, 301792]
+    lore: >-
+      The serpent king, and the proudest of the four fang lords who keep Naralex asleep. He is a master of beasts. A
+      wind serpent, a raptor and a great snake answer to him, and he believes there is nothing they cannot do
+      together.
+    overview: >-
+      Serpentis starts with one pet and calls two more as he weakens. On his command every pet attacks the same
+      player's spot, so move out quickly. Interrupt Healing Touch. When the green portal opens, one of you goes into
+      the Shared Dream and soothes a pet, which puts it to sleep.
+    heroic_overview: >-
+      His pets shield him while they are awake, and a dead pet gets up again, stronger. Do not kill them. Put them to
+      sleep in the dream instead, with two of you each time, and hit him while they rest. Kill Command now lands in
+      both worlds.
+    roles:
+      tank: Tank Serpentis. His pets need no tank. Move when he points at you.
+      healer: Heal anyone caught by the pets. You cannot heal a player who is in the dream.
+      damage: Interrupt Healing Touch. Take the portal and soothe a pet. Hit a pet hard while it sleeps.
+    heroic_roles:
+      healer: >-
+        Heal anyone caught by the pets. Dreamers are hit by Kill Command too, and only a healer in the dream can reach
+        them.
+      damage: >-
+        Interrupt every Healing Touch, because it wakes his pets. Two of you soothe a pet each in every dream. Do not
+        kill the pets.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: The Stable
+            icon: Interface\Icons\Ability_Hunter_BeastCall
+            text: >-
+              Zephyra the wind serpent fights from the start. Ripclaw the raptor joins at 70% health and Old Coil the
+              great snake at 40% health. Those still alive stay when the next one comes. A pet you kill stays dead. All
+              of them die with him.
+            heroic_text: >-
+              Zephyra the wind serpent fights from the start. Ripclaw the raptor joins at 70% health and Old Coil the
+              great snake at 40% health. Those still alive stay when the next one comes. All of them die with him.
+          - name: Kill Command
+            icon: Interface\Icons\Ability_Hunter_KillCommand
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              He points at a random awake player, the tank included, and every pet that is awake attacks their spot two
+              seconds later. Zephyra breathes a cone, Ripclaw pounces on a circle and Old Coil strikes down a lane.
+              Each does moderate damage and Weakened. Step out of all of them.
+            heroic_text: >-
+              He points at a random awake player, the tank included. Two seconds later every pet that is awake attacks
+              their spot in both worlds. Zephyra breathes a cone, Ripclaw pounces on a circle and Old Coil strikes down
+              a lane. Each does heavy damage and Weakened. Two or more together kill you.
+          - name: Healing Touch
+            spell: 219735
+            tags: [interrupt]
+            text: >-
+              A cast that heals his most wounded pet, or himself when no pet is standing. Interrupt it, and nothing
+              happens.
+            heroic_text: >-
+              A cast that heals his most wounded pet, or himself when no pet is standing, and wakes every pet you have
+              put to sleep. Interrupt it, and nothing happens.
+          - name: Lightning Bolt
+            spell: 219736
+            tags: [tank]
+            text: >-
+              A long cast at the tank for light damage. It cannot be interrupted.
+            heroic_text: >-
+              A long cast at the tank for moderate damage. It cannot be interrupted.
+          - name: King's Guard
+            spell: 219740
+            heroic_only: true
+            text: >-
+              Each living pet that is awake shields him, and three of them together stop most of your damage. Put them
+              to sleep before you use your big attacks.
+          - name: Kingsblood
+            spell: 219741
+            heroic_only: true
+            text: >-
+              A pet you kill lies still for twenty seconds, then rises at full health and hits harder than before. This
+              happens every time, without limit. Leave the pets alive.
+      - title: The Shared Dream
+        abilities:
+          - name: Druid's Slumber
+            spell: 219734
+            text: >-
+              About every thirty seconds he opens a green portal near him for ten seconds. It has one place. Click it
+              to enter the dream for up to twelve seconds. You see only the dream there, and nobody awake can see, heal
+              or help you. You wake where you walked to.
+            heroic_text: >-
+              About every thirty seconds he opens a green portal near him for ten seconds. It has two places. Click it
+              to enter the dream for up to twelve seconds. You see only the dream there, and nobody awake can see, heal
+              or help you. You wake where you walked to.
+          - name: Soothe the Beast
+            spell: 219738
+            text: >-
+              His pets have dream selves. Walk to one and use it for two seconds to soothe it. In the waking world that
+              pet sleeps for twenty seconds. It ignores Kill Command and takes half again as much damage.
+          - name: Feral
+            spell: 219739
+            text: >-
+              If nobody takes the portal, or the dreamer wakes without soothing a pet, the pets go wild. His next two
+              Kill Commands each point at two players.
+            heroic_text: >-
+              For each place nobody takes, and each dreamer who wakes without soothing a pet, his next two Kill
+              Commands point at every player. More failures add more of them.
+
+  - key: verdan_the_everliving
+    name: Verdan the Everliving
+    creature: 5775
+    lore: >-
+      A giant of root and vine that grew out of the Nightmare's own soil. He does not speak and he does not hurry. He
+      simply never stops growing.
+    overview: >-
+      Verdan is slow, and everything he does is slow, but he grows as the fight goes on. Walk out of his Slam and his
+      Earthshaker. Step out of Grasping Vines, because every player they catch makes him larger, and the larger he is
+      the further he reaches.
+    heroic_overview: >-
+      Every vine that takes root feeds him, and his growth has no limit. You cannot hurt the vines, but he can. Plant
+      them in front of him and let his own Slam cut them down. The larger he is, the harder he hits, until one Slam
+      kills.
+    roles:
+      tank: Step out of his front before every Slam, and run out for Earthshaker. Never leave his reach for long.
+      healer: Everyone takes damage after each slam, more as he grows. Free rooted players with a dispel.
+      damage: Never stand in front of him. Run out for Earthshaker. Step out of the vine circles.
+    heroic_roles:
+      tank: >-
+        Turn him so that his Slam covers the vines, then step out of it. Run out for Earthshaker. Never leave his reach
+        for long.
+      damage: >-
+        When you are marked for vines, stand in front of him, within his reach. Leave the circle, then leave his
+        front before the Slam.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Slam
+            spell: 219790
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              He raises both arms for two seconds, facing the tank, then slams a wide cone in front of him. Everyone
+              steps out of it, the tank too. Anyone inside takes heavy damage and Weakened.
+            heroic_text: >-
+              He raises both arms for two seconds, facing the tank, then slams a wide cone in front of him. Everyone
+              steps out of it, the tank too. It does very heavy damage and Weakened, and more for each stack of
+              Overgrowth. At 4 stacks it kills you.
+          - name: Earthshaker
+            spell: 219792
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              Every third slam goes into the ground instead. A circle spreads around him, and you have a little longer
+              to get out. Everyone runs, the tank too. Anyone inside takes heavy damage and Weakened.
+            heroic_text: >-
+              Every third slam goes into the ground instead. A circle spreads around him, and you have a little longer
+              to get out. Everyone runs, the tank too. It hits as hard as his Slam, and at 4 stacks of Overgrowth it
+              kills you.
+          - name: Tremor
+            spell: 219794
+            tags: [healer]
+            text: >-
+              The ground shakes after every Slam and Earthshaker, and everyone takes light damage. You cannot avoid it.
+              It gets stronger as he grows.
+          - name: Grasping Vines
+            spell: 219795
+            tags: [magic, weakened]
+            text: >-
+              Circles appear under two players, the tank included. Step out. Anyone inside takes moderate damage and
+              Weakened, is rooted for two seconds and gives him a stack of Overgrowth. The root can be dispelled.
+            heroic_text: >-
+              Three players are marked, the tank included, and circles appear under them three seconds later. Step out.
+              Anyone inside takes heavy damage and Weakened, is rooted for two seconds and gives him a stack of
+              Overgrowth. The root can be dispelled.
+          - name: Overgrowth
+            spell: 219797
+            text: >-
+              He gains a stack every twenty seconds and one for each player his vines catch, up to 8 stacks. Each makes
+              him larger, his reach longer and his Tremor stronger.
+            heroic_text: >-
+              He gains a stack for every vine that takes root, more while it lives, and one for each player his vines
+              catch. There is no limit. Each makes him larger, his reach longer, and his slams and Tremor stronger.
+          - name: Living Vine
+            icon: Interface\Icons\Ability_Druid_TreeofLife
+            heroic_only: true
+            text: >-
+              Every circle of Grasping Vines leaves a vine behind. You cannot hurt it, and it feeds him for as long as
+              it lives. Before the circles appear, move in front of him, so that the vines grow within reach of his
+              Slam.
+          - name: Prune
+            spell: 219800
+            heroic_only: true
+            tags: [tank]
+            text: >-
+              His own Slam and Earthshaker cut down every vine they hit. Each one takes a stack of Overgrowth with it,
+              and a slam that cuts any takes one more. Turn him toward the vines.
+          - name: Lumbering
+            spell: 219799
+            tags: [tank]
+            text: >-
+              He walks slower than you run. If his target stays out of his reach for four seconds, he drags them to his
+              feet with vines and gains a stack of Overgrowth. Step out, then step back in.
+            heroic_text: >-
+              He walks slower than you run. If his target stays out of his reach for four seconds, he drags them to his
+              feet with vines and gains 2 stacks of Overgrowth. Step out, then step back in.
+
+  - key: mutanus_the_devourer
+    name: Mutanus the Devourer
+    creature: 3654
+    lore: >-
+      A murloc that Naralex's Nightmare swallowed and remade. He is its guardian. When someone tries to end the dream
+      he steps out of it, and whatever spills from the Nightmare he eats.
+    overview: >-
+      All four fang lords must be dead, in both halves. The Disciple of Naralex then waits at Naralex's bed in the
+      northern half. Tell him to begin, and Mutanus appears ten seconds later. Pull the thorns out of Naralex in the
+      dream, and kill what spills out before Mutanus eats it. If you fall, speak to the Disciple again.
+    heroic_overview: >-
+      All four fang lords must be dead. Speak to the Disciple of Naralex at Naralex's bed in the northern half to
+      begin. Thorns you pull now fall into the waking world, and Mutanus devours what lies near him. Whatever he eats
+      heals him, makes him stronger and grows back in every later dream.
+    roles:
+      tank: Walk him away from the ectoplasms. Run out of Thundercrack, and turn your back for Terrify.
+      healer: Turn away from Terrify. You cannot heal a player who is in the dream. He hits harder for all he eats.
+      damage: Take the portal and pull the thorns. Kill every Nightmare Ectoplasm before it reaches him.
+    heroic_roles:
+      tank: >-
+        Keep him well away from the bed, because the thorns land there, and from every ectoplasm. Run out of
+        Thundercrack, and turn your back for Terrify.
+      damage: >-
+        Two of you take each portal. The thorns you pull fall where you stand, beside the bed. Kill the thorns and
+        ectoplasms nearest him first.
+    sections:
+      - title: The Nightmare
+        abilities:
+          - name: Naralex's Nightmare
+            spell: 219830
+            text: >-
+              Every thirty seconds thorns grow on Naralex in the dream, and an ectoplasm spills from his bed. The
+              Disciple opens a red portal there for ten seconds, with one place. Click it to dream for up to twelve
+              seconds. Nobody awake can see, heal or help you. You wake where you walked to.
+            heroic_text: >-
+              Every thirty seconds thorns grow on Naralex in the dream, and an ectoplasm spills from his bed. The
+              Disciple opens a red portal there for ten seconds, with two places. Click it to dream for up to twelve
+              seconds. Nobody awake can see, heal or help you. You wake where you walked to.
+          - name: Pull the Thorns
+            spell: 219835
+            text: >-
+              Three thorns stand around Naralex in the dream. Use each for a second to pull it. Each one makes Mutanus
+              take more damage for fifteen seconds. Pull the last and you wake. Each thorn left becomes another
+              Nightmare Ectoplasm.
+            heroic_text: >-
+              At least six thorns stand around Naralex in the dream. Each one you pull makes Mutanus take more damage
+              for fifteen seconds, but it falls into the waking world where you stand. Pull the last and all dreamers
+              wake. Each thorn left becomes another ectoplasm.
+          - name: Dream Lunge
+            spell: 219836
+            tags: [weakened]
+            text: >-
+              In the dream a far larger Mutanus stands over Naralex. Every few seconds he lunges at a dreamer in a
+              cone. Step out of it between thorns. Anyone inside takes moderate damage and Weakened.
+            heroic_text: >-
+              In the dream a far larger Mutanus stands over Naralex. Every few seconds he lunges at a dreamer in a
+              cone, and it can catch you both. Step out of it between thorns. Anyone inside takes heavy damage and
+              Weakened.
+          - name: Nightmare Ectoplasm
+            spell: 219837
+            text: >-
+              Ectoplasms crawl slowly toward him, and he eats any that reach him. Each one heals him and makes him hit
+              harder, up to 5 stacks. Kill them on the way, or walk him away from them.
+            heroic_text: >-
+              Ectoplasms crawl slowly toward him, and he eats any that reach him. Each one heals him and makes him hit
+              harder for the rest of the fight, without limit. Kill them on the way, or walk him away from them.
+          - name: Nightmare Thorn
+            icon: Interface\Icons\INV_Misc_Root_01
+            heroic_only: true
+            text: >-
+              A pulled thorn lands in the waking world where its dreamer stood. It does not attack, and it withers
+              after twenty seconds. Kill any that lie close enough for him to devour.
+          - name: Devour
+            spell: 219839
+            heroic_only: true
+            text: >-
+              He opens his jaws wide, and a large circle around him shows his reach. Then he drags in and eats every
+              thorn and ectoplasm inside it. It does not hurt you, and it cannot be interrupted. Kill them or move him
+              away first.
+          - name: Nothing Wasted
+            icon: Interface\Icons\Ability_Racial_Cannibalize
+            heroic_only: true
+            text: >-
+              For everything he eats, one more thorn grows on Naralex in every later dream.
+      - title: Throughout
+        abilities:
+          - name: Thundercrack
+            spell: 219842
+            tags: [weakened]
+            text: >-
+              He winds up for two seconds, with a circle around him. Everyone gets out, the tank too. Anyone inside
+              takes heavy damage and Weakened. It cannot be interrupted. Dreamers are safe.
+            heroic_text: >-
+              He winds up for two seconds, with a circle around him. Everyone gets out, the tank too. Anyone inside
+              takes very heavy damage and Weakened. It cannot be interrupted. Dreamers are safe.
+          - name: Terrify
+            spell: 219844
+            tags: [magic, weakened]
+            text: >-
+              A two second cast that you cannot interrupt. Turn your back on him before it ends, the tank too. Anyone
+              awake who is facing him runs in fear for two seconds and gets Weakened. The fear can be dispelled.
+            heroic_text: >-
+              A two second cast that you cannot interrupt. Turn your back on him before it ends, the tank too. Anyone
+              awake who is facing him takes heavy damage and Weakened, and runs in fear for two seconds. The fear can
+              be dispelled.

@@ -11,15 +11,18 @@ Data tests (the real source):
   - every `spell` resolves (dbc-tools source/npcs, then the stock Spell.dbc) to an icon path (skipped when neither
     this checkout nor the shared one has var/extractors/dbc/Spell.dbc and the SpellIcon working copy);
   - every `creature` / `covers` entry is a real creature of that instance: the dungeon's creature list in
-    source/world/dungeons/<instance>.py (the generated CREATURES block, extracted from the live world DB, plus its
-    `extra=` boss-kit entries), and its `map` is that file's `dungeon(<map>, ...)`;
+    source/world/dungeons/<world_source or instance>.py (the generated CREATURES block, extracted from the live world
+    DB, plus its `extra=` boss-kit entries), and its `map` is that file's `dungeon(<map>, ...)`;
   - coverage: every boss with a rework script has a page. A boss is a `boss_*` script registered in
     modules/mod-dungeon-bosses/src/<Dungeon>/*.cpp (`Register...(boss_x)` or a `"boss_x"` script name) whose
     ScriptName a source/npcs declaration binds to a creature entry, or a script on EXTRA_BOSS_SCRIPTS (reworked
     bosses and encounter partners registered under an `npc_` name, with their entries); that entry must be some
-    page's `creature` or `covers` in the instance's journal file. Dungeons on NOT_WRITTEN_YET and held instances
+    page's `creature` or `covers` among the journal files of that dungeon (one, or one per part of a shared map).
+    Dungeons on NOT_WRITTEN_YET and held instances
     (`status: held`) are skipped (J4 shrinks the list); a listed dungeon that has a journal file, or a dungeon with
     boss scripts on neither side, fails;
+  - the Finder: every normal and heroic Dungeon Finder entry of a journaled map (stock LFGDungeons.dbc and the
+    declared rows of source/world/lfg_*.py) is on one page, and `levels` is the entries' recommended range;
   - the render is deterministic;
   - loot (J8, `LootDataTests`, about 30 s: one `LootView.load` for the class): every journaled boss whose lootids
     have a declared list or explicit-chance gear row gets loot, held instances included (they resolve, they are not
@@ -72,7 +75,9 @@ INSTANCE_OF_DIR = {
 
 # Dungeons whose journal pages are not written yet (J4 and J5 remove them as they land). A journal file with
 # `status: held` (Deadmines, J1b ruling 3) is skipped by the coverage test the same way, but stays off this list.
-NOT_WRITTEN_YET = frozenset(INSTANCE_OF_DIR) - {"Deadmines", "RagefireChasm"}
+NOT_WRITTEN_YET = frozenset(INSTANCE_OF_DIR) - {
+    "BlackfathomDeeps", "Deadmines", "RagefireChasm", "ShadowfangKeep", "Stockade", "WailingCaverns",
+}
 
 _SCRIPT_RES = (re.compile(r"Register\w*\(\s*(boss_[a-z0-9_]+)"), re.compile(r'"(boss_[a-z0-9_]+)"'))
 _ANY_SCRIPT_RE = re.compile(r"Register\w*\(\s*([a-z][a-z0-9_]+)")
@@ -156,6 +161,46 @@ def dungeon_creatures(instance: str) -> tuple[int | None, dict[int, str]]:
     return (int(found.group(1)) if found else None), {int(e): n for e, n in _CREATURE_RE.findall(text)}
 
 
+def source_of(inst: dict) -> str:
+    """The source/world/dungeons stem (= INSTANCE_OF_DIR value) a page belongs to; the parts of a shared map name it."""
+    return inst.get("world_source") or inst["instance"]
+
+
+LFG_TYPES = (1, 5)            # LFGDungeons TypeID: a normal dungeon, a heroic one
+LFG_HOLIDAY_GROUP = 11        # LFGDungeonGroup: the holiday bosses (Headless Horseman, Crown Chemical Co.)
+_LFG_DUNGEON_RE = re.compile(r"^lfg_dungeon\(\s*(\d+),.*?map_id=(\d+)", re.M | re.S)
+_LFG_HEROIC_RE = re.compile(r"^lfg_heroic\((\d+), normal=(\d+)", re.M)
+
+
+def stock_lfg_rows() -> dict[int, dict] | None:
+    """LFGDungeons id -> {map, type, group, target (min, max)} of the stock file, or None without it."""
+    import struct
+
+    path = W._var("var", "extractors", "dbc", "LFGDungeons.dbc")
+    if path is None:
+        return None
+    data = path.read_bytes()
+    _magic, count, fields, size, _strings = struct.unpack_from("<4sIIII", data, 0)
+    out = {}
+    for i in range(count):
+        row = struct.unpack_from(f"<{fields}I", data, 20 + i * size)
+        out[row[0]] = {"target": (row[21], row[22]), "map": row[23], "type": row[26], "group": row[31]}
+    return out
+
+
+def finder_entries(stock: dict[int, dict]) -> dict[int, dict]:
+    """Finder id -> {map, target or None} of every dungeon entry, normal and heroic, stock and declared."""
+    out = {i: {"map": r["map"], "target": r["target"] if r["type"] == 1 else None} for i, r in stock.items()
+           if r["type"] in LFG_TYPES and r["group"] != LFG_HOLIDAY_GROUP}
+    text = "\n".join(p.read_text(encoding="utf-8")
+                     for p in sorted((TOOL_ROOT / "source" / "world").glob("lfg_*.py")))
+    for lfg_id, map_id in _LFG_DUNGEON_RE.findall(text):
+        out[int(lfg_id)] = {"map": int(map_id), "target": None}
+    for lfg_id, normal in _LFG_HEROIC_RE.findall(text):
+        out[int(lfg_id)] = {"map": out.get(int(normal), stock.get(int(normal)))["map"], "target": None}
+    return out
+
+
 def _ability(**kw) -> dict:
     return {"name": "Hit", "spell": 1, "text": "Step out.", **kw}
 
@@ -214,6 +259,16 @@ class RuleTests(unittest.TestCase):
         problems = W.validate([_instance([{"name": "Hit", "text": "Step out."}])])
         self.assertEqual(len(problems), 1)
         self.assertIn("needs a spell or an icon", problems[0])
+
+    def test_an_icon_is_a_full_path(self):
+        icon = "Interface\\Icons\\Ability_Stealth"
+        self.assertEqual(W.validate([_instance([_ability(icon=icon)])]), [])
+        for bad in ("Ability_Stealth", "Interface\\\\Icons\\\\Ability_Stealth", 5):
+            self.assertIn("icon must read", "\n".join(W.validate([_instance([_ability(icon=bad)])])), bad)
+        index = W.SpellIndex(spells={1: ("dbc-tools", 1)}, icons={1: "Interface\\Icons\\ability_stealth"})
+        self.assertEqual(W.resolve_icons([_instance([_ability(icon=icon)])], index)[1], [])
+        _icons, problems = W.resolve_icons([_instance([_ability(icon="Interface\\Icons\\No_Such")])], index)
+        self.assertIn("is no SpellIcon.dbc texture", problems[0])
 
     def test_length_caps(self):
         problems = W.validate([_instance([_ability(text="Run away. " * 40)])])
@@ -278,6 +333,42 @@ class RuleTests(unittest.TestCase):
                              (["X"], "repeats a name"), (["A", "A"], "repeats a name"), ([3], "must be names")):
             problems = "\n".join(W.validate([dict(_instance(), zone_names=bad)]))
             self.assertIn(message, problems, bad)
+
+    def _wings(self, **second) -> list[dict]:
+        """Two pages of one map, sound as they stand."""
+        first = dict(_instance(), instance="x", floors=[1], zone_names=["The X"], lfg_ids=[18, 314])
+        other = dict(copy.deepcopy(_instance(creature=2)), _file="y.yaml", instance="y", name="Y", levels="12-14",
+                     floors=[2, 3], zone_names=["The X"], lfg_ids=[165])
+        other.update(second)
+        return [first, other]
+
+    def test_pages_that_share_a_map(self):
+        self.assertEqual(W.validate(self._wings()), [])
+        for second, message in (({"floors": [1, 2]}, "floor 1 is on two pages"),
+                                ({"lfg_ids": [314]}, "lfg id 314 is on two pages"),
+                                ({"bosses": _instance()["bosses"]}, "creature 1 is on two pages")):
+            self.assertIn(message, "\n".join(W.validate(self._wings(**second))))
+        wings = self._wings()
+        del wings[1]["floors"]
+        self.assertIn("y: shares map 1, so it needs floors", "\n".join(W.validate(wings)))
+        self.assertIn("shares its map with no other", "\n".join(W.validate([dict(_instance(), floors=[1])])))
+        # Finder entries are unique across maps too; floors and creatures only within one.
+        apart = self._wings(map=2, lfg_ids=[18])
+        for inst in apart:
+            del inst["floors"]
+        self.assertEqual(W.validate(apart), ["lfg id 18 is on two pages: x and y"])
+        for key in ("floors", "lfg_ids"):
+            for bad in ([], 3, ["1"], [1, 1], [0], [True]):
+                self.assertIn(f"{key} must be a non-empty list",
+                              "\n".join(W.validate([dict(_instance(), **{key: bad})])), (key, bad))
+
+    def test_shared_map_render(self):
+        icons = {(key, "b", 0, 0): "Interface\\Icons\\A" for key in "xy"}
+        text = W.render_lua(self._wings(), icons)
+        for snippet in ("    lfgIds = { 18, 314 },\n    floors = { 1 },",
+                        "    lfgIds = { 165 },\n    floors = { 2, 3 },",
+                        "ENCOUNTER_JOURNAL_BY_MAP = {\n  [1] = 1,\n}"):
+            self.assertIn(snippet, text)
 
     def test_tags_render_in_display_order(self):
         inst = dict(_instance([_ability(tags=["tank", "poison"], heroic_tags=["deadly", "weakened", "interrupt"])]),
@@ -542,9 +633,9 @@ class DataTests(unittest.TestCase):
     def test_every_creature_is_the_instances(self):
         problems = []
         for inst in self.instances:
-            map_id, creatures = dungeon_creatures(inst["instance"])
+            map_id, creatures = dungeon_creatures(source_of(inst))
             if map_id is None:
-                problems.append(f"{inst['instance']}: no source/world/dungeons/{inst['instance']}.py")
+                problems.append(f"{inst['instance']}: no source/world/dungeons/{source_of(inst)}.py")
                 continue
             if map_id != inst["map"]:
                 problems.append(f"{inst['instance']}: map {inst['map']}, the dungeon file says {map_id}")
@@ -556,9 +647,11 @@ class DataTests(unittest.TestCase):
 
     def test_every_reworked_boss_has_a_page(self):
         bindings = script_bindings(self.registries)
-        pages = {i["instance"]: {e for b in i["bosses"] for e in [b["creature"], *(b.get("covers") or [])]}
-                 for i in self.instances}
-        held = {i["instance"] for i in self.instances if W.is_held(i)}
+        pages: dict[str, set[int]] = {}
+        for inst in self.instances:
+            pages.setdefault(source_of(inst), set()).update(
+                e for b in inst["bosses"] for e in [b["creature"], *(b.get("covers") or [])])
+        held = {source_of(i) for i in self.instances if W.is_held(i)}
         problems = []
         for dungeon, scripts in sorted(boss_scripts_by_dir().items()):
             instance = INSTANCE_OF_DIR.get(dungeon)
@@ -583,6 +676,29 @@ class DataTests(unittest.TestCase):
                     if entry not in pages.get(instance, set()):
                         problems.append(f"{dungeon}: {script} (creature {entry}, EXTRA_BOSS_SCRIPTS) has no journal "
                                         "page")
+        self.assertEqual(problems, [])
+
+    def test_the_finder_entries_are_covered(self):
+        stock = stock_lfg_rows()
+        if stock is None:
+            self.skipTest("no var/extractors/dbc/LFGDungeons.dbc here or in the shared checkout")
+        entries = finder_entries(stock)
+        self.assertEqual({i for i, e in entries.items() if e["map"] == 43}, {1, 332, 333, 334})   # hand-checked
+        problems = []
+        claimed = {}
+        for inst in self.instances:
+            for lfg_id in inst.get("lfg_ids") or []:
+                claimed[lfg_id] = inst["instance"]
+                if entries.get(lfg_id, {}).get("map") != inst["map"]:
+                    problems.append(f"{inst['instance']}: lfg id {lfg_id} is no Finder entry of map {inst['map']}")
+            targets = [entries[i]["target"] for i in inst.get("lfg_ids") or [] if entries.get(i, {}).get("target")]
+            if targets:
+                want = f"{min(t[0] for t in targets)}-{max(t[1] for t in targets)}"
+                if inst["levels"] != want:
+                    problems.append(f"{inst['instance']}: levels {inst['levels']}, the Finder recommends {want}")
+        maps = {inst["map"] for inst in self.instances}
+        problems += [f"Finder entry {i} (map {e['map']}) is on no page" for i, e in sorted(entries.items())
+                     if e["map"] in maps and i not in claimed]
         self.assertEqual(problems, [])
 
     def test_extra_boss_scripts_are_real(self):
