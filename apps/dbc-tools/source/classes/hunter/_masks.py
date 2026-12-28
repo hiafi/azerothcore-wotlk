@@ -45,14 +45,14 @@ TAMED_PET_PASSIVE_01 = 0x2000000     # .. 07 = 0x80000000 (d0 b25-b31), pet chan
 TAMED_PET_PASSIVE_02 = 0x4000000
 TAMED_PET_PASSIVE_03 = 0x8000000
 TAMED_PET_PASSIVE_04 = 0x10000000
-TAMED_PET_PASSIVE_05 = 0x20000000    # backup bit
+TAMED_PET_PASSIVE_05 = 0x20000000    # backup bit; Arcane Bullet since W5 (ARCANE_BULLET below)
 TAMED_PET_PASSIVE_06 = 0x40000000
-TAMED_PET_PASSIVE_07 = 0x80000000    # backup bit
+TAMED_PET_PASSIVE_07 = 0x80000000    # backup bit; Burst Shot since W5 (BURST_SHOT below)
 
 # --- d1 (SpellClassMask_2 / EffectSpellClassMaskX_2) ---
 OLD_STEADY_SHOT_NEVER = 0x1          # poisoned: SpellEffects.cpp:672 hardcode, Glyph of Steady Shot
 DETERRENCE = 0x2
-TAMED_PET_PASSIVE_08 = 0x4           # backup bit
+TAMED_PET_PASSIVE_08 = 0x4           # backup bit; Locust Shot since W5 (LOCUST_SHOT below)
 TAMED_PET_PASSIVE_09 = 0x8
 TAMED_PET_PASSIVE_10 = 0x10          # backup bit
 FEROCIOUS_INSPIRATION_PET = 0x20     # 75593
@@ -154,19 +154,21 @@ PROC_ATTR_TRIGGERED_CAN_PROC = 0x2
 AIMED_SHOT_MASK = (AIMED_SHOT, 0, 0)                                          # (0x20000, 0, 0)
 CHIMERA_SHOT_MASK = (0, 0, CHIMERA_SHOT)                                      # (0, 0, 0x1)
 STEADY_AIMED = (AIMED_SHOT, 0, STEADY_SHOT)                                   # (0x20000, 0, 0x20000000)
-# Arcane, Multi, Aimed (+ricochet/bounce), Silencing/Scatter, Kill Shot, Chimera, marks, Steady
+# Arcane, Multi, Aimed (+ricochet/bounce), Silencing/Scatter, Kill Shot, Chimera, marks, Steady; since classless
+# enchants W5 also the taught shots Arcane Bullet (d0 b29), Burst Shot (d0 b31) and Locust Shot (d1 b2), the former
+# backup bits TAMED_PET_PASSIVE_05 / _07 / _08 (aliases ARCANE_BULLET, BURST_SHOT, LOCUST_SHOT at the end of the file)
 HUNTER_SHOTS = (
-    ARCANE_SHOT | MULTI_SHOT | AIMED_SHOT | SCATTER_SILENCING,
-    KILL_SHOT,
+    ARCANE_SHOT | MULTI_SHOT | AIMED_SHOT | SCATTER_SILENCING | TAMED_PET_PASSIVE_05 | TAMED_PET_PASSIVE_07,
+    KILL_SHOT | TAMED_PET_PASSIVE_08,
     CHIMERA_SHOT | MARK_PRESS | STEADY_SHOT,
-)                                                                             # (0x61800, 0x800000, 0x28000001)
-RWS_SHOTS = (HUNTER_SHOTS[0] | AUTO_SHOT, HUNTER_SHOTS[1], HUNTER_SHOTS[2])  # (0x61801, 0x800000, 0x28000001)
+)                                                                             # (0xA0061800, 0x800004, 0x28000001)
+RWS_SHOTS = (HUNTER_SHOTS[0] | AUTO_SHOT, HUNTER_SHOTS[1], HUNTER_SHOTS[2])  # (0xA0061801, 0x800004, 0x28000001)
 # HUNTER_SHOTS + Volley tick, Explosive Shot + tick, Glaive Toss, Chimera - Serpent, half Volley, mark DoTs
 MORTAL_SHOTS_MASK = (
     HUNTER_SHOTS[0] | VOLLEY,
     HUNTER_SHOTS[1] | EXPLOSIVE_SHOT,
     HUNTER_SHOTS[2] | EXPLOSIVE_SHOT_TICK | GLAIVE_TOSS | CHIMERA_SERPENT | HALF_VOLLEY | MARK_DOT,
-)                                                                             # (0x63800, 0x80800000, 0x78000A41)
+)                                                                             # (0xA0063800, 0x80800004, 0x78000A41)
 RAPID_KILLING_BUFF = (AIMED_SHOT | ARCANE_SHOT, KILL_SHOT, CHIMERA_SHOT)      # (0x20800, 0x800000, 0x1)
 IMPROVED_STINGS_MASK = (SERPENT_STING, 0, MARK_DOT)                           # (0x4000, 0, 0x10000000)
 VOLLEY_DAMAGE = (VOLLEY, 0, HALF_VOLLEY)                                      # (0x2000, 0, 0x40000000)
@@ -226,3 +228,17 @@ PET_UTILITY_READER = (0, PET_UTILITY, 0)
 # Never an aspect bit (ASPECT_SPECIFIC): 201603 must not count as an aspect.
 BEAST_PET_BUFF = CHIMERA_TRIGGERS                                                # d2 0x400
 BEAST_PET_BUFF_READER = (0, 0, BEAST_PET_BUFF)
+
+# --- classless enchants W5 (census-w5/CENSUS-W5-D.md 1.3): three backup bits become taught hunter shots ---
+# The carriers' own flags are zeroed (Tamed Pet Passive 05 19589, 07 20784, 08 34666 in source/spells/npc.csv; their
+# only readers were retired talents), so no other spell carries these bits. Each is in HUNTER_SHOTS (so RWS_SHOTS,
+# MORTAL_SHOTS_MASK, the Sniper Training buffs and the C++ Hunter IsHunterShot follow) and in no proc composite (Thrill
+# of the Hunt, Hunting Party, Wild Quiver, Lock and Load) nor STEADY_SHOT_MASK (Cobra Strikes, Master Marksman, ...).
+# TAMED_PET_PASSIVE_10 (d1 b4) stays the last backup bit; d2 b10 is BEAST_PET_BUFF.
+ARCANE_BULLET = TAMED_PET_PASSIVE_05                                             # d0 0x20000000, enchant 58
+BURST_SHOT = TAMED_PET_PASSIVE_07                                                # d0 0x80000000, enchant 59
+LOCUST_SHOT = TAMED_PET_PASSIVE_08                                               # d1 0x4, enchant 61
+ARCANE_BULLET_MASK = (ARCANE_BULLET, 0, 0)
+BURST_SHOT_MASK = (BURST_SHOT, 0, 0)
+LOCUST_SHOT_MASK = (0, LOCUST_SHOT, 0)
+W5_SHOTS = (ARCANE_BULLET | BURST_SHOT, LOCUST_SHOT, 0)                          # (0xA0000000, 0x4, 0)
