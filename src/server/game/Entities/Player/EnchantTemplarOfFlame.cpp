@@ -19,12 +19,74 @@
 // (EnchantTemplarOfFlame.h).
 
 #include "EnchantTemplarOfFlame.h"
+#include "CellImpl.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
+#include "MysticEnchants.h"
+#include "PaladinMechanics.h"
+#include "Player.h"
+#include "SharedDefines.h"
+#include <algorithm>
+#include <list>
 
 namespace MysticEnchants::TemplarOfFlame
 {
-    void OnFervorUnleashed(Player* /*player*/, std::vector<Unit*> const& /*targets*/, Unit* /*mainTarget*/,
-        uint8 /*stacks*/, bool /*aoe*/)
+    SpellCastResult CheckSealCast(Unit const* caster)
     {
-        // W6 WP2: the burn spread (if the target stands in your Flamestrike).
+        Player const* player = caster ? caster->ToPlayer() : nullptr;
+        if (!player || !IsClauseActive(player, ENCHANT_TEMPLAR_OF_FLAME, CLAUSE_SEAL))
+            return SPELL_FAILED_SPELL_UNAVAILABLE;
+
+        return SPELL_CAST_OK;
+    }
+
+    void Clear(Unit* target)
+    {
+        if (!target)
+            return;
+
+        // The seal first: removed by default mode, it casts no Primed (Paladin::OnSealRemoved: expiry only)
+        target->RemoveAurasDueToSpell(SPELL_SEAL_OF_FERVOR);
+        target->RemoveAurasDueToSpell(SPELL_PRIMED_FERVOR);
+    }
+
+    void OnFervorUnleashed(Player* player, std::vector<Unit*> const& targets, Unit* /*mainTarget*/, uint8 stacks,
+        bool aoe)
+    {
+        if (!player || targets.empty() || !IsClauseActive(player, ENCHANT_TEMPLAR_OF_FLAME, CLAUSE_SPREAD))
+            return;
+
+        // Every target this unleash burned (spell_pal_judgement_dispatch cast the burn on each living one) spreads
+        // when it stands in the caster's own Flamestrike; each enemy takes at most one burn per unleash.
+        std::vector<Unit*> burned(targets.begin(), targets.end());
+        std::vector<Unit*> sources;
+        for (Unit* target : targets)
+            if (SpreadsFrom(target->IsAlive(), target->HasAura(SPELL_FLAMESTRIKE, player->GetGUID())))
+                sources.push_back(target);
+
+        for (Unit* source : sources)
+        {
+            std::list<Unit*> nearby;
+            Acore::AnyUnfriendlyUnitInObjectRangeCheck check(source, player, SPREAD_RADIUS);
+            Acore::UnitListSearcher<Acore::AnyUnfriendlyUnitInObjectRangeCheck> searcher(source, nearby, check);
+            Cell::VisitObjects(source, searcher, SPREAD_RADIUS);
+
+            for (Unit* unit : nearby)
+            {
+                if (!source->IsInWorld() || !player->IsInWorld())
+                    return;
+
+                bool const alreadyBurned = std::find(burned.begin(), burned.end(), unit) != burned.end();
+                if (!TakesSpread(unit->IsAlive(), unit != player && player->IsValidAttackTarget(unit),
+                    unit->HasAura(SPELL_FLAMESTRIKE), alreadyBurned, source->GetDistance(unit)))
+                    continue;
+
+                // The same burn as the unleash's (its script reads this context): a fresh cast on the new target,
+                // so its own damage-taken modifiers apply and the source's do not.
+                burned.push_back(unit);
+                Paladin::UnleashContextScope scope(player, Paladin::SealType::Fervor, stacks, aoe, false);
+                player->CastSpell(unit, SPELL_FERVOR_BURN, TRIGGERED_FULL_MASK);
+            }
+        }
     }
 }

@@ -54,4 +54,39 @@ TEST(EnchantTemplarOfFlameTest, TheFervorSpellsFollowTheAura)
     EXPECT_EQ(TemplarOfFlame::SPELL_FERVOR_BURN, 227357u);
     EXPECT_EQ(TemplarOfFlame::SPELL_FERVOR_ECHO, 227358u);
 }
+
+TEST(EnchantTemplarOfFlameTest, TheClausesAreSealThenSpread)
+{
+    EXPECT_EQ(TemplarOfFlame::CLAUSE_SEAL, 1);
+    EXPECT_EQ(TemplarOfFlame::CLAUSE_SPREAD, 2);
+    EXPECT_EQ(TemplarOfFlame::SPELL_FLAMESTRIKE, 2120u);
+}
+
+// Deliverance's burn takes the stock AoE share (Deliverance of Righteousness 30 / Judgement of Righteousness 81.2175);
+// Judgement's burn takes the unleash's own multiplier only.
+TEST(EnchantTemplarOfFlameTest, TheBurnScalesLikeTheUnleash)
+{
+    EXPECT_FLOAT_EQ(TemplarOfFlame::BurnMultiplier(1.0f, false), 1.0f);
+    EXPECT_FLOAT_EQ(TemplarOfFlame::BurnMultiplier(2.0f, false), 2.0f);     // 10 stacks: x2
+    EXPECT_NEAR(TemplarOfFlame::DELIVERANCE_BURN_RATIO, 0.36938f, 1e-4f);
+    EXPECT_FLOAT_EQ(TemplarOfFlame::BurnMultiplier(2.0f, true), 2.0f * 30.0f / 81.2175f);
+}
+
+TEST(EnchantTemplarOfFlameTest, TheBurnSpreadsOnlyFromYourOwnFlamestrike)
+{
+    EXPECT_TRUE(TemplarOfFlame::SpreadsFrom(true, true));
+    EXPECT_FALSE(TemplarOfFlame::SpreadsFrom(true, false));    // not in your Flamestrike (another mage's or none)
+    EXPECT_FALSE(TemplarOfFlame::SpreadsFrom(false, true));    // died to the unleash
+}
+
+TEST(EnchantTemplarOfFlameTest, TheSpreadReachesEnemiesInAnyFlamestrikeWithin8Yards)
+{
+    EXPECT_FLOAT_EQ(TemplarOfFlame::SPREAD_RADIUS, 8.0f);
+    EXPECT_TRUE(TemplarOfFlame::TakesSpread(true, true, true, false, 8.0f));
+    EXPECT_FALSE(TemplarOfFlame::TakesSpread(true, true, true, false, 8.1f));   // too far
+    EXPECT_FALSE(TemplarOfFlame::TakesSpread(true, true, false, false, 2.0f));  // in no Flamestrike
+    EXPECT_FALSE(TemplarOfFlame::TakesSpread(true, true, true, true, 2.0f));    // already burned by this unleash
+    EXPECT_FALSE(TemplarOfFlame::TakesSpread(true, false, true, false, 2.0f));  // not an enemy
+    EXPECT_FALSE(TemplarOfFlame::TakesSpread(false, true, true, false, 2.0f));  // dead
+}
 }

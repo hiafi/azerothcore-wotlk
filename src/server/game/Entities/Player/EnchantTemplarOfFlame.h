@@ -28,6 +28,7 @@
 
 class Player;
 class Unit;
+enum SpellCastResult : uint8;
 
 namespace MysticEnchants::TemplarOfFlame
 {
@@ -46,7 +47,52 @@ namespace MysticEnchants::TemplarOfFlame
         SPELL_UNLEASH_FERVOR_AOE            = 227356,   // Deliverance of Fervor, per target (U bit)
         SPELL_FERVOR_BURN                   = 227357,   // the burn over 3 s, cast with each unleash (U bit)
         SPELL_FERVOR_ECHO                   = 227358,   // Blade of Justice's echo while Seal of Fervor is up (P bit)
+
+        SPELL_FLAMESTRIKE                   = 2120,     // Mage; its persistent area aura marks who stands in it
     };
+
+    // The clauses, in the order of apps/dbc-tools/lib/mystic_enchants_w6/templar_of_flame.py ENCHANTS.
+    enum Clauses : uint8
+    {
+        CLAUSE_SEAL   = 1,  // Seal of Fervor (needs Seal of Righteousness; Judgement or Deliverance)
+        CLAUSE_SPREAD = 2,  // the burn spreads through Flamestrikes (also needs Flamestrike)
+    };
+
+    // The spread: enemies within 8 yd of a burned target that stands in your Flamestrike (MELEE-MAPPING batch 6).
+    constexpr float SPREAD_RADIUS = 8.0f;
+
+    // Deliverance's share of a Judgement unleash, per target: the stock ratio Deliverance of Righteousness 201075 to
+    // Judgement of Righteousness 201069 (30 / 81.2175; default 3). The direct unleashes have one id each, so their own
+    // potency carries it; the burn has one id for both and applies it in its script.
+    constexpr float STOCK_UNLEASH_POTENCY = 81.2175f;
+    constexpr float STOCK_UNLEASH_AOE_POTENCY = 30.0f;
+    constexpr float DELIVERANCE_BURN_RATIO = STOCK_UNLEASH_AOE_POTENCY / STOCK_UNLEASH_POTENCY;
+
+    // The burn's multiplier: the unleash's own (stacks x 10%, Sanctified Seals: Paladin::GetUnleashMultiplier), and
+    // Deliverance's share when Deliverance unleashed it.
+    constexpr float BurnMultiplier(float unleashMultiplier, bool deliverance)
+    {
+        return deliverance ? unleashMultiplier * DELIVERANCE_BURN_RATIO : unleashMultiplier;
+    }
+
+    // Whether the burn spreads from a burned target: it stands in the caster's own Flamestrike.
+    constexpr bool SpreadsFrom(bool alive, bool inOwnFlamestrike)
+    {
+        return alive && inOwnFlamestrike;
+    }
+
+    // Whether a unit near a spreading target takes the burn: a living enemy within 8 yd standing in any Flamestrike
+    // (any caster's) that this unleash has not burned yet.
+    constexpr bool TakesSpread(bool alive, bool enemy, bool inAnyFlamestrike, bool alreadyBurned, float distance)
+    {
+        return alive && enemy && inAnyFlamestrike && !alreadyBurned && distance <= SPREAD_RADIUS;
+    }
+
+    // Seal of Fervor is cast only while clause 1 is usable (spell_custom_templar_of_flame_seal).
+    SpellCastResult CheckSealCast(Unit const* caster);
+
+    // The enchant's removal: Seal of Fervor and Primed: Fervor do not outlive it.
+    void Clear(Unit* target);
 
     // Called by spell_pal_judgement_dispatch (spell_paladin_seals.cpp) once per Judgement or Deliverance that
     // consumed a Primed: Fervor, after the unleash and the burn were cast on every living target hit (`targets`;
