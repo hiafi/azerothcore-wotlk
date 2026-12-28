@@ -119,6 +119,22 @@ class WhiteWalkerTest(unittest.TestCase):
         self.assertIn("two-handed", P.WEAPONS_TEXT)
         self.assertFalse(self.rogue_scripts)    # no talent script on 5171 to bind (CENSUS-W6-D section 11)
 
+    def test_slice_and_dices_haste_mods_do_not_raise_the_crit_percent(self):
+        # Review ruling A: the class bits stay (duration and cost mods apply), so EFFECT_1's percent is pinned by the
+        # aura script to the header's constant, and the tooltips write the number rather than $s2, which the client
+        # would show raised by Improved Slice and Dice's EFFECT2 half, Bonescythe or the all-effects item bonus.
+        self.assertIn(f"INTELLECT_TO_CRIT_PCT = {P.INTELLECT_TO_CRIT_PCT};", HEADER.read_text())
+        text = SCRIPT.read_text()
+        self.assertRegex(text, r"amount = MysticEnchants::WhiteWalker::INTELLECT_TO_CRIT_PCT;")
+        self.assertRegex(text, r"HandleCalcAmount,\s*EFFECT_1, SPELL_AURA_MOD_RATING_FROM_STAT\)")
+        self.assertRegex(text, r"RegisterSpellAndAuraScriptPair\(spell_custom_white_walker_slice_and_ice,\s*"
+                               r"spell_custom_white_walker_slice_and_ice_aura\);")
+        for column in ("Description_Lang_enUS", "AuraDescription_Lang_enUS"):
+            tooltip = self.raw(P.SPELL_SLICE_AND_ICE, column)
+            self.assertNotIn("$s2", tooltip, column)
+            self.assertIn(f"{P.INTELLECT_TO_CRIT_PCT}% of your Intellect", tooltip, column)
+        self.assertEqual(self.raw(P.SPELL_SLICE_AND_ICE, "SpellClassMask_1"), 0x40000)     # duration mods still reach it
+
     def test_slice_and_ice_shares_slice_and_dices_place(self):
         from lib import mystic_enchants_data as M
         twins = {a.spell for a in M.ADDED_SPELLS if a.original == P.SLICE_AND_DICE}
@@ -147,11 +163,12 @@ class WhiteWalkerTest(unittest.TestCase):
 
     def test_the_bindings(self):
         self.assertEqual(self.scripts, {
-            (P.SPELL_SLICE_AND_ICE, "spell_custom_white_walker_slice_and_ice"),
+            (P.SPELL_SLICE_AND_ICE, "spell_custom_white_walker_slice_and_ice"),     # spell and aura pair
             (P.SINISTER_STRIKE, "spell_custom_white_walker_strike"),
             (P.EVISCERATE, "spell_custom_white_walker_strike"),
             (P.ECLIPSE_STRIKE, "spell_custom_white_walker_strike"),
             (P.FINGERS_OF_FROST, "spell_custom_white_walker_fingers_of_frost"),
+            (P.ICE_LANCE, "spell_custom_white_walker_ice_lance"),       # the launched lance's delayed hit
             (FIRST, "spell_custom_white_walker_enchant"),
         })
         # Every twin of Sinister Strike or Eviscerate is bound too.
@@ -160,8 +177,8 @@ class WhiteWalkerTest(unittest.TestCase):
         bound = {s for s, name in self.scripts if name == "spell_custom_white_walker_strike"}
         self.assertEqual(bound, {P.SINISTER_STRIKE, P.EVISCERATE} | twins)
         text = SCRIPT.read_text()
-        for name in ("spell_custom_white_walker_enchant", "spell_custom_white_walker_slice_and_ice",
-                     "spell_custom_white_walker_strike", "spell_custom_white_walker_fingers_of_frost"):
+        for name in ("spell_custom_white_walker_enchant", "spell_custom_white_walker_strike",
+                     "spell_custom_white_walker_fingers_of_frost", "spell_custom_white_walker_ice_lance"):
             self.assertIn(f"RegisterSpellScript({name});", text)
 
     def test_no_new_class_bits_and_no_proc_rows(self):

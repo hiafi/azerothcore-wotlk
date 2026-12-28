@@ -9,7 +9,10 @@ section 4 batch 6, White Walker). Ids, numbers and definitions: `lib/mystic_ench
   rating (misc 1 << CR_CRIT_MELEE). Same family and class bits (d0 0x40000, d2 0x40000), 25 energy, the finisher frame
   and duration (DurationIndex 185 plus 3 sec per point, FINISHING_MOVE_DURATION), 1 sec GCD, the enemy-targeted DUMMY
   EFFECT_0, SDV 164 (the duration table's variables). SUPPRESS_TARGET_PROCS in its own data (the core adds it to 5171
-  by id). Needs one two-handed weapon: EquippedItemClass 2 with the two-hander subclasses, and its cast check
+  by id). The percent is pinned by its aura script (spell_custom_white_walker_slice_and_ice_aura) and written as a
+  number in the tooltips, not $s2: the class bits bring Slice and Dice's haste mods (Improved Slice and Dice's EFFECT2
+  half, Bonescythe, the all-effects item bonus), which must not raise it (review ruling A); its duration and cost mods
+  still apply. Needs one two-handed weapon: EquippedItemClass 2 with the two-hander subclasses, and its cast check
   (spell_custom_white_walker_slice_and_ice) refuses an off-hand weapon. Shares Slice and Dice's place: spell_group 1322,
   rule 2. Adds DO_NOT_RESET_COMBAT_TIMERS.
 - No other spell: the launched Ice Lance is the real 30455 (cast by the script inside a "launched" scope that Fingers
@@ -63,7 +66,8 @@ slice_and_ice_227411 = spell(
     effects=[
         Effect(type=EffectType.DUMMY, die_sides=0, implicit_target_a=TARGET_UNIT_TARGET_ENEMY),
         Effect(type=EffectType.APPLY_AURA, base_points=P.INTELLECT_TO_CRIT_PCT - 1,
-               implicit_target_a=TARGET_UNIT_CASTER, apply_aura=AuraType.MOD_RATING_FROM_STAT, misc_value=1 << CR_CRIT_MELEE),
+               implicit_target_a=TARGET_UNIT_CASTER, apply_aura=AuraType.MOD_RATING_FROM_STAT,
+               misc_value=1 << CR_CRIT_MELEE),
     ],
     spell_icon_id=P.ICON_SLICE_AND_ICE,
     notes='Classless enchants W6, White Walker: taught while the enchant is on (rogue tab Combat); cast only while '
@@ -76,9 +80,10 @@ slice_and_ice_227411 = spell(
           '(spell_group 1322, rule 2). Envenom refreshes it instead of adding Slice and Dice '
           '(spell_rogue_assassination).',
     raw_overrides=kit_raw(
-        'Finishing move that turns $s2% of your Intellect into melee critical strike rating. ' + P.WEAPONS_TEXT
-        + ' Lasts longer per combo point:\r\n' + _duration_table() + '\n\nCounts as Slice and Dice.',
-        'Melee critical strike rating increased by $s2% of your Intellect.',
+        f'Finishing move that turns {P.INTELLECT_TO_CRIT_PCT}% of your Intellect into melee critical strike rating. '
+        + P.WEAPONS_TEXT + ' Lasts longer per combo point:\r\n' + _duration_table()
+        + '\n\nCounts as Slice and Dice.',
+        f'Melee critical strike rating increased by {P.INTELLECT_TO_CRIT_PCT}% of your Intellect.',
         instant=True, AttributesEx=ATTR1_SLICE_AND_DICE,
         AttributesEx2=ATTR2_SLICE_AND_DICE | ATTR2_DO_NOT_RESET_COMBAT_TIMERS,
         AttributesEx3=ATTR3_SLICE_AND_DICE | ATTR3_SUPPRESS_TARGET_PROCS, AttributesEx4=ATTR4_SLICE_AND_DICE,
@@ -103,6 +108,10 @@ spell_group_rule(P.GROUP_SLICE_AND_DICE, stack_rule=2,
 # Sinister Strike).
 for _strike in (P.SINISTER_STRIKE, P.EVISCERATE, P.ECLIPSE_STRIKE):
     scripted_by(_strike, 'spell_custom_white_walker_strike')
+
+# A launched Ice Lance travels: its hit enters the "launched" scope again (BeforeHit to AfterHit), so the procs of the
+# hit (Frozen Core's capstone) read no Fingers of Frost charge either (W6 review finding 3).
+scripted_by(P.ICE_LANCE, 'spell_custom_white_walker_ice_lance')
 
 # A launched Ice Lance never spends a Fingers of Frost charge: a second check script on the charges, beside
 # spell_mage_fingers_of_frost and Fingers of Death's grant hook.

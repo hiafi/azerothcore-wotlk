@@ -27,7 +27,7 @@
 // need. While it is on the player, landed Sinister Strike and Eviscerate crits (or a twin's: Eclipse Strike) launch the
 // real Ice Lance at the target inside a "launched" scope: Fingers of Frost's second check script refuses to spend a
 // charge in it, and Mage::IsFrozenTarget does not count a Fingers of Frost charge in it (orchestrator default 9: a
-// copied hit reads no charged modifier it does not spend). Eviscerate rolls 20% per combo point for Fingers of Frost.
+// copied hit reads no charged modifier it does not spend), at the launch and at the delayed hit. Eviscerate rolls 20% per combo point for Fingers of Frost.
 // Envenom refreshes Slice and Ice instead of adding Slice and Dice (spell_rogue_assassination.cpp, SliceAndDiceIdFor).
 
 #include "Define.h"
@@ -56,6 +56,9 @@ namespace MysticEnchants::WhiteWalker
     constexpr uint8 CLAUSE_FINGERS = 3;     // Eviscerate gives Fingers of Frost (needs Eviscerate)
 
     constexpr float FINGERS_PCT_PER_POINT = 20.0f;
+    // Slice and Ice: the percent of Intellect given as melee crit rating. Its aura script sets EFFECT_1 to it, so no
+    // Slice and Dice haste mod raises it.
+    constexpr int32 INTELLECT_TO_CRIT_PCT = 20;
 
     // ---- pure rules ----
 
@@ -108,6 +111,13 @@ namespace MysticEnchants::WhiteWalker
     // True while `unit` is launching White Walker's Ice Lance (the cast is synchronous: its CAST-phase procs and its
     // launch-time damage run inside it). Fingers of Frost's check script and Mage::IsFrozenTarget read it.
     bool IsLaunchingIceLance(Unit const* unit);
+
+    // The launched lance's delayed hit (spell_custom_white_walker_ice_lance): Ice Lance travels, so its hit runs after
+    // the launch scope ended. BeforeHit enters the scope again for that cast and AfterHit leaves it (Spell::
+    // DoAllEffectOnTarget has no return between them), so a hit-time reader (Frozen Core's capstone, a Fingers of
+    // Frost consume) sees no charge either. EnterLaunchedHit returns the previous scope for LeaveLaunchedHit.
+    Unit const* EnterLaunchedHit(Unit const* unit);
+    void LeaveLaunchedHit(Unit const* previous);
 
     // spell_rogue_assassination.cpp, Envenom: SliceAndDiceIdFor with the rogue's own Slice and Ice.
     uint32 SliceAndDiceIdFor(Unit const* rogue);

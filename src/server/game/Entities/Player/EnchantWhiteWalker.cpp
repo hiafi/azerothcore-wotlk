@@ -84,6 +84,18 @@ namespace MysticEnchants::WhiteWalker
         return unit && t_launching == unit;
     }
 
+    Unit const* EnterLaunchedHit(Unit const* unit)
+    {
+        Unit const* previous = t_launching;
+        t_launching = unit;
+        return previous;
+    }
+
+    void LeaveLaunchedHit(Unit const* previous)
+    {
+        t_launching = previous;
+    }
+
     uint32 SliceAndDiceIdFor(Unit const* rogue)
     {
         return SliceAndDiceIdFor(rogue && rogue->HasAura(SPELL_SLICE_AND_ICE, rogue->GetGUID()));

@@ -137,10 +137,74 @@ class spell_custom_white_walker_fingers_of_frost : public AuraScript
     }
 };
 
+// 30455 - Ice Lance: beside the stock and enchant scripts. A lance White Walker launched (Load runs inside the launch
+// scope, in Spell::prepare) hits after travel, outside that scope: its hit enters the scope again, from BeforeHit to
+// AfterHit, so the procs of the hit (Frozen Core's capstone reads Mage::IsFrozenTarget, a Fingers of Frost consume)
+// see no Fingers of Frost charge either. Permafrost is still read and spent (review ruling B).
+class spell_custom_white_walker_ice_lance : public SpellScript
+{
+    PrepareSpellScript(spell_custom_white_walker_ice_lance);
+
+    bool Load() override
+    {
+        _launched = MysticEnchants::WhiteWalker::IsLaunchingIceLance(GetCaster());
+        return true;
+    }
+
+    void HandleBeforeHit(SpellMissInfo /*missInfo*/)
+    {
+        if (!_launched || _inScope)
+            return;
+
+        _previous = MysticEnchants::WhiteWalker::EnterLaunchedHit(GetCaster());
+        _inScope = true;
+    }
+
+    void HandleAfterHit()
+    {
+        if (!_inScope)
+            return;
+
+        MysticEnchants::WhiteWalker::LeaveLaunchedHit(_previous);
+        _inScope = false;
+    }
+
+    void Register() override
+    {
+        BeforeHit += BeforeSpellHitFn(spell_custom_white_walker_ice_lance::HandleBeforeHit);
+        AfterHit += SpellHitFn(spell_custom_white_walker_ice_lance::HandleAfterHit);
+    }
+
+    Unit const* _previous = nullptr;
+    bool _launched = false;
+    bool _inScope = false;
+};
+
+// 227411 - Slice and Ice, the buff: its Intellect-to-crit percent is the enchant's constant. It keeps Slice and Dice's
+// class bits for the duration talents, so Slice and Dice's haste mods (Improved Slice and Dice's EFFECT2 half, the
+// Bonescythe bonus, the all-effects item bonus) would raise EFFECT_1 too (ruling A: no haste mods).
+class spell_custom_white_walker_slice_and_ice_aura : public AuraScript
+{
+    PrepareAuraScript(spell_custom_white_walker_slice_and_ice_aura);
+
+    void HandleCalcAmount(AuraEffect const* /*aurEff*/, int32& amount, bool& /*canBeRecalculated*/)
+    {
+        amount = MysticEnchants::WhiteWalker::INTELLECT_TO_CRIT_PCT;
+    }
+
+    void Register() override
+    {
+        DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_custom_white_walker_slice_and_ice_aura::HandleCalcAmount,
+            EFFECT_1, SPELL_AURA_MOD_RATING_FROM_STAT);
+    }
+};
+
 void AddSC_custom_enchant_white_walker()
 {
     RegisterSpellScript(spell_custom_white_walker_enchant);
-    RegisterSpellScript(spell_custom_white_walker_slice_and_ice);
+    RegisterSpellAndAuraScriptPair(spell_custom_white_walker_slice_and_ice,
+        spell_custom_white_walker_slice_and_ice_aura);
     RegisterSpellScript(spell_custom_white_walker_strike);
+    RegisterSpellScript(spell_custom_white_walker_ice_lance);
     RegisterSpellScript(spell_custom_white_walker_fingers_of_frost);
 }
