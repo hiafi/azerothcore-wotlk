@@ -121,8 +121,8 @@ bosses:
               Weakened to anyone else in a ring. Anyone hit by another's ring also catches fire.
           - name: Curse of Weakness
             spell: 18267
-            tags: [tank]
-            text: He curses his target now and then, lowering their physical damage a little.
+            tags: [curse, tank]
+            text: He curses his target now and then, lowering their physical damage a little. A curse removal clears it.
           - name: Drain Soul
             spell: 213584
             heroic_only: true
