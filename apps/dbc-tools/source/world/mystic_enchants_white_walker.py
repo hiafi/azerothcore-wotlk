@@ -9,10 +9,10 @@ section 4 batch 6, White Walker). Ids, numbers and definitions: `lib/mystic_ench
   rating (misc 1 << CR_CRIT_MELEE). Same family and class bits (d0 0x40000, d2 0x40000), 25 energy, the finisher frame
   and duration (DurationIndex 185 plus 3 sec per point, FINISHING_MOVE_DURATION), 1 sec GCD, the enemy-targeted DUMMY
   EFFECT_0, SDV 164 (the duration table's variables). SUPPRESS_TARGET_PROCS in its own data (the core adds it to 5171
-  by id). The percent is pinned by its aura script (spell_custom_white_walker_slice_and_ice_aura) and written as a
-  number in the tooltips, not $s2: the class bits bring Slice and Dice's haste mods (Improved Slice and Dice's EFFECT2
-  half, Bonescythe, the all-effects item bonus), which must not raise it (review ruling A); its duration and cost mods
-  still apply. Needs one two-handed weapon: EquippedItemClass 2 with the two-hander subclasses, and its cast check
+  by id). The class bits bring every Slice and Dice talent and bonus: the duration and cost mods, and the haste
+  mods (Improved Slice and Dice's EFFECT2 half, Bonescythe, the all-effects item bonus) raise its percent (user ruling
+  on review item A, 2026-12-28); the tooltips read $s2. Needs one two-handed weapon: EquippedItemClass 2 with the
+  two-hander subclasses, and its cast check
   (spell_custom_white_walker_slice_and_ice) refuses an off-hand weapon. Shares Slice and Dice's place: spell_group 1322,
   rule 2. Adds DO_NOT_RESET_COMBAT_TIMERS.
 - No other spell: the launched Ice Lance is the real 30455 (cast by the script inside a "launched" scope that Fingers
@@ -80,10 +80,9 @@ slice_and_ice_227411 = spell(
           '(spell_group 1322, rule 2). Envenom refreshes it instead of adding Slice and Dice '
           '(spell_rogue_assassination).',
     raw_overrides=kit_raw(
-        f'Finishing move that turns {P.INTELLECT_TO_CRIT_PCT}% of your Intellect into melee critical strike rating. '
-        + P.WEAPONS_TEXT + ' Lasts longer per combo point:\r\n' + _duration_table()
-        + '\n\nCounts as Slice and Dice.',
-        f'Melee critical strike rating increased by {P.INTELLECT_TO_CRIT_PCT}% of your Intellect.',
+        'Finishing move that turns $s2% of your Intellect into melee critical strike rating. ' + P.WEAPONS_TEXT
+        + ' Lasts longer per combo point:\r\n' + _duration_table() + '\n\nCounts as Slice and Dice.',
+        'Melee critical strike rating increased by $s2% of your Intellect.',
         instant=True, AttributesEx=ATTR1_SLICE_AND_DICE,
         AttributesEx2=ATTR2_SLICE_AND_DICE | ATTR2_DO_NOT_RESET_COMBAT_TIMERS,
         AttributesEx3=ATTR3_SLICE_AND_DICE | ATTR3_SUPPRESS_TARGET_PROCS, AttributesEx4=ATTR4_SLICE_AND_DICE,

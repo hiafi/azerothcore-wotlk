@@ -27,7 +27,8 @@
 // need. While it is on the player, landed Sinister Strike and Eviscerate crits (or a twin's: Eclipse Strike) launch the
 // real Ice Lance at the target inside a "launched" scope: Fingers of Frost's second check script refuses to spend a
 // charge in it, and Mage::IsFrozenTarget does not count a Fingers of Frost charge in it (orchestrator default 9: a
-// copied hit reads no charged modifier it does not spend), at the launch and at the delayed hit. Eviscerate rolls 20% per combo point for Fingers of Frost.
+// copied hit reads no charged modifier it does not spend), at the launch and at the delayed hit. Eviscerate rolls 20%
+// per combo point for Fingers of Frost.
 // Envenom refreshes Slice and Ice instead of adding Slice and Dice (spell_rogue_assassination.cpp, SliceAndDiceIdFor).
 
 #include "Define.h"
@@ -56,9 +57,6 @@ namespace MysticEnchants::WhiteWalker
     constexpr uint8 CLAUSE_FINGERS = 3;     // Eviscerate gives Fingers of Frost (needs Eviscerate)
 
     constexpr float FINGERS_PCT_PER_POINT = 20.0f;
-    // Slice and Ice: the percent of Intellect given as melee crit rating. Its aura script sets EFFECT_1 to it, so no
-    // Slice and Dice haste mod raises it.
-    constexpr int32 INTELLECT_TO_CRIT_PCT = 20;
 
     // ---- pure rules ----
 
