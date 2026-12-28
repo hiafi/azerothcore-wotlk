@@ -35,10 +35,15 @@ namespace MysticEnchants::MoltenEarth
 
     void SpendSuperHot(Player* player)
     {
+        if (player)
+            player->RemoveAurasDueToSpell(SPELL_SUPER_HOT, player->GetGUID());
+    }
+
+    void GrantSuperHeated(Player* player)
+    {
         if (!player)
             return;
 
-        player->RemoveAurasDueToSpell(SPELL_SUPER_HOT, player->GetGUID());
         player->RemoveAurasDueToSpell(SPELL_SUPER_HEATED, player->GetGUID());
         player->RemoveAurasDueToSpell(SPELL_SUPER_HEATED_SHAMAN, player->GetGUID());
         player->CastSpell(player, SPELL_SUPER_HEATED, true);

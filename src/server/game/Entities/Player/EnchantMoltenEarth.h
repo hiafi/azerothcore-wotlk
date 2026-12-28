@@ -97,9 +97,13 @@ namespace MysticEnchants::MoltenEarth
     // The percent Super Hot gives `caster`'s next lash now: clause 2 is active and Super Hot is up; 0 otherwise.
     int32 SuperHotPct(Unit const* caster);
 
-    // A lash spent Super Hot: Super Hot goes, and Super Heated (both halves) is granted fresh. The old Super Heated is
-    // removed first, so the new one is never taken by its own recast.
+    // A lash spends Super Hot at its cast (OnCast, before its hits): the Super Hot it read goes, so one a Fire crit
+    // grants during the lash's hits stays (W6 review finding 4).
     void SpendSuperHot(Player* player);
+
+    // After the lash (AfterCast): Super Heated (both halves) is granted fresh, after the lash's own hits so they never
+    // take its charge. The old Super Heated is removed first, so the new one is never taken by its own recast.
+    void GrantSuperHeated(Player* player);
 
     // Clause 1: the patch under `target` (triggered).
     void LeavePatch(Player* player, Unit* target);

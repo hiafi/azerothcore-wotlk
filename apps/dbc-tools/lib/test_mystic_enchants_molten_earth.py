@@ -188,6 +188,16 @@ class MoltenEarthTest(unittest.TestCase):
         self.assertEqual(set(re.findall(r"RegisterSpellScript\((\w+)\);", SCRIPT.read_text())),
                          {name for _, name in expected})
 
+    def test_the_lash_spends_super_hot_before_its_hits(self):
+        # W6 review finding 4: Super Hot goes at OnCast (before the hits), so one a Fire crit grants during the
+        # lash's hits stays; Super Heated comes at AfterCast, after the hits.
+        text = SCRIPT.read_text()
+        on_cast = re.search(r"void HandleOnCast\(\)\s*\{(.*?)\n    \}", text, re.S).group(1)
+        after_cast = re.search(r"void HandleAfterCast\(\)\s*\{(.*?)\n    \}", text, re.S).group(1)
+        self.assertIn("SpendSuperHot", on_cast)
+        self.assertNotIn("SpendSuperHot", after_cast)
+        self.assertIn("GrantSuperHeated", after_cast)
+
     def test_the_clauses_key_ability_first(self):
         (enchant,) = P.ENCHANTS
         patch, super_hot = enchant.clauses

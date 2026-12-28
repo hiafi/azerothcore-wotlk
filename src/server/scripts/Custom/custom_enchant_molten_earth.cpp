@@ -88,8 +88,8 @@ class spell_custom_molten_earth_super_heated : public AuraScript
 };
 
 // 60103 Lava Lash, 226361 Ice Lash, 227471 Lava Sweep (count as Lava Lash): beside their other bindings. Super Hot is
-// read at the cast (clause 2): every target's hit is raised, and after the cast Super Hot is spent into Super Heated
-// (hit or not, as a charge would be). A landed hit on the main target leaves the patch (clause 1), once per cast.
+// read and spent at the cast (clause 2, hit or not, as a charge would be): every target's hit is raised, a Super Hot a
+// Fire crit grants during the hits stays, and after the cast Super Heated is granted. A landed hit on the main target leaves the patch (clause 1), once per cast.
 class spell_custom_molten_earth_lash : public SpellScript
 {
     PrepareSpellScript(spell_custom_molten_earth_lash);
@@ -114,6 +114,8 @@ class spell_custom_molten_earth_lash : public SpellScript
     void HandleOnCast()
     {
         _superHotPct = MysticEnchants::MoltenEarth::SuperHotPct(GetCaster());
+        if (_superHotPct > 0)
+            MysticEnchants::MoltenEarth::SpendSuperHot(GetCaster()->ToPlayer());
     }
 
     // A reflected spell reaches the hit hooks too, with the caster as its target: it is not SPELL_MISS_NONE here.
@@ -141,7 +143,7 @@ class spell_custom_molten_earth_lash : public SpellScript
     void HandleAfterCast()
     {
         if (_superHotPct > 0)
-            MysticEnchants::MoltenEarth::SpendSuperHot(GetCaster()->ToPlayer());
+            MysticEnchants::MoltenEarth::GrantSuperHeated(GetCaster()->ToPlayer());
     }
 
     void Register() override
