@@ -30,5 +30,57 @@ TEST(EnchantMoltenEarthTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(MoltenEarth::SPELL_MOLTEN_EARTH_AURA,
               227350u + 20u * (ENCHANT_MOLTEN_EARTH - ENCHANT_TEMPLAR_OF_FLAME));
+    EXPECT_EQ(MoltenEarth::SPELL_MOLTEN_EARTH_PATCH, MoltenEarth::SPELL_MOLTEN_EARTH_AURA + 1);
+    EXPECT_EQ(MoltenEarth::SPELL_SUPER_HEATED_SHAMAN, MoltenEarth::SPELL_MOLTEN_EARTH_AURA + 4);
+}
+
+constexpr uint32 FIRE = 0x4, FROST = 0x10, FROSTFIRE = 0x14, NATURE = 0x8;
+
+TEST(EnchantMoltenEarthTest, FireSpellCritsGrantSuperHot)
+{
+    EXPECT_TRUE(MoltenEarth::GrantsSuperHot(51505, 51505, FIRE, true));     // Lava Burst
+    EXPECT_TRUE(MoltenEarth::GrantsSuperHot(133, 133, FIRE, true));         // Fireball
+    EXPECT_TRUE(MoltenEarth::GrantsSuperHot(44614, 44614, FROSTFIRE, true)); // Frostfire Bolt
+    EXPECT_FALSE(MoltenEarth::GrantsSuperHot(133, 133, FIRE, false));       // no crit
+    EXPECT_FALSE(MoltenEarth::GrantsSuperHot(116, 116, FROST, true));       // Frostbolt
+    EXPECT_FALSE(MoltenEarth::GrantsSuperHot(403, 403, NATURE, true));      // Lightning Bolt
+}
+
+TEST(EnchantMoltenEarthTest, FlametongueLavaLashAndThePatchNeverGrantSuperHot)
+{
+    EXPECT_FALSE(MoltenEarth::GrantsSuperHot(MoltenEarth::SPELL_FLAMETONGUE_ATTACK,
+        MoltenEarth::SPELL_FLAMETONGUE_ATTACK, FIRE, true));
+    EXPECT_FALSE(MoltenEarth::GrantsSuperHot(MoltenEarth::SPELL_FLAMETONGUE_ATTACK_STOCK,
+        MoltenEarth::SPELL_FLAMETONGUE_ATTACK_STOCK, FIRE, true));
+    EXPECT_FALSE(MoltenEarth::GrantsSuperHot(MoltenEarth::SPELL_LAVA_LASH, MoltenEarth::SPELL_LAVA_LASH, FIRE,
+        true));
+    EXPECT_FALSE(MoltenEarth::GrantsSuperHot(227471, MoltenEarth::SPELL_LAVA_LASH, FIRE, true)); // Lava Sweep
+    EXPECT_FALSE(MoltenEarth::GrantsSuperHot(MoltenEarth::SPELL_MOLTEN_EARTH_PATCH,
+        MoltenEarth::SPELL_MOLTEN_EARTH_PATCH, FIRE, true));
+}
+
+TEST(EnchantMoltenEarthTest, SuperHotRaisesTheLashByItsPercent)
+{
+    EXPECT_EQ(MoltenEarth::SuperHotDamage(1000, 30), 1300);
+    EXPECT_EQ(MoltenEarth::SuperHotDamage(1000, 0), 1000);
+    EXPECT_EQ(MoltenEarth::SuperHotDamage(1000, -30), 1000);
+    EXPECT_EQ(MoltenEarth::SuperHotDamage(0, 30), 0);
+}
+
+TEST(EnchantMoltenEarthTest, TheTwoHalvesOfSuperHeatedArePartners)
+{
+    EXPECT_EQ(MoltenEarth::SuperHeatedPartner(MoltenEarth::SPELL_SUPER_HEATED),
+              uint32(MoltenEarth::SPELL_SUPER_HEATED_SHAMAN));
+    EXPECT_EQ(MoltenEarth::SuperHeatedPartner(MoltenEarth::SPELL_SUPER_HEATED_SHAMAN),
+              uint32(MoltenEarth::SPELL_SUPER_HEATED));
+    EXPECT_EQ(MoltenEarth::SuperHeatedPartner(MoltenEarth::SPELL_SUPER_HOT), 0u);
+}
+
+TEST(EnchantMoltenEarthTest, OnePatchPerCastOnTheMainTargetWhereTheLashLanded)
+{
+    EXPECT_TRUE(MoltenEarth::LeavesPatch(true, true, false));
+    EXPECT_FALSE(MoltenEarth::LeavesPatch(false, true, false));    // dodged, parried, missed
+    EXPECT_FALSE(MoltenEarth::LeavesPatch(true, false, false));    // Lava Sweep's other targets
+    EXPECT_FALSE(MoltenEarth::LeavesPatch(true, true, true));      // already left this cast
 }
 }
