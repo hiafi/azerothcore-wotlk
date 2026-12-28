@@ -244,6 +244,7 @@ class DarkRangerTest(unittest.TestCase):
         self.assertEqual(self.scripts, {
             (P.SPELL_SHADOW_ARROW, "spell_warl_corruption_affliction"),
             (P.SPELL_SHADOW_ARROW, "spell_custom_dark_ranger_taught"),
+            (P.SPELL_BLOOD_ARROW, "spell_warl_drain_life_affliction"),
             (P.SPELL_BLOOD_ARROW, "spell_custom_dark_ranger_taught"),
             (P.SPELL_SHADOW_ARTILLERY, "spell_custom_shadow_artillery"),
             (FIRST, "spell_custom_dark_ranger_enchant"),

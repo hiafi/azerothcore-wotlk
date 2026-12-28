@@ -13,7 +13,9 @@ section 4 batch 5, Dark Ranger). Ids, numbers and definitions: `lib/mystic_encha
 - 227252 Blood Arrow (taught, warlock tab Affliction): Drain Life 689's family and class bit (d0 0x8), cost, range;
   instant, 8 sec [start]; its DoT EFFECT_0 is a PERIODIC_LEECH over 6 sec at 1 sec ticks with its own potency that
   heals the caster for 10% of the damage (EffectMultipleValue 0.1), then 80% ranged weapon damage as Shadow [start].
-  Not bound to spell_warl_drain_life_affliction (that is the channel's leech script). Shares Drain Life's place:
+  Bound to spell_warl_drain_life_affliction (user ruling 2026-12-27: it scales with Drain Life's talents): its EFFECT_0
+  leech takes Soul Siphon's per-DoT bonus and consumes and reads Inevitable Demise, as Drain Life does. Shares Drain
+  Life's place:
   spell_group 1321, rule 2 (one per caster), with every Drain Life rank.
 - 227253 Shadow Artillery (taught, warlock tab Affliction): ground-targeted, 30 yd, 80% ranged attack power as Shadow
   [start] to enemies within 8 yd plus a 6 sec DoT (40% ranged attack power in all, a default). Family 0, DmgClass
@@ -111,7 +113,7 @@ blood_arrow_227252 = spell(
     raw_overrides=kit_raw(
         'Shoots a blood arrow that deals $s3% weapon damage as Shadow damage and drains the target for '
         f'{{pot1.total}} Shadow damage over $d, healing you for {P.BLOOD_ARROW_HEAL_PCT}% of the damage drained. '
-        'Needs ' + P.WEAPONS + '.\n\nCounts as Drain Life.',
+        'Needs ' + P.WEAPONS + '.\n\nCounts as Drain Life: your Drain Life talents affect it.',
         '{pot1} Shadow damage every $t1 sec.',
         AttributesEx2=ATTR2_DO_NOT_RESET_COMBAT_TIMERS, AttributesEx6=ATTR6_CORRUPTION,
         CastingTimeIndex=USES_RANGED_SLOT_INSTANT, DefenseType=DEFENSE_RANGED, EffectMultipleValue_1=0.1,
@@ -120,6 +122,7 @@ blood_arrow_227252 = spell(
         SpellClassMask_1=DRAIN_LIFE_MASK, SpellLevel=P.SPELL_LEVEL_BLOOD_ARROW, SpellVisualID_1=VISUAL_DEATH_COIL,
         StartRecoveryCategory=GCD_CATEGORY, StartRecoveryTime=GCD_MS),
 )
+scripted_by(blood_arrow_227252, 'spell_warl_drain_life_affliction')
 scripted_by(blood_arrow_227252, 'spell_custom_dark_ranger_taught')
 
 # Drain Life's place: Blood Arrow's leech and Drain Life (every rank) are one per caster on the target; the newer one
