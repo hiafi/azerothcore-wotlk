@@ -33,7 +33,7 @@ ATTR2_DO_NOT_RESET_COMBAT_TIMERS = 0x20000
 ATTR4_FORCE_DISPLAY_CASTBAR = 0x08000000   # the client hides a ranged-slot shot's cast bar without it
 CASTING_TIME_INDEX_1S = 4               # 1000 ms; SpellInfo::CalcCastTime adds 500 for a ranged-slot shot
 # Steady Shot's InterruptFlags 15 without SPELL_INTERRUPT_FLAG_MOVEMENT (0x1): the cast is neither refused nor
-# cancelled while moving (Spell.cpp prepare and update).
+# canceled while moving (Spell.cpp prepare and update).
 INTERRUPT_FLAGS_NO_MOVEMENT = 14
 RANGE_INDEX_RANGED = 114                # SPELL_RANGE_RANGED, Steady Shot's
 GCD_CATEGORY = 133

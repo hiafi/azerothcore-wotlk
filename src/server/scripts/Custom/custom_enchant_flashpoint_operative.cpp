@@ -161,7 +161,7 @@ private:
     uint8 _spent = 0;
 };
 
-// 227233 - Flashpoint Operative, the buff's hunter half: expired, cancelled, dispelled or replaced, its hidden Living
+// 227233 - Flashpoint Operative, the buff's hunter half: expired, canceled, dispelled or replaced, its hidden Living
 // Bomb half goes with it.
 class spell_custom_flashpoint_operative_buff : public AuraScript
 {

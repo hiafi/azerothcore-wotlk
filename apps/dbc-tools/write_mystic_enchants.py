@@ -19,8 +19,8 @@ the server.
 - Each file is a full rewrite of every enchant, not a diff (stage W1 decision). A new database applies h4, p1, w1, w2,
   w3, w4, then w5: each drops and recreates the four tables, so the last one alone decides their content. A database
   that already has w4 applies only the newer file, with the same result. The scrolls' `item_template` rows are upserts
-  of every scroll, so they end the same either way, and no row is ever deleted. An earlier file stays byte-identical once
-  applied (an applied update is never edited), so it keeps the older data and the newest file corrects it.
+  of every scroll, so they end the same either way, and no row is ever deleted. An earlier file stays byte-identical
+  once applied (an applied update is never edited), so it keeps the older data and the newest file corrects it.
 
     python3 write_mystic_enchants.py [--check] [--out PATH] [--sql PATH]
 

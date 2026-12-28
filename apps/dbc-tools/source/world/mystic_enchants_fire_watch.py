@@ -45,9 +45,9 @@ explosive_charge_blast_227312 = spell(
     spell_icon_id=P.ICON_EXPLOSIVE_CHARGE,
     notes='Classless enchants W5, Fire Watch: the explosion of an Explosive Charge, cast by the shaman at the '
           'charge\'s place when it expires or its target dies. 40% melee attack power as Fire (ruled A) to the '
-          'enemies within 8 yd that are in combat with the caster (spell_custom_fire_watch_blast). Family 0 with no class mask, melee '
-          'class with NO_ACTIVE_DEFENSE (each target rolls its own hit, never a dodge or parry), suppresses the '
-          'caster\'s procs. SpellLevel is Lava Lash\'s (the potency anchor).',
+          'enemies within 8 yd that are in combat with the caster (spell_custom_fire_watch_blast). Family 0 with no '
+          'class mask, melee class with NO_ACTIVE_DEFENSE (each target rolls its own hit, never a dodge or parry), '
+          'suppresses the caster\'s procs. SpellLevel is Lava Lash\'s (the potency anchor).',
     raw_overrides=kit_raw(
         f'The charge explodes, dealing {{pot1}} Fire damage to enemies within {P.CHARGE_RADIUS} yards.', instant=True,
         AttributesEx3=kit.ATTR3_SUPPRESS_CASTER_PROCS, DefenseType=DMG_CLASS_MELEE, ProcChance=101,
