@@ -8,7 +8,8 @@
 -- the rule that a later change goes in a new file are rev_dungeon_quests_stratholme.sql's.
 --
 -- Not in this file, on purpose: the stock givers and enders keep their rows (Azj'Tordin 14355, the Shen'dralar Ancient
--- 14358, the Treasure's chest 179517), and the Treasure (7462, 7877) keeps its steps: the Ancient still gives it.
+-- 14358, the Treasure's chest 179517), and the Treasure (7462, 7877) keeps its steps: the Ancient still gives it,
+-- beside Archivist Ildreth, and its chest still ends it.
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 7441 Pusillin and the Elder Azj'Tordin (East): a dungeon quest
@@ -111,6 +112,11 @@ UPDATE `quest_template` SET
     `QuestCompletionLog` = 'Return to Archivist Ildreth at the West entrance of Dire Maul, or to the Shen''dralar Ancient in the courtyard.'
     WHERE `ID` = 7461 AND `RequiredNpcOrGo1` = 11496 AND `RequiredNpcOrGo2` = 11486 AND `AllowableRaces` = 0
     AND `RewardFactionID1` = 0 AND `LogDescription` LIKE '%Return to the Shen''dralar Ancient in the courtyard%';
+
+-- Minimum level 56 -> 55, the Finder's, for it and the Treasure it opens (designer 2026-12-28, decision 15 A).
+UPDATE `quest_template` SET `MinLevel` = 55 WHERE `ID` = 7461 AND `MinLevel` = 56;
+UPDATE `quest_template` SET `MinLevel` = 55 WHERE `ID` = 7462 AND `MinLevel` = 56;
+UPDATE `quest_template` SET `MinLevel` = 55 WHERE `ID` = 7877 AND `MinLevel` = 56;
 
 -- Its three stock objective markers put Dire Maul's coordinates on the wrong map (Silverpine Forest): they go.
 DELETE FROM `quest_poi_points` WHERE `QuestID` = 7461;
@@ -230,12 +236,15 @@ INSERT INTO `quest_offer_reward` (`ID`, `Emote1`, `RewardText`, `VerifiedBuild`)
 --     'Dire Maul Q60: Grubnok the Unkinged, the North quest giver');
 -- END SPAWN TODO
 
--- Starters and enders. The stock givers and enders keep their rows.
+-- Starters and enders. The stock givers and enders keep their rows. Ildreth also gives the Treasure (7462, 7877), which
+-- 7461 opens, so a player who turns 7461 in to her is offered it (designer 2026-12-28, decision 16 A); the chest ends it.
 DELETE FROM `creature_queststarter` WHERE `id` IN (302455, 302456, 302457);
 INSERT INTO `creature_queststarter` (`id`, `quest`) VALUES
 (302455, 7441),
 (302455, 90130),
 (302456, 7461),
+(302456, 7462),
+(302456, 7877),
 (302457, 90131);
 
 DELETE FROM `creature_questender` WHERE `id` IN (302455, 302456, 302457);

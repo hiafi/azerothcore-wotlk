@@ -5,7 +5,8 @@ the `dire_maul_quests` slice 302455-302457 (source/ids.yaml).
 
     302455  Keeper Thalwen        East: gives and ends 7441 Pusillin and the Elder Azj'Tordin and 90130 The Root of the
                                   Rot
-    302456  Archivist Ildreth     West: gives and ends 7461 The Madness Within
+    302456  Archivist Ildreth     West: gives and ends 7461 The Madness Within, and gives 7462 and 7877 The Treasure of
+                                  the Shen'dralar (its chest ends them)
     302457  Grubnok the Unkinged  North: gives and ends 90131 A Crown for Nobody
 
 Level 60, friendly to both factions (faction 35), quest givers only (npcflag 2), civilians (flags_extra 2), standing

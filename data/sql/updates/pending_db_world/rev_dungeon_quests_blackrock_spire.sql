@@ -8,7 +8,7 @@
 -- rev_dungeon_quests_stratholme.sql's.
 --
 -- Not in this file, on purpose: 4903 Warlord's Command stays stock for Warlord Goretooth (it only joins 5081's
--- exclusive group), and so do 4724 The Pack Mistress (4701's group), the stock givers and enders except 5081's giver,
+-- exclusive group and gets the raid flag), and so do 4724 The Pack Mistress (4701's group, the raid flag), the stock givers and enders except 5081's giver,
 -- the quests given inside (Bijou, Warosh, Awbee) and Seal of Ascension (4742, 4743). The Darkstone Tablet's two greens
 -- (15860, 15861) keep their slots; their new stats are in quest_rewards.lock, and 4765 Delivery to Ridgewell gives the
 -- same two items.
@@ -86,14 +86,17 @@ DELETE FROM `quest_poi` WHERE `QuestID` = 5081;
 -- 4701 Put Her Down: a dungeon quest
 -- ---------------------------------------------------------------------------------------------------------------------
 
--- Neutral in stock already (AllowableRaces 0); the Darnassus reputation (69, 7) goes; the body, the money and the three
--- greens stay.
+-- Neutral in stock already (AllowableRaces 0); the Darnassus reputation (69, 7) goes; the money and the three greens
+-- stay. A new body that suits Rixi and Helendis Riverhorn both (designer 2026-12-28, decision 14 A): the stock one has
+-- scouts, Cenarius and "travel to Blackrock Spire".
 UPDATE `quest_template` SET
     `RewardFactionID1` = 0, `RewardFactionValue1` = 0, `RewardFactionOverride1` = 0,
     `LogDescription` = 'Kill Halycon, the source of the Blackrock orcs'' worgs, in Blackrock Spire.',
+    `QuestDescription` = 'You have no doubt seen the worgs which the Blackrock orcs command.$B$BNo matter how many get killed, there are always more. They are bred and trained inside Blackrock Spire, and they all come from one den mother. The orcs call her Halycon.$B$BFind her, $N, and put her down.',
     `QuestCompletionLog` = 'Return to Rixi Cogfang at the entrance of Lower Blackrock Spire.'
     WHERE `ID` = 4701 AND `RequiredNpcOrGo1` = 10220 AND `AllowableRaces` = 0
-    AND `RewardFactionID1` = 69 AND `RewardFactionValue1` = 7 AND `RewardFactionID2` = 0;
+    AND `RewardFactionID1` = 69 AND `RewardFactionValue1` = 7 AND `RewardFactionID2` = 0
+    AND `QuestDescription` LIKE '%My scouts have reported that the worgs are bred%';
 
 -- The turn-in names one faction in stock.
 UPDATE `quest_offer_reward` SET `RewardText` = REPLACE(`RewardText`, 'You have done the Alliance a great service',
@@ -132,6 +135,19 @@ UPDATE `quest_template` SET
     AND EXISTS (SELECT 1 FROM `item_template` WHERE `entry` = 77636 AND `name` = 'Silkspinner''s Mitts');
 
 -- ---------------------------------------------------------------------------------------------------------------------
+-- The Lower Spire quests count in a raid group (designer 2026-12-28, decision 13 A)
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- Blackrock Spire takes 5 to 10 players, and 6 or more are a raid group: without the raid flag (64) a kill gives no
+-- credit and the egg chests do not open (Quest::IsAllowedInRaid; Quests.IgnoreRaid is 0). The Horde copies of the same
+-- kills, 4903 and 4724, get it too.
+UPDATE `quest_template` SET `Flags` = 72 WHERE `ID` = 5081 AND `Flags` = 8;
+UPDATE `quest_template` SET `Flags` = 72 WHERE `ID` = 4701 AND `Flags` = 8;
+UPDATE `quest_template` SET `Flags` = 72 WHERE `ID` = 4862 AND `Flags` = 8;
+UPDATE `quest_template` SET `Flags` = 64 WHERE `ID` = 4903 AND `Flags` = 0;
+UPDATE `quest_template` SET `Flags` = 72 WHERE `ID` = 4724 AND `Flags` = 8;
+
+-- ---------------------------------------------------------------------------------------------------------------------
 -- 4768 The Darkstone Tablet: a dungeon quest
 -- ---------------------------------------------------------------------------------------------------------------------
 
@@ -143,6 +159,9 @@ UPDATE `quest_template` SET
     `QuestCompletionLog` = 'Return to Azurelle at the entrance of Upper Blackrock Spire.'
     WHERE `ID` = 4768 AND `RequiredItemId1` = 12358 AND `AllowableRaces` = 0
     AND `RewardFactionID1` = 68 AND `RewardFactionValue1` = 7 AND `RewardFactionID2` = 0;
+
+-- Minimum level 57 -> 55, the Finder's (designer 2026-12-28, decision 15 A).
+UPDATE `quest_template` SET `MinLevel` = 55 WHERE `ID` = 4768 AND `MinLevel` = 57;
 
 -- Its prerequisite 4769 Vivian Lagrave and the Darkstone Tablet goes, and 4769 no longer names it as its
 -- RewardNextQuest or as the quest it is the breadcrumb of (Player::SatisfyQuestNextChain and SatisfyQuestBreadcrumb

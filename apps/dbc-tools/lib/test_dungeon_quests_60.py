@@ -222,7 +222,7 @@ DIRE_MAUL = Dungeon(
     },
     npcs={
         302455: Npc("Keeper Thalwen", "Cenarion Circle", 15306, 7, (7441, 90130), (7441, 90130)),
-        302456: Npc("Archivist Ildreth", "House of Shen'dralar", 14421, 7, (7461,), (7461,)),
+        302456: Npc("Archivist Ildreth", "House of Shen'dralar", 14421, 7, (7461, 7462, 7877), (7461,)),
         302457: Npc("Grubnok the Unkinged", "", 12473, 7, (90131,), (90131,)),
     },
     new_quests={90130: ("The Root of the Rot", (11492,)), 90131: ("A Crown for Nobody", (11501,))},
@@ -313,7 +313,7 @@ class TestSql(_SqlCase):
         """A second import changes nothing: one of the columns an UPDATE sets is also in its guard, at another value."""
         for _d, _text, stmts in self.each():
             for s in (s for s in stmts if s.startswith("UPDATE") and "AND NOT (" not in s):
-                if "REPLACE(" in s:
+                if s.startswith("UPDATE `quest_offer_reward`") and "REPLACE(" in s:
                     continue
                 if text := re.search(r"SET\s+`(\w+Text)` = '((?:[^']|'')*)'", s):   # a text swap: its guard misses it
                     old = re.search(rf"`{text[1]}` LIKE '((?:[^']|'')*)'", _guard(s))[1]
@@ -399,6 +399,28 @@ class TestSql(_SqlCase):
                     self.assertIn("`RewardFactionID2` = 0", _guard(stmt), quest)
                 self.assertIn("`LogDescription` = '", _head(stmt), quest)
                 self.assertIn("`QuestCompletionLog` = 'Return to ", _head(stmt), quest)
+
+    def test_the_replaced_text_is_what_the_guard_reads(self):
+        """A REPLACE that finds nothing changes nothing without a word: its guard must hold the text it takes out."""
+        found = 0
+        for _d, _text, stmts in self.each():
+            for s in stmts:
+                for column, old, new in re.findall(r"= REPLACE\(`(\w+)`, '((?:[^']|'')*)',\s+'((?:[^']|'')*)'\)", s):
+                    found += 1
+                    like = re.search(rf"`{column}` LIKE '%((?:[^']|'')*)%'", _guard(s))[1]
+                    self.assertIn(old, like)
+                    self.assertNotIn(old, new)
+        self.assertEqual(found, 4)
+
+    def test_the_minimum_level_is_the_finders(self):
+        """Decision 15: every quest an entrance NPC gives can be taken at 55."""
+        got = {}
+        for _d, _text, stmts in self.each():
+            for s in stmts:
+                if m := re.fullmatch(r"UPDATE `quest_template` SET `MinLevel` = 55 WHERE `ID` = (\d+) AND "
+                                     r"`MinLevel` = (\d+)", s):
+                    got[int(m[1])] = int(m[2])
+        self.assertEqual(got, {4771: 57, 4768: 57, 7461: 56, 7462: 56, 7877: 56})
 
     def test_the_chain_lockouts_are_cleared(self):
         for d, _text, stmts in self.each():
@@ -623,6 +645,11 @@ class TestStratholme(_SqlCase):
         nearest = min(math.dist(a, b) for i, a in enumerate(spots) for b in spots[i + 1:])
         self.assertGreaterEqual(nearest, 30.0, "spread out")
 
+    def test_the_active_agents_turn_in_fits_four_choices_and_two_enders(self):
+        stmt = self.one(self.stmts, "UPDATE `quest_offer_reward`", "`ID` = 5213 ")
+        self.assertNotIn("either this Seal", _head(stmt))
+        self.assertNotIn("speak with me", _head(stmt))
+
     def test_balnazzar_is_credited_as_himself(self):
         """90127's objective is 10813: the reworked Dathrohan (10812) changes entry and cannot die before he does. Pins
         source text only (the two calls are in the script); the credit itself is a playtest check."""
@@ -702,6 +729,16 @@ class TestBlackrockSpire(_SqlCase):
                           "`ExclusiveGroup` = 0", self.stmts)
         self.assertFalse([s for s in self.stmts if "`ID` = 4941" in s], "4941 keeps its own row")
 
+    def test_the_lower_spire_quests_count_in_a_raid_group(self):
+        """Decision 13: 6 to 10 players are a raid group. The Horde copies of the same kills too."""
+        for quest, old in ((5081, 8), (4701, 8), (4862, 8), (4903, 0), (4724, 8)):
+            self.assertIn(f"UPDATE `quest_template` SET `Flags` = {old | 64} WHERE `ID` = {quest} AND `Flags` = {old}",
+                          self.stmts)
+
+    def test_put_her_down_suits_both_givers(self):
+        stmt = self.one(self.stmts, "UPDATE `quest_template` SET", "`ID` = 4701 AND `RequiredNpcOrGo1`")
+        self.assertNotRegex(_head(stmt), "Cenarius|My scouts|travel to")
+
     def test_the_tablets_breadcrumb_is_cleared(self):
         self.assertIn("UPDATE `quest_template_addon` SET `BreadcrumbForQuestId` = 0 WHERE `ID` = 4769 AND "
                       "`BreadcrumbForQuestId` = 4768", self.stmts)
@@ -726,16 +763,16 @@ class TestDireMaul(_SqlCase):
     def setUp(self):
         self.stmts = _statements(DIRE_MAUL.sql.read_text(encoding="utf-8"))
 
-    def test_the_treasure_changes_in_its_choice_alone(self):
+    def test_the_treasure_changes_in_its_choice_and_level_alone(self):
         for quest in (7462, 7877):
-            stmts = [s for s in self.stmts if re.search(rf"\b{quest}\b", s)]
-            self.assertEqual(len(stmts), 1, quest)
-            self.assertNotIn("Description", stmts[0])
+            stmts = [s for s in self.stmts if s.startswith("UPDATE") and re.search(rf"\b{quest}\b", s)]
+            self.assertEqual(len(stmts), 2, quest)
+            self.assertNotIn("Description", "".join(stmts))
 
     def test_the_moved_text_names_no_speaker(self):
         """7441 and 7461 have a stock ender and an entrance one: nothing is in the robbed elder's own voice."""
         stmts = [s for s in self.stmts if "`ID` = 7441 " in s or "`ID` = 7461 " in s]
-        self.assertEqual(len(stmts), 4)
+        self.assertEqual(len(stmts), 5)
         for s in stmts:
             self.assertNotRegex(_head(s).lower(), r"\b(i|my|me)\b", s[:90])
 

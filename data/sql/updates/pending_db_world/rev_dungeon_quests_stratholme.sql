@@ -55,14 +55,17 @@ UPDATE `quest_template` SET
 -- 5243 Houses of the Holy: a dungeon quest (Main Gate)
 -- ---------------------------------------------------------------------------------------------------------------------
 
--- 5 Stratholme Holy Water -> 2; the Argent Dawn reputation (529, 7) goes (rule 4); the body stays. The stock
--- greens, potions and money stay.
+-- 5 Stratholme Holy Water -> 2; the Argent Dawn reputation (529, 7) goes (rule 4). A new body: the stock one is Leonid's
+-- alone ("my undeath") and sends the player to Stratholme; Dovrel speaks it too (designer 2026-12-28, decisions 11 A and
+-- 12 A). The stock greens, potions and money stay.
 UPDATE `quest_template` SET `RequiredItemCount1` = 2,
     `RewardFactionID1` = 0, `RewardFactionValue1` = 0, `RewardFactionOverride1` = 0,
     `LogDescription` = 'Search the supply crates of Stratholme and recover 2 Stratholme Holy Water.',
+    `QuestDescription` = 'The Scourge took Stratholme before we could empty our stores. Our surplus of holy water is still in there, packed in supply crates, and the dead dare not touch it.$B$BThe Argent Dawn needs that water, $r. Search the supply crates and recover what you can.',
     `QuestCompletionLog` = 'Return to Argent Agent Dovrel at the Main Gate of Stratholme, or to Leonid Barthalomew the Revered at Light''s Hope Chapel in Eastern Plaguelands.'
     WHERE `ID` = 5243 AND `RequiredItemId1` = 13180 AND `RequiredItemCount1` = 5 AND `AllowableRaces` = 0
-    AND `RewardFactionID1` = 529 AND `RewardFactionValue1` = 7 AND `RewardFactionID2` = 0;
+    AND `RewardFactionID1` = 529 AND `RewardFactionValue1` = 7 AND `RewardFactionID2` = 0
+    AND `QuestDescription` LIKE 'I look at my undeath as a malady%';
 
 -- Seven more Stratholme Supply Crates (the stock 176224: loot 13646, 1 to 2 Holy Water each) on the Main Gate side.
 -- Holy water is an ordinary item: only the player who opens a crate gets it. Five players need 10, and the six
@@ -165,15 +168,18 @@ INSERT INTO `quest_offer_reward` (`ID`, `Emote1`, `RewardText`, `VerifiedBuild`)
 -- 5212 The Flesh Does Not Lie: a dungeon quest (Service Entrance)
 -- ---------------------------------------------------------------------------------------------------------------------
 
--- The Argent Dawn reputation goes; the body stays. RewardNextQuest 5213 goes: with it, a player who had taken or
+-- The Argent Dawn reputation goes; the body stays but for its "Travel to Stratholme" (decision 12 A). RewardNextQuest
+-- 5213 goes: with it, a player who had taken or
 -- done 5213 first could never take 5212 (Player::SatisfyQuestNextChain), and 5213 has no prerequisite any more
 -- (below).
 UPDATE `quest_template` SET `RewardNextQuest` = 0,
     `RewardFactionID1` = 0, `RewardFactionValue1` = 0, `RewardFactionOverride1` = 0,
     `LogDescription` = 'Recover 10 Plagued Flesh Samples from the undead of Stratholme.',
+    `QuestDescription` = REPLACE(`QuestDescription`, 'Travel to Stratholme and bring me samples, $N.', 'Bring me samples from the undead of Stratholme, $N.'),
     `QuestCompletionLog` = 'Return to Argent Agent Merrin at the Service Entrance of Stratholme, or to Betina Bigglezink at Light''s Hope Chapel in Eastern Plaguelands.'
     WHERE `ID` = 5212 AND `RewardNextQuest` = 5213 AND `RequiredItemId1` = 13174 AND `RequiredItemCount1` = 10
-    AND `AllowableRaces` = 0 AND `RewardFactionID1` = 529 AND `RewardFactionValue1` = 7 AND `RewardFactionID2` = 0;
+    AND `AllowableRaces` = 0 AND `RewardFactionID1` = 529 AND `RewardFactionValue1` = 7 AND `RewardFactionID2` = 0
+    AND `QuestDescription` LIKE '%Travel to Stratholme and bring me samples, $N.%';
 
 -- A green choice of three at item level 55 (stock gives money only): tank, physical damage, caster.
 UPDATE `quest_template` SET
@@ -198,6 +204,11 @@ UPDATE `quest_template` SET
     WHERE `ID` = 5213 AND `RequiredItemId1` = 13176 AND `AllowableRaces` = 0
     AND `RewardFactionID1` = 529 AND `RewardFactionValue1` = 7 AND `RewardFactionID2` = 0;
 UPDATE `quest_template_addon` SET `PrevQuestID` = 0 WHERE `ID` = 5213 AND `PrevQuestID` = 5212;
+
+-- The turn-in named two choices and Betina's own replacements; there are four now, and Merrin ends it too (decision 11 A).
+-- Betina's gossip replaces a lost Seal or Rune.
+UPDATE `quest_offer_reward` SET `RewardText` = 'Astonishing! This will take months to dissect and analyze. The Argent Dawn thanks you for your efforts, $N.$B$BWith our blessing, take your pick. The Seal of the Dawn and the Rune of the Dawn can each be used instead of a standard Argent Dawn Commission to collect scourgestones on our behalf. Should you lose either one, Light''s Hope Chapel can give you a replacement.'
+    WHERE `ID` = 5213 AND `RewardText` LIKE '%take your pick between either this Seal of the Dawn or this Rune of the Dawn%';
 
 -- Two blue trinkets at item level 60 beside the stock Seal of the Dawn and Rune of the Dawn: tank and healer.
 UPDATE `quest_template` SET

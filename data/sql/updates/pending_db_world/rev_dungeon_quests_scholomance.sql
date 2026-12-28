@@ -17,7 +17,7 @@
 
 -- XP difficulty 7 -> 9. Its chain (after 5465), giver, ender and text stay, and so do its four stock rewards: the
 -- choice of Warblade of Caer Darrow, Crown of Caer Darrow and Darrowspike, and Darrowshire Strongguard, which
--- everyone gets (RewardItem1).
+-- everyone gets on top of the choice (RewardItem1; designer 2026-12-28, decision 10 A).
 UPDATE `quest_template` SET `RewardXPDifficulty` = 9
     WHERE `ID` = 5466 AND `RewardXPDifficulty` = 7 AND `RequiredItemId1` = 13626;
 
@@ -32,13 +32,16 @@ UPDATE `quest_template` SET
 -- 5529 Plagued Hatchlings: a dungeon quest
 -- ---------------------------------------------------------------------------------------------------------------------
 
--- 20 kills -> 10 (22 spawn); the Argent Dawn reputation (529, 7) goes (rule 4); the body and the money stay.
+-- 20 kills -> 10 (22 spawn); the Argent Dawn reputation (529, 7) goes (rule 4); the money stays, and the body but for
+-- its "Go to the Scholomance" (designer 2026-12-28, decision 12 A).
 UPDATE `quest_template` SET `RequiredNpcOrGoCount1` = 10,
     `RewardFactionID1` = 0, `RewardFactionValue1` = 0, `RewardFactionOverride1` = 0,
     `LogDescription` = 'Kill 10 Plagued Hatchlings in the Scholomance.',
+    `QuestDescription` = REPLACE(`QuestDescription`, 'Go to the Scholomance and kill as many hatchlings', 'Kill as many hatchlings'),
     `QuestCompletionLog` = 'Return to Maelin of Caer Darrow at the entrance of the Scholomance, or to Betina Bigglezink at Light''s Hope Chapel in Eastern Plaguelands.'
     WHERE `ID` = 5529 AND `RequiredNpcOrGo1` = 10678 AND `RequiredNpcOrGoCount1` = 20 AND `AllowableRaces` = 0
-    AND `RewardFactionID1` = 529 AND `RewardFactionValue1` = 7 AND `RewardFactionID2` = 0;
+    AND `RewardFactionID1` = 529 AND `RewardFactionValue1` = 7 AND `RewardFactionID2` = 0
+    AND `QuestDescription` LIKE '%Go to the Scholomance and kill as many hatchlings%';
 
 -- A green choice of three at item level 55 (stock gives money only): tank, physical damage, healer.
 UPDATE `quest_template` SET
@@ -66,6 +69,9 @@ UPDATE `quest_template` SET
     WHERE `ID` = 4771 AND `StartItem` = 12368 AND `RequiredNpcOrGo1` = 10432 AND `AllowableRaces` = 0
     AND `RewardFactionID1` = 529 AND `RewardFactionValue1` = 7 AND `RewardFactionID2` = 0
     AND `QuestDescription` LIKE 'I''ve placed Dawn''s Gambit in the container you brought to us%';
+
+-- Minimum level 57 -> 55, the Finder's (decision 15 A).
+UPDATE `quest_template` SET `MinLevel` = 55 WHERE `ID` = 4771 AND `MinLevel` = 57;
 
 -- Its prerequisite 5531 goes, and 5531 no longer names it as its RewardNextQuest, or taking 4771 inside first would
 -- lock a player out of 5531 (Player::SatisfyQuestNextChain).
