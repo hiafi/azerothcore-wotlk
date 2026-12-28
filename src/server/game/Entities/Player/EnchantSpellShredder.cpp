@@ -18,3 +18,57 @@
 // Custom: classless enchants W6, Spell Shredder: the hook functions called from other files (EnchantSpellShredder.h).
 
 #include "EnchantSpellShredder.h"
+#include "EnchantStrikeHit.h"
+#include "MysticEnchants.h"
+#include "Player.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
+
+namespace MysticEnchants::SpellShredder
+{
+    Element GrantedBy(Unit const* caster, uint32 spellId, bool triggered)
+    {
+        if (!caster || !caster->IsPlayer() || triggered)
+            return Element::None;
+
+        SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(spellId);
+        if (!spellInfo)
+            return Element::None;
+
+        Element const element = ElementOf(OriginalOf(spellInfo->GetFirstRankSpell()->Id), triggered);
+        if (element == Element::None || !IsClauseActive(caster, ENCHANT_SPELL_SHREDDER, CLAUSE_SHREDDER))
+            return Element::None;
+
+        return element;
+    }
+
+    void GrantShredder(Unit* caster, Element element)
+    {
+        uint32 const buff = BuffOf(element);
+        if (!caster || !buff)
+            return;
+
+        // Fresh: 20 sec from this cast.
+        caster->RemoveAurasDueToSpell(buff);
+        caster->CastSpell(caster, buff, true);
+    }
+
+    void OnMortalStrikeHit(Player* player, Unit* target, bool crit)
+    {
+        if (!player || !target || !IsClauseActive(player, ENCHANT_SPELL_SHREDDER, CLAUSE_SHREDDER))
+            return;
+
+        for (Element const element : ELEMENTS)
+            if (player->HasAura(BuffOf(element)))
+                StrikeHit::Cast(player, target, HitOf(element), crit);
+    }
+
+    void Clear(Unit* unit)
+    {
+        if (!unit)
+            return;
+
+        for (Element const element : ELEMENTS)
+            unit->RemoveAurasDueToSpell(BuffOf(element));
+    }
+}
