@@ -19,3 +19,12 @@
 // (EnchantTemplarOfFlame.h).
 
 #include "EnchantTemplarOfFlame.h"
+
+namespace MysticEnchants::TemplarOfFlame
+{
+    void OnFervorUnleashed(Player* /*player*/, std::vector<Unit*> const& /*targets*/, Unit* /*mainTarget*/,
+        uint8 /*stacks*/, bool /*aoe*/)
+    {
+        // W6 WP2: the burn spread (if the target stands in your Flamestrike).
+    }
+}

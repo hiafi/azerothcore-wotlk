@@ -208,8 +208,9 @@ static constexpr std::array<uint32, 1> CUSTOM_COOLDOWN_HASTE_HALF_LIST = { 51713
 // cooldown mods still apply (they act on rec/catrec before the Cooldown Haste block).
 // Custom: shaman-rework SH0a (SH0-HANDOFF "Consolidated lists") - Reincarnation 21169 (30 min) is never
 // hasted either.
-static constexpr std::array<uint32, 8> CUSTOM_COOLDOWN_HASTE_DENY_LIST =
-    { 20154, 20164, 20165, 20166, 20375, 21084, 31801, 21169 };
+// Custom: classless enchants W6 - Seal of Fervor 227351 (Templar of Flame's seal, 30 s), like the stock seals.
+static constexpr std::array<uint32, 9> CUSTOM_COOLDOWN_HASTE_DENY_LIST =
+    { 20154, 20164, 20165, 20166, 20375, 21084, 31801, 21169, 227351 };
 
 // Custom: dungeon-prereqs D7 - the melee kicks that share one lockout across class families: Kick 1766-1769/38768,
 // Pummel 6552/6554/6555, Mind Freeze 47528, Rebuke 201473, Skull Bash 200605. Counterspell and Shield Bash sit in

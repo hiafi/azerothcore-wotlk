@@ -36,6 +36,7 @@
 #include "PaladinMechanics.h"
 #include "Generated/PaladinData.h"
 #include "Creature.h"
+#include "EnchantTemplarOfFlame.h"
 #include "GameTime.h"
 #include "Group.h"
 #include "HealMechanics.h"
@@ -162,8 +163,12 @@ class spell_pal_blade_of_justice : public SpellScript
         {
             PaladinData::SPELL_RIGHTEOUSNESS_ECHO, PaladinData::SPELL_COMMAND_ECHO,
             PaladinData::SPELL_VENGEANCE_ECHO, PaladinData::SPELL_JUSTICE_ECHO,
-            PaladinData::SPELL_LIGHT_ECHO, PaladinData::SPELL_WISDOM_ECHO
+            PaladinData::SPELL_LIGHT_ECHO, PaladinData::SPELL_WISDOM_ECHO,
+            // Custom: classless enchants W6 - Fervor (Templar of Flame): a Fire copy of Righteousness Echo
+            MysticEnchants::TemplarOfFlame::SPELL_FERVOR_ECHO
         };
+        // Custom: classless enchants W6 - a missing entry would zero-fill and cast spell 0 on every Blade of Justice
+        static_assert(std::find(echoes.begin(), echoes.end(), 0u) == echoes.end(), "one echo per SealType");
 
         // The blade's own hit may have killed the target: the echo still happens, but target-bound parts
         // (strike, DoT, stun, Wisdom damage) are skipped cleanly; caster-side parts always run.

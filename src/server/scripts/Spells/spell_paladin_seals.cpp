@@ -31,6 +31,7 @@
 #include "Cell.h"
 #include "CellImpl.h"
 #include "DynamicObject.h"
+#include "EnchantTemplarOfFlame.h"
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -765,6 +766,20 @@ class spell_pal_judgement_dispatch : public SpellScript
                 CastUtility(player, player, PaladinData::SPELL_UNLEASHED_WISDOM,
                     int32(CalculatePct(player->GetCreateMana(),
                         PAL_WISDOM_MANA_PCT_PER_TICK * (1.0f + bonus.effectPct / 100.0f))));
+                break;
+            // Custom: classless enchants W6 - Fervor (Templar of Flame, decision 5 A): the Fire unleash and its burn on
+            // each target, both inside the unleash context (the burn's own AuraScript reads it), then the enchant's
+            // hook. No party haste: this is not the Righteousness case.
+            case Paladin::SealType::Fervor:
+                for (Unit* target : targets)
+                {
+                    CastUnleash(player, target, unleashId, type, stacks, aoe, false);
+                    if (target->IsAlive())
+                        CastUnleash(player, target, MysticEnchants::TemplarOfFlame::SPELL_FERVOR_BURN, type, stacks,
+                            aoe, false);
+                }
+
+                MysticEnchants::TemplarOfFlame::OnFervorUnleashed(player, targets, mainTarget, stacks, aoe);
                 break;
             default:
                 break;

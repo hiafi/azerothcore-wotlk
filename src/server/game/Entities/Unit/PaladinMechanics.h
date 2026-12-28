@@ -65,7 +65,12 @@ namespace Paladin
     // ------------------------------------------------------------------
     // SHARED Part A4: seal ids and state
     // ------------------------------------------------------------------
-    enum class SealType : uint8 { Righteousness = 0, Command, Vengeance, Justice, Light, Wisdom, Count, None = Count };
+    // Custom: classless enchants W6 - Fervor, the seventh type (Templar of Flame's Seal of Fervor, ids in
+    // EnchantTemplarOfFlame.h); only a character taught that seal ever has it. Count and None follow it.
+    enum class SealType : uint8
+    {
+        Righteousness = 0, Command, Vengeance, Justice, Light, Wisdom, Fervor, Count, None = Count
+    };
 
     // Id lookups (constants come from Generated/PaladinData.h once "paladin" is added to
     // CLASSES_WITH_GENERATED_HEADERS, generate.py:51).
