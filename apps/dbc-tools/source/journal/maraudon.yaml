@@ -1,0 +1,792 @@
+# Dungeon Journal: Maraudon (stage J4, wave 3). Player-facing text for the journal window; write_journal.py turns it
+# into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. One page for all three Finder sections (Orange
+# Crystals, Purple Crystals, Pristine Waters). Checked against the built scripts in
+# modules/mod-dungeon-bosses/src/Maraudon/ (2026-12-28: the boss .cpp files, their *Logic.h, MaraudonRework.h) and the
+# spells in source/npcs/maraudon/: the code wins over docs/dungeons/maraudon-rework.md. Hard mode is left out. Writing
+# rules: the write_journal.py docstring. Magnitudes (share of max health of the reference row,
+# write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: maraudon
+name: Maraudon
+map: 349
+lfg_ids: [26, 272, 273, 338, 339, 340]
+band: Late
+levels: "41-48"
+heroic_level: 60
+story: >-
+  Zaetar, a son of Cenarius, loved Theradras, an elemental princess of earth. Their children were the first centaur,
+  and they murdered their father. Theradras buried him here, bound his spirit to the grave, and her grief twisted the
+  caverns above. Maraudon has three parts. The Orange Crystals hold Noxxion and Razorlash. The Purple Crystals hold
+  Lord Vyletongue and Celebras the Cursed, and sometimes Meshlok the Harvester. The two wings meet and lead down to
+  Celebras's lake. Below it lie the Pristine Waters, where Rotgrip, Landslide and Tinkerer Gizlock live on the way to
+  Princess Theradras. The Dungeon Finder sends you to one part at a time. On foot you can clear all three in one run.
+
+bosses:
+  - key: noxxion
+    name: Noxxion
+    creature: 13282
+    lore: >-
+      The mass of poison at the heart of the orange caverns, made from the corruption of Theradras and Zaetar. He is
+      less a creature than an amount of slime.
+    overview: >-
+      Every bit of damage you do tears a piece of slime off Noxxion. Each piece is thrown clear, becomes a Spawn and
+      crawls back to him. If it arrives, he heals and hits harder. Kill the Spawns far away from him, because each one
+      leaves a puddle where it dies.
+    heroic_overview: >-
+      Every bit of damage you do tears a piece of slime off Noxxion. Each piece becomes a Spawn and crawls back to
+      him. If it arrives, he heals and hits harder, with no limit. A dead Spawn leaves a puddle, and the puddle turns
+      into a Spawn again. The slime never runs out, so the longer the fight, the more of it there is.
+    roles:
+      tank: Hold him still, and step him away from puddles and from any Spawn that gets close.
+      healer: Heal the group after every Toxic Volley, and cure the poison if you can. Step out of the landing circles.
+      damage: >-
+        Kill Spawns first, far from him. Ranged take them as they land, melee take any that get close. Slow, root or
+        stun them.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Shed
+            spell: 222302
+            tags: [weakened]
+            text: >-
+              For every small share of his health you take off, a glob of slime flies toward a random player who stands
+              well away from him, or to a random spot if nobody does. Step out of the circle before it lands, or take
+              heavy damage and Weakened. A Spawn stands up where it lands.
+            heroic_text: >-
+              For every small share of his health you take off, a glob of slime flies toward a random player who stands
+              well away from him, or to a random spot if nobody does. Step out of the circle before it lands, or take
+              very heavy damage and Weakened. A Spawn stands up where it lands.
+          - name: Noxxion's Spawn
+            spell: 222301
+            text: >-
+              A Spawn never attacks. It crawls slowly back to Noxxion. Slows, roots, stuns and knockbacks all work on
+              it. Kill it before it reaches him.
+            heroic_text: >-
+              A Spawn never attacks. It crawls back to Noxxion and speeds up a little the longer it lives. Slows, roots,
+              stuns and knockbacks all work on it. Kill it before it reaches him.
+          - name: Engorged
+            spell: 222304
+            text: >-
+              A Spawn that reaches him sinks in. He heals a little and gains Engorged, more damage from his swings and
+              his Toxic Volley, up to 5 stacks. The health he won back sheds another Spawn when you take it off again.
+            heroic_text: >-
+              A Spawn that reaches him sinks in. He heals a little and gains Engorged, more damage from his swings and
+              his Toxic Volley. The stacks have no limit and last the whole fight, so a few missed Spawns in a row can
+              lose it.
+          - name: Slime Puddle
+            spell: 222305
+            text: >-
+              A dead Spawn leaves a puddle for a while. Standing in it deals light Nature damage every second. Spawns
+              killed next to him leave the tank and melee nowhere to stand.
+            heroic_text: >-
+              A dead Spawn leaves a puddle that deals moderate Nature damage every second. It does not dry up. After
+              half a minute it gathers into a Spawn at full health and crawls again. Remember where they lie.
+          - name: Toxic Volley
+            spell: 222307
+            tags: [poison, healer]
+            text: >-
+              Every so often he sprays everyone near him at once, the tank included: moderate Nature damage and a
+              Poison that deals light damage over several seconds. You cannot avoid it. Curing the Poison helps.
+            heroic_text: >-
+              Every so often he sprays everyone near him at once, the tank included: moderate Nature damage and a
+              Poison that deals moderate damage over several seconds. You cannot avoid it. Cure the Poison.
+          - name: Uppercut
+            spell: 10966
+            tags: [tank]
+            text: Every so often he uppercuts the tank and knocks them into the air.
+      - title: At 50% health
+        abilities:
+          - name: Rupture
+            spell: 222303
+            tags: [weakened]
+            text: >-
+              He swells, and five circles show in a ring around him. A few seconds later a glob lands in each: heavy
+              damage and Weakened to anyone inside, and five Spawns at once. Save your slows and area damage for this.
+            heroic_text: >-
+              He swells, and five circles show in a ring around him. A few seconds later a glob lands in each: very
+              heavy damage and Weakened to anyone inside, and five Spawns at once. Save your slows and area damage for
+              this.
+
+  - key: razorlash
+    name: Razorlash
+    creature: 12258
+    lore: >-
+      The largest of Maraudon's lashers, a walking mass of thorned vines grown fat on the corruption of the orange
+      caverns. The hall is his garden.
+    overview: >-
+      Every lash Razorlash lands grows into a hedge of thorns across the hall. You fight between the hedges, and the
+      floor gets smaller. Do not walk through them. When he spreads his vines for Reap, get out of the cone sideways
+      before the hedges box you in. Killing the root in the middle of a hedge removes it.
+    heroic_overview: >-
+      Every lash Razorlash lands grows into a hedge of thorns that never wilts and keeps getting longer. Each one also
+      hurts everyone with Bristle. Cut the roots in the middle of the hedges, or the hall fills up. When he spreads his
+      vines for Reap, get out of the cone.
+    roles:
+      tank: Face him away from the melee for Cleave. Move him to clean floor when the hedges close in.
+      healer: Heal the steady thorn damage and the bleeds. Hedges do not block your sight, only your feet.
+      damage: Melee stay behind him and off the hedges. Cut a root when a hedge walls someone in.
+    heroic_roles:
+      damage: >-
+        Ranged kill the Hedgeroots and keep only a few hedges standing. Melee stay behind him, off the hedges.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Lash
+            spell: 222370
+            tags: [weakened]
+            text: >-
+              He slams a vine down in a long line from himself through a random player, the tank included. Step sideways
+              off the line, or take heavy damage and Weakened. The line then becomes a hedge.
+            heroic_text: >-
+              He slams a vine down in a long line from himself through a random player, the tank included. Step sideways
+              off the line, or take very heavy damage and Weakened. The line then becomes a hedge.
+          - name: Razor Hedge
+            spell: 222372
+            text: >-
+              Touching a hedge makes you bleed for moderate damage over several seconds. Each second inside adds another
+              stack. It starts a few steps from him and wilts after less than a minute. A lash along the same line makes
+              it wider and starts its time again.
+            heroic_text: >-
+              Touching a hedge makes you bleed for heavy damage over several seconds, and each second inside adds
+              another stack. Hedges never wilt. They keep growing at both ends until they meet a wall or another hedge,
+              and a lash along the same line makes one wider.
+          - name: Hedgeroot
+            spell: 222378
+            text: >-
+              Each hedge has a root at its middle. It does not attack. Kill it, and the whole hedge wilts at once. You
+              do not have to, but it opens a way out for a player who is walled in.
+            heroic_text: >-
+              Each hedge has a root at its middle. It does not attack. Killing it is the only way to remove a hedge. Cut
+              the ones that block the group's way first.
+          - name: Bristle
+            spell: 222373
+            tags: [healer]
+            text: >-
+              Every few seconds the hedges fling thorns at everyone for light damage. Each hedge standing adds to it.
+              You cannot avoid it.
+            heroic_text: >-
+              Every few seconds the hedges fling thorns at everyone. One hedge deals light damage, and each hedge
+              standing adds to it, with no limit. Fewer hedges are the only answer.
+          - name: Reap
+            spell: 222376
+            text: >-
+              He rears back with every vine spread, facing a random player, the tank included, and a cast bar runs. It
+              cannot be interrupted. Then he sweeps a wide cone for heavy damage. Get to his side or behind him, but
+              look where the hedges are first.
+            heroic_text: >-
+              He rears back with every vine spread, facing a random player, the tank included, and a cast bar runs. It
+              cannot be interrupted. Then he sweeps a wide cone for extreme damage. Get to his side or behind him, and
+              keep a way open between the hedges for it.
+          - name: Cleave
+            spell: 222379
+            tags: [tank]
+            text: He cleaves the tank and up to two more players in front of him. Only the tank stands there.
+
+  - key: lord_vyletongue
+    name: Lord Vyletongue
+    creature: 12236
+    lore: >-
+      Lord of the Putridus satyrs who fouled the purple caverns, and the keeper of the Celebrian Diamond. He is an
+      archer who prefers not to be found.
+    overview: >-
+      Vyletongue vanishes in smoke and comes back as three: himself and two images. Find the real one by the purple
+      glint on his chest. Ranged pop the images, and each one leaves a cloud of smoke. Nothing he fires can hit you
+      inside the smoke, so hide there for Barrage, but it chokes you if you stay.
+    heroic_overview: >-
+      Vyletongue vanishes in smoke and comes back as three: himself and two images. Each image you pop leaves a cloud
+      of smoke. You still hide in the smoke from Barrage, but something hunts inside every cloud. Step in only for the
+      last moment, then step out again.
+    roles:
+      tank: Find the real one after each Vanish and go to him, because he does not come to you.
+      healer: Heal the steady arrows. Go into the smoke for Barrage like everyone else.
+      damage: >-
+        Ranged pop the images from a distance. Melee look for the glint and stay away from images, because a popped one
+        stuns.
+    heroic_roles:
+      healer: >-
+        Heal the steady arrows and keep away from the clouds. Go into the smoke only at the end of the Barrage cast.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Vanish
+            spell: 222452
+            text: >-
+              He drops a smoke bomb at his feet and is gone for a moment. Then he and two images step out
+              at three separate spots. Only the real one has a purple glint on his chest. He still attacks
+              the tank, but he stays where he stands, so go to him.
+          - name: Vyle Image
+            spell: 222443
+            text: >-
+              An image stands still and shoots random players for light damage until someone kills it. When it dies, it
+              bursts into a cloud and stuns everyone close to it for two seconds. Pop images from range, where you want
+              a cloud to be.
+          - name: Smoke
+            spell: 222446
+            text: >-
+              A cloud stays for a while. Inside it nothing he or his images fire can hit you, but the
+              smoke chokes you. It starts as light damage and grows with every second you stay. It stops
+              when you step out, but goes on where it left off if you return within a few seconds.
+            heroic_text: >-
+              A cloud stays for a while. Inside it nothing he or his images fire can hit you. The choking is worse than
+              on Normal and grows with every second, and a stalker prowls each cloud. Stay for two seconds at most.
+          - name: Barrage
+            spell: 222440
+            text: >-
+              He nocks a fistful of arrows, and a cast bar runs for about four seconds. It cannot be interrupted. At the
+              end, everyone he can see takes very heavy damage. Be inside a cloud or out of his sight when it lands,
+              then step out again.
+            heroic_text: >-
+              He nocks a fistful of arrows, and a cast bar runs for about four seconds. It cannot be interrupted. At the
+              end, everyone he can see takes extreme damage. Go to a cloud, step in for the last second or so, and step
+              out right after. Out of his sight is safe too.
+          - name: Multi-Shot
+            spell: 222442
+            tags: [healer]
+            text: Every several seconds he shoots every player he can see for light damage.
+            heroic_text: Every several seconds he shoots every player he can see for moderate damage.
+          - name: Shoot
+            spell: 16100
+            tags: [tank]
+            text: >-
+              When the tank is not next to him, he shoots the tank every couple of seconds. If the tank is in the smoke,
+              he shoots someone else.
+          - name: Ambush
+            spell: 222448
+            heroic_only: true
+            tags: [deadly]
+            text: >-
+              Stay in a cloud for more than two seconds, and the stalker inside strikes you for very heavy damage and
+              throws you out of it. If you went in too early for Barrage, you land in front of it, and the two together
+              kill you.
+          - name: Backstab
+            spell: 222449
+            heroic_only: true
+            text: >-
+              Every few seconds each cloud's stalker strikes the nearest player standing close to its edge for light
+              damage. Keep a few steps away from the clouds when you do not need them.
+
+  - key: meshlok
+    name: Meshlok the Harvester
+    creature: 12237
+    kind: rare
+    lore: >-
+      A bog beast and a gardener of rot, who farms whatever walks into his pool. He is only there some of the time.
+    overview: >-
+      Meshlok plants seeds in players. Where a seed drops, a pod sprouts, and a ripe pod is his next meal: it heals him
+      and makes him hit harder. Carry your seed well away from him, then kill the pod before it ripens.
+    heroic_overview: >-
+      Meshlok plants a seed in every one of you at once. Drop all the seeds in one spot well away from him and burn the
+      pods down together before they ripen. Every pod he eats heals him and makes him hit harder, with no limit.
+    roles:
+      tank: >-
+        If you carry the seed, let it drop, then drag him well away before the pod sprouts. Step out of War Stomp.
+      healer: Heal the steady spore damage. When you carry the seed, run it out.
+      damage: Kill every pod first, ranged at once and melee right after. Then go back to him.
+    heroic_roles:
+      tank: Drop your seed on the pile with the others, then drag him well away from it before the pods sprout.
+      healer: The spores and five pods hurt everyone at once. Drop your seed on the pile.
+      damage: Drop your seed on the pile, then burn the pods down together with area damage.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Sow
+            spell: 222510
+            text: >-
+              He plants a seed in a random player, the tank included, and a burst of spores deals light damage to
+              everyone. The seed drops where the carrier stands a few seconds later. Run it well away from him. It does
+              not hurt the carrier.
+            normal_only: true
+          - name: Bumper Crop
+            spell: 222510
+            heroic_only: true
+            text: >-
+              He plants a seed in every player at once, and a burst of spores deals moderate damage to everyone. The
+              seeds drop where you stand a few seconds later. Gather on one spot well away from him, so the pods sprout
+              in a pile.
+          - name: Bog Pod
+            spell: 222513
+            text: >-
+              A few seconds after the seed drops, a pod sprouts there. It pulses light Nature damage to everyone every
+              few seconds while it lives, and it ripens after a short while. Kill it before then.
+            heroic_text: >-
+              A few seconds after the seeds drop, the pods sprout. Each one pulses light Nature damage to everyone every
+              few seconds, so five together hurt a lot. They all ripen at the same time. Kill them before then.
+          - name: Harvest
+            spell: 222515
+            text: >-
+              When a pod is ripe he leaves the tank, walks to it and eats it. A pod that sprouts close to him is eaten
+              at once. Each meal heals him and gives him Fattened, more damage from his swings, up to 4 stacks. It
+              cannot be interrupted.
+            heroic_text: >-
+              When a pod is ripe he leaves the tank, walks to it and eats it. A pod that sprouts close to him is eaten
+              at once. Each meal heals him more than on Normal and gives him Fattened, more damage from his swings, with
+              no limit. It cannot be interrupted.
+          - name: War Stomp
+            spell: 222519
+            tags: [weakened]
+            text: >-
+              A cast bar runs, and a circle shows around him. Everyone, the tank too, steps out before he stomps, or
+              takes heavy damage and Weakened.
+            heroic_text: >-
+              A cast bar runs, and a circle shows around him. Everyone, the tank too, steps out before he stomps, or
+              takes very heavy damage and Weakened.
+          - name: Strike
+            spell: 13446
+            tags: [tank]
+            text: Every few seconds he lands a harder blow on the tank.
+
+  - key: celebras
+    name: Celebras the Cursed
+    creature: 12225
+    lore: >-
+      A keeper of the grove and a grandson of Cenarius. He came to tend the grave of his uncle Zaetar, and the
+      corruption took him. The keeper is still in there, fighting for his own body. When the curse breaks, Celebras the
+      Redeemed stands up in his place.
+    overview: >-
+      Every so often the Spirit of Celebras steps out of his body and channels a healing circle. Protect it. Treants
+      walk to it to tear it down, and Celebras turns on it himself. If the spirit finishes, it burns away part of his
+      health and leaves him helpless for a moment. If it falls, the curse grows stronger.
+    heroic_overview: >-
+      The Spirit of Celebras keeps one health bar for the whole fight. Protect it each time it steps out: kill the
+      treants, interrupt Celebras, and stop the Shade that channels at it from the far side. If the spirit dies, the
+      keeper is lost for good and the curse grows without end.
+    roles:
+      tank: Hold him where he stands. A taunt pulls a treant off the spirit for a moment.
+      healer: Dispel the roots, and heal the spirit if it runs low. Its circle heals players who stand in it.
+      damage: Kill the treants before they reach the spirit. Interrupt Twisted Tranquility every time.
+    heroic_roles:
+      healer: Dispel the roots, and heal the spirit while it is out. What it loses carries over to the next time.
+      damage: >-
+        Agree who interrupts Celebras. Ranged kill the Shade or stop its channel, and the rest stop the treants.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Wrath
+            spell: 222550
+            tags: [interrupt, tank]
+            text: >-
+              He casts Wrath at the tank again and again for light Nature damage. You can interrupt it, but always have
+              an interrupt ready for Twisted Tranquility.
+            heroic_text: >-
+              He casts Wrath at the tank again and again for moderate Nature damage. You can interrupt it, but always
+              have an interrupt ready for Twisted Tranquility.
+          - name: Curse of Theradras
+            spell: 222558
+            tags: [healer]
+            text: >-
+              Every few seconds the curse pulses for light Shadow damage to everyone. You cannot avoid it, and there is
+              no curse on you to remove.
+          - name: Entangling Roots
+            spell: 222557
+            tags: [magic]
+            text: >-
+              As each spirit steps out, he roots a random player, the tank included, for several seconds. The cast
+              cannot be interrupted. The roots deal light damage. Dispel them, so that player can get back to the
+              treants.
+            heroic_text: >-
+              As each spirit steps out, he roots a random player, the tank included, for several seconds. The cast
+              cannot be interrupted. The roots deal moderate damage. Dispel them, so that player can get back to the
+              treants.
+      - title: The Spirit of Celebras
+        abilities:
+          - name: Tranquility
+            spell: 222564
+            text: >-
+              The spirit steps out near him and channels for about ten seconds. Players who stand close to it are healed
+              a little every second. If it finishes, it burns a share of his health away and he turns Lucid. Your heals
+              work on the spirit.
+            heroic_text: >-
+              The spirit steps out near him and channels for about ten seconds, healing players close to it. It comes
+              out with the health it had last time. If it finishes, it gets some of that back, burns a share of his
+              health away, and he turns Lucid.
+          - name: Lucid
+            spell: 222560
+            text: >-
+              After a finished channel he stands still for a few seconds, casts nothing and takes more damage. Hit him
+              with everything.
+          - name: Corrupt Forces of Nature
+            spell: 21968
+            text: >-
+              Three treants stand by him at the pull and fight you. When the first spirit appears they walk to it, and
+              later spirits bring new ones out of the lake. They ignore you unless taunted. Slow, root, stun and kill
+              them. Any left when the spirit is gone turn on you.
+          - name: Twisted Tranquility
+            spell: 222552
+            tags: [interrupt]
+            text: >-
+              Partway through the channel he turns on his own spirit. Interrupt him at once. Every pulse deals light
+              damage to everyone, slows you and hurts the spirit badly. A full channel is moderate damage in all.
+            heroic_text: >-
+              Partway through the channel he turns on his own spirit. Interrupt him at once. Every pulse deals moderate
+              damage to everyone, slows you and hurts the spirit. A full channel is heavy damage in all.
+          - name: Shade of the Curse
+            spell: 222555
+            heroic_only: true
+            tags: [interrupt]
+            text: >-
+              As he starts, a Shade steps out on the far side from the spirit and channels a second Twisted Tranquility
+              at it. Kill the Shade, or stop it with a second interrupt or a stun. Both channels left alone are extreme
+              damage to everyone.
+          - name: Spirit Torn
+            spell: 222559
+            text: >-
+              If the spirit dies, everyone takes moderate Shadow damage and he gains Cursed Vigor, more damage
+              from his attacks and spells, up to 5 stacks. A new spirit still steps out next time.
+            heroic_text: >-
+              If the spirit dies, everyone takes heavy Shadow damage and the keeper is lost. No spirit steps out again.
+              He gains Cursed Vigor, more damage from his attacks and spells, over and over with no limit. Kill him.
+
+  - key: rotgrip
+    name: Rotgrip
+    creature: 13596
+    lore: >-
+      A huge old crocolisk in the shallows below Celebras's lake. He eats whatever falls in, and he hunts by blood.
+    overview: >-
+      Rotgrip attacks whoever bleeds the most, not whoever he hates the most. The tank holds him by collecting the most
+      Bleeding stacks. Wounds close on a player who is nearly at full health and out of the blood on the water. So the
+      healer decides who he hunts. Keep him out of the blood, because it drives him wild.
+    heroic_overview: >-
+      Rotgrip attacks whoever bleeds the most, and so do the Young Rotjaws that every bite on the tank calls. The blood
+      on the water never fades and keeps spreading, and he grows wilder every second he stands in it. Keep moving to
+      clean water, because there is less of it all the time.
+    roles:
+      tank: >-
+        Bleed more than anyone else, and walk him out of each new Blood Slick. Taunt when he turns on someone.
+      healer: >-
+        Heal the player he hunts to nearly full, so their wounds close. Get anyone he marks for Fatal Bite up at once.
+      damage: Get out of Snap. If you bleed, step out of the blood, so a heal can close your wounds.
+    heroic_roles:
+      tank: >-
+        Bleed more than anyone else, and keep walking him and the Rotjaws to clean water. Taunt when he turns.
+      damage: >-
+        Cleave the Young Rotjaws down on the tank before they pile up. Get out of Snap, and stand in clean water.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Bleeding
+            spell: 222620
+            tags: [healer]
+            text: >-
+              Each stack deals light damage every few seconds, up to 10 stacks, and it does not run out. He attacks the
+              player with the most stacks. A taunt holds him for a few seconds. Above 90% health and outside the blood,
+              you lose a stack every second.
+            heroic_text: >-
+              Each stack deals light damage every few seconds, harder than on Normal, with no limit to the stacks. He
+              attacks the player with the most. A taunt holds him for a few seconds. Above 90% health and outside the
+              blood, you lose a stack every second.
+          - name: Puncture
+            spell: 222622
+            tags: [tank]
+            text: >-
+              Every few seconds he bites his target: one stack of Bleeding and a pool of blood under them.
+            heroic_text: >-
+              Every few seconds he bites his target: one stack of Bleeding, a pool of blood under them, and a Young
+              Rotjaw that swims up to it.
+          - name: Blood Slick
+            spell: 222627
+            tags: [tank]
+            text: >-
+              Blood spreads on the water for about half a minute. It does not hurt you, but wounds do not close in it.
+              While he touches it he hits harder and faster. Walk him out after every bite.
+            heroic_text: >-
+              Blood on the water never fades, and every Thrash makes each pool wider. Wounds do not close in it. While
+              he touches it he hits harder and faster, and harder still with every second. He loses it all when you walk
+              him out.
+          - name: Snap
+            spell: 222624
+            text: >-
+              He turns on a random player, the tank included, and a cast bar runs. It cannot be interrupted. Get behind
+              him or out of reach of the cone in front of him. Anyone hit takes heavy damage and two stacks of Bleeding,
+              and blood spills under them.
+            heroic_text: >-
+              He turns on a random player, the tank included, and a cast bar runs. It cannot be interrupted. Get behind
+              him or out of reach of the cone in front of him. Anyone hit takes very heavy damage and three stacks of
+              Bleeding, and blood spills under them.
+          - name: Thrash
+            spell: 222625
+            tags: [healer]
+            text: >-
+              Every so often he thrashes. Everyone takes light damage and one stack of Bleeding. You cannot avoid it.
+            heroic_text: >-
+              Every so often he thrashes. Everyone takes moderate damage and one stack of Bleeding, and every pool of
+              blood grows. You cannot avoid it.
+          - name: Fatal Bite
+            spell: 222630
+            tags: [healer]
+            text: >-
+              When someone is at 35% health or lower, he roars and marks the lowest player. Heal them
+              above 35% health within three seconds and nothing happens. If not, he bites for heavy
+              damage, which kills almost anyone that low, and heals himself a little.
+            heroic_text: >-
+              When someone is at 35% health or lower, he roars and marks the lowest player. Heal them above 35% health
+              within three seconds and nothing happens. If not, the bite kills them, and he heals himself.
+          - name: Young Rotjaw
+            spell: 222632
+            heroic_only: true
+            text: >-
+              Every Puncture calls one, and they never stop coming. They go for the player who bleeds the most, so
+              usually the tank, and their bites add more Bleeding. Blood drives them wild too. They have little health,
+              so cleave them down.
+
+  - key: landslide
+    name: Landslide
+    creature: 12203
+    lore: >-
+      A giant of living rock, raised by Theradras to guard the way to her and to Zaetar's grave. He is the mountain she
+      put in the road.
+    overview: >-
+      Landslide brings the cave down in lanes. Dust falls along the lanes that will roll, so stand in one that stays
+      clear. Every boulder breaks into Shardlings at the end. Kill them before the next slide, because too many left
+      alive close another lane. In between he charges at the farthest player.
+    heroic_overview: >-
+      Landslide brings the cave down in lanes, first from the north wall, then from the west wall, then from both at
+      once. Find the squares where two clear lanes cross. Every two Shardlings alive close one more clear lane, and
+      there is no limit. Leave enough of them, and there is nowhere to stand.
+    roles:
+      tank: Gather the Shardlings after each slide. He throws you down the room as a slide starts, so find a clear lane.
+      healer: Heal the group after each slide. When you are the farthest player, his charge comes at you.
+      damage: Kill the Shardlings before the next slide. The farthest player can aim his charge through them.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Avalanche
+            spell: 222690
+            text: >-
+              He tears at the north wall, and a cast bar runs. Dust falls along three of the five lanes. Move to a clear
+              one: it is always the next one over. Then boulders roll down the marked lanes. A hit deals heavy damage
+              and knocks you down for two seconds. The big rock is no shelter.
+            heroic_text: >-
+              A cast bar runs, and dust marks the lanes that will roll: from the north wall, then the west wall, then
+              both on every later slide. Stand where two clear lanes cross. A boulder deals very heavy damage and knocks
+              you down for two seconds. Two boulders where lanes cross kill you.
+            heroic_tags: [deadly]
+          - name: Debris
+            spell: 222694
+            text: >-
+              Each boulder breaks into two Theradrim Shardlings that run at the nearest player and hit for light damage.
+              If three or more are alive when the next Avalanche starts, they roll back into it and a fourth lane rolls,
+              so only one is clear.
+            heroic_text: >-
+              Each slide breaks into six Theradrim Shardlings that run at the nearest player and hit for light damage.
+              Every two alive when the next Avalanche starts close one more clear lane, with no limit. Kill them fast.
+          - name: Compacted
+            spell: 222695
+            heroic_only: true
+            text: >-
+              When Shardlings roll back into an Avalanche, every one that lives through it comes out with double the
+              health and double the damage, each time again.
+          - name: Tremor
+            spell: 222693
+            tags: [healer]
+            text: The first boulder to break in each slide shakes the cave for light damage to everyone.
+            heroic_text: The first boulder to break in each slide shakes the cave for moderate damage to everyone.
+          - name: Trample
+            spell: 222696
+            tags: [weakened]
+            text: >-
+              Between slides he lowers his head at the farthest player, then charges down a line to them. Step off the
+              line, or take heavy damage and Weakened. Shardlings on the line are crushed, so stand behind them to aim
+              him. If everyone is close, he tramples in a circle around himself.
+            heroic_text: >-
+              Between slides he lowers his head at the farthest player, then charges down a line to them. Step off it,
+              or take very heavy damage and Weakened. Shardlings on the line are crushed, so stand behind them to aim
+              him. If everyone is close, he tramples in a circle around himself.
+          - name: Knock Away
+            spell: 222699
+            tags: [tank]
+            text: >-
+              As every second Avalanche starts, he throws the tank far away from him for moderate damage. The dust
+              already shows, so run straight to a clear lane. With a wall behind you, you do not fly far.
+            heroic_text: >-
+              As every Avalanche starts, he throws the tank far away from him for heavy damage. The dust already shows,
+              so run straight to a clear spot. With a wall behind you, you do not fly far.
+
+  - key: tinkerer_gizlock
+    name: Tinkerer Gizlock
+    creature: 13601
+    lore: >-
+      A goblin tinkerer who found his way to the bottom of Maraudon and decided that all of it is his. He guards his
+      claim with mines and a flamethrower.
+    overview: >-
+      Gizlock's bombs scatter mines that bury themselves. On the floor only a faint mound of dirt shows. Flash Bomb
+      lights them all up for a few seconds, so use it to learn where they are. His own flamethrower sets mines off, and
+      the tank steers it: walk around him and burn the floor clean.
+    heroic_overview: >-
+      Gizlock's bombs scatter mines that bury themselves, and nothing at all shows where they are. Flash Bomb lights
+      them up for a few seconds. One mine sets off every other mine near it. He also sends the mines digging after one
+      player. Use that to gather them in front of him, where the tank burns them with his own flamethrower.
+    roles:
+      tank: When he fires the Dragon Gun, circle him to stay ahead of the flame, and pass it over the mines.
+      healer: Heal the players hit by a bomb or a mine. Remember the floor from the last flash.
+      damage: Melee circle him with the tank during the flame. Everyone else remembers the floor from the last flash.
+    heroic_roles:
+      healer: When he points at you, lead the mines to a spot in front of him and get clear before the flame starts.
+      damage: >-
+        When he points at you, lead the mines to a spot in front of him and get clear. Melee circle with the tank.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Bomb
+            spell: 222760
+            tags: [weakened]
+            text: >-
+              A short cast at two random players, the tank included, with a circle under each. Step out, or take heavy
+              Fire damage and Weakened. Each bomb scatters two mines around the spot. The cast cannot be interrupted.
+            heroic_text: >-
+              A short cast at two random players, the tank included, with a circle under each. Step out,
+              or take very heavy Fire damage and Weakened. Where the circles overlap, they kill you. Each
+              bomb scatters three mines around the spot. The cast cannot be interrupted.
+          - name: Hypertech Mine
+            spell: 222763
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              A new mine blinks for three seconds, then buries itself under a faint mound. Walk close to it, and it
+              blows up for heavy Fire damage and Weakened to everyone near it. Mines stay until something sets them off.
+              One that blows up next to him hurts him too.
+            heroic_text: >-
+              A new mine blinks for three seconds, then buries itself without a trace. Walk close to it, and it blows up
+              for very heavy Fire damage and Weakened to everyone near it, and so does every other mine nearby. Two
+              blasts kill you. One that blows up next to him hurts him too.
+          - name: Flash Bomb
+            spell: 222767
+            tags: [healer]
+            text: >-
+              A flash overhead deals light Fire damage to everyone, and every mine glows for several seconds. You cannot
+              avoid it. Use the light to find clean floor.
+            heroic_text: >-
+              A flash overhead deals moderate Fire damage to everyone, and every mine glows for several seconds. You
+              cannot avoid it. Buried mines show at no other time, so find clean floor.
+          - name: Mine, Not Yours
+            spell: 222773
+            heroic_only: true
+            text: >-
+              Before each Dragon Gun he points at a random player, the tank included. Buried mines near them dig toward
+              them at half your running speed and blow up when they get close. Keep moving, lead them into a clump in
+              front of him, and leave before the flame starts.
+          - name: Goblin Dragon Gun
+            spell: 222771
+            tags: [tank]
+            text: >-
+              After a short wind-up he stands still and sprays fire at the tank for eight seconds, turning after them
+              slowly. Each second in it deals light damage, and a full spray is very heavy. Mines in the flame blow up,
+              so circle him and burn them, but stay clear of the blasts.
+            heroic_text: >-
+              After a short wind-up he stands still and sprays fire at the tank for eight seconds, turning after them
+              slowly. Each second in it deals moderate damage, and a full spray kills. Mines in the flame blow up, so
+              circle him and burn them, but stay clear of the blasts.
+            heroic_tags: [tank, deadly]
+          - name: Shoot
+            spell: 16100
+            tags: [tank]
+            text: When the tank is not next to him, he shoots the tank every couple of seconds.
+
+  - key: princess_theradras
+    name: Princess Theradras
+    creature: 12201
+    lore: >-
+      The daughter of Therazane the Stonemother. She loved Zaetar, and their own children, the first centaur, killed
+      him. She has kept his spirit chained at the grave ever since. When she dies, he is free.
+    overview: >-
+      Three pillars around the grave chain Zaetar to her, and each one feeds her a power. Her own Boulders crack them.
+      When you are marked, carry the Boulder to the pillar your group wants broken. Two can be broken, and the last one
+      holds until she dies. Each broken bond ends a power, but her grief makes her stronger.
+    heroic_overview: >-
+      Three pillars around the grave chain Zaetar to her, and each one feeds her a power. Her own Boulders crack them,
+      and here all three can break. A broken bond's power gets loose on the platform, the bonds still standing grow
+      stronger, and her grief grows. Once all three are broken, it never stops growing.
+    roles:
+      tank: >-
+        Turn away for Repulsive Gaze, run out of the storm, and carry a Boulder like anyone else. Grief makes her hit
+        you harder.
+      healer: Heal the storm and the shaking. Turn away for Repulsive Gaze.
+      damage: Agree which bond to break first, and carry your Boulder there. Melee run out of the storm.
+    heroic_roles:
+      healer: Heal the storm and the shaking. If nobody frees a player in Stone Crust, heal them to full for the burst.
+      damage: >-
+        Agree on an order for the bonds. Carry Boulders to them, or to a player in Stone Crust. Keep clear of the dust
+        devils.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Boulder
+            spell: 222830
+            text: >-
+              She marks a random player, the tank included. A few seconds later the circle on them locks in place, and
+              the Boulder lands: heavy damage and a two second stun. Carry it to a pillar so the circle covers it, then
+              get out. Each landing also shakes everyone for light damage.
+            heroic_text: >-
+              She marks a random player, the tank included. A few seconds later the circle on them locks in place, and
+              the Boulder lands: very heavy damage and a two second stun. Two at once kill you. Carry it to a pillar so
+              the circle covers it, then get out. Each landing also shakes everyone for light damage.
+            heroic_tags: [deadly]
+          - name: The Bonds
+            spell: 222848
+            text: >-
+              Two Boulders break a pillar and end its power for good. The last one standing cannot be cracked. Stone
+              first makes the fight shorter, Dust first spares the healer, Sight first ends the fear.
+            heroic_text: >-
+              Three Boulders break a pillar. Its power leaves her and gets loose instead, and the pillars still standing
+              grow stronger. All three can be broken, but you can also keep one.
+          - name: Grief
+            spell: 222846
+            text: >-
+              Each broken bond makes her hit harder and faster, up to 2 stacks. It also adds one more marked player to
+              every Boulder.
+            heroic_text: >-
+              Each broken bond makes her hit harder and faster, and adds one more marked player to every Boulder. Once
+              all three are broken, she gains another stack every ten seconds, with no limit. Kill her quickly from
+              there.
+          - name: Thrash
+            spell: 8876
+            tags: [tank]
+            text: Her swings at the tank sometimes come with extra attacks.
+      - title: While the Bonds Stand
+        abilities:
+          - name: Stoneskin
+            spell: 222835
+            text: "Bond of Stone. While this pillar stands, she takes less damage from everything."
+            heroic_text: >-
+              Bond of Stone. While this pillar stands, she takes much less damage from everything, and even less with
+              each other bond you break.
+          - name: Dust Field
+            spell: 222836
+            text: >-
+              Bond of Dust. After a short cast bar she stands in a storm for eight seconds. Everyone, the tank too, runs
+              out of the big circle. Outside it you take light Nature damage every second. Inside it hurts more, a full
+              storm is heavy, and it throws you back.
+            heroic_text: >-
+              Bond of Dust. After a short cast bar she stands in a storm for eight seconds. Everyone, the
+              tank too, runs out of the big circle. Outside it you take light damage every second. Inside
+              it is moderate every second, a full storm is extreme, and it throws you back. The circle
+              gets wider with each other bond you break.
+          - name: Repulsive Gaze
+            spell: 222840
+            text: >-
+              Bond of Sight. A cast bar runs that cannot be interrupted. Everyone, the tank too, turns their back to her
+              before it ends. Anyone near who faces her takes heavy Shadow damage and runs in fear for two seconds.
+            heroic_text: >-
+              Bond of Sight. Everyone, the tank too, turns their back to her before the cast ends. Anyone near who faces
+              her takes very heavy Shadow damage and runs in fear for two seconds. With each other bond you break it
+              comes faster and hits harder, up to extreme.
+      - title: Loose Powers
+        heroic_only: true
+        abilities:
+          - name: Stone Crust
+            spell: 222850
+            tags: [weakened]
+            text: >-
+              With Stone broken, she cases a random player, the tank included, in stone that slows them and all they do.
+              A Boulder dropped on them breaks it and does not hurt them. If nobody does, it bursts after fifteen
+              seconds: very heavy damage to them, heavy damage and Weakened to anyone close.
+          - name: Dust Devil
+            spell: 222852
+            tags: [weakened]
+            text: >-
+              With Dust broken, a dust devil appears in place of each storm and roams the platform until the fight ends.
+              They are slow, but there are more and more of them. Touching one deals moderate Nature damage and
+              Weakened, and throws you back.
+          - name: Gaze of the Stump
+            spell: 222854
+            text: >-
+              With Sight broken, the broken pillar glows for two seconds and gazes itself. Turn your back to the pillar,
+              not to her. Anyone near it who faces it takes very heavy Shadow damage and runs in fear for two seconds.

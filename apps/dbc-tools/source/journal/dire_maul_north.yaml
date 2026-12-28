@@ -1,0 +1,685 @@
+# Dungeon Journal: Dire Maul North, the Gordok Commons (stage J4). Player-facing text for the journal window;
+# write_journal.py turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the
+# built scripts in modules/mod-dungeon-bosses/src/DireMaul/ (2026-12-28: boss_guard_moldar, boss_stomper_kreeg,
+# boss_guard_fengus, boss_guard_slipkik, boss_captain_kromcrush, boss_king_gordok *_rework.cpp, their *Logic.h,
+# GordokFight.h, HenchmanMoves.h, instance_dire_maul_rework.cpp) and the spell rows in source/npcs/dire_maul/: the code
+# wins over docs/dungeons/dire-maul-rework.md and the wing docs. Hard mode is left out. Writing rules: the
+# write_journal.py docstring. Magnitudes (share of max health of the reference row, write_journal.MAGNITUDES): light
+# 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: dire_maul_north
+name: "Dire Maul: North"
+map: 429
+lfg_ids: [38, 331]
+floors: [1]
+band: Level 60
+levels: "60"
+heroic_level: 60
+world_source: dire_maul
+zone_names: [Dire Maul]
+story: >-
+  The north of the city belongs to the Gordok, ogres with one law: the strongest is king. King Gordok holds the throne,
+  and only he has to fall. Five of his henchmen stand on the way. You can kill them like anyone else. But ogres respect
+  a good fight. Beat a henchman in his own way and he yields. He lives, he still counts as beaten, his loot waits in a
+  chest, and his favor makes your whole group stronger while you are in this wing. If you wipe, you can try for the same
+  favor again.
+
+bosses:
+  - key: moldar
+    name: Guard Mol'dar
+    creature: 14326
+    kind: optional
+    lore: >-
+      The guard at the gate of the Gordok Commons. His shield is the size of a door, and he is very proud of it. He is
+      just as proud that nobody has ever kept him on the ground.
+    overview: >-
+      His shield, the Door, stops nearly everything that comes from the front, so fight him from behind. When you bring
+      him down, he gets up again, stronger each time, before he finally dies. Or break the Door: hit it from the front
+      and lead his charges into the pillars. Then he yields, lives, and the group earns his favor.
+    heroic_overview: >-
+      He gets up three times, not two, and each time adds another charge to his run at another player. Use the pillars:
+      a charge into one ends the run and stuns him. To win his favor, break the Door with pillar hits and attacks from
+      the front, then survive his frenzy and bring him down once more.
+    roles:
+      tank: >-
+        Turn him so the group is behind him, and step out of Shield Bash. If you want the favor, let the group stand in
+        front instead.
+      healer: Do not cast in front of him when he winds up a bash. Watch the player he marks.
+      damage: >-
+        Fight from behind to kill him, or from the front to break the Door. If you are marked, stand so a pillar is
+        between you and him.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: The Door
+            spell: 217972
+            text: >-
+              Attacks from anywhere in front of him do almost nothing to him. The Door takes them instead. Stand behind
+              him, and your hits count in full.
+          - name: Shield Charge
+            spell: 217961
+            text: >-
+              He marks a random player other than the tank. Two seconds later he charges to them for heavy damage and a
+              knockback. The lane follows the marked player, so only a pillar between you and him saves you. Everyone
+              else leaves the lane. Then he holds the Door that way for three seconds, so his back is open. He charges
+              more often each time he gets up.
+            heroic_text: >-
+              He marks a random player other than the tank. Two seconds later he charges to them for very heavy damage
+              and a knockback. The lane follows the marked player, so only a pillar between you and him saves you.
+              Everyone else leaves the lane. Then he holds the Door that way for three seconds. He charges more often
+              each time he gets up.
+          - name: Shield Bash
+            spell: 217965
+            text: >-
+              Every twelve seconds he bashes a half circle in front of him after two seconds: heavy damage, the tank
+              included. If you are casting when it hits, the cast stops and that school of magic is locked for a few
+              seconds. Get behind him.
+            heroic_text: >-
+              Every twelve seconds he bashes a half circle in front of him after two seconds: very heavy damage, the
+              tank included. If you are casting when it hits, the cast stops and that school of magic is locked for
+              longer. Get behind him.
+          - name: Moxie
+            spell: 217969
+            text: >-
+              At the end of his health he drops to one knee for three seconds, then stands up with almost a third of it
+              and a stack of Moxie: harder hits and faster swings. He does it twice. The next time, he dies.
+            heroic_text: >-
+              At the end of his health he drops to one knee for three seconds, then stands up with almost a third of it
+              and a stack of Moxie: harder hits and faster swings. He does it three times. The next time, he dies.
+          - name: Battering Ram
+            spell: 217961
+            heroic_only: true
+            text: >-
+              Each time he has got up, he adds one more charge to every Shield Charge, each at a new player. A charge
+              that hits a pillar ends the whole run, so use the pillars.
+      - title: Win His Favor
+        abilities:
+          - name: Break the Door
+            spell: 217964
+            text: >-
+              Lead a Shield Charge into one of the six pillars. He is stunned for four seconds, the Door loses a piece,
+              and all your damage counts. Hits from the front wear the Door down too, and so does every hit while he
+              kneels.
+          - name: Da Door Is Broken
+            spell: 217973
+            text: >-
+              When the Door breaks, he heals for each time he had not yet got up, and he goes into a frenzy with much
+              faster and harder swings. The next time you bring him down, he yields. If the Door still stands on his
+              last fall, he dies and there is no favor.
+          - name: Mol'dar's Moxie
+            spell: 217161
+            text: >-
+              If he yields, he lives, he still counts as beaten, and his loot is in a chest at his feet. Everyone in the
+              group gains more Stamina while in this wing.
+
+  - key: kreeg
+    name: Stomper Kreeg
+    creature: 14322
+    kind: optional
+    lore: >-
+      The brewer of the Gordok, and his own best customer. He would sooner share a drink than guard anything, but he
+      takes it badly if you cannot keep up.
+    overview: >-
+      Kreeg stomps, throws a mug across the hall and dares you to drink it. A drink makes you Drunk, which weakens you.
+      A mug nobody drinks goes to him, and he hits harder for the rest of the fight. Share the mugs out. If the group
+      has drunk more mugs than he has when he gets low, he yields and you win his favor.
+    heroic_overview: >-
+      Every round brings one more mug than the last, and from the second round each drink does something of its own, to
+      you or to him. Decide who takes which. Nobody can drink them all, so leave him the ones that hurt least. To win
+      his favor, the group must still have drunk more mugs than he has at 10% health.
+    roles:
+      tank: Hold him in the open hall. Leave Whirlwind, then go back in. You can take a mug when the others are full.
+      healer: Drink last, because Drunk lowers your healing. Keep the drinkers up, and stay out of the spit.
+      damage: Run to each mug, and take turns so nobody gets to 3 stacks of Drunk. Stay away from him when he spins.
+    heroic_roles:
+      healer: >-
+        Know who drank Evermurky, because they take half the healing. Drink last yourself, and stay clear of the rum
+        drinker.
+      damage: >-
+        Take a mug each round. Run out with Volatile Rum, carry Firewater to the edge, and never let him have the
+        Firewater.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Another Round
+            spell: 218020
+            text: >-
+              Every twelve seconds he stomps. Anyone near him takes moderate damage and is thrown back, the tank
+              included. A mug lands farther out in the hall and stays for five seconds. Be the one who drinks it.
+            heroic_text: >-
+              Every fifteen seconds he stomps. Anyone near him takes moderate damage and is thrown back, the tank
+              included. Mugs land farther out in the hall and stay for five seconds: one in the first round, and one
+              more in each round after. Drink as many as you can.
+          - name: Drunk
+            spell: 218022
+            text: >-
+              Each drink is a stack for forty seconds, and each stack lowers your damage and healing. At 3 stacks you
+              stagger a few steps in a random direction every eight seconds, maybe into something bad. Take turns.
+          - name: Sloshed
+            spell: 218023
+            text: >-
+              A mug nobody drinks is his. For the rest of the fight he hits harder and his Whirlwind reaches farther,
+              with no cap. It hurts far more than sharing the drinks does.
+          - name: Booze Spit
+            spell: 218025
+            text: >-
+              Every eighteen seconds he turns to a random player and sprays a cone at them after two seconds: heavy
+              damage and a stack of Drunk. Step out of the cone. A kick does not stop it, and a spray does not count as
+              a mug.
+            heroic_text: >-
+              Every eighteen seconds he turns to a random player and sprays a cone at them after two seconds: very heavy
+              damage and a stack of Drunk. Step out of the cone. A kick does not stop it, and a spray does not count as
+              a mug.
+          - name: Whirlwind
+            spell: 218027
+            heroic_tags: [deadly]
+            text: >-
+              Every twenty seconds he spins after a three-second cast, and a circle shows around him. It deals very
+              heavy damage. Everyone leaves, the tank too. It is wider for every mug he drank.
+            heroic_text: >-
+              Every twenty seconds he spins after a three-second cast, and a circle shows around him. It deals very
+              heavy damage, and once he has drunk two mugs it kills. Everyone leaves, the tank too. It is wider for
+              every mug he drank.
+      - title: Open Bar
+        heroic_only: true
+        abilities:
+          - name: Kreeg's Stout Beatdown
+            spell: 218022
+            text: >-
+              From the second round the mugs differ. Gordok Green Grog is a plain drink. The Stout is strong: two stacks
+              for whoever drinks it, you or him.
+          - name: Volatile Rum
+            spell: 218029
+            text: >-
+              If you drink it, you burst after four seconds for very heavy damage to everyone near you, but not to you.
+              Run away from the group. If he drinks it, his next stomp reaches much farther and hits for very heavy
+              damage.
+          - name: Molasses Firewater
+            spell: 218032
+            tags: [deadly]
+            text: >-
+              If you drink it, a burning puddle falls where you stand a few seconds later, so carry it to the edge. It
+              deals moderate damage every second. If he drinks it, his next Booze Spit burns hot enough to kill you and
+              sets the floor alight.
+          - name: Evermurky
+            spell: 218037
+            text: >-
+              If you drink it, you take half as much healing for fifteen seconds. The tank should leave this one. If he
+              drinks it, he heals.
+      - title: Win His Favor
+        abilities:
+          - name: Last Call
+            spell: 218022
+            text: >-
+              At 10% health he counts the mugs. If the group drank more than he did, he yields. A tie is not enough:
+              then he fights on to the death, and there is no favor. A strong drink still counts as one mug.
+          - name: Kreeg's Round
+            spell: 217162
+            text: >-
+              If he yields, he lives, he still counts as beaten, and his loot is in a chest at his feet. Everyone in the
+              group gains more haste while in this wing.
+
+  - key: fengus
+    name: Guard Fengus
+    creature: 14321
+    kind: optional
+    lore: >-
+      The guard of the courtyard, and the only one of them who runs. He never stops attacking, he never gives up a
+      scent, and he laughs at the idea of a tank.
+    overview: >-
+      Fengus picks a player, chases them for half a minute, then picks another. He ignores threat. He gets faster every
+      few seconds, so slow him, stun him, and run around the pillars. If he does not land one blow in a whole chase, he
+      is out of breath and takes far more damage. Wear him out like that twice and he will yield.
+    heroic_overview: >-
+      Every blow he lands heals him and makes him faster, and his speed has no cap within a chase. A runner who is
+      caught needs help right away: use slows, stuns and a taunt one after another. Two chases without a single blow
+      landed still win his favor, if you manage it before he is at 10% health.
+    roles:
+      tank: >-
+        You cannot hold him. A taunt turns him to you only for a moment, so save it for a player he is about to catch.
+        When he chases you, run too.
+      healer: Only the chased player should be in danger. Keep them alive if he catches up, and keep moving yourself.
+      damage: Slow, root and stun him to help the runner, one at a time. When he is Winded, use your strongest attacks.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: The Chase
+            spell: 218080
+            text: >-
+              He marks a random player, the tank included. After two seconds he chases them for thirty seconds, whatever
+              anyone else does. Run in wide loops and put the pillars between you. Then he marks somebody new.
+          - name: Ferocity
+            spell: 218081
+            text: >-
+              He gains a stack every three seconds of the chase, up to 10 stacks, and runs and swings faster with each.
+              He starts slower than you and ends much faster. All of it goes when he marks a new player.
+            heroic_text: >-
+              He gains a stack every three seconds of the chase and one more with every blow he lands, with no cap. He
+              runs and swings faster with each. He starts slower than you and ends much faster. All of it goes when he
+              marks a new player.
+          - name: Strike
+            spell: 218082
+            text: >-
+              When he catches the player he is chasing, every blow deals heavy damage, less to someone in good armor. He
+              swings faster with each stack of Ferocity. Get away from him with anything you have.
+          - name: Shrug It Off
+            spell: 218087
+            text: >-
+              The first slow, root, stun or knockback of each kind works on him in full, for up to four seconds. The
+              second works half as long. After that he shrugs it off until the next chase. A taunt works the same way.
+              Use them one after another.
+          - name: Shield Charge
+            spell: 218083
+            text: >-
+              If the player he chases is far away, he stops for two seconds, then charges down a lane at them for heavy
+              damage. Leave the lane. Pillars stop him, so stay behind one or do not run too far ahead.
+            heroic_text: >-
+              If the player he chases is far away, he stops for two seconds, then charges down a lane at them for very
+              heavy damage. Leave the lane. Pillars stop him, so stay behind one or do not run too far ahead.
+          - name: Winded
+            spell: 218086
+            text: >-
+              If he lands no blow in a whole chase, he doubles over, stunned for five seconds, and takes half again as
+              much damage. Use your strongest attacks. If the chased player dies, there is no rest.
+          - name: Blood in the Air
+            spell: 218088
+            heroic_only: true
+            text: >-
+              Every blow he lands heals him and adds a stack of Ferocity, so one hit soon becomes many. Break him off a
+              caught player at once.
+      - title: Win His Favor
+        abilities:
+          - name: Run Him Ragged
+            spell: 218086
+            text: >-
+              Make him Winded twice before he is at 10% health, and he yields there. If you are ahead on damage, hold
+              back until the second time. Otherwise he fights to the death, and there is no favor.
+          - name: Fengus's Ferocity
+            spell: 217163
+            text: >-
+              If he yields, he lives, he still counts as beaten, and his loot is in a chest at his feet. Everyone in the
+              group gains more attack power while in this wing.
+
+  - key: slipkik
+    name: Guard Slip'kik
+    creature: 14323
+    kind: optional
+    lore: >-
+      The guard who thinks, which among the Gordok makes him strange. He covers his hall in traps, and he keeps a goblin
+      tailor, Knot Thimblejack, on a chain by the wall. One of his own traps lies broken on the floor.
+    overview: >-
+      Slip'kik throws traps behind you and then tries to put you in them, by charging you or yanking you across the
+      hall. If one freezes you, he walks over for a huge overhead blow, so somebody has to dispel you. You can also take
+      traps apart. Bring Knot three parts, and he will mend the broken trap for the guard himself.
+    heroic_overview: >-
+      Traps come faster and in three kinds: ice, fire, and one that throws you. Wires tie them together, and crossing a
+      wire sets off both ends. A trap and the blow that follows kill together, so free frozen players at once. Take
+      apart the traps with the most wires to keep the hall open.
+    roles:
+      tank: >-
+        He leaves you to hit a frozen player, and a taunt does not stop him. Hold him where few traps lie, and look
+        behind you before you move.
+      healer: >-
+        Dispel a frozen player at once. That matters more than anything else you do here. Stay near enough to reach
+        everyone.
+      damage: >-
+        Look behind you before you step back. Take traps apart in quiet moments. Keep a clear floor between him and the
+        farthest player.
+    heroic_roles:
+      damage: >-
+        Look for wires as well as traps. Take apart the traps that hold the most wires, and keep a clear line to him if
+        you are farthest.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Ice Trap
+            icon: Interface\Icons\Spell_Frost_ChainsOfIce
+            tags: [magic, healer]
+            text: >-
+              Every eight seconds he throws a trap behind a random player, the tank included. After two seconds it is
+              armed, and it stays. Step on it and you take heavy damage and are frozen to the spot for six seconds. You
+              can still act. Dispel it.
+            heroic_text: >-
+              Every six seconds he throws a trap behind a random player, the tank included. After two seconds it is
+              armed, and it stays. Step on it and you take heavy damage and are frozen to the spot for six seconds. You
+              can still act. Dispel it at once.
+          - name: Gotcha
+            spell: 218155
+            heroic_tags: [deadly]
+            text: >-
+              When a trap freezes someone, he leaves the tank and walks to them, and no taunt stops him. There he winds
+              up for three seconds, and a circle shows: very heavy damage. A kick does not stop it. Dispel the frozen
+              player, and everyone else stays out.
+            heroic_text: >-
+              When a trap freezes someone, he leaves the tank and walks to them, and no taunt stops him. There he winds
+              up for three seconds, and a circle shows: extreme damage. A kick does not stop it. The trap and the blow
+              kill together, so dispel the frozen player.
+          - name: Shield Charge
+            spell: 218151
+            text: >-
+              Every fourteen seconds he marks a random player, the tank included. Two seconds later he charges down the
+              lane: heavy damage, and you are thrown on along it, over any trap that lies there. Leave the lane, and
+              look where it points.
+            heroic_text: >-
+              Every fourteen seconds he marks a random player, the tank included. Two seconds later he charges down the
+              lane: very heavy damage, and you are thrown on along it, over any trap that lies there. Leave the lane,
+              and look where it points.
+          - name: Yank
+            spell: 218153
+            text: >-
+              Every eighteen seconds he hooks the farthest player after a moment's warning and drags them to him for
+              moderate damage. It springs every trap on the way. If you are the farthest, stand where the floor between
+              you is clear.
+            heroic_text: >-
+              Every eighteen seconds he hooks the farthest player after a moment's warning and drags them to him for
+              heavy damage. It springs every trap on the way. If you are the farthest, stand where the floor between you
+              is clear.
+          - name: Disarm Trap
+            icon: Interface\Icons\INV_Misc_Gear_01
+            text: >-
+              You can use an armed trap for three seconds to take it apart. It is gone, and you get a Trap Part. Start
+              with the ones in the path of a Yank or a Shield Charge.
+            heroic_text: >-
+              You can use an armed trap for three seconds to take it apart. It is gone, its Tripwires with it, and you
+              get a Trap Part. Start with the ones that hold the most wires.
+      - title: Three Kinds
+        heroic_only: true
+        abilities:
+          - name: Fire Trap
+            spell: 218143
+            text: >-
+              Not every trap is ice now. This one deals heavy damage and leaves a burning patch for twenty seconds that
+              deals moderate damage every second. Get out of the fire.
+          - name: Spring Trap
+            icon: Interface\Icons\Ability_Ensnare
+            text: It deals heavy damage and throws you far in the direction you were moving, maybe onto the next trap.
+          - name: Tripwires
+            icon: Interface\Icons\INV_Misc_Web_01
+            text: >-
+              Every new trap is tied to the nearest armed trap with a wire. Cross a wire and both traps go off on you.
+              Step around the wires, and take apart a trap that has several.
+      - title: Win His Favor
+        abilities:
+          - name: Trap Parts
+            spell: 218157
+            text: >-
+              Take three traps apart and carry the parts to Knot. He takes them when you stand beside him and repairs
+              the broken trap in the hall. Any players can bring them, one or many. If you die, you lose yours.
+          - name: "Doh!"
+            spell: 218160
+            text: >-
+              Make him walk over the mended trap: get frozen so that it lies on his path to you. It holds him for six
+              seconds. Do it while he is above 10% health. After that he attacks faster and harder for the rest of the
+              fight, but he yields at 10% health.
+          - name: Slip'kik's Savvy
+            spell: 217164
+            text: >-
+              If he yields, he lives, he still counts as beaten, and his loot is in a chest at his feet. Everyone in the
+              group gets more critical strikes with spells while in this wing.
+
+  - key: kromcrush
+    name: Captain Kromcrush
+    creature: 14325
+    kind: optional
+    lore: >-
+      The King's captain, who holds the last corridor before the throne with nineteen soldiers and dogs at his back. He
+      gives orders, and his squad obeys them, as long as they can hear him.
+    overview: >-
+      Kromcrush calls his squad into the fight group by group, every half minute, and shouts orders for them to carry
+      out. Interrupt the orders and nothing happens. Kill each group before the next arrives. Every ogre you kill makes
+      him angrier, but if his whole squad falls before he does, he has nobody left to order, and he yields.
+    heroic_overview: >-
+      An order that lands does not wear off. It stays on those soldiers until they die, and it gets worse each time it
+      lands again, so interrupt every one. They come faster too. The soldiers have more tricks of their own, and Shadow
+      Shock and Frostbolt also need interrupts. Kill each group before the next one is called.
+    roles:
+      tank: >-
+        Pick up each group as it comes, and turn Kromcrush away from everyone. Get out of Mortal Cleave, because it
+        halves your healing.
+      healer: The tank takes less healing after Mortal Cleave or a Reaver's strike. Run if the squad is sent after you.
+      damage: >-
+        Interrupt his orders first, then the Mage-Lord. Kill the squad before Kromcrush, and do not walk up to a group
+        that is still waiting.
+    heroic_roles:
+      tank: >-
+        Drop out of Mortal Cleave every time, because it can kill you late in the fight. Leave the Reavers' cones as
+        well.
+      healer: >-
+        Mastiff bleeds stack on the tank, and a Reaver's strike halves your healing. Save your strongest heals for those
+        moments.
+      damage: Interrupt every order, then Shadow Shock, then Frostbolt. Share the interrupts out before the pull.
+    sections:
+      - title: The Captain
+        abilities:
+          - name: The Squad
+            spell: 218209
+            text: >-
+              Nineteen soldiers wait behind him in four groups. He calls one after ten seconds and the next every half
+              minute. Attack one or walk up to it, and its whole group comes early. Each ogre that dies makes Kromcrush
+              hit harder and faster. The Mastiffs do not count.
+          - name: "Shields Up!"
+            spell: 218200
+            tags: [interrupt]
+            text: >-
+              An order. If he finishes it, his ogres take half damage for eight seconds. Interrupt it, or turn to
+              Kromcrush until it ends.
+            heroic_text: >-
+              An order. If he finishes it, his ogres take half damage, and it does not wear off while they live. Every
+              time it lands again it gets stronger. Interrupt it.
+          - name: "Get Da Little One!"
+            spell: 218202
+            tags: [interrupt]
+            text: >-
+              An order. If he finishes it, the squad chases a random player, not the tank, for eight seconds, faster
+              than you run, with heavy damage a blow. Taunts do nothing. Slow and stun them, and keep running. Better,
+              interrupt it.
+            heroic_text: >-
+              An order. If he finishes it, the squad chases a random player, not the tank, until those soldiers die,
+              faster than you run, with heavy damage a blow. Taunts do nothing. Slow and stun them, and keep running
+              while the group kills them. When it lands again they pick someone new and run faster still. Interrupt it.
+          - name: "Smash 'Em!"
+            spell: 218204
+            tags: [interrupt, deadly]
+            text: >-
+              An order. If he finishes it, every Captain and Reaver winds up for two seconds with a circle round it, and
+              a Mage-Lord sets one under a random player. Heavy damage. Get out of all of them, or interrupt it. The
+              Mage-Lord's counts on top.
+            heroic_text: >-
+              An order. If he finishes it, every Captain and Reaver winds up for two seconds with a circle round it, and
+              a Mage-Lord sets one under a random player. Very heavy damage. The soldiers then repeat it until they die,
+              faster each time it lands. The Mage-Lord's counts on top. Interrupt it.
+          - name: Mortal Cleave
+            spell: 218206
+            tags: [tank]
+            heroic_tags: [tank, deadly]
+            text: >-
+              Every twelve seconds he swings in a cone in front of him after two seconds: heavy damage, and half as much
+              healing taken for five seconds. The tank steps out too. It hits harder as his squad dies.
+            heroic_text: >-
+              Every twelve seconds he swings in a cone in front of him after two seconds: very heavy damage, and half as
+              much healing taken for five seconds. The tank steps out too. It hits harder as his squad dies, and with
+              most of them dead it kills.
+      - title: The Squad
+        abilities:
+          - name: Gordok Captain
+            spell: 218220
+            tags: [tank]
+            text: There are six. Dark Strike hits its target for moderate damage every eight seconds.
+            heroic_text: >-
+              There are six. Dark Strike hits its target for heavy damage every eight seconds. A shout, which cannot be
+              interrupted, lowers the damage of everyone near it. Leave the purple circle.
+          - name: Shadow Shock
+            spell: 218227
+            heroic_only: true
+            tags: [interrupt]
+            text: The Gordok Captains cast it at a random player for very heavy damage. Interrupt it.
+          - name: Gordok Reaver
+            spell: 218221
+            tags: [tank]
+            heroic_tags: [tank, deadly]
+            text: There are five. Sunder Armor wears down the tank's armor, up to 5 stacks.
+            heroic_text: >-
+              There are five. Sunder Armor wears down the tank's armor, up to 5 stacks, and a second strike halves the
+              healing the tank takes. Every twelve seconds it swings in a cone for very heavy damage. The last two
+              groups have two Reavers that swing together, and both hits kill. Step out.
+          - name: Frostbolt
+            spell: 218223
+            tags: [interrupt]
+            text: >-
+              There is one Gordok Mage-Lord, in the last group. Every eight seconds it casts at a random player for
+              heavy damage. Interrupt it.
+            heroic_text: >-
+              There is one Gordok Mage-Lord, in the last group. Every eight seconds it casts at a random player for
+              heavy damage and a slow. Interrupt it. It also throws fire that you cannot stop, and leaves burning
+              circles on the floor. Kill it early.
+          - name: Gordok Mastiff
+            spell: 218222
+            text: There are seven. A bite makes its target bleed for heavy damage in all over ten seconds.
+            heroic_text: >-
+              There are seven. A bite slows its target and makes it bleed for heavy damage in all over ten seconds, and
+              the bleeds stack. They bite harder with other Mastiffs close by, so pull them apart or kill them together.
+      - title: Win His Favor
+        abilities:
+          - name: No One Left to Order
+            spell: 218215
+            text: >-
+              Kill all nineteen of his squad before you kill him. Then he yields at 10% health. Hold back on him until
+              the last soldier is down. If he dies first, there is no favor.
+          - name: Kromcrush's Orders
+            spell: 217165
+            text: >-
+              If he yields, he lives, he still counts as beaten, and his loot is in a chest at his feet. Everyone in the
+              group gains versatility while in this wing.
+
+  - key: gordok
+    name: King Gordok
+    creature: 11501
+    covers: [14324]
+    lore: >-
+      He killed the last king and took the crown, which is how it is done here. At his side stands Cho'Rush the
+      Observer, who serves whoever wears it, and who will bow to you if you win.
+    overview: >-
+      The King and Cho'Rush fight as a team. Each move they finish fills a bar, and when it is full they launch a tag
+      team: a string of blows at one player after another. Interrupt Cho'Rush, because a stopped spell adds nothing to
+      the bar and leaves nothing behind. You can knock Cho'Rush out for a while, but it makes the King angry.
+    heroic_overview: >-
+      Cho'Rush uses two kinds of magic at a time, so two tag teams come mixed together, faster, and one blow longer
+      every time. Fewer finished spells mean a slower bar, so interrupt him without fail. Dispel Shadow Word: Pain
+      before a tag team, because the King's bleed doubles on that player and kills.
+    roles:
+      tank: >-
+        Keep the King away from totems and fire. Walk out of War Stomp. In a tag team, nobody can hold him, so just stay
+        alive.
+      healer: >-
+        Dispel Shadow Word: Pain before a tag team starts. Heal between its blows, because two in a row kill.
+      damage: >-
+        Interrupt every spell Cho'Rush casts, and kill his totems. Spread out for the tag team, and purge Bloodlust off
+        the King.
+    heroic_roles:
+      healer: >-
+        No Shadow Word: Pain may be left when the tag team starts, because the King's bleed then kills. Heal between the
+        blows.
+      damage: Interrupt every spell. The tag teams get longer each time, so kill the King before there are many of them.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Teamwork
+            spell: 218270
+            text: >-
+              The bar fills by a fifth each time either ogre finishes a move. A set-up spell you interrupt adds nothing.
+              When it is full, the tag team begins, and which one depends on what Cho'Rush was casting: shaman, mage or
+              priest.
+            heroic_text: >-
+              The bar fills by a fifth each time either ogre finishes a move. A set-up spell you interrupt adds nothing.
+              When it is full, the tag team begins. Cho'Rush now switches between two kinds of magic at a time, so two
+              tag teams are mixed together.
+          - name: Berserker Charge
+            spell: 218272
+            text: >-
+              He marks a random player, the tank included. Two seconds later he charges at them, and everyone else in
+              the lane takes heavy damage. If you are marked he spares you, so lead the lane away from the others.
+            heroic_text: >-
+              He marks a random player, the tank included. Two seconds later he charges at them, and everyone else in
+              the lane takes very heavy damage. If you are marked he spares you, so lead the lane away from the others.
+          - name: War Stomp
+            spell: 218274
+            text: >-
+              He raises his foot for three seconds, and a circle shows around him. A kick does not stop it. It deals
+              very heavy damage, the tank included. Everyone steps out.
+          - name: Mortal Strike
+            spell: 15708
+            tags: [tank, healer]
+            text: Every so often he strikes the tank hard and cuts the healing the tank takes for a few seconds.
+          - name: Bloodlust
+            spell: 218294
+            tags: [magic]
+            text: >-
+              If a tag team hits anyone at all, Cho'Rush casts Bloodlust on the King, who attacks much faster for
+              fifteen seconds. Purge it. If everyone dodges every blow, it never comes.
+          - name: Knocked Out
+            spell: 218295
+            text: >-
+              Cho'Rush has his own health. Bring him down and he lies there for fifteen seconds: no spells, and the bar
+              stands still. Then he gets up with full health, and the King hits harder for the rest of the fight, each
+              time you do it. Save it for when you need it.
+      - title: Cho'Rush's Set-Ups
+        abilities:
+          - name: Lightning Totem
+            spell: 218278
+            tags: [interrupt]
+            text: >-
+              Shaman. He sets a totem at a random player's feet. Every few seconds it strikes the nearest player for
+              light damage. Interrupt the spell or kill the totem, because it joins the tag team.
+            heroic_text: >-
+              Shaman. He sets a totem at a random player's feet. Every few seconds it strikes the nearest player for
+              moderate damage. Interrupt the spell or kill the totem, because it joins the tag team.
+          - name: Flamestrike
+            spell: 218279
+            tags: [interrupt]
+            text: >-
+              Mage. A circle under a random player deals heavy damage and leaves a burning patch: moderate damage every
+              second. It burns until the next tag team ends. Interrupt it, or place it at the edge and step out.
+            heroic_text: >-
+              Mage. A circle under a random player deals very heavy damage and leaves a burning patch: heavy damage
+              every second. It burns until the next tag team ends. Interrupt it, or place it at the edge and step out.
+          - name: "Shadow Word: Pain"
+            spell: 218280
+            tags: [interrupt, magic, healer]
+            text: >-
+              Priest. It deals moderate damage to a random player every three seconds and does not end by itself.
+              Interrupt it, or dispel it before the tag team starts, because then it bursts.
+      - title: Tag Teams
+        abilities:
+          - name: Five Blows
+            spell: 218270
+            text: >-
+              Both yell, and four seconds later five blows follow, a different player each time. Each deals very heavy
+              damage, so one hurts and two in a row kill. Spread out so nobody stands behind you, and step away from
+              each one. Totems and patches are used up at the end.
+            heroic_text: >-
+              Both yell, and four seconds later six blows follow, closer together, and one more blow every tag team
+              after. Each deals very heavy damage, so one hurts and two in a row kill. Spread out, and step away from
+              each one. Totems and patches are used up at the end.
+          - name: Thunder Stomp
+            spell: 218298
+            text: >-
+              Shaman. He leaps at one player after another, and a circle shows where they stood. Every totem has a
+              circle too, and after each stomp it jumps beside a random player. Run out of the big circle, and not into
+              a totem's.
+          - name: Burning Path
+            spell: 218299
+            text: >-
+              Mage. He charges down lanes through one player after another. Each time, fire falls under everyone, so
+              keep stepping. On the first charge and every second one after it, the old burning patches explode in wide
+              circles. Stay clear of them.
+          - name: No One Spared
+            spell: 218300
+            tags: [healer]
+            heroic_tags: [healer, deadly]
+            text: >-
+              Priest. He charges a player and cleaves everything behind them. The charged player takes only a bleed:
+              heavy damage in all over ten seconds. If they have Shadow Word: Pain, it bursts and hits everyone near
+              them. Stay out of the lane, and never behind the target.
+            heroic_text: >-
+              Priest. He charges a player and cleaves everything behind them. The charged player takes only a bleed:
+              very heavy damage in all over ten seconds. With Shadow Word: Pain on them the bleed doubles and kills, and
+              the Pain bursts on everyone near. Dispel it first.

@@ -1,0 +1,1392 @@
+# Dungeon Journal: Zul'Gurub (stage J4), the first raid page. Player-facing text for the journal window;
+# write_journal.py turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the
+# built scripts in modules/mod-dungeon-bosses/src/ZulGurub/ (2026-12-28: the boss_*_rework.cpp files and their
+# *Logic.h) and the spell data in source/npcs/zul_gurub/: the code wins over docs/dungeons/zul-gurub-rework.md. Hard
+# mode is left out. Target counts and health follow the raid's size (10 to 40); the text says so in words. Writing
+# rules: the write_journal.py docstring. Magnitudes (share of max health of the reference row,
+# write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: zul_gurub
+name: Zul'Gurub
+map: 309
+band: Raids
+levels: "60"
+heroic_level: 60
+story: >-
+  Zul'Gurub is the lost jungle capital of the Gurubashi trolls. The Atal'ai called Hakkar the Soulflayer, the Blood
+  God, into the city, and his priests bound five of the old animal gods so their power would feed him. Their high
+  priests now serve a master they hate, and death sets them free. Bring ten to forty players. In a bigger raid,
+  enemies have more health and most abilities pick more targets. Gahz'ranka and the Edge of Madness are optional
+  and must be called. Hakkar waits at the top of the city.
+
+bosses:
+  - key: jeklik
+    name: High Priestess Jeklik
+    creature: 14517
+    lore: >-
+      High priestess of Hir'eek, the bat god. She roosts on a ledge in her cave, with Bat Riders above her carrying
+      liquid fire. She calls on his wings when you come for her, and curses Hakkar's name as she dies.
+    overview: >-
+      Jeklik fights on the ground as a troll, then takes to the air as a bat, over and over. On the ground, interrupt
+      her and swap tanks. In the air you cannot reach her: dodge her dives and the riders' fire, and gather the bats.
+      Each flight has one more Dive and one more Bat Rider than the last, so end it early.
+    heroic_overview: >-
+      Jeklik fights on the ground as a troll, then flies as a bat for longer than on Normal. Her dives cross in pairs
+      and leave burning lanes behind. Each flight ends with her snatching a player into the air. Hurt her until she
+      lets go. Each flight has one more Dive and one more Bat Rider, so end it early.
+    roles:
+      tank: >-
+        Swap at 2 stacks of Drained. The free tank gathers the bats and drags them through burning fire. She lands on
+        the tank she left.
+      healer: >-
+        Have everyone healthy before she takes off. Do not be mid-cast when the Shriek ends. Dispel the Pain and the
+        fear, and put more healing on a Drained tank.
+      damage: >-
+        Interrupt Great Heal and Mind Flay every time. In the air, kill the bats before she lands and eats them.
+    heroic_roles:
+      damage: >-
+        Interrupt Great Heal and Mind Flay. In the air, kill the bats, then turn everything on her when she snatches a
+        player.
+    sections:
+      - title: On the Ground
+        abilities:
+          - name: Blood Leech
+            spell: 215416
+            tags: [tank]
+            text: >-
+              Her tank takes heavy damage, she heals a little, and the tank is Drained. Each stack cuts the healing they
+              receive by a quarter, up to 3 stacks. It cannot be dispelled. Swap tanks at 2 stacks so it can fade.
+          - name: Great Heal
+            spell: 215411
+            tags: [interrupt]
+            text: >-
+              A long cast that heals her. She tries it twice each time she is on the ground. Interrupt it, or the fight
+              runs on into a harder flight.
+          - name: Mind Flay
+            spell: 215412
+            tags: [interrupt]
+            text: >-
+              She channels at a random player, the tank included, and slows them. The full channel deals extreme damage.
+              Interrupt it at once. She tries it twice each time she is on the ground.
+          - name: "Shadow Word: Pain"
+            spell: 215413
+            tags: [magic]
+            text: >-
+              Several random players take heavy damage over its full length, and more of them in a bigger raid. Dispel
+              it. She casts it three times on each landing, so it builds up if nobody does.
+          - name: Psychic Scream
+            spell: 215414
+            tags: [magic]
+            text: >-
+              A cast bar runs and a circle appears around her. Everyone inside when it ends flees in fear, the tank
+              included. Step out, all of you, then go back in. It cannot be interrupted. Dispel anyone caught.
+      - title: In the Air
+        abilities:
+          - name: Deafening Shriek
+            spell: 215400
+            text: >-
+              She cannot be interrupted as she takes off. Everyone takes heavy damage. Anyone still casting or
+              channeling when the bar ends is also silenced for a few seconds. Stop casting before it does.
+          - name: Hunting Bats
+            spell: 215425
+            text: >-
+              Her Shriek calls a pack of bats, larger in a bigger raid. They chase random players until a tank gathers
+              them. Bats still alive when she lands fly to her and heal her. Drag them through Liquid Fire, which burns
+              them fast.
+          - name: Dive
+            spell: 215403
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              A lane marks her path through a random player, the tank included. After three seconds she dives along it.
+              Anyone in it takes very heavy damage and Weakened and is knocked down. Leave the lane sideways.
+            heroic_text: >-
+              Two lanes cross, each through a different player. Anyone in one takes extreme damage and Weakened and is
+              knocked down. The Sonic Boom right after it finishes them. Leave both lanes before she dives.
+          - name: Sonic Boom
+            spell: 215405
+            tags: [healer]
+            text: >-
+              One second after each Dive, everyone takes light damage. You cannot avoid it. Keep the raid healed between
+              dives.
+            heroic_text: >-
+              One second after each Dive, everyone takes moderate damage. You cannot avoid it. Top the raid up before
+              the next dive.
+          - name: Liquid Fire
+            spell: 215406
+            tags: [weakened]
+            text: >-
+              Bat Riders bomb the spots where random players stand. A circle shows each one. The bomb deals heavy damage
+              and Weakened, and the fire it leaves deals moderate damage every second. Some riders keep bombing, at a
+              slower pace, while she is on the ground. They cannot be attacked.
+            heroic_text: >-
+              Bat Riders bomb the spots where random players stand. A circle shows each one. The bomb deals heavy damage
+              and Weakened. Its fire deals moderate damage every second and burns far longer. Drop it at the edges.
+              Every rider keeps bombing, more slowly, while she is on the ground.
+          - name: Burning Wake
+            spell: 215421
+            heroic_only: true
+            text: >-
+              Every Dive leaves its whole lane on fire for a while. The fire deals moderate damage every second. The
+              lanes point in random directions, so stand near the walls to keep more of the fire out of the middle. Bats
+              burn in it too.
+          - name: Snatch
+            spell: 215419
+            heroic_only: true
+            tags: [deadly]
+            text: >-
+              After her last Dive she lifts a random player, the tank included, and drains them. The full hold deals
+              extreme damage and kills. She hovers low and can be hit. Turn all damage on her, and she drops them once
+              hurt enough. The held player can still attack and cast.
+          - name: Landing
+            spell: 215424
+            normal_only: true
+            tags: [tank]
+            text: >-
+              For the last seconds of a flight, a circle follows the tank she left. She lands there and does no damage
+              when she does. Gather at it so you can start on her right away.
+      - title: Enrage
+        abilities:
+          - name: Frenzy
+            spell: 215418
+            text: >-
+              Six minutes after her first landing she goes into a frenzy and deals several times her normal damage until
+              the raid is dead. Finish her before it.
+
+  - key: venoxis
+    name: High Priest Venoxis
+    creature: 14507
+    lore: >-
+      High priest of Hethiss, the snake god. He heals with holy light until the snake inside takes him, and he dies
+      glad to be rid of Hakkar. His shelf of rock is small, and poison fills it quickly.
+    overview: >-
+      The priest and the snake need opposite things. Until 30% health, his Venom stacks on you and his own Holy Nova
+      burns it away, but heals him for each player inside. Only the badly poisoned should use it. At 30% health he
+      turns into a snake, nothing of his cleans you any more, and it is a race. Reach it with little Venom and a
+      clear floor.
+    roles:
+      tank: >-
+        Hold him where the floor is clear. The other tank holds his cobras, and later the serpents, away from Holy
+        Nova so it does not heal them.
+      healer: >-
+        Remove poison all fight, worst first. Each cure takes 2 stacks. Save strong healing and mana for the snake,
+        when nothing else cleans the raid.
+      damage: >-
+        Kill the snakes, then him. Step out of Holy Nova unless you carry a lot of Venom. Purge Renew.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Venom
+            spell: 215500
+            tags: [poison]
+            text: >-
+              His spit, his clouds and his snakes' bites add stacks of this poison. Each stack deals light damage every
+              few seconds and never fades. Removing poison takes off 2 stacks at a time.
+          - name: Venom Spit
+            spell: 215501
+            text: >-
+              Every ten seconds he spits at several random players, the tank included, and more of them in a bigger
+              raid. Each takes moderate damage and 3 stacks of Venom, or a single stack once he is a snake.
+      - title: The Priest, until 30% health
+        abilities:
+          - name: Razzashi Cobras
+            spell: 215519
+            tags: [tank]
+            text: >-
+              Cobras join him at the start, more in a bigger raid. Their bites add Venom. The free tank holds them away
+              from Holy Nova, which would heal them. Kill them first.
+          - name: Holy Nova
+            spell: 215502
+            text: >-
+              A cast bar runs and a circle appears around him. Everyone inside takes moderate damage and loses all their
+              Venom. He heals more for each player inside. If you carry about 4 stacks or more, step in. If not, step
+              out, melee too. It cannot be interrupted.
+            heroic_text: >-
+              A cast bar runs and a circle appears around him. Everyone inside takes heavy damage and loses all their
+              Venom. He heals three times as much for each player inside, so send only the worst poisoned. It cannot be
+              interrupted.
+          - name: Poison Cloud
+            spell: 215507
+            text: >-
+              A circle appears near a random player, then fills with poison that stays for the fight. It deals light
+              damage and adds a stack of Venom every second. Step out, and burn the clouds away with Holy Fire.
+            heroic_text: >-
+              A circle appears near a random player, then fills with poison that stays for the fight. It deals light
+              damage and adds a stack of Venom every second. They come faster than on Normal, so aim every Holy Fire at
+              them.
+          - name: Holy Fire
+            spell: 215506
+            text: >-
+              A circle follows a random player, never the tank holding him, for five seconds. Then it stops, and fire
+              falls: heavy damage to anyone in it. The fire burns away every cloud it touches. Carry it onto the clouds,
+              then step out when it stops.
+          - name: Consecrated Ground
+            spell: 215514
+            heroic_only: true
+            text: >-
+              Where Holy Fire burns a cloud away, the ground glows for ten seconds. It deals moderate damage and removes
+              a stack of Venom every second. Step in for a moment to clean yourself without healing him.
+          - name: Renew
+            spell: 215509
+            tags: [magic]
+            text: He heals himself a little over time. Purge it.
+      - title: The Snake, from 30% health
+        abilities:
+          - name: Poison Nova
+            spell: 215512
+            tags: [healer]
+            text: >-
+              Everyone takes light damage and a stack of Venom, again and again. You cannot avoid it. Kill him before
+              the poison outgrows your healers.
+            heroic_text: >-
+              Everyone takes light damage and a stack of Venom, more often than on Normal. You cannot avoid it. Kill him
+              before the poison outgrows your healers.
+          - name: Caustic Fire
+            spell: 215513
+            tags: [healer]
+            text: >-
+              Without warning, a player other than his tank burns for very heavy damage in all. It cannot be dispelled.
+              When it ends, or if they die, a poison pool that never fades appears under them. If it is you, run to the
+              edge or onto an old pool.
+            heroic_text: >-
+              Without warning, players other than his tank burn for very heavy damage in all, more of them in a bigger
+              raid. It cannot be dispelled. When it ends, a pool that never fades appears under each. Run to the edge or
+              onto an old pool.
+          - name: Parasitic Serpents
+            spell: 215519
+            tags: [tank]
+            text: >-
+              Serpents join him every so often, more in a bigger raid, and their bites add Venom. The free tank gathers
+              them near him so they die to the same attacks.
+      - title: Endings
+        abilities:
+          - name: Venom Spill
+            spell: 215517
+            heroic_only: true
+            text: >-
+              A player who dies bursts into a Poison Cloud, and all their Venom jumps to everyone near. If someone
+              carries many stacks and is about to die, get away from them.
+          - name: Lost to Hethiss
+            spell: 215518
+            text: >-
+              Six and a half minutes in, he deals several times his normal damage until the raid is dead. Finish him
+              before it.
+
+  - key: marli
+    name: High Priestess Mar'li
+    creature: 14510
+    lore: >-
+      High priestess of Shadra, the spider god, and called the Venom Queen. A field of spider eggs lies beside her.
+      When she is beaten, she blesses the raid that freed her.
+    overview: >-
+      Every so often Mar'li becomes a spider and wraps several players in cocoons. Her young hatch, latch on and drag
+      them toward the nest. Cut your friends out fast, because each spider that feeds long enough grows up. She turns
+      back into a troll once the last cocoon is open.
+    heroic_overview: >-
+      Every so often Mar'li becomes a spider and wraps several players in cocoons. Her young drag them to the nest and
+      Mar'li feeds on one herself. Freed players carry eggs out with them. Between wraps, a mixed wave of spiders needs
+      killing in the right places. No cocoon may reach the nest.
+    roles:
+      tank: >-
+        One tank holds the spider. The other gathers the young, then takes her when she turns back, so the armor loss
+        can fade. If that tank is wrapped, cut them out first.
+      healer: >-
+        Wrapped players can be healed. Heal them while they are fed on. Remove Poison Bolt Volley, and keep ahead of
+        the spider's tank.
+      damage: >-
+        Break the cocoons, then kill the young before they grow. Interrupt Drain Life and Enlarge. Keep apart while
+        she is a spider.
+    heroic_roles:
+      healer: >-
+        Heal wrapped players, first the one she feeds on. Remove Brood Venom and Poison Bolt Volley at once.
+      damage: >-
+        Open the cocoon she feeds on first. Kill Webbers at the nest, shoot Bursters on the way in, and interrupt
+        every web cast, Drain Life and Enlarge.
+    sections:
+      - title: The Wrap
+        abilities:
+          - name: Silk Wrap
+            spell: 215600
+            text: >-
+              She wraps several players, more in a bigger raid and never more than one tank. They can do nothing until
+              the raid destroys their cocoon. She stays a spider while any cocoon stands.
+          - name: Hungry Brood
+            spell: 215609
+            tags: [deadly]
+            text: >-
+              Spiders hatch, latch on to the cocoons and drag them toward the nest. Each bites for light damage every
+              second, enough to kill in the end. A taunt pulls one off for a while. Stuns, roots, slows and fear hold
+              them. Each wrap brings one more.
+            heroic_text: >-
+              More spiders hatch, drag faster and bite harder: light damage every second from each, enough to kill in
+              the end. A taunt pulls one off for a while. Stuns, roots, slows and fear hold them. Each wrap brings one
+              more.
+          - name: Full Grown
+            spell: 215612
+            tags: [tank]
+            text: >-
+              A spider that feeds for about twenty seconds grows up. It heals to three times its health, hits twice as
+              hard and faster, and turns on the raid. The free tank must pick it up. Kill the young before that.
+            heroic_text: >-
+              A spider that feeds for about fifteen seconds grows up. It heals to three times its health, hits twice as
+              hard and faster, and turns on the raid. The free tank must pick it up. Kill the young before that.
+          - name: To the Nest
+            spell: 215614
+            heroic_only: true
+            tags: [deadly]
+            text: >-
+              If a cocoon is dragged all the way to the eggs, the player inside dies and grown spiders hatch, more in a
+              bigger raid. Free the player closest to the nest first.
+          - name: The Mother Feeds
+            spell: 215622
+            heroic_only: true
+            tags: [deadly]
+            text: >-
+              A few seconds after the wrap she bites her tank for 3 stacks of Corrosive Poison, then leaves to feed on a
+              cocoon. The player inside takes moderate damage every second and dies within seconds, and she heals. She
+              cannot be taunted. Open that cocoon first.
+          - name: Egg Carrier
+            spell: 215615
+            heroic_only: true
+            text: >-
+              A wrapped player gathers eggs for as long as they are inside. Eight seconds after you are cut out, the
+              eggs hatch where you stand. Run to the free tank so the hatchlings are gathered before they reach the
+              other cocoons.
+      - title: Mar'li the Spider
+        abilities:
+          - name: Corrosive Poison
+            spell: 215605
+            tags: [tank]
+            text: >-
+              Every few seconds she poisons her tank for moderate damage over time and cuts their armor, up to 5 stacks.
+              It cannot be removed. The other tank takes her when she turns back.
+          - name: Poison Shock
+            spell: 215606
+            text: >-
+              A circle follows a random player, the tank included, for three seconds. Then they and everyone in it take
+              moderate damage. Keep apart, and if it is on you, stay clear of others.
+          - name: Web Spray
+            spell: 215607
+            text: >-
+              Lanes mark the floor toward random players, then fill with web, more of them in a bigger raid. The web
+              does no damage, but you crawl in it and her young do not. Leave the lane before it lands and go round.
+      - title: Mar'li the Troll
+        abilities:
+          - name: Drain Life
+            spell: 215602
+            tags: [interrupt]
+            text: >-
+              She channels at a random player, the tank included, and heals herself. The full channel deals extreme
+              damage. Interrupt it at once.
+          - name: Enlarge
+            spell: 215604
+            tags: [interrupt, magic]
+            text: >-
+              She casts on one of her living young to make it hit half again as hard. Interrupt it, or purge it from the
+              spider.
+          - name: Poison Bolt Volley
+            spell: 215601
+            tags: [poison]
+            text: >-
+              Everyone takes moderate damage at once, then moderate damage over ten seconds. Remove the poison, from the
+              weakest first.
+      - title: The Mixed Wave
+        heroic_only: true
+        abilities:
+          - name: Webbers
+            spell: 215620
+            tags: [interrupt]
+            text: >-
+              They stay at the nest. One pulls a random player who is not a tank to it, then wraps them in a new cocoon.
+              Interrupt the pull or the wrap. Send players to the nest to kill them.
+          - name: Bursters
+            spell: 215617
+            text: >-
+              They walk slowly toward the largest group and burst there for heavy damage and Brood Venom. Tanks cannot
+              hold them. Killed on the way, they still burst, in a smaller circle, so shoot them from range.
+          - name: Leapers
+            spell: 215619
+            text: >-
+              They leap at random players at range, egg carriers first, for moderate damage and Brood Venom. Tanks
+              cannot hold them, but roots do. Kill them quickly.
+          - name: Brood Venom
+            spell: 215616
+            tags: [poison]
+            text: >-
+              Bursters and Leapers leave this poison. It deals heavy damage in all over a few seconds. A new one starts
+              it again. Remove it at once.
+      - title: Enrage
+        abilities:
+          - name: The Brood Wakes
+            spell: 215613
+            text: >-
+              Six and a half minutes in, every egg on the field hatches and she deals several times her normal damage.
+              Finish her before it.
+
+  - key: thekal
+    name: High Priest Thekal
+    creature: 14509
+    covers: [11347, 11348]
+    lore: >-
+      High priest of Shirvallah, the tiger god. He fights beside his zealots, Lor'Khan and Zath, and the three swore
+      that none of them stays dead while another stands. Only his death ends Hakkar's hold on him.
+    overview: >-
+      Thekal, Lor'Khan and Zath must fall within ten seconds of each other, or the fallen rise again and all three
+      grow stronger for good. Bring them down evenly. One after another they are blessed and use a strong move. When
+      all three are down, Thekal returns alone as a tiger who leaps, punches and calls Guardians.
+    heroic_overview: >-
+      Thekal, Lor'Khan and Zath must fall within ten seconds of each other. A blessing also lifts the blessed one to
+      the highest health of the three, so keep them even. The tiger then calls the zealots' spirits for their moves,
+      and his claws leave wounds that never close. Save strength for the end.
+    roles:
+      tank: >-
+        One tank takes Thekal, one Zath. Lor'Khan stands still and cannot be tanked. Later, stand with your back to a
+        wall for Force Punch while the free tank takes the Guardians.
+      healer: >-
+        Dispel Silence. Thekal's tank is hard to heal after Mortal Cleave, and so is anyone hit by Bladestorm. Expect
+        raid damage from the Roar.
+      damage: >-
+        Keep the three even and finish them together. Save interrupts for Great Heal and the Prayer. Purge the
+        Blessing.
+    heroic_roles:
+      tank: >-
+        One tank takes Thekal, one Zath. Later, trade the tiger and the Guardians after every second Maul, because his
+        Lacerate never fades. Keep a wall behind you for Force Punch.
+      healer: >-
+        Dispel Silence. Heal Bladestorm's bleeds and the wounds of Lacerate, which only grow. The Prayer now hurts the
+        whole raid while it lasts.
+    sections:
+      - title: The Oath
+        abilities:
+          - name: Blood Oath
+            spell: 215700
+            text: >-
+              One who falls lies dead for ten seconds. If the other two are not down by then, it rises at half health
+              and all three deal more damage for the rest of the fight, the tiger too. Finish them together.
+            heroic_text: >-
+              One who falls lies dead for ten seconds. If the other two are not down by then, it rises at full health
+              and all three deal more damage for the rest of the fight, the tiger too. Finish them together.
+          - name: Oathbound Fury
+            spell: 215701
+            tags: [tank]
+            text: >-
+              While one lies dead, the others hit half again as hard and faster. Have cooldowns ready for the last
+              seconds.
+            heroic_text: >-
+              While one lies dead, the others hit half again as hard and faster, and harder still every second. Have
+              cooldowns ready for the last seconds.
+          - name: Blessing of Shirvallah
+            spell: 215702
+            tags: [magic]
+            text: >-
+              Every fifteen seconds Thekal, Lor'Khan or Zath, in turn, is blessed with haste and uses a strong move.
+              Purge it to remove the haste. The move still comes. A dead one passes the turn on.
+            heroic_text: >-
+              Every fifteen seconds one of them, in turn, is blessed with haste, rises to the highest health of the
+              three and uses a strong move. Purge it to remove the haste. Keep their health even so the lift is small.
+      - title: Thekal
+        abilities:
+          - name: Bladestorm
+            spell: 215704
+            tags: [deadly]
+            text: >-
+              Blessed, he leaves his tank and spins after random players for eight seconds. Anyone in the circle around
+              him takes heavy damage every second and is harder to heal. A few seconds kill. Run from him, melee too.
+            heroic_text: >-
+              Blessed, he walks slowly toward the farthest player and spins. His circle grows every second. Inside, you
+              take heavy damage every second and a bleed that stacks. A few seconds kill. Let someone far away lead him
+              off.
+          - name: Mortal Cleave
+            spell: 215716
+            tags: [tank]
+            text: >-
+              His tank takes heavy damage, and healing on them is halved for a few seconds. Use a cooldown if you are
+              low.
+          - name: Silence
+            spell: 215717
+            tags: [magic]
+            text: He silences a random player for six seconds. Dispel it, from healers first.
+      - title: Zealot Lor'Khan
+        abilities:
+          - name: Great Heal
+            spell: 215715
+            tags: [interrupt]
+            text: >-
+              A long cast that heals the weakest of the three. Interrupt it every time, or you lose the even health you
+              worked for.
+          - name: Prayer of Healing
+            spell: 215708
+            tags: [interrupt]
+            text: >-
+              Blessed, he starts a long cast behind a shield. It heals all three for a lot. He cannot be interrupted
+              until you break the shield. Turn everything on him, then interrupt.
+            heroic_text: >-
+              Blessed, he starts a long cast that heals all three for a lot. He cannot be interrupted until you break
+              his Lightning Shield. Until then he also smites several players over and over for moderate damage.
+          - name: Lightning Shield
+            spell: 215711
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              The shield on his Prayer strikes everyone for moderate damage when it is half gone, and again when it
+              breaks. Break it anyway. Have the raid healthy first.
+          - name: Smite
+            spell: 215713
+            text: >-
+              He smites random players for moderate damage, one after another. Do not spend an interrupt here. Keep it
+              for Great Heal.
+      - title: Zealot Zath
+        abilities:
+          - name: Shadowstrike
+            spell: 215722
+            heroic_tags: [deadly]
+            text: >-
+              Blessed, he strikes three times. Each time he steps behind a random player, the tank included, and cuts
+              through them and everyone in a cone in front of them for very heavy damage. The cone turns with you. Face
+              away from the raid at once.
+            heroic_text: >-
+              Three times, he and his shadows step behind several random players, more in a bigger raid. Each cut runs
+              on in a cone in front of its target for extreme damage. Two cones together kill. Spread out and face away
+              from everyone.
+          - name: Gouge and Blind
+            spell: 215718
+            tags: [tank]
+            text: >-
+              He stuns his tank or blinds a random player near him, for two seconds each. He keeps his target. He also
+              kicks a tank who is casting.
+      - title: The Tiger
+        abilities:
+          - name: Pounce
+            spell: 215726
+            text: >-
+              A circle marks a random player away from him. Two seconds later he lands on them. They and everyone in the
+              circle take heavy damage and are knocked down. Step away from the marked player.
+          - name: Force Punch
+            spell: 215730
+            text: >-
+              A short cast bar runs and a circle appears around him. Everyone in it takes heavy damage and is thrown
+              far. Melee step out. The tank stands with a wall behind. It cannot be interrupted.
+          - name: Roar of Shirvallah
+            spell: 215732
+            tags: [healer]
+            text: Everyone takes moderate damage. You cannot avoid it. Keep the raid healthy.
+          - name: Zulian Guardians
+            spell: 215735
+            tags: [tank]
+            text: >-
+              Tigers join him every thirty seconds, more in a bigger raid. The free tank gathers them. Kill them before
+              the next group arrives.
+            heroic_text: >-
+              Tigers join him every thirty seconds, more in a bigger raid. Each one often leaps at a random player's
+              spot. A small circle shows where. Inside, you take moderate damage and Lacerate. Step out, and kill them
+              quickly.
+          - name: Tiger's Blessing
+            spell: 215702
+            tags: [magic]
+            text: >-
+              Every so often he is blessed with haste and pounces three times in a row. Purge the haste, and stay spread
+              until the third leap.
+          - name: The Oath Calls
+            spell: 215739
+            heroic_only: true
+            tags: [interrupt]
+            text: >-
+              Between his own blessings, the spirits of the zealots rise in turn. Lor'Khan prays to heal the tiger and
+              smites the raid. He has no shield now, so interrupt him. Zath strikes with Shadowstrike. The spirits
+              cannot be hurt.
+          - name: Lacerate
+            spell: 215733
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              Pounce, Maul and the Guardians' leaps each leave a wound that deals light damage every few seconds. It
+              stacks, and nothing removes it for the rest of the fight. Dodge what you can.
+          - name: Maul
+            spell: 215734
+            heroic_only: true
+            tags: [tank]
+            text: >-
+              He claws his tank and adds a stack of Lacerate. After every second Maul the tanks trade him and the
+              Guardians, to share the wounds.
+          - name: Frenzy and Enrage
+            spell: 215737
+            tags: [tank]
+            text: >-
+              Every thirty seconds he attacks faster for a while. An ability that soothes an enraged beast ends it. At
+              20% health he also deals half again as much damage until he dies. Save cooldowns for that.
+          - name: Lost to the Tiger
+            spell: 215738
+            text: >-
+              Seven and a half minutes in, he deals several times his normal damage until the raid is dead. Finish him
+              before it.
+
+  - key: arlokk
+    name: High Priestess Arlokk
+    creature: 14515
+    lore: >-
+      High priestess of Bethekk, the panther god. She is not there when you arrive. Ring the Gong of Bethekk and she
+      comes with her pack, marks someone for it, and hunts from the shadows. Her death frees her.
+    overview: >-
+      Arlokk marks a player for her pack. For thirty seconds she fights in the open while unseen prowlers creep up on
+      the Mark, so ring them with players. Then she vanishes, and you have fifteen seconds to find her. Finding her
+      shows which strike she is about to land on the Mark: stand with them, leave them or clear a lane.
+    heroic_overview: >-
+      Arlokk marks a player for her pack, leaps at them herself, and her dead prowlers burst. Then she vanishes, and
+      shadow copies hide with her. Each copy sends a killing lane through the Mark. Find them all to see the lanes,
+      answer her own strike too, and let the Mark pick a spot where the lanes cross empty floor.
+    roles:
+      tank: >-
+        Swap when she gouges the tank holding her. Search like everyone else when she vanishes, and pick her up when
+        she leaps back out at the Mark.
+      healer: >-
+        Watch the Mark most of all. Dispel the Pain on her tank and support them after Gouge, when their armor is
+        down.
+      damage: >-
+        Stand around the Mark and catch prowlers, and kill any you see. When she vanishes, spread out and search every
+        corner.
+    sections:
+      - title: In the Open
+        abilities:
+          - name: Mark of Arlokk
+            spell: 215800
+            text: >-
+              She names a player, never the tank holding her, and her pack hunts them until the next Mark. A large raid
+              has two Marks. If it is you, stay behind the melee, let others ring you, and do not wander off.
+          - name: Zulian Prowlers
+            spell: 215813
+            heroic_tags: [deadly]
+            text: >-
+              They creep in one by one, unseen until a player is right next to them. One that reaches the Mark unseen
+              deals heavy damage. A seen one only bites for light damage. Ring the Mark and kill what you catch. Slows,
+              roots and stuns hold them.
+            heroic_text: >-
+              They creep in one by one, unseen until a player is right next to them. One that reaches the Mark unseen
+              deals extreme damage and kills. A seen one only bites. Ring the Mark and kill what you catch. Slows, roots
+              and stuns hold them.
+          - name: Growing Pack
+            spell: 215803
+            text: >-
+              Each cycle brings one more prowler than the last. Those you leave alive keep coming during the hunt. Clear
+              them before she vanishes.
+          - name: Gouge
+            spell: 215811
+            tags: [tank]
+            text: >-
+              Halfway through her time in the open she stuns her tank for two seconds and halves their armor for thirty.
+              The other tank takes her at once.
+          - name: "Shadow Word: Pain"
+            spell: 24212
+            tags: [magic]
+            text: She keeps this on her tank and hurts them over time. Dispel it.
+          - name: Leap to the Mark
+            spell: 215819
+            heroic_only: true
+            text: >-
+              Twice a cycle she leaves her tank and leaps at the Mark. A circle on the Mark shows it. Everyone in it but
+              the Mark takes very heavy damage and a bleed. Open the ring, let her land, and close it again.
+          - name: Shadow Burst
+            spell: 215823
+            heroic_only: true
+            text: >-
+              A prowler that dies swells and bursts two seconds later in a small circle for heavy damage. Step off the
+              body, but keep the way to the Mark closed. The Mark must step away too.
+      - title: The Hunt
+        abilities:
+          - name: Vanish
+            spell: 215802
+            text: >-
+              She vanishes and hides far from the Mark. Walk close to her and the whole raid sees her, can hit her and
+              sees her strike marked on the ground. It lands fifteen seconds after she vanished, found or not. Spread
+              out and search. The Mark stays put.
+          - name: Ravage
+            spell: 215804
+            tags: [deadly]
+            text: >-
+              A huge hit on the Mark, shared by everyone in the circle around them. With the whole raid inside, each
+              takes moderate damage. With only a few, it kills them. Everyone stands with the Mark. If there are two
+              Marks, split evenly.
+            heroic_text: >-
+              A huge hit on the Mark, shared by everyone in the circle around them. With only a few inside, it kills
+              them. The copies' lanes cross at the Mark at the same moment and kill anyone in them but a Mark. Stand
+              inside the circle but between the lanes, not on top of the Mark. If there are two Marks, split evenly.
+          - name: Scatter the Herd
+            spell: 215805
+            heroic_tags: [deadly]
+            text: >-
+              A circle on the Mark. The Mark takes heavy damage and everyone else in it very heavy damage. Get away from
+              the Mark.
+            heroic_text: >-
+              A circle on the Mark. The Mark takes heavy damage. Everyone else in it takes extreme damage and dies. Get
+              away from the Mark.
+          - name: Pounce
+            spell: 215806
+            heroic_tags: [deadly]
+            text: >-
+              She leaps along a lane from her hiding place through the Mark and a little past. The Mark takes heavy
+              damage and everyone else in the lane very heavy damage. The lane stops turning two seconds before. Leave
+              it sideways.
+            heroic_text: >-
+              She leaps along a lane from her hiding place through the Mark and a little past. The Mark takes heavy
+              damage. Everyone else in the lane takes extreme damage and dies. The lane stops turning two seconds
+              before.
+          - name: Shadow Pounce
+            spell: 215817
+            heroic_only: true
+            tags: [deadly]
+            text: >-
+              Shadow copies hide with her, more in a bigger raid. Each sends a lane through a Mark to the far wall.
+              Everyone in it but a Mark takes extreme damage and dies. You only see the lane of a copy you found, so
+              find them all. Then stand between the lanes.
+          - name: The Gongs
+            spell: 215815
+            text: >-
+              Click either gong during the fight and everything hidden is seen for five seconds, Arlokk included. It
+              shows where she is but not her strike, so still run up to her. Each gong can be rung once every two
+              minutes. Save one for a hunt that goes badly.
+      - title: Enrage
+        abilities:
+          - name: Bethekk's Impatience
+            spell: 215816
+            text: >-
+              Six and a half minutes in, she deals several times her normal damage until the raid is dead. Finish her
+              before it.
+
+  - key: mandokir
+    name: Bloodlord Mandokir
+    creature: 11382
+    covers: [14988]
+    lore: >-
+      Hakkar's warlord watches from a high ledge on his raptor, Ohgan. Kill the Vilebranch Speaker below and he rides
+      down to fight. Every kill makes him stronger, and when he shouts "Ding!", Jin'do shouts "Grats!" from across
+      the city. The spirits chained around the plaza help those he strikes down.
+    overview: >-
+      Mandokir gains levels. Time, deaths and every hit you could have dodged give him experience. Each level makes him
+      stronger for good, and some teach him a new attack. Play cleanly and he falls near level five. At level eight he
+      deals several times his damage, and the raid soon dies. Stop attacking when he watches you.
+    heroic_overview: >-
+      Mandokir gains levels faster, and every mistake pays him double. He never stops leveling, and his later levels
+      teach him still more. His own people run in to be his tribute, so kill them first. If you die, you must run
+      as a ghost to a chained spirit to come back.
+    roles:
+      tank: >-
+        One tank takes him, one Ohgan. When a tank is watched, the other taunts. His hits grow with every level, so
+        plan your cooldowns for the end.
+      healer: >-
+        Heal the player marked for Execute above half health at once. When a healer is watched, the others cover them.
+      damage: >-
+        Stop attacking and casting while he watches you, but keep moving. Leave the Whirlwind, and point the Charge away
+        from others.
+    heroic_roles:
+      damage: >-
+        Kill the Tributes before they reach him. Stop attacking and casting while he watches you, but keep moving. Leave
+        the Whirlwind, and point the Charge away from others.
+    sections:
+      - title: "Ding!"
+        abilities:
+          - name: Level Up
+            spell: 215903
+            tags: [healer]
+            text: >-
+              He gains a level about every minute, sooner for each mistake. Each one makes him and Ohgan deal more
+              damage for good and hits everyone for moderate damage, growing with his level. His power bar shows how
+              close the next one is. Dodge everything you can.
+            heroic_text: >-
+              He gains a level about every forty-five seconds, sooner for each mistake. Each one adds more damage than
+              on Normal, for good, and deals moderate damage to everyone, growing with his level. There is no last
+              level.
+          - name: Full Strength
+            spell: 215918
+            normal_only: true
+            text: >-
+              At level eight he deals several times his damage and the raid dies. That takes seven minutes if you make
+              no mistakes, and less if you do.
+          - name: Chained Spirits
+            spell: 215925
+            normal_only: true
+            text: >-
+              Ten spirits stand chained around the plaza. When a player dies, the nearest one flies over and brings them
+              back at full health a few seconds later. Do not release, or it cannot reach you. Then it is gone. The
+              death still pays Mandokir. With no spirit left, the dead stay dead.
+          - name: The Spirit Run
+            spell: 215923
+            heroic_only: true
+            text: >-
+              If you die, you become a ghost at the entrance to the plaza. Run to one of the ten chained spirits within
+              a minute. It is used up and you return at full health. Red evil spirits on the way stun you, so go round
+              them. With no spirit left, dead is dead.
+          - name: Tributes
+            spell: 215927
+            heroic_only: true
+            text: >-
+              Every forty-five seconds his trolls run in from the edges to kneel to him, more in a bigger raid. He
+              beheads each one that reaches him and gains experience. Kill them first. Slows, roots and stuns hold them.
+      - title: From the Start
+        abilities:
+          - name: Threatening Gaze
+            spell: 215907
+            tags: [deadly]
+            text: >-
+              He watches one or more random players, tanks included. A few seconds later, and for six seconds, do not
+              attack, cast or taunt. Stop your auto attack too. Act, and he leaps on you for extreme damage, which kills
+              from level four, and gains experience. You may move.
+            heroic_text: >-
+              He watches one or more random players, tanks included. A few seconds later, and for six seconds, do not
+              attack, cast or taunt. Stop your auto attack too. Act, and he kills you and gains a lot of experience. You
+              may move. From level six he watches twice as many.
+          - name: Warlord's Shout
+            spell: 215905
+            tags: [healer]
+            text: >-
+              Every twenty seconds everyone takes moderate damage, and more with each level. You cannot avoid it. Often
+              it comes just before he marks a player for Execute, so heal quickly.
+          - name: Mortal Strike
+            spell: 16856
+            tags: [tank]
+            text: >-
+              He strikes his tank and halves the healing they receive for a few seconds. Use a cooldown at high levels.
+          - name: Ohgan
+            spell: 24317
+            tags: [tank]
+            text: >-
+              The other tank holds his raptor, which tears their armor and grows with him. You may kill Ohgan to be rid
+              of his leaps, but Mandokir then rages for twenty seconds. Save tank cooldowns for that.
+          - name: Raptor's Leap
+            spell: 215920
+            text: >-
+              Ohgan leaps at a random player's spot. A circle shows where. Everyone in it takes heavy damage, more with
+              each level, and pays Mandokir experience. Step out.
+            heroic_text: >-
+              Ohgan leaps at a random player's spot. A circle shows where. Everyone in it takes heavy damage, more with
+              each level, and bleeds for moderate damage in all. If you die while bleeding, Mandokir gains double. Step
+              out.
+      - title: Learned with Levels
+        abilities:
+          - name: Whirlwind (level two)
+            spell: 215910
+            tags: [deadly]
+            text: >-
+              After a short windup he spins in place for four seconds. Everyone in the circle around him takes heavy
+              damage every second, and a full spin kills. Melee and the tank step out, then return.
+          - name: Charge (level three)
+            spell: 215913
+            tags: [deadly]
+            text: >-
+              A lane runs from him to the farthest player, then he charges down it. Everyone in it takes very heavy
+              damage and is knocked down. If you are the farthest, stand where the lane misses the raid. From level five
+              he spins where he lands and kills those he knocked down there, so leave the lane at once.
+            heroic_text: >-
+              A lane runs from him to the farthest player. Everyone in it takes very heavy damage, more with each level,
+              and is knocked down. Keep it off the raid. From level five he spins where he lands and kills those he
+              knocked down there. From level seven he charges twice. From level eight the lane alone kills.
+          - name: Execute (level four)
+            spell: 215916
+            tags: [healer, deadly]
+            text: >-
+              He marks the player with the least health. Four seconds later he kills them if they are below 50% health.
+              Heal them above it at once. If you are marked, heal yourself too. Taking less damage does not help, but
+              immunity such as Divine Shield does.
+            heroic_text: >-
+              He marks the player with the least health. Four seconds later he kills them if they are below 50% health.
+              Heal them above it at once. Only healing or immunity helps, not taking less damage. From level eight he
+              marks several players in a larger raid, so split your healers.
+
+  - key: gahzranka
+    name: Gahz'ranka
+    creature: 15114
+    kind: optional
+    lore: >-
+      A great hydra of the river below the city, and no servant of Hakkar. Nat Pagle found how to call it: load a
+      Mudskunk Lure with five Zulian Mudskunks and cast it from Pagle's Pointe.
+    overview: >-
+      The tide rises and falls over the shore once a minute. Standing in water leaves you Drenched, and his cold
+      freezes the Drenched solid. Walk up the shore as the water rises and be dry at the back when Cold Snap lands. The
+      puddles his geysers leave there never dry, so place them at the edges.
+    heroic_overview: >-
+      The tide now covers the whole shore, and keeps a little more of it each time. When it is high, the only dry
+      ground is the ice his Frost Breath makes. Aim it over the water, cross onto the ice before the back floods, and
+      stay on it until Cold Snap has landed.
+    roles:
+      tank: >-
+        Walk him up the shore ahead of the water, face him away from the raid, and be dry for every Frost Breath. Swap
+        after each one, while the last tank's Frostbite fades.
+      healer: >-
+        Dispel Frozen players first. Have the raid healthy for Slam and Cold Snap, and stay dry yourself.
+      damage: >-
+        Stay dry and out of his front. Break the ice around Frozen players. Stand near the edges of the back ground when
+        geysers come, then step out of the circle.
+    heroic_roles:
+      tank: >-
+        For the second Frost Breath of each tide, stand on dry ground at the back and face him down the shore, so the
+        ice lies over the water. Swap after each Breath.
+      damage: >-
+        Stay dry and out of his front. Break the ice around Frozen players at once. Step out of geysers, but never off
+        the ice at high tide.
+    sections:
+      - title: The Tide
+        abilities:
+          - name: Rising Tide
+            spell: 215971
+            text: >-
+              For the first twenty seconds the whole shore is dry. Then the water covers the lower ground, then the
+              middle. Only the back stays dry until the tide falls. Water slows you and leaves you Drenched. Move up
+              before it comes.
+            heroic_text: >-
+              The water covers the lower ground, the middle, and then the back too. After that only ice is dry. Water
+              slows you and leaves you Drenched. After each tide, a strip of the lower shore stays under water for good.
+          - name: Drenched
+            spell: 215970
+            text: >-
+              You are Drenched while you stand in water and for eight seconds after. It does nothing alone, but any cold
+              of his that hits you then freezes you. Leave the water in good time before Cold Snap.
+          - name: Frozen
+            spell: 215972
+            tags: [magic]
+            heroic_tags: [magic, deadly]
+            text: >-
+              Ice holds you for ten seconds and deals heavy damage in all. Dispel it, or break the ice block around the
+              player.
+            heroic_text: >-
+              Ice holds you until someone frees you and deals light damage every second, enough to kill within ten.
+              Dispel it, or break the ice block around the player at once.
+          - name: Undertow
+            spell: 215986
+            heroic_only: true
+            text: >-
+              When the tide falls, everyone standing in water is dragged toward the lake. Stay on ice or dry ground
+              until it is gone.
+          - name: The Deep
+            spell: 215984
+            text: >-
+              Everything outside the marked shore is deep water. It deals light damage every second and leaves you
+              Drenched. Stay out there and you are pulled back to him.
+      - title: Attacks
+        abilities:
+          - name: Massive Geyser
+            spell: 215974
+            heroic_tags: [deadly]
+            text: >-
+              Circles appear where random players stand, more in a bigger raid, and do not follow you. Two seconds later
+              water bursts up: heavy damage, a long throw, and you are Drenched. Step out, above all just before Cold
+              Snap. Each leaves a puddle, and those at the back stay, so stand near the edges when they are due.
+            heroic_text: >-
+              Circles appear where random players stand, more than on Normal, and do not follow you. Two seconds later
+              water bursts up: heavy damage, a long throw, and you are Drenched. Two that overlap kill. The third of
+              each tide lands just before Cold Snap: step out, but stay on the ice. It leaves a hole in the ice.
+          - name: Cold Snap
+            spell: 215976
+            text: >-
+              At high tide a cast bar runs. When it ends, every Drenched player is Frozen. Dry players take moderate
+              damage. Be out of all water well before, because Drenched lasts eight seconds. It cannot be interrupted.
+          - name: Frost Breath
+            spell: 215978
+            tags: [tank]
+            text: >-
+              A cast bar runs, then he breathes in a cone at his tank. Everyone in it takes heavy damage and is slowed.
+              The Drenched are Frozen. The tank also takes more frost damage for thirty seconds, so swap. Others stay
+              out of his front.
+            heroic_text: >-
+              A cast bar runs, then he breathes in a cone at his tank. Everyone in it takes very heavy damage and is
+              slowed. The Drenched are Frozen. The tank takes more frost damage for thirty seconds, so swap. Others stay
+              out of his front.
+          - name: Ice Floes
+            spell: 215979
+            heroic_only: true
+            text: >-
+              Frost Breath freezes the ground in its cone for twenty seconds. Ice counts as dry ground, even over
+              water. Cross onto it before the back floods, and keep to its middle.
+          - name: Slam
+            spell: 215983
+            tags: [healer]
+            text: >-
+              Everyone takes moderate damage and is pushed away from him. You cannot avoid it. Stand so that you land on
+              dry ground.
+            heroic_text: >-
+              Everyone takes heavy damage and is pushed away from him. The second Slam of each tide comes while you
+              stand on the ice, just before Cold Snap. Stand with ice behind you.
+          - name: Thrashing Frenzy
+            spell: 215987
+            text: >-
+              Six and a half minutes in, he deals several times his normal damage until the raid is dead. Finish him
+              before it.
+
+  - key: edge_of_madness
+    name: The Edge of Madness
+    creature: 15082
+    covers: [15083, 15084, 15085, 301473, 301474, 301475]
+    kind: optional
+    lore: >-
+      Four champions of the old Gurubashi, cast out and long dead: Gri'lek of the Iron Blood, Hazza'rah the
+      Dreamweaver, Renataki of the Thousand Blades and Wushoolay the Storm Witch. Their names stand on the terrace's
+      tablets. Light the brazier with Gurubashi Mojo Madness to call them back.
+    overview: >-
+      One body, one health bar, four champions. Every forty-five seconds the brazier flares and the next takes over:
+      Gri'lek, Hazza'rah, Renataki, Wushoolay, then Gri'lek again. Each new champion does nothing for three seconds.
+      Use the time to move into place. Only Wushoolay's clouds outlast her turn.
+    heroic_overview: >-
+      All four champions fight at once, each with its own health. Two of them close together hit much harder, so keep
+      them apart. Each death makes the rest stronger and leaves something of the dead behind. Choose together who
+      dies first.
+    roles:
+      tank: >-
+        Gri'lek cannot be tanked. Stay near him to take the swings meant for melee. Hold the others by the brazier.
+        Swap when Renataki gouges a tank.
+      healer: >-
+        Dispel the roots on Gri'lek's prey at once. Expect to fall asleep to Hazza'rah, so have the raid healthy
+        first.
+      damage: >-
+        Interrupt Chain Burn. Move out of the Tremor, keep apart for the blades, and wake sleepers when you are Lucid.
+    heroic_roles:
+      tank: >-
+        One tank takes Hazza'rah, one Renataki, far apart and away from the brazier, where Wushoolay stands. Trade
+        them when Renataki gouges.
+      damage: >-
+        Agree on a kill order. Interrupt Chain Burn. When Gri'lek hunts you, lead him away from the other champions
+        too.
+    sections:
+      - title: Gri'lek
+        abilities:
+          - name: Avatar
+            spell: 216042
+            heroic_tags: [deadly]
+            text: >-
+              He walks slowly after one random player, the tank included, for up to fifteen seconds, then picks another.
+              No taunt turns him. If he reaches you, you take extreme damage and are thrown. Run from him, away from the
+              raid.
+            heroic_text: >-
+              He walks slowly after one random player, the tank included, and then another, without a break. No taunt
+              turns him. If he reaches you, you die. Run from him, away from the raid and the other champions.
+          - name: Entangling Roots
+            spell: 216045
+            tags: [magic]
+            heroic_tags: [magic, deadly]
+            text: >-
+              Five seconds into each chase his prey is rooted until the chase ends. Dispel it at once, or he catches
+              them.
+          - name: Ground Tremor
+            spell: 216046
+            text: >-
+              A large circle appears around him. Two seconds later everyone in it takes heavy damage and is stunned.
+              Step out, melee and tanks too, then go back.
+          - name: Sweeping Strikes
+            spell: 216048
+            tags: [tank]
+            text: >-
+              Instead of hitting his prey, he swings at the two players nearest him. Tanks stay closest so nobody else
+              takes the blows.
+            heroic_text: >-
+              Instead of hitting his prey, he swings at the two players nearest him. The tanks are busy with the others,
+              so everyone keeps out of his reach.
+      - title: Hazza'rah
+        abilities:
+          - name: Sleep
+            spell: 216050
+            text: >-
+              A few players become Lucid, more in a bigger raid. Three seconds later everyone else falls asleep for up
+              to ten seconds. If you are Lucid, walk right up to sleepers to wake them, healers and the tank first.
+            heroic_text: >-
+              A few players become Lucid, more in a bigger raid. Three seconds later everyone else falls asleep and
+              stays asleep. If you are Lucid, walk right up to sleepers to wake them. Start with Gri'lek's prey and
+              anyone under a cloud.
+          - name: Nightmare Illusions
+            spell: 216052
+            text: >-
+              With each Sleep, nightmares rise at the terrace's edge and walk at the sleepers. One that reaches a
+              sleeper deals very heavy damage and fades. Lucid players kill them or wake their targets. With no sleepers
+              left, they fade.
+          - name: Chain Burn
+            spell: 216054
+            tags: [interrupt]
+            text: A cast that burns the mana of three players. Interrupt it.
+          - name: Earth Shock
+            spell: 24685
+            tags: [tank]
+            text: She shocks her tank with nature damage every few seconds. Keep them healed.
+      - title: Renataki
+        abilities:
+          - name: Thousand Blades
+            spell: 216056
+            text: >-
+              Many random players are marked, the tank included, and more in a bigger raid. Two seconds later each one,
+              and anyone close to them, takes heavy damage. Stand apart so nobody is hit twice.
+          - name: Ambush
+            spell: 216058
+            text: >-
+              He vanishes and marks a random player, never his tank. Three seconds later he lands on them. They and
+              everyone in the circle take heavy damage. If it is you, run from the others.
+            heroic_text: >-
+              He vanishes and marks a random player, never his tank. Three seconds later he lands on them. They and
+              everyone in the circle take very heavy damage. If it is you, run from the others.
+          - name: Gouge
+            spell: 216059
+            tags: [tank]
+            text: >-
+              As he lands, he stuns the tank who held him for two seconds. The other tank takes him.
+            heroic_text: >-
+              As he lands, he stuns the tank who held him for two seconds. The two tanks trade Renataki and Hazza'rah.
+      - title: Wushoolay
+        abilities:
+          - name: Lightning Cloud
+            spell: 216060
+            text: >-
+              Circles appear where random players stand, more in a bigger raid. Two seconds later clouds strike there,
+              moderate damage every second for thirty seconds. They stay into Gri'lek's turn. Drop them at the edges.
+            heroic_text: >-
+              Circles appear where random players stand, more in a bigger raid. Two seconds later clouds strike there,
+              heavy damage every second for thirty seconds. Drop them at the edges, and leave the prey a way to run.
+          - name: Forked Lightning
+            spell: 216062
+            text: >-
+              She turns to a random player, the tank included, and a cast bar runs. Then lightning fills a wide cone
+              toward them for heavy damage. It cannot be interrupted. Get out of the cone sideways.
+            heroic_text: >-
+              She turns to a random player, the tank included, and a cast bar runs. Then lightning fills a wide cone
+              toward them for very heavy damage. It cannot be interrupted. Get out of the cone sideways.
+          - name: Chain Lightning
+            spell: 216064
+            tags: [healer]
+            text: Every ten seconds everyone takes moderate damage. You cannot avoid it.
+      - title: Madness
+        abilities:
+          - name: Shared Madness
+            spell: 216065
+            heroic_only: true
+            tags: [tank]
+            text: >-
+              Two champions close to each other each deal half again as much damage. Keep Hazza'rah and Renataki apart
+              and clear of Wushoolay. Gri'lek's prey must lead him away from all of them.
+          - name: Madness
+            spell: 216066
+            heroic_only: true
+            text: >-
+              Each champion's death makes the others deal more damage. Something of the dead stays, too. After
+              Hazza'rah, Sleep and the nightmares go on. After Renataki, his blades do. After Wushoolay, the clouds do.
+          - name: Iron Blood
+            spell: 216067
+            heroic_only: true
+            text: >-
+              Gri'lek's death ends the chase, but the others then take a quarter less damage and each casts Ground
+              Tremor. Weigh that against how much his chase costs you.
+          - name: The Madness Complete
+            spell: 216068
+            text: >-
+              Just short of seven minutes in, the champions deal several times their normal damage until the raid is
+              dead. Finish them before it.
+
+  - key: jindo
+    name: Jin'do the Hexxer
+    creature: 11380
+    lore: >-
+      The greatest witch doctor of the Gurubashi, and a showman. He bids you step right up to die, then works through
+      his totems, his hexes and the shades of the dead as if they were tricks on a stage.
+    overview: >-
+      Jin'do puts on the same show every minute. Most of his tricks can only be seen by whoever carries the Delusions
+      of Jin'do, a curse that burns harder the longer you hold it. Pass it around so the right player sees: the one
+      near a Shade, the one at the wards, or the tank he turned into a frog.
+    heroic_overview: >-
+      The same show, with more hidden and more players waiting for the Delusions. Each Hex takes several players, and
+      only the curse frees them. The wards change places, and the trolls in the pit are unseen. The curse burns
+      faster too, so agree on the order before you pull.
+    roles:
+      tank: >-
+        Take him as soon as the other tank becomes a frog. If you are the frog, wait for the Delusions, then pass them
+        on.
+      healer: >-
+        Heal whoever carries the Delusions hardest of all. Be ready for the Shades and for the Blood Ritual on the
+        whole raid.
+      damage: >-
+        Follow the carrier. Kill the Shades they show and the one ward they attack. When you are sent to the pit, kill
+        the trolls fast.
+    heroic_roles:
+      damage: >-
+        Follow the carrier, in the pit too, where only they can show the trolls. Pass the Delusions from frog to frog
+        without waiting.
+    sections:
+      - title: The Curse
+        abilities:
+          - name: Delusions of Jin'do
+            spell: 216120
+            tags: [healer, deadly]
+            text: >-
+              The carrier sees what others cannot, but burns harder every second, until it kills. Use the item in your
+              bags on a nearby friend to pass it. The burn starts again, light, on them. It cannot be removed, and jumps
+              to someone near if you die. A big raid has two carriers. Keep a free bag slot, or you cannot take it.
+            heroic_text: >-
+              The carrier sees what others cannot, but burns much harder every second, and dies in about ten. Use the
+              item in your bags on a nearby friend to pass it. The burn starts again, light, on them. It cannot be
+              removed, and jumps to someone near if you die. A big raid has two carriers. Keep a free bag slot.
+          - name: Hex
+            spell: 216133
+            tags: [tank]
+            text: >-
+              Three times a show he turns his tank into a frog. The other tank takes him. Only the Delusions end it, so
+              pass them to the frog. It cannot be dispelled. A tank who already holds the Delusions is not turned.
+            heroic_text: >-
+              Three times a show he turns his tank and other random players into frogs, more in a bigger raid. Only the
+              Delusions free one. Free the tank first, then pass them from frog to frog. It cannot be dispelled. A tank
+              who already holds them is not turned.
+      - title: The Show
+        abilities:
+          - name: Shades of Jin'do
+            spell: 216125
+            text: >-
+              Unseen Shades rise around him and strike random players for moderate damage every two seconds until
+              killed. The carrier sees them. When the carrier stands close, everyone does. Walk up to each, and kill it.
+            heroic_text: >-
+              Twice as many unseen Shades rise and strike random players for moderate damage every two seconds until
+              killed. The carrier sees them. When the carrier stands close, everyone does. Walk up to each, and kill it.
+          - name: Powerful Healing Ward
+            spell: 216126
+            text: >-
+              Five wards rise. One heals him until it dies, and only the carrier sees it glow. The carrier attacks it
+              and the raid follows. A false ward swells when killed, then bursts in a circle for heavy damage. Leave the
+              false ones alone.
+            heroic_text: >-
+              Nine wards rise, and seconds later they change places. One heals him until it dies, and only the carrier
+              sees it glow. Wait for the switch, then follow the carrier. A false ward bursts when killed, for very
+              heavy damage in a circle.
+          - name: Volunteers
+            spell: 216134
+            text: >-
+              Several players, never a tank, are sent to the pit of sacrifice, more in a bigger raid. A troll waits for
+              each. Kill them, then run back. If you carry the Delusions there, nobody above can use them.
+            heroic_text: >-
+              Several players, never a tank, go to the pit, and so does a carrier who is not a tank. Nobody can see or
+              hurt the trolls until a carrier is close. It comes right after the second Hex, so the tank must pass the
+              curse on at once. If he still has it, one of you runs back to fetch it. Pass it among yourselves and kill
+              the trolls.
+          - name: Blood Ritual
+            spell: 216135
+            tags: [healer]
+            text: >-
+              While any troll in the pit lives, the whole raid takes light damage every second. Heal through it, and in
+              the pit, kill quickly.
+          - name: The Vanishing Act
+            spell: 216137
+            text: >-
+              At the end of each show he vanishes for ten seconds. Only the carrier sees him. If the carrier walks close
+              to him, everyone can see and attack him until he returns.
+          - name: Bag of Whammies
+            spell: 216138
+            tags: [deadly]
+            text: >-
+              While he is gone, three waves of circles appear where random players stand, more in a bigger raid. Two
+              seconds later each deals heavy damage and halves your damage for ten seconds. Every circle you stand in
+              hits you, and three at once kill. Spread out, and keep moving out.
+            heroic_text: >-
+              While he is gone, three waves of circles appear where random players stand, more than on Normal. Two
+              seconds later each deals very heavy damage and halves your damage for ten seconds. Every circle you stand
+              in hits you, and two at once kill. Spread out.
+      - title: Enrage
+        abilities:
+          - name: Brain Wash Totem
+            spell: 216140
+            text: >-
+              After five minutes a totem rises every twenty seconds. Each one turns more players against you, for good,
+              tanks and carriers last. The totems cannot be destroyed. Crowd control the turned players and finish
+              Jin'do.
+            heroic_text: >-
+              After five minutes a totem rises every fifteen seconds and turns more players against you than on Normal,
+              for good, tanks and carriers last. The totems cannot be destroyed. The raid is lost within a minute.
+              Finish him first.
+
+  - key: hakkar
+    name: Hakkar
+    creature: 14834
+    lore: >-
+      Hakkar the Soulflayer, the Blood God, is paid in blood and souls. The Atal'ai called him into Zul'Gurub, and the
+      priests you fought were bound to feed him. Poison in the blood is the one thing he cannot stomach.
+    overview: >-
+      Every minute Hakkar drinks from every player. Clean blood heals him and poisoned blood hurts him. Kill the Sons
+      of Hakkar to make pools of poison, dip into one just before he drinks, and step out again. The pools never go
+      away, so plan where they lie before the floor runs out.
+    heroic_overview: >-
+      Every minute Hakkar drinks from every player. Clean blood now heals him far more than poisoned blood hurts him.
+      More Sons come, so the floor fills faster, and he drinks any Son still alive. A corrupted player who touches a
+      pool ruins it. Keep your pools clean and plan where they lie.
+    roles:
+      tank: >-
+        Swap after every drink, and be poisoned for each one too. The free tank gathers the Sons and holds them on clean
+        floor where the next pools should lie, near the last ones.
+      healer: >-
+        Never remove Poisonous Blood. Expect steady damage before and during each drink. Corrupted players must stand
+        alone, so keep them in range and healed.
+      damage: >-
+        Kill the Sons where the tank holds them. Be poisoned for every drink. If corrupted, keep away from everyone.
+    heroic_roles:
+      damage: >-
+        Kill the Sons where the tank holds them, before he drinks. Be poisoned for every drink. If corrupted, keep away
+        from everyone and out of every pool until it ends.
+    sections:
+      - title: The Drink
+        abilities:
+          - name: Blood Siphon
+            spell: 216194
+            tags: [healer]
+            text: >-
+              Every minute he drinks from the whole raid for eight seconds. Everyone takes moderate damage in all, and
+              distance does not help. A poisoned player's blood damages him. A clean player's blood heals him. Be
+              poisoned when it starts.
+            heroic_text: >-
+              Every minute he drinks from the whole raid for eight seconds. Everyone takes moderate damage in all. A
+              poisoned player's blood damages him. A clean player's blood heals him three times as much. Nobody may be
+              clean.
+          - name: Pools of Poisoned Blood
+            spell: 216196
+            text: >-
+              A dead Son leaves a pool for the rest of the fight. It deals light damage every second and poisons you.
+              Step in a few seconds before the drink and leave as it begins. Do not stand in it at other times.
+          - name: Poisonous Blood
+            spell: 216195
+            text: >-
+              The poison from a pool. It lasts fifteen seconds after you leave and deals light damage every second. Do
+              not cure it. It is what hurts him when he drinks.
+          - name: The Pledge
+            spell: 216201
+            text: >-
+              Before each drink he whispers to some players and lends them a little damage. If you keep the buff when he
+              drinks, you gain a lot more for ten seconds, but he deals more damage for the rest of the fight. Cancel
+              the buff to refuse.
+          - name: Endless Thirst
+            spell: 216206
+            text: >-
+              His tenth drink, ten minutes in, never ends, and poison no longer hurts him. Finish him before it.
+      - title: Between Drinks
+        abilities:
+          - name: Sons of Hakkar
+            spell: 216197
+            tags: [tank]
+            text: >-
+              Two Sons climb onto the deck's edge each minute. The free tank picks them up. A Son standing in a pool
+              heals quickly, so kill each on clean floor, where you want the next pool.
+            heroic_text: >-
+              Three Sons climb onto the deck's edge each minute. The free tank picks them up. A Son in a pool heals
+              quickly, so kill each on clean floor. One still alive when he drinks is drunk dry, heals him and leaves no
+              pool.
+          - name: Corrupted Blood
+            spell: 216200
+            text: >-
+              Twice a minute several random players, tanks included, are corrupted, more in a bigger raid. It deals
+              heavy damage in all over twelve seconds and jumps to anyone close. Get away from others. Before a drink,
+              use a pool of your own. It cannot be dispelled.
+            heroic_text: >-
+              Twice a minute several random players, tanks included, are corrupted. It deals heavy damage in all, jumps
+              farther than on Normal, and each jump starts it again on both. Get far away. Wait on clean floor until it
+              ends, then dip.
+          - name: Black Pools
+            spell: 216196
+            heroic_only: true
+            text: >-
+              If a corrupted player touches a pool, it turns black for good. A black pool gives no poison and corrupts
+              whoever stands in it. Keep out of every pool until the corruption ends.
+          - name: Soul Flay
+            spell: 216204
+            tags: [tank]
+            text: >-
+              Every ten seconds his tank gains a stack and takes more damage from everything. It fades after thirty
+              seconds without a new one. The other tank takes him after each drink.
+          - name: Dread of the Blood God
+            spell: 216205
+            heroic_only: true
+            tags: [magic]
+            text: >-
+              Shortly before each drink everyone flees in fear for two seconds, the corrupted too. Fear immunity or a
+              quick dispel stops it. Stand apart and away from the pools and the edge beforehand.

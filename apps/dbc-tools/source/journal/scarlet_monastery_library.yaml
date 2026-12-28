@@ -1,0 +1,373 @@
+# Dungeon Journal: Scarlet Monastery, the Library (stage J4). Player-facing text for the journal window;
+# write_journal.py turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the
+# built scripts in modules/mod-dungeon-bosses/src/ScarletMonastery/ (2026-12-28: the boss .cpp files of
+# Loksey, Ambrose Kell, Hollis Grey and Doan,
+# and their *Logic.h) and the spells in source/npcs/scarlet_monastery/: the code wins over
+# docs/dungeons/scarlet-monastery-2-library.md. Hard mode is left out. Writing rules: the write_journal.py
+# docstring. Magnitudes (share of max health of the reference row, write_journal.MAGNITUDES): light 1-10%, moderate
+# 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: scarlet_monastery_library
+name: "Scarlet Monastery: Library"
+map: 189
+world_source: scarlet_monastery
+floors: [2]
+lfg_ids: [165, 315]
+zone_names: [Scarlet Monastery]
+band: Mid
+levels: "32-35"
+heroic_level: 60
+story: >-
+  The Scarlet Crusade took this monastery for its library. Houndmaster Loksey trains his dogs in the first halls. Past
+  him lie the relics the Crusade carried out of its purges, and a reading hall full of books nobody is allowed to read.
+  Lector Hollis Grey decides which ones those are. At the end, behind the last shelves, Arcanist Doan guards the texts
+  the Crusade fears most. He would rather burn the library down than let you have them.
+
+bosses:
+  - key: houndmaster_loksey
+    name: Houndmaster Loksey
+    creature: 3974
+    lore: >-
+      He breeds and trains the Crusade's tracking hounds, which can smell the undead through a stone wall. He runs them
+      with a whistle, and they do nothing without it.
+    overview: >-
+      Loksey's whistle commands come in a fixed order: Release, Mark, Heel. Release brings pups, Mark sends the hounds
+      leaping after a player, and Heel whips one dog into a frenzy. The fewer dogs are alive, the weaker his commands
+      get, so kill the dogs first and him last.
+    heroic_overview: >-
+      Loksey's whistle commands come in a fixed order: Release, Mark, Heel, Fetch. Interrupt Release, or twice as many
+      pups arrive. Two players run from every Mark. For Fetch, one player stands in the circle to catch the stick, or
+      every dog goes into a frenzy. The fewer dogs are alive, the weaker his commands get.
+    roles:
+      tank: Pick up the pups, which come for you first. Keep Loksey facing away from the group for Correction.
+      healer: Heal the tank through the dogs. He never marks you.
+      damage: >-
+        Kill the frenzied dog first, then the pups and hounds, then Loksey. When he marks you, run and keep running.
+    heroic_roles:
+      healer: Heal the tank through the frenzied dogs. He never marks you, so you can catch the stick for Fetch.
+      damage: >-
+        Interrupt Release. Kill the frenzied dog first, then the pups and hounds. When he marks you, run and keep
+        running. If he did not mark you, catch the stick.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Correction
+            spell: 212547
+            tags: [tank, weakened]
+            text: >-
+              Every ten seconds, after a two-second cast you cannot interrupt, he strikes in a cone in front of him. The
+              tank takes moderate damage. Anyone else in front takes heavy damage and Weakened. Face him away from the
+              group.
+            heroic_text: >-
+              Every ten seconds, after a two-second cast you cannot interrupt, he strikes in a cone in front of him. The
+              tank takes heavy damage. Anyone else in front takes heavy damage and Weakened. Face him away from the
+              group.
+      - title: Whistle Commands
+        abilities:
+          - name: Release the Hounds
+            spell: 212540
+            heroic_tags: [interrupt]
+            text: >-
+              Three hounds attack with him at the start. Each later Release brings three pups from the hall, until six
+              are alive. They run for the tank first.
+            heroic_text: >-
+              Three hounds attack with him at the start. Each later Release is a cast. Interrupt it and three pups come.
+              Miss it and six come. There is no limit to how many can be alive. They run for the tank first.
+          - name: Mark
+            spell: 212542
+            tags: [weakened, deadly]
+            text: >-
+              He puts a scent on a random player, never the tank or healer. Then the dogs leap one after another at
+              where they are. Each landing shows as a circle first and deals heavy damage and Weakened. Run from the
+              group and keep running, because standing still can kill you.
+            heroic_text: >-
+              He puts a scent on two players, never the tank or healer. The dogs split up and leap one after another at
+              where they are. Each landing shows as a circle first and deals heavy damage and Weakened. Run apart, away
+              from the group, and keep running, because standing still can kill you.
+          - name: Heel
+            spell: 212545
+            tags: [magic]
+            text: >-
+              The dogs run back to him, and the healthiest one goes into a frenzy for thirty seconds: it attacks faster
+              and hits harder. Kill it first, or remove the frenzy with an effect that strips magic from enemies.
+            heroic_text: >-
+              The dogs run back to him, and the healthiest one goes into a frenzy until it dies: it attacks faster and
+              hits harder, more each time. Kill it first, or remove the frenzy with an effect that strips magic from
+              enemies.
+          - name: Frenzy
+            spell: 212546
+            tags: [magic, tank]
+            text: >-
+              If no dog is left for Heel, he goes into a frenzy himself and attacks faster for fifteen seconds. An
+              effect that strips magic from enemies removes it.
+          - name: Fetch
+            spell: 212550
+            heroic_only: true
+            text: >-
+              He throws a stick, and a small circle shows where it lands three seconds later. If a player stands in it,
+              every dog cowers for six seconds and takes more damage. If nobody does, every dog goes into a frenzy until
+              it dies.
+
+  - key: ambrose_kell
+    name: Ambrose Kell
+    creature: 300910
+    lore: >-
+      The Crusade's Master of Antiquities. He keeps what the purges brought home: plague casks, wizards' staves, a
+      necromancer's skulls. The Crusade told him to lock them away. They told him something else.
+    overview: >-
+      Six relic cases stand along the hall, two of each kind. Every so often Kell opens the sealed case nearest to him,
+      and that relic works against you for the rest of the fight. Where the tank holds him decides which one it is.
+      Fight in the part of the hall that is still clean, and finish him before all six are open.
+    heroic_overview: >-
+      Six relic cases stand along the hall, two of each kind. Every so often Kell opens the sealed case nearest to him,
+      and that relic works against you for the rest of the fight. The first relic of each kind also gives him a new
+      spell. Where the tank holds him decides the order, so choose it.
+    roles:
+      tank: >-
+        Hold him beside the case you want opened next, then move him out of its reach. Skeletons come for you. Try to
+        keep the plague clouds at one end.
+      healer: Stay out of the clouds and the staff lines. Heal the tank through the cane and the skeletons.
+      damage: Kill each skeleton as it rises. Step out of the staff lines, and never stand in a plague cloud.
+    heroic_roles:
+      healer: Dispel Bone Curse at once. Stay out of the clouds and the lines, and heal the tank.
+      damage: >-
+        Interrupt every Arcane Torrent. Kill the skeletons, which never stop coming. Step out of the lines and the
+        flask's circle.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Unseal
+            spell: 212570
+            text: >-
+              He opens the sealed case nearest to him with a short cast you cannot interrupt. The relic inside wakes for
+              the rest of the fight. He goes on until all six are open.
+            heroic_text: >-
+              He opens the sealed case nearest to him, faster than on Normal, with a short cast you cannot interrupt.
+              The relic inside wakes for the rest of the fight. He goes on until all six are open.
+          - name: Gilded Cane
+            spell: 212577
+            tags: [tank]
+            text: Every ten seconds he strikes the tank with his cane for moderate damage.
+            heroic_text: Every ten seconds he strikes the tank with his cane for heavy damage.
+      - title: The Relics
+        abilities:
+          - name: Plague Cask
+            spell: 212572
+            text: >-
+              A cloud fills the floor around the case for the rest of the fight. It deals light damage every second, so
+              move the fight away from it.
+          - name: Kirin Tor Staff
+            spell: 212574
+            tags: [weakened]
+            text: >-
+              Every eight seconds the staff marks three lines across the floor. Two seconds later each deals heavy
+              damage and Weakened to anyone in it. Step between them.
+          - name: Necromancer's Skull
+            spell: 212576
+            text: >-
+              Every twelve seconds a skeleton rises at the case and goes for the tank, or for the nearest player if the
+              tank is far away. No more than four stand at once. They fall apart when Kell dies.
+            heroic_text: >-
+              Every twelve seconds a skeleton rises at the case and goes for the tank, or for the nearest player if the
+              tank is far away. There is no limit, so kill them as they come. They fall apart when Kell dies.
+      - title: Trophy Powers
+        heroic_only: true
+        abilities:
+          - name: Plague Flask
+            spell: 212578
+            tags: [weakened]
+            text: >-
+              After the first cask. He throws a flask at a random player, the tank included. A small circle shows for
+              two seconds, then it breaks for heavy damage and Weakened. A pool stays for fifteen seconds, light damage
+              every second. Step out.
+          - name: Arcane Torrent
+            spell: 212582
+            tags: [interrupt]
+            text: After the first staff. A three-second cast that hits everyone for heavy damage. Interrupt it.
+          - name: Bone Curse
+            spell: 212583
+            tags: [magic]
+            text: >-
+              After the first skull. He puts it on a random player, the tank included. Dispel it within eight seconds.
+              It is magic, not a curse. If it runs out, the player takes moderate damage and a skeleton rises from them.
+
+  - key: lector_hollis_grey
+    name: Lector Hollis Grey
+    creature: 300913
+    lore: >-
+      Keeper of the Index, the Crusade's list of books nobody may read. He has read all of them, and he keeps the worst
+      on a shelf of their own.
+    overview: >-
+      Hollis opens one cursed book after another, and each lets its story out into the hall. A story grows every ten
+      seconds until you destroy its book, and an open book also shields him. Destroy the books as they open, then go
+      back to him. There are six stories, and they come in random order.
+    heroic_overview: >-
+      Hollis opens cursed books, and each lets its story out into the hall. Interrupt him, or the book starts further
+      along. A story grows every ten seconds without end until you destroy its book, and open books shield him. A
+      destroyed book leaves a fire for the rest of the fight, so mind where you stand.
+    roles:
+      tank: >-
+        Hold him still. Pick up the spiderlings and any Infernal. The stories can aim at you too, so be ready to move.
+      healer: Heal the tank and anyone a story catches. Step out of the mist before it puts you to sleep.
+      damage: Destroy every open book first. Interrupt Searing Rebuke when you can.
+    heroic_roles:
+      healer: >-
+        Dispel Dreaming at once. Heal the tank and anyone a story catches. Stay out of the mist and the book fires.
+      damage: Interrupt Open the Index first, then Searing Rebuke. Destroy every open book before you go back to him.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Open the Index
+            spell: 212610
+            heroic_tags: [interrupt]
+            text: >-
+              He opens a random book. You cannot interrupt it. None repeats until all six have been read, and he opens
+              no new book while two are open. Destroy a book to end its story and everything it made.
+            heroic_text: >-
+              He opens a random book, more often than on Normal. Interrupt it, or the book opens on its second page.
+              None repeats until all six have been read. Destroy a book to end its story and everything it made.
+          - name: Turning the Page
+            spell: 212612
+            text: Every ten seconds an open book turns a page, and its story grows. It stops at the third page.
+            heroic_text: Every ten seconds an open book turns a page, and its story grows. There is no last page.
+          - name: Reader's Ward
+            spell: 212613
+            text: Hollis takes less damage for each open book, so destroy the books before you go back to him.
+          - name: Searing Rebuke
+            spell: 212640
+            tags: [interrupt, tank]
+            text: Every ten seconds he casts holy fire at the tank for moderate damage. An interrupt stops it.
+            heroic_text: Every ten seconds he casts holy fire at the tank for heavy damage. An interrupt stops it.
+          - name: Burning Book
+            spell: 212641
+            heroic_only: true
+            text: >-
+              A destroyed book burns where it stood for the rest of the fight. The fire deals light damage every second.
+      - title: The Stories
+        abilities:
+          - name: War of the Spider
+            spell: 212620
+            text: >-
+              Every eight seconds a web lands where a random player stands, and spiderlings hatch from it. The web
+              halves your speed. Walk out of it and kill the spiderlings. More of them hatch with every page.
+          - name: Archimonde's Return
+            spell: 212624
+            text: >-
+              A meteor falls on a random player, the tank included, every fifteen seconds. Its circle shows for four
+              seconds, then deals heavy damage. An Infernal climbs out and burns those near it, so the tank takes it.
+              More meteors fall with every page.
+            heroic_text: >-
+              A meteor falls on a random player, the tank included, every fifteen seconds. Its circle shows for four
+              seconds, then deals very heavy damage. An Infernal climbs out and burns those near it, so the tank takes
+              it. More meteors fall with every page.
+          - name: Arathor and the Troll Wars
+            spell: 212627
+            tags: [weakened]
+            text: >-
+              Every six seconds spectral trolls throw axes at two random players, the tank included. Each axe flies
+              along a marked line for heavy damage and Weakened. Step out of the line. One more axe comes with every
+              page.
+          - name: Mythology of the Titans
+            spell: 212629
+            tags: [weakened]
+            text: >-
+              Every ten seconds the ground breaks in a circle, then in rings that roll outward. Each deals heavy damage
+              and Weakened. Once a part has been struck it is safe, so step into it. One more
+              ring comes from the second page on.
+          - name: The World Tree and the Emerald Dream
+            spell: 212635
+            text: >-
+              A green mist surrounds the book and grows with every page. Each second in it makes you slower to move and
+              cast, and at 5 stacks you sleep for two seconds. Melee step out at 3 stacks and come back when it wears
+              off.
+          - name: Dreaming
+            spell: 212637
+            heroic_only: true
+            tags: [magic]
+            text: >-
+              From the same book: with every page, a random player starts to dream. Dispel it within six seconds, or
+              they sleep for two seconds and a new patch of mist opens where they are.
+          - name: Aftermath of the Second War
+            spell: 212638
+            text: >-
+              Every ten seconds a ghostly grunt charges at a random player, the tank included, and runs on to the wall.
+              His path shows for three seconds. It deals heavy damage, so step out of it. One more grunt comes with
+              every page.
+            heroic_text: >-
+              Every ten seconds a ghostly grunt charges at a random player, the tank included, and runs on to the wall.
+              His path shows for three seconds. It deals very heavy damage, so step out of it. One more grunt comes with
+              every page.
+
+  - key: arcanist_doan
+    name: Arcanist Doan
+    creature: 6487
+    lore: >-
+      The Crusade's keeper of forbidden texts. He keeps the last of them in a chamber he can seal.
+      His answer to intruders has always been to burn everything in the room.
+    overview: >-
+      The chamber seals behind you. Every so often Doan hides in a bubble and starts a long cast. Destroy every Arcane
+      Anchor before it ends, or he blows up the room and burns part of the floor for good. Break them all in time, and
+      he casts nothing for a while and takes much more damage.
+    heroic_overview: >-
+      The chamber seals behind you. Every so often Doan hides in a bubble and starts a long cast. Destroy all the Arcane
+      Anchors before it ends, or everyone dies. Break them, and he takes much more damage for a while. Interrupt every
+      Righteous Flamestrike, and leave your Mark's fire by the wall.
+    roles:
+      tank: Step out of Arcane Explosion with the melee. During the bubble, help break the anchors.
+      healer: Stand clear of the marked players and heal them after the burst. Be ready in case Detonation gets through.
+      damage: >-
+        When the bubble goes up, switch to the anchors at once. Save your strongest abilities for when he is Overloaded.
+    heroic_roles:
+      healer: Heal the marked players after the burst. When he marks you, take your fire to the wall like anyone else.
+      damage: >-
+        Interrupt every Righteous Flamestrike. When the bubble goes up, switch to the anchors at once. Leave your Mark's
+        fire at the wall, away from where the anchors stand.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Arcane Explosion
+            spell: 212677
+            tags: [weakened]
+            text: >-
+              A two-second cast you cannot interrupt, with a circle around him. Everyone in it takes heavy damage and
+              Weakened. The tank and melee step out, then come back.
+          - name: Mark of Righteous Fire
+            spell: 212680
+            tags: [weakened]
+            text: >-
+              Two random players burn for five seconds, never the tank. It cannot be dispelled. Then it bursts: moderate
+              damage to them, heavy damage and Weakened to anyone near. Move away from everyone.
+            heroic_text: >-
+              Three random players burn for five seconds, never the tank. Then it bursts: moderate damage to them, heavy
+              damage and Weakened to anyone near. It leaves a fire, light damage every second for thirty seconds. Go to
+              the wall, let it burst, then step off.
+          - name: Righteous Flamestrike
+            spell: 212686
+            heroic_only: true
+            tags: [interrupt]
+            text: A cast that burns everyone for heavy damage. He starts one every fifteen seconds. Interrupt it.
+      - title: Burn in Righteous Fire
+        abilities:
+          - name: Arcane Bubble
+            spell: 212670
+            text: >-
+              He hides in a bubble that nothing gets through, and three Arcane Anchors feed it. Destroy all of them. The
+              first one comes twenty seconds in.
+            heroic_text: >-
+              He hides in a bubble that nothing gets through, and four Arcane Anchors feed it. Destroy all of them. The
+              first one comes twenty seconds in, and they come more often than on Normal.
+          - name: Detonation
+            spell: 212671
+            heroic_tags: [deadly]
+            text: >-
+              While the bubble is up he casts for ten seconds, and you cannot interrupt it. If any anchor still stands
+              at the end, everyone takes very heavy damage. Two patches of floor burn for the rest of the fight, light
+              damage every second, and one more anchor comes next time.
+            heroic_text: >-
+              While the bubble is up he casts for fourteen seconds, and you cannot interrupt it. If any anchor still
+              stands at the end, the blast kills anyone at full health. Two patches of floor burn for the rest of the
+              fight, and one more anchor comes next time.
+          - name: Overloaded
+            spell: 212674
+            text: >-
+              Break every anchor in time and the power turns on him. For ten seconds he casts nothing and takes much
+              more damage. Hit him with all you have.

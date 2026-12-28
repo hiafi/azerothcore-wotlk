@@ -1,0 +1,1117 @@
+# Dungeon Journal: Scholomance (stage J4). Player-facing text for the journal window; write_journal.py turns it into
+# client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the built scripts in
+# modules/mod-dungeon-bosses/src/Scholomance/ (2026-12-28: every boss .cpp, their *Logic.h, SoloLesson*.h and the
+# spell data in source/npcs/scholomance/): the code wins over docs/dungeons/scholomance-rework.md. Kirtonos is the
+# stock boss_kirtonos_the_herald.cpp. Hard mode is left out. Writing rules: the write_journal.py docstring. Magnitudes
+# (share of max health of the reference row, write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%,
+# very heavy 51-80%, extreme 81%+.
+instance: scholomance
+name: Scholomance
+map: 289
+lfg_ids: [2, 303]
+band: Level 60
+levels: "60"
+heroic_level: 60
+story: >-
+  Under the ruined keep of Caer Darrow, the Cult of the Damned runs a school of necromancy. The Barovs, lords of the
+  island, traded their home to the Cult for eternal life, and they got it as undeath: the family now teaches here. A
+  run is one school year. Jandice and Rattlegore keep the admissions. Rattlegore carries the key to the Viewing Room,
+  where Marduk and Vectus hold their lecture, and Ras Frostwhisper waits beyond. Six instructors then teach in six
+  classrooms around the Headmaster's Study, in any order you like. Only when all six are dead does Darkmaster Gandling
+  call his school into session.
+
+bosses:
+  - key: jandice
+    name: Jandice Barov
+    creature: 10503
+    lore: >-
+      The Barovs' daughter and the school's illusionist. She keeps the blood of innocents that Doctor Krastinov
+      collects, and she writes everything down in her journal.
+    overview: >-
+      Jandice fills the hall with reflections of herself. Leave the circles and lanes they mark on the floor. Every so
+      often she vanishes into a ring of copies, and you have to find the real one with single hits. Finding her makes
+      her take more damage for a while. Hitting a copy hurts you.
+    heroic_overview: >-
+      On Heroic her circles and lanes cover the whole hall. Every reflection holds her journal except one: the
+      empty-handed one is a fake, and its spot is the only safe place. In the Shell Game you have to find her twice,
+      while the figures trade places and the game drains everyone's health.
+    roles:
+      tank: Interrupt Curse of Blood if you can. Pick her up again when the Shell Game ends.
+      healer: Heal players who hit copies, and remove Curse of Blood from the tank.
+      damage: >-
+        Interrupt Curse of Blood. In the Shell Game hit one figure at a time, then burst her while she is Unmasked.
+    heroic_roles:
+      healer: >-
+        Blood Price hurts everyone through the whole Shell Game, and every wrong guess is a heavy hit on top. Keep
+        everyone high before it starts.
+      damage: >-
+        Interrupt Curse of Blood. Take turns guessing in the Shell Game: two wrong guesses in a row can nearly kill
+        you. Watch the blood threads to follow the swaps.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Blood Sigil
+            spell: 206115
+            text: >-
+              Three reflections appear, each with a circle on the floor under it, never on top of a player. A few
+              seconds later the circles burst for heavy Shadow damage. Step out of them.
+            heroic_text: >-
+              Reflections and their circles cover the whole hall. After a few seconds they burst for very
+              heavy Shadow damage. One reflection is empty-handed, without a journal, and its circle is a
+              fake. Stand right next to that reflection, because the real circles around it reach into the
+              edge of the fake one.
+          - name: Bloodlines
+            spell: 206116
+            text: >-
+              Reflections line up along one wall, and each marks a lane across the hall. One lane has no reflection
+              and no marking. Stand in it before the others burst for heavy Shadow damage.
+            heroic_text: >-
+              Reflections line up along one wall and mark every lane, sometimes across the hall and sometimes along
+              it. The empty-handed reflection's lane is the safe one. Every other lane bursts for very heavy Shadow
+              damage.
+          - name: Curse of Blood
+            spell: 206110
+            tags: [interrupt, curse]
+            text: >-
+              A short cast that curses everyone close to her. They take more physical damage for half a minute, which
+              hurts the tank most. Interrupt it or remove the curse. She does not cast it during the Shell Game.
+      - title: The Shell Game
+        abilities:
+          - name: The Shell Game
+            spell: 206111
+            text: >-
+              She vanishes and comes back in a ring with eight copies that look just like her. You have twenty
+              seconds. Only a direct hit on your target counts. Area damage, damage over time and totems do nothing.
+              Hit her, and the game ends.
+            heroic_text: >-
+              She vanishes and comes back in a ring with fifteen copies. You have twenty-five seconds. Only a direct
+              hit on your target counts. The first find makes her blink away and hide again. The second ends the game.
+          - name: Shatter
+            spell: 206112
+            text: >-
+              A copy you hit breaks and deals moderate Shadow damage to you. If your pet hits it, you take the damage.
+              Hit one figure at a time.
+            heroic_text: >-
+              A copy you hit breaks and deals heavy Shadow damage to you. If your pet hits it, you take the damage.
+              Hit one figure at a time, and let a player with more health guess next.
+          - name: Unmasked
+            spell: 206114
+            text: >-
+              When the game ends with her found, she takes more damage from everything for eight seconds. Save your
+              strong cooldowns for it.
+            heroic_text: >-
+              When you find her the second time, she takes more damage from everything for eight seconds. The first
+              find does not Unmask her. Save your strong cooldowns for the second.
+          - name: Out of Time
+            spell: 206119
+            tags: [deadly]
+            text: >-
+              If nobody finds her in time, a circle shows around every copy still standing, and a few
+              seconds later they burst for heavy Shadow damage each. Circles that overlap add up, and
+              three at once kill you. Get clear of all of them.
+            heroic_text: >-
+              If you run out of time, a circle shows around every copy still standing, and a few seconds later they
+              burst for very heavy Shadow damage each. The circles overlap, and two at once kill you. Get clear of all
+              of them.
+          - name: Shuffle
+            spell: 206121
+            heroic_only: true
+            text: >-
+              Every five seconds up to three pairs of figures are joined by a thread of blood for a moment, then trade
+              places. If you know which one she is, follow her thread.
+          - name: Blood Price
+            spell: 206117
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              While the game runs, everyone takes light Shadow damage every three seconds. Over a whole game it adds
+              up to heavy damage, so find her quickly.
+
+  - key: rattlegore
+    name: Rattlegore
+    creature: 11622
+    lore: >-
+      A giant bone golem in the Great Ossuary and the first great work of Master Corvane, the school's maker of
+      constructs. He carries the key to the Viewing Room.
+    overview: >-
+      Rattlegore attacks faster and faster the longer he stays whole. As he loses health, parts break off him and
+      crawl back. Stand on a part to grind it down before it reaches him. Each break also halves his Frenzy, so keep
+      hurting him. Dodge his bone eruptions, and stop him when he tears bones out of the unfinished constructs.
+    roles:
+      tank: Expect his attacks to speed up until the next break. Walk out of the eruptions with the melee.
+      healer: The tank needs the most healing just before a break. Heal the player standing on a part.
+      damage: One player stands on the crawling part. Interrupt Salvage, or hit him hard until it stops.
+    heroic_roles:
+      healer: >-
+        His Frenzy builds faster, and two players stand on parts at the same time. The player on a part loses heavy
+        health over the whole grind.
+      damage: >-
+        Two parts fly off at each break, on opposite sides. Send one player to each at once. Every Salvage you miss
+        makes him hit harder for the rest of the fight.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Frenzy
+            spell: 206134
+            tags: [tank, healer]
+            text: >-
+              He gains a stack every three seconds, and each one makes him attack a little faster and grow a little
+              bigger. Every part that breaks off halves his stacks. Every part that gets back to him adds five.
+            heroic_text: >-
+              He gains a stack every two seconds, and each one makes him attack a little faster and grow a little
+              bigger. Every break halves his stacks. Every part that gets back to him adds five.
+          - name: Ossuary Eruption
+            spell: 206136
+            text: >-
+              After a short cast, bones burst out of the floor around where he stood: first a circle under him, then a
+              ring, then a wider ring. Each deals heavy Physical damage. Get beyond the last ring, or step into the
+              part that has just burst.
+            heroic_text: >-
+              Bones burst in a circle under him, then a ring, then a wider ring, and then back inward again. Each
+              burst deals heavy Physical damage. Standing still near him gets you hit twice, so keep stepping into the
+              part that has just burst.
+          - name: Strike
+            spell: 18368
+            tags: [tank]
+            text: An extra strong swing at the tank every several seconds.
+          - name: Knock Away
+            spell: 206140
+            tags: [tank]
+            text: He hits the tank and knocks them back. Threat stays the same.
+      - title: Loose Parts
+        abilities:
+          - name: Spare Parts
+            spell: 206130
+            tags: [weakened]
+            text: >-
+              At 85%, 70%, 55%, 40%, 25% and 10% health a part flies off him to a spot far from him, marked with a
+              circle. Everyone in the circle takes heavy damage and Weakened. Wait until it lands, then step on it.
+            heroic_text: >-
+              At 85%, 70%, 55%, 40%, 25% and 10% health two parts fly off him to opposite sides, each marked with a
+              circle. Everyone in a circle takes heavy damage and Weakened. Step on them once they land.
+          - name: Grinding Bones
+            spell: 206132
+            text: >-
+              After three seconds the part crawls back to him. Stand on it and it stops. Five seconds grind it to
+              dust, for light damage every second, moderate in total. You can step off and come back, and nothing is
+              lost.
+            heroic_text: >-
+              After only a second the part crawls back, faster. Stand on it and it stops. Six seconds grind it to
+              dust, for light damage every second, heavy in total. You can step off and come back, and nothing is
+              lost.
+          - name: Bolted Back On
+            spell: 206133
+            text: >-
+              A part that reaches him heals him and adds five Frenzy stacks.
+      - title: Below 70% Health
+        abilities:
+          - name: Salvage
+            spell: 206137
+            tags: [interrupt]
+            text: >-
+              Below 70% health he sometimes walks to an unfinished construct at the edge of the room and tears bones
+              out of it for five seconds. If he finishes, he heals. Interrupt him, or deal enough damage to break it.
+              Either way that construct is used up, and there are four.
+            heroic_text: >-
+              Below 70% health he sometimes walks to an unfinished construct and tears bones out of it for five
+              seconds. If he finishes, he heals and deals more damage for the rest of the fight. Interrupt him, or
+              deal enough damage to break it. There are four constructs.
+
+  - key: marduk_vectus
+    name: Marduk Blackpool and Vectus
+    creature: 10433
+    covers: [10432]
+    lore: >-
+      Vectus leads the Scourge scholars who study the plagued dragons, and the Viewing Room is his lecture hall.
+      Marduk Blackpool, a death knight with a rune blade, teaches the practical part. The students at their desks are
+      part of the lesson.
+    overview: >-
+      Both share one health pool, so damage to either counts and they die together. Marduk fights the tank. Vectus
+      stays at his lectern and calls lessons for his students: fire circles to leave, a shared hit to stand in
+      together, and a quiz to interrupt. On Normal they always come in that order.
+    heroic_overview: >-
+      Both share one health pool, so damage to either counts and they die together. Vectus calls his lessons more
+      often and in random order, and below 50% health he calls two at once. Marduk also gets a Whirlwind that
+      everyone, the tank included, has to leave.
+    roles:
+      tank: Turn Marduk away from the group for Ebon Sweep. Hold him near Vectus only if the group can take Blast Wave.
+      healer: Stand in the Group Exercise circle too. Heal after a quiz nobody stopped.
+      damage: Interrupt the quiz student first, or kill them. Area damage on both bosses at once pays off.
+    heroic_roles:
+      tank: Turn Marduk away from the group for Ebon Sweep, and step out of Whirlwind like everyone else.
+      damage: >-
+        Save your interrupts for Pop Quiz, not for Fireball. Leave Whirlwind at the cast bar, and keep off the burning
+        floor.
+    sections:
+      - title: Lessons
+        abilities:
+          - name: Flamestrike Drill
+            spell: 206152
+            text: >-
+              Students set six circles on the floor, never on top of a player. After three seconds they burst for
+              heavy Fire damage. Step out of them.
+            heroic_text: >-
+              Students set nine circles on the floor, never on top of a player. After three seconds they burst for
+              very heavy Fire damage, then burn for ten seconds: light damage every second, and you are slowed.
+          - name: Group Exercise
+            spell: 206155
+            text: >-
+              A player other than the tank is marked, with a circle around them. After four seconds a Shadow hit lands
+              and is split among everyone in the circle. Alone it is very heavy. With all five of you it is heavy.
+              Gather on the marked player.
+            heroic_text: >-
+              A player other than the tank is marked, with a circle around them. After four seconds a Shadow hit lands
+              and is split among everyone in the circle. It hits much harder than on Normal. Even with all five of you
+              it is heavy, so nobody stays out.
+          - name: Pop Quiz
+            spell: 206158
+            tags: [interrupt]
+            text: >-
+              One student stands up and starts a five second cast. Interrupt or kill them. If they finish,
+              everyone takes heavy Shadow damage and the student becomes a Graduate who joins the fight.
+              Up to three Graduates can stand at once.
+          - name: Graduates
+            spell: 206166
+            tags: [interrupt]
+            text: >-
+              A Graduate casts Shadow Bolts at random players for light damage each until you kill them. Kill them
+              soon.
+      - title: Marduk Blackpool
+        abilities:
+          - name: Ebon Sweep
+            spell: 206160
+            tags: [tank]
+            text: >-
+              After a two second wind-up he cuts in a cone in front of him. The tank takes heavy damage, anyone else
+              in front very heavy. It cannot be interrupted. Stand behind him.
+            heroic_text: >-
+              After a two second wind-up he cuts in a cone in front of him, wider than on Normal. The tank takes heavy
+              damage, anyone else in front very heavy. It cannot be interrupted. Stand behind him.
+          - name: Whirlwind
+            spell: 206165
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              After a two second cast he stands still and spins for four seconds, with a circle around him. Everyone
+              in it takes moderate damage every second and Weakened. A full spin is very heavy. Everyone steps out,
+              the tank included.
+          - name: Defiling Aura
+            spell: 17695
+            text: An aura around Marduk that makes players near him take more damage from Shadow spells.
+      - title: Vectus
+        abilities:
+          - name: Fireball
+            spell: 206162
+            text: >-
+              He casts it at random players almost without pause, for light Fire damage. It can be interrupted, but
+              Pop Quiz needs your interrupts more.
+          - name: Blast Wave
+            spell: 17277
+            text: >-
+              If anyone stands close to him, he now and then burns everyone near him and slows them.
+
+  - key: ras
+    name: Ras Frostwhisper
+    creature: 10508
+    lore: >-
+      Once a human mage from Stromgarde. He cut his own throat before the Lich King to be raised as a lich, and he
+      fears nothing more than the life he gave up.
+    overview: >-
+      The cold in his room slowly freezes you solid. Stand close to two living allies and you stay warm. His Frost
+      Mark and Blizzard keep breaking the group apart, so step away when you must and come straight back.
+    heroic_overview: >-
+      The cold in his room slowly freezes you solid, and on Heroic even warm players keep getting colder. Everyone
+      will freeze now and then. Step away from the others before it happens, because the ice bursts when it breaks.
+    roles:
+      tank: Hold him where the group can stand close to you. The cold builds on you too.
+      healer: Stay close to two others. Heal whoever was caught in a burst or a Blizzard.
+      damage: Stay in the group, interrupt Frostbolt Volley, and carry Frost Mark away from everyone.
+    heroic_roles:
+      tank: You freeze like everyone else. Call it out, and use a defensive before the last stacks.
+      healer: Watch the Chill stacks. A missed Frostbolt Volley hits everyone for heavy damage and makes them colder.
+      damage: Interrupt every Frostbolt Volley. Leave the group shortly before you freeze.
+    sections:
+      - title: The Cold
+        abilities:
+          - name: Chill
+            spell: 206170
+            text: >-
+              You gain a stack every second you are cold, and stacks never go away on their own. With two or more
+              living allies close by you glow orange and gain none. At 20 stacks you freeze.
+            heroic_text: >-
+              You gain a stack every second you are cold. With two or more living allies close by you glow orange and
+              gain one only every three seconds. Stacks never go away on their own. At 20 stacks you freeze.
+          - name: Entombed
+            spell: 206173
+            text: >-
+              At 20 stacks of Chill you are frozen in ice for two seconds. Your stacks start over at zero. A frozen
+              player keeps nobody warm.
+          - name: Thaw
+            spell: 206174
+            tags: [weakened]
+            text: >-
+              When the ice breaks, it bursts in a circle around the frozen player. Everyone else in it takes heavy
+              Frost damage and Weakened. Stay away from a frozen player, and freeze away from the group.
+            heroic_text: >-
+              When the ice breaks, it bursts in a circle around the frozen player. Everyone else in it takes heavy
+              Frost damage and Weakened, plus three stacks of Chill. Stay away from a frozen player, and freeze away
+              from the group.
+      - title: Frost Magic
+        abilities:
+          - name: Frost Mark
+            spell: 206176
+            text: >-
+              He marks a player other than the tank. After five seconds frost bursts around them: allies take heavy
+              damage and five stacks of Chill and are thrown back. The marked player is not hurt. Run it away from the
+              group, then come back.
+            heroic_text: >-
+              He marks a player other than the tank. After five seconds frost bursts around them: allies take very
+              heavy damage and five stacks of Chill and are thrown back. The marked player is not hurt. Run it away
+              from the group, then come back.
+          - name: Blizzard
+            spell: 206179
+            text: >-
+              After a short cast a storm falls in a circle on a player other than the tank, most often one in the
+              group, and stays for twelve seconds. It deals light damage and adds two stacks of Chill every second.
+              Move out together so you stay warm.
+            heroic_text: >-
+              After a short cast storms fall in circles on up to three players other than the tank and
+              drift slowly for twelve seconds. Each deals moderate damage and adds two stacks of Chill
+              every second. Move together, and stay out of all of them.
+          - name: Frostbolt Volley
+            spell: 206182
+            tags: [interrupt]
+            text: >-
+              A three second cast that deals moderate Frost damage to everyone and slows them. Interrupt it.
+            heroic_text: >-
+              A three second cast that deals heavy Frost damage to everyone, slows them and adds three stacks of
+              Chill. Interrupt it every time.
+          - name: Frost Armor
+            spell: 18100
+            tags: [magic]
+            text: >-
+              He starts the fight in a coat of ice that slows anyone who hits him in melee. Purge it, and it stays off
+              for the fight.
+
+  - key: malicia
+    name: Instructor Malicia
+    creature: 10505
+    lore: >-
+      A living witch who teaches soulcraft in the Coven. She pulls the souls out of her students and out of you, and
+      she keeps the ones nobody picks up.
+    overview: >-
+      Your Soul stacks are your strength: more of them mean more damage, healing and health. Malicia drains them, and
+      they land on the floor as Loose Souls. Walk over them quickly, those with the fewest stacks first. Souls left
+      behind make her stronger. Kill the shades she calls, because they drop souls too.
+    heroic_overview: >-
+      On Heroic she drains everyone at once, the tank included, and the souls fade after only five seconds. Move the
+      moment they land. She calls two shades at a time, and her Soulstorm falls on every player.
+    roles:
+      tank: Keep her near the souls so the melee can reach them. Pick souls up when you are low on stacks.
+      healer: Pick up souls too, because they make your heals stronger. Interrupt or dispel what you can.
+      damage: Kill the shade first, then collect. Interrupt the shade's volley and, below 50% health, Shadow Heal.
+    heroic_roles:
+      tank: You lose souls as well, and some of your health with them. Fetch your own as soon as they land.
+      healer: Dispel Slow, first from players who still have souls to reach.
+      damage: Kill both shades quickly, and always interrupt Shadow Heal below 50% health.
+    sections:
+      - title: Souls
+        abilities:
+          - name: Soul
+            spell: 206205
+            text: >-
+              You start with 20 stacks. Each one above that raises your damage, healing and maximum health, and each
+              one below lowers them. You never drop below 10 stacks or go above 40 stacks.
+          - name: Soul Drain
+            spell: 206207
+            text: >-
+              After a short cast that cannot be interrupted, a player other than the tank loses four stacks. Below 50%
+              health she drains two players. The stacks land around them as Loose Souls.
+            heroic_text: >-
+              After a short cast that cannot be interrupted, every player loses four stacks, the tank included. The
+              stacks land around each of you as Loose Souls.
+          - name: Loose Souls
+            spell: 206206
+            text: >-
+              Walk over a soul to gain a stack. Anyone can take it, so leave it to the player with the fewest. A soul
+              nobody takes fades after eight seconds and goes to Malicia.
+            heroic_text: >-
+              Walk over a soul to gain a stack. Anyone can take it, so leave it to the player with the fewest. A soul
+              nobody takes fades after five seconds and goes to Malicia.
+          - name: Bound Soul
+            spell: 206209
+            text: >-
+              Every soul Malicia gets makes her deal a little more damage for the rest of the fight, up to 20 stacks.
+      - title: Shades
+        abilities:
+          - name: Call a Student
+            spell: 206210
+            tags: [interrupt]
+            text: >-
+              She calls a shade that casts Shadow Bolt Volley at everyone. Interrupt it and kill the shade: it drops
+              four Loose Souls. After twenty seconds it walks into her instead and gives her four stacks of Bound
+              Soul.
+            heroic_text: >-
+              She calls two shades that cast Shadow Bolt Volley at everyone. Interrupt them and kill them: each drops
+              four Loose Souls. After twenty seconds a shade walks into her instead and gives her four stacks of Bound
+              Soul.
+      - title: Spells
+        abilities:
+          - name: Soulstorm
+            spell: 206213
+            text: >-
+              Three waves of small circles, a second apart. In each wave one lands on a player other than the tank, a
+              little off to one side, and two land elsewhere. Each deals moderate Shadow damage, costs a stack of Soul
+              and destroys Loose Souls. Step out on the short side.
+            heroic_text: >-
+              Three waves of small circles, a second apart. In each wave one lands on every player, a little off to
+              one side, and one lands elsewhere. Each deals heavy Shadow damage, costs a stack of Soul and destroys
+              Loose Souls. Spread out and step out on the short side.
+          - name: Shadow Heal
+            spell: 206215
+            tags: [interrupt]
+            text: >-
+              Below 50% health she casts this every so often. If it finishes, she heals and everyone takes moderate
+              Shadow damage. Interrupt it.
+            heroic_text: >-
+              Below 50% health she casts this every so often. If it finishes, she heals and everyone takes heavy
+              Shadow damage. Interrupt it every time.
+          - name: Slow
+            spell: 13747
+            tags: [magic]
+            text: >-
+              She slows everyone around her for ten seconds: movement, attacks and casts. It has no cast to interrupt.
+              Dispel it, first from players who need to reach a soul.
+          - name: Corruption
+            spell: 18376
+            tags: [interrupt, magic]
+            text: >-
+              A short cast that puts Shadow damage over time on everyone close to her. Interrupt it, or dispel it.
+
+  - key: krastinov
+    name: Doctor Theolen Krastinov
+    creature: 11261
+    lore: >-
+      The Butcher, a living man with thousands of deaths on his hands. He cuts up prisoners for parts and sends their
+      blood to Jandice. Eva and Lucien Sarkhoff died on his table. He fights only when you attack him.
+    overview: >-
+      Every so often Krastinov hooks a player and straps them to his Work Bench. Only the patient can stop his saw,
+      with the Wrench Free button. The others attack him and keep the Failed Patients away. If the operation works,
+      the patient loses maximum health for the rest of the fight and Krastinov gets a new body part.
+    roles:
+      tank: Use a defensive for Backhand. During an operation he leaves you alone, so pick up the Failed Patients.
+      healer: Heal the patient through every cut, and the tank after Backhand. The bleed on the tank keeps stacking.
+      damage: >-
+        On the bench, press Wrench Free only while he casts Incision. Off the bench, kill the Failed Patients and keep
+        hitting him.
+    heroic_roles:
+      tank: Use a defensive for Backhand. You cannot taunt the Failed Patients, so help kill or slow them.
+      healer: >-
+        He can strap you down as well. Heal the tank up before an operation starts, and press Wrench Free during every
+        Incision.
+      damage: >-
+        Slow, root or stun the Failed Patients on their way to the bench and kill them. On the bench, press Wrench
+        Free only during Incision.
+    sections:
+      - title: The Operation
+        abilities:
+          - name: Surgeon's Hook
+            spell: 206225
+            text: >-
+              He hooks a random damage dealer onto his Work Bench, walks over and starts to operate. He does not
+              attack the tank meanwhile, and you can hit him freely. After twenty-five seconds the operation counts as
+              a success.
+            heroic_text: >-
+              He hooks a random player other than the tank onto his Work Bench, healers too, and starts to operate. He
+              does not attack the tank meanwhile, and you can hit him freely. After twenty-five seconds the operation
+              counts as a success.
+          - name: Incision
+            spell: 206230
+            text: >-
+              He lowers the saw with a short cast, over and over. Each cut that lands deals moderate damage to the
+              patient. After three cuts the operation is a success. Your normal interrupts do not work on it. Only the
+              patient can stop it.
+            heroic_text: >-
+              He lowers the saw with a short cast, over and over. Each cut that lands deals heavy damage to the
+              patient. After two cuts the operation is a success. Your normal interrupts do not work on it. Only the
+              patient can stop it.
+          - name: Wrench Free
+            spell: 206227
+            text: >-
+              The patient's only button, with a short cooldown. Press it while he casts Incision to stop the cut.
+              Three stopped cuts free you, and you stab him on the way out. Pressed between cuts it does nothing, and
+              the next cut may land.
+          - name: Failed Patients
+            spell: 206240
+            text: >-
+              Two rise with every operation and shamble across the room. They attack random players, and their claws
+              leave a light bleed. The tank can taunt them.
+            heroic_text: >-
+              Three rise with every operation and shamble toward the bench. They cannot be taunted. At the bench each
+              undoes one of the patient's stopped cuts every three seconds. Slow or root them on the way, stun them at
+              the bench, and kill them.
+      - title: After a Success
+        abilities:
+          - name: Stitched Wound
+            spell: 206233
+            text: >-
+              The patient comes off the bench with less maximum health for the rest of the fight. Every further
+              operation that works on you takes more.
+          - name: Killing Frenzy
+            spell: 206234
+            tags: [tank]
+            text: >-
+              The first success gives him new hands. He attacks faster for the rest of the fight.
+            heroic_text: >-
+              The first success gives him new hands. He attacks much faster for the rest of the fight.
+          - name: Grafted Eyes
+            spell: 206235
+            text: >-
+              The second success gives him new eyes. From then on a patient has to stop four cuts to get free, not
+              three.
+          - name: Grafted Heart
+            spell: 206236
+            text: The third success, and every one after it, gives him a heart and heals him.
+      - title: On the Tank
+        abilities:
+          - name: Backhand
+            spell: 206238
+            tags: [tank]
+            text: >-
+              A two second cast that deals heavy damage to the tank. It cannot be interrupted, and stepping back does
+              not help. Use a defensive. He never does it during an operation.
+            heroic_text: >-
+              A two second cast that deals very heavy damage to the tank. It cannot be interrupted, and stepping back
+              does not help. Use a defensive. He never does it during an operation.
+          - name: Butcher's Rend
+            spell: 206239
+            tags: [tank, healer]
+            text: >-
+              A bleed on the tank that stacks, up to 5 stacks. One stack deals light damage in all. Five deal heavy
+              damage in all.
+
+  - key: polkelt
+    name: Lorekeeper Polkelt
+    creature: 10901
+    lore: >-
+      The undead keeper of the Hall of Secrets, where the school stores the recipes of its plagues. His specimens are
+      made from them, and they are not stable.
+    overview: >-
+      Polkelt raises Unstable Specimens. A specimen you kill swells up and bursts, and it sets off any other specimen
+      in its circle. Bring them to Polkelt, kill them beside him and step away: every burst that catches him hurts him
+      and makes him take more damage. Do not leave them alive for half a minute, or they burst by themselves and leave
+      acid.
+    heroic_overview: >-
+      More specimens rise on Heroic, and the rooted ones barely take damage. Only another specimen's burst sets them
+      off, so lead the walkers past them and Polkelt. A poison in the air also builds up on everyone for the whole
+      fight, so do not take long.
+    roles:
+      tank: Hold Polkelt where a pile of specimens can burst on him, then step out of their circles.
+      healer: Stay out of the circles. Remove Volatile Infection from the tank.
+      damage: Kill specimens when they stand next to Polkelt, a few at a time, and get out before they burst.
+    heroic_roles:
+      tank: Walk Polkelt next to the rooted specimens, so that the walkers burst on both.
+      healer: Noxious Catalyst never stops growing. The longer the fight, the more healing everyone needs.
+      damage: >-
+        Do not waste damage on rooted specimens. Kill the walkers next to them and next to Polkelt, then get out
+        before the whole pile goes.
+    sections:
+      - title: The Specimens
+        abilities:
+          - name: Raise Specimens
+            spell: 206254
+            text: >-
+              Every fifteen seconds two specimens rise and walk at you, and a third stays rooted where it stands.
+            heroic_text: >-
+              Every fifteen seconds three specimens rise and walk at you, and three more stay rooted, spread over the
+              floor.
+          - name: Specimen Burst
+            spell: 206250
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              A killed specimen swells for two seconds, then bursts in a circle for heavy Nature damage and Weakened.
+              Any specimen in the circle bursts a second later. Bursts that overlap add up. Leave the circle at once.
+            heroic_text: >-
+              A killed specimen swells for two seconds, then bursts in a circle for heavy Nature damage and Weakened.
+              Any specimen in the circle bursts a second later. Bursts that overlap add up, and three of them kill
+              you.
+          - name: Catalyst Reaction
+            spell: 206259
+            text: >-
+              A killed specimen that bursts next to Polkelt hurts him and gives him a stack of Corroded. Each stack
+              makes him take more damage for twenty seconds, up to 10 stacks. Specimens set off by another burst count
+              too. Ripe ones do not.
+          - name: Hardened
+            spell: 206262
+            heroic_only: true
+            text: >-
+              Rooted specimens take almost no damage. Only a burst sets them off, so kill a walker beside them.
+      - title: Left Too Long
+        abilities:
+          - name: Ripe
+            spell: 206257
+            text: >-
+              A specimen swells as it ages. Half a minute after it rose it bursts by itself in a large circle, after a
+              three second warning, for heavy Nature damage. It sets off specimens in the circle but does nothing to
+              Polkelt.
+            heroic_text: >-
+              A specimen swells as it ages. Half a minute after it rose it bursts by itself in a large circle, after a
+              three second warning, for very heavy Nature damage. It sets off specimens in the circle but does nothing
+              to Polkelt.
+          - name: Acid Pool
+            spell: 206252
+            text: >-
+              A ripe specimen leaves a pool of acid for a minute. Standing in it slows you and deals light Nature
+              damage every second. Up to six can be on the floor at once.
+            heroic_text: >-
+              A ripe specimen leaves a pool of acid for a minute. Standing in it slows you and deals moderate Nature
+              damage every second. Up to eight can be on the floor at once.
+      - title: Polkelt
+        abilities:
+          - name: Volatile Infection
+            spell: 18149
+            tags: [interrupt, tank, disease]
+            text: >-
+              A short cast that infects the tank for two minutes. Every fifteen seconds it deals moderate
+              Nature damage to the tank and allies close by. Interrupt it, or remove the disease.
+          - name: Noxious Catalyst
+            spell: 206263
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              Every ten seconds everyone gains a stack. Each stack deals a little Nature damage every second. It
+              cannot be dispelled and has no limit, so the fight gets harder the longer it lasts.
+
+  - key: ravenian
+    name: The Ravenian
+    creature: 10507
+    covers: [300542]
+    lore: >-
+      A giant of stitched flesh with no mind of its own, the masterpiece of Master Corvane. The professor holds it on
+      a leash and shouts what it should do. Rattlegore was his earlier attempt.
+    overview: >-
+      Master Corvane stands behind the Ravenian, out of your reach, and shouts orders. Each order names an attack that
+      follows a moment later. At 50% health Corvane heals the Ravenian and joins the fight himself. Now you can
+      interrupt him. Bring both down together, because the one who is left enrages.
+    heroic_overview: >-
+      Master Corvane stands out of your reach and shouts orders, two in a row on Heroic. At 50% health he heals the
+      Ravenian and joins the fight. From then on every order you fail to interrupt makes the Ravenian stronger for
+      good. Bring both down together, because the one who is left enrages.
+    roles:
+      tank: Turn the Ravenian away from the group for Sweep. Corvane does not need a tank.
+      healer: The tank takes the most damage. In the second half Corvane throws Shadow Bolts at random players.
+      damage: >-
+        Dodge the orders. Below 50% health interrupt Mend Construct first, then the orders, and keep both at the same
+        health.
+    heroic_roles:
+      healer: Each missed interrupt raises the Ravenian's damage for the rest of the fight. Watch the tank late.
+      damage: >-
+        After the first order look for the second at once. Below 50% health take turns so that you interrupt both Mend
+        Construct and every order.
+    sections:
+      - title: Corvane's Orders
+        abilities:
+          - name: Calling Orders
+            spell: 206270
+            text: >-
+              Corvane shouts an order with a two second cast, and the Ravenian then marks the floor for two seconds
+              before he strikes. The same order never comes twice in a row. You cannot interrupt them until Corvane
+              joins the fight.
+            heroic_text: >-
+              Corvane shouts an order with a two second cast, and the Ravenian marks the floor for two seconds before
+              he strikes. In the first half a second, different order follows at once. You cannot interrupt them until
+              Corvane joins the fight.
+          - name: Trample
+            spell: 206274
+            text: >-
+              He tramples a lane from where he stands through a player other than the tank, all the way to the wall.
+              Everyone in the lane takes heavy damage. Step out to the side.
+          - name: Sweep
+            spell: 206275
+            text: >-
+              He sweeps in a wide cone toward the tank. The tank is not hurt. Anyone else in it takes heavy damage.
+              Stand behind him.
+            heroic_text: >-
+              He sweeps in a wide cone toward the tank. The tank is not hurt. Anyone else in it takes very heavy
+              damage. Stand behind him.
+          - name: Smash
+            spell: 206276
+            tags: [weakened]
+            text: >-
+              He smashes a circle where a player other than the tank stands. Everyone in it takes heavy damage and
+              Weakened. Step out.
+          - name: Sundering Cleave
+            spell: 206285
+            tags: [tank]
+            text: He hits the tank and lowers their armor for half a minute.
+      - title: Below 50% Health
+        abilities:
+          - name: Corvane Joins
+            spell: 206277
+            text: >-
+              At 50% health Corvane heals the Ravenian once, and you cannot stop it. Then he appears on the floor away
+              from the Ravenian. He stays on that spot and can be attacked.
+          - name: Mend Construct
+            spell: 206278
+            tags: [interrupt]
+            text: >-
+              A three second cast that heals the Ravenian. This is the interrupt that matters most.
+          - name: Unbound
+            spell: 206280
+            tags: [interrupt]
+            text: >-
+              Interrupt one of Corvane's orders and the leash snaps: the Ravenian hits Corvane instead and stands
+              still for two seconds. You do not have to dodge anything.
+          - name: Driven
+            spell: 206282
+            heroic_only: true
+            tags: [interrupt]
+            text: >-
+              Each order nobody interrupts in this half makes the Ravenian deal more damage for the rest of the fight.
+              It stacks without a limit.
+          - name: Shadow Bolt
+            spell: 206283
+            text: Between his other casts Corvane throws bolts at random players for moderate Shadow damage.
+      - title: When One Falls
+        abilities:
+          - name: Bereaved
+            spell: 206284
+            text: >-
+              Whoever is left deals more damage every five seconds, without a limit. If Corvane dies
+              first, the Ravenian also repeats his marked attacks on his own. If the Ravenian falls first,
+              he lies still until Corvane dies too. Get both low, then finish them within seconds of each
+              other.
+
+  - key: alexei
+    name: Lord Alexei Barov
+    creature: 10504
+    lore: >-
+      The lord of Caer Darrow, who gave his castle to the Cult for eternal life. Now he is an undead knight and the
+      school's dean, and he makes the rules. His two last living heirs still fight over what he left.
+    overview: >-
+      Alexei calls out school rules. You get a few seconds to get ready, and then the rule holds for six seconds.
+      Break it and he gives you a Demerit and strikes you with his rod, harder with every Demerit you already have.
+      Gold lies on the floor during each rule. It makes you stronger, but taking it costs a Demerit too.
+    heroic_overview: >-
+      Alexei calls out school rules, and after the first one he always calls two together. There are two new ones,
+      Line Up and To Your Desks. Break one and he strikes you with his rod, harder with every Demerit you already
+      have. With a few Demerits a strike takes almost all your health.
+    roles:
+      tank: The rules hold for you too. Get him into place while he is still speaking.
+      healer: Heal whoever broke a rule. Remove Veil of Shadow from the tank, which halves healing on them.
+      damage: Interrupt Veil of Shadow. Follow the rules, and take the gold only while you have few Demerits.
+    heroic_roles:
+      tank: >-
+        Two rules at once can mean a move first and then a stop. Set off during the warning, and he will follow you.
+      healer: Everyone who breaks a rule takes heavy damage or worse. Have a big heal ready when the rule ends.
+      damage: Interrupt Veil of Shadow. Read both icons over your head before you move.
+    sections:
+      - title: The Rules
+        abilities:
+          - name: Code of Conduct
+            spell: 206296
+            text: >-
+              He shouts a rule, and an icon on you shows which. You have three seconds to get ready, then the rule
+              holds for six. The same rule never comes twice in a row. You are punished at most once per call.
+            heroic_text: >-
+              He shouts a rule, and an icon on you shows which. You have four seconds to get ready, then it holds for
+              six. After the first call he always gives two rules that fit together. You are punished at most once per
+              call.
+          - name: No Running in the Halls!
+            spell: 206290
+            text: >-
+              Stand still for the whole six seconds. Turning, attacking and casting are fine.
+            heroic_text: >-
+              Stand still for the whole six seconds. Turning, attacking and casting are fine. It comes together with
+              Go to the Corner: leave the marked part first, then stop.
+          - name: Assembly!
+            spell: 206291
+            text: >-
+              When the rule ends, you must stand close to at least two other players. Where does not matter.
+          - name: Keep Your Distance!
+            spell: 206292
+            text: When the rule ends, nobody may stand close to another player. Spread out, the tank too.
+          - name: Go to the Corner!
+            spell: 206293
+            text: >-
+              He marks the third of the vault where most of you stand. Leave it during the warning and stay out until
+              the rule ends.
+          - name: Line Up!
+            spell: 206294
+            heroic_only: true
+            text: A narrow lane shows along one side of the vault. When the rule ends, everyone must stand in it.
+          - name: To Your Desks!
+            spell: 206295
+            heroic_only: true
+            text: >-
+              Each player gets a small circle of their own that only they can use. Be in yours when the rule ends.
+      - title: Punishment and Reward
+        abilities:
+          - name: The Dean's Rod
+            spell: 206300
+            tags: [weakened]
+            text: >-
+              Break a rule and you gain a Demerit for the rest of the fight, and he strikes you at once with Weakened.
+              The first strike is moderate Shadow damage. Each Demerit you already hold makes it worse, up to very
+              heavy.
+            heroic_text: >-
+              Break a rule and you gain a Demerit for the rest of the fight, and he strikes you at once with Weakened.
+              The first strike is heavy Shadow damage. Each Demerit you already hold makes it worse, up to extreme.
+          - name: The Barov Fortune
+            spell: 206301
+            text: >-
+              While a rule holds, a pile of gold lies where taking it tempts you to break the rule. Walk over it and
+              you deal and heal much more for fifteen seconds, but you always get a Demerit and a strike. Leave it if
+              you already hold several.
+            heroic_text: >-
+              While rules hold, two piles of gold lie where taking them tempts you to break a rule. Walk over one and
+              you deal and heal much more for fifteen seconds, but you always get a Demerit and a strike.
+      - title: On the Group
+        abilities:
+          - name: Veil of Shadow
+            spell: 206302
+            tags: [interrupt, tank, curse]
+            text: >-
+              A short cast that halves the healing the tank takes for ten seconds. Interrupt it or remove the curse.
+              He never casts it while a rule is running.
+          - name: Unholy Aura
+            spell: 17467
+            tags: [healer]
+            text: Everyone near him takes light Shadow damage every two seconds for the whole fight.
+
+  - key: illucia
+    name: Lady Illucia Barov
+    creature: 10502
+    lore: >-
+      The lady of House Barov and mother of Jandice. Her daughter's illusions fool the eye. Illucia reaches past the
+      eye into the mind, and she knows where you will go before you do.
+    overview: >-
+      Illucia reads a player's mind and drops circles where that player is about to be. Turn or stop once a circle
+      appears, and it misses. In between she casts Fear, which sends a player running into a circle at the end of the
+      run. Interrupt it.
+    heroic_overview: >-
+      On Heroic she reads two players at a time, and each has five circles to dodge. The path they walk burns behind
+      them, so lead your trail away from the group. Fear now ends in a heavy hit, and it has to be interrupted or
+      dispelled.
+    roles:
+      tank: She can read you too. Take short steps and change direction, so she stays near the melee.
+      healer: Dispel Fear, and remove Curse of Agony when you have a moment.
+      damage: Interrupt Fear. When you are read, walk away from the others and keep changing direction.
+    heroic_roles:
+      tank: When you are read, lead her along the edge so your burning trail does not cut through the group.
+      healer: Dispel Fear at once if nobody interrupted it. The run lasts only two seconds.
+      damage: Interrupt every Fear. When two players are read, go different ways so the trails do not cross.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Foresight
+            spell: 206317
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              She names a player, the tank included. Three circles follow, one after another: the first on them, the
+              next ones where they are heading. Each deals heavy Shadow damage and Weakened to everyone in it. Keep
+              moving, and turn whenever a new circle shows. If you stand still, all three hit.
+            heroic_text: >-
+              She names two players, the tank included. Five circles follow each of them: the first on them, the next
+              ones where they are heading. Each deals heavy Shadow damage and Weakened to everyone in it. Keep moving
+              and turn at every circle. Standing still kills you.
+          - name: Memory
+            spell: 206318
+            heroic_only: true
+            text: >-
+              The path of a player she reads burns behind them for four seconds and deals light Shadow damage every
+              second to anyone in it. Do not walk back over it, and keep it away from the group.
+          - name: Fear
+            spell: 206319
+            tags: [interrupt, magic]
+            text: >-
+              A short cast on a player other than the tank who is not being read. They run straight away from her for
+              two seconds into a circle that deals moderate Shadow damage. Interrupt it, or dispel it to stop the run
+              early. Others stay out of the circle.
+            heroic_text: >-
+              A short cast on a player other than the tank who is not being read. They run straight away from her for
+              two seconds into a circle that deals heavy Shadow damage. Interrupt it, or dispel it to stop the run
+              early. Others stay out of the circle.
+          - name: Shadow Shock
+            spell: 19460
+            tags: [tank]
+            text: An instant Shadow hit on the tank every ten seconds.
+          - name: Curse of Agony
+            spell: 18266
+            tags: [curse]
+            text: She curses a random player, the tank included, with Shadow damage over fifteen seconds. Remove it.
+
+  - key: gandling
+    name: Darkmaster Gandling
+    creature: 1853
+    lore: >-
+      The headmaster, a human necromancer whom Kel'Thuzad put in charge of the school. He shows himself only when the
+      last of his instructors is dead, and then he holds the final exam.
+    overview: >-
+      Gandling appears in the Headmaster's Study once all six instructors are dead. He keeps sending a player alone
+      into one of their classrooms, to pass that teacher's lesson without help. Pass and you come back twice as strong
+      for a while. Fail and an Expelled Student comes back with you. The others dodge his Portal Volley meanwhile.
+    heroic_overview: >-
+      Gandling keeps sending a player alone into a classroom, and the lessons are stricter on Heroic. An Expelled
+      Student grows stronger the longer it lives, so kill it at once. His Portal Volley stays on the floor, and
+      Transfer swaps two players without asking.
+    roles:
+      tank: He never sends you to detention. Hold him still and step out of the lanes.
+      healer: You can be sent away, so top everyone up before each detention. Heal the student who comes back hurt.
+      damage: Kill an Expelled Student first. If you passed your lesson, use everything you have while Honor Roll lasts.
+    heroic_roles:
+      tank: Transfer can pick you, and then Gandling comes along. Turn him away and take up your new place.
+      healer: >-
+        You can be sent away, so top everyone up before each detention. After a Transfer check that you did not land
+        in a lane.
+      damage: Kill every Expelled Student at once. After a Transfer look at the floor before you do anything else.
+    sections:
+      - title: In the Study
+        abilities:
+          - name: Detention
+            spell: 206330
+            text: >-
+              He names a player other than the tank and sends them into a classroom behind a closed gate for up to
+              fifteen seconds. Never the one who just came back. Each room comes once before any repeats. Pass the
+              lesson there, alone.
+          - name: Honor Roll
+            spell: 206332
+            text: >-
+              Pass your lesson, and you deal double damage and healing for fifteen seconds after you return.
+          - name: Expelled Student
+            spell: 206337
+            text: >-
+              Fail your lesson, and an undead student rises beside you and attacks only you until it is killed. It
+              cannot be taunted. Everyone kills it.
+            heroic_text: >-
+              Fail your lesson, and an undead student rises beside you and attacks only you until it is killed. It
+              cannot be taunted, and it hits harder every ten seconds it lives. Everyone kills it at once.
+          - name: Portal Volley
+            spell: 206334
+            tags: [weakened]
+            text: >-
+              After a two second cast two portals open at the edge of the room, each with a lane through a player
+              other than the tank to the far wall. Two seconds later the lanes fire: heavy Arcane damage and Weakened.
+              Step out to the side.
+            heroic_text: >-
+              After a two second cast three portals open at the edge of the room, each with a lane through a player
+              other than the tank. Two seconds later the lanes fire: heavy Arcane damage and Weakened. They stay for
+              four seconds, slow you and deal light damage every second.
+          - name: Transfer
+            spell: 206338
+            heroic_only: true
+            text: >-
+              He links two players, the tank included, and after two seconds they trade places. If the tank is one of
+              them, Gandling goes along. No lane fires in the moment after a swap, so use it to find a clear spot.
+      - title: The Six Lessons
+        abilities:
+          - name: The Coven
+            spell: 206217
+            tags: [weakened]
+            text: >-
+              Your soul spills onto the floor around you in three pieces. Walk over all of them. The first fades after
+              ten seconds, the others soon after. Each one that fades deals moderate damage and Weakened and fails the
+              lesson.
+            heroic_text: >-
+              Your soul spills onto the floor around you in four pieces. Walk over all of them. The first fades after
+              six seconds, the others soon after. Each one that fades deals moderate damage and Weakened and fails the
+              lesson.
+          - name: Hall of the Damned
+            spell: 206227
+            tags: [weakened]
+            text: >-
+              You are strapped to the Work Bench, and the saw comes down three times. Press Wrench Free during each
+              Incision. A cut that lands deals moderate damage and Weakened. One may land, and you still pass.
+            heroic_text: >-
+              You are strapped to the Work Bench, and the saw comes down three times. Press Wrench Free during each
+              Incision. A cut that lands deals moderate damage and Weakened. A single one fails you.
+          - name: Hall of Secrets
+            spell: 206250
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              Three specimens walk at you, one after another. Each bursts in a circle shortly after it reaches you or
+              is killed, for moderate damage and Weakened. Let them come, then step out of the circle. One hit fails
+              you.
+            heroic_text: >-
+              Four specimens walk at you, one after another. Each bursts in a circle shortly after it
+              reaches you or is killed, for moderate damage and Weakened. All four together kill you. Let
+              them come, then step out of the circle. One hit fails you.
+          - name: Vault of the Ravenian
+            spell: 206271
+            tags: [weakened]
+            text: >-
+              A ghost of the Ravenian carries out his last three orders on you: Trample, Sweep and Smash. Step out of
+              each mark. A hit deals moderate damage and Weakened and fails the lesson.
+          - name: Barov Family Vault
+            spell: 206293
+            tags: [weakened]
+            text: >-
+              First leave the marked part of the room. Then stand completely still. Gold lies close by, and taking it
+              fails you. Each mistake deals moderate damage and Weakened.
+          - name: Shadow Vault
+            spell: 206316
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              The vault reads your mind. Three circles follow you, each one where you are heading. Keep moving and
+              turn at every circle. A hit deals moderate damage and Weakened and fails the lesson.
+            heroic_text: >-
+              The vault reads your mind. Five circles follow you, each one where you are heading. Keep moving and turn
+              at every circle. A hit deals moderate damage and Weakened and fails the lesson. All five together kill
+              you.
+
+  - key: kirtonos
+    name: Kirtonos the Herald
+    creature: 10506
+    kind: optional
+    lore: >-
+      A winged servant of the Scourge who drinks the blood of innocents that Krastinov collects and Jandice keeps. He
+      comes only when someone offers him that blood at his brazier, as part of a quest.
+    overview: >-
+      Put the Blood of Innocents in his brazier on the porch, and Kirtonos flies in. He changes shape every twenty
+      seconds. As a vampire he casts Shadow magic at the whole group. In his winged form he fights the tank and knocks
+      away whoever stands in front of him.
+    roles:
+      tank: Turn him away from the group in both forms. Expect to be stunned, disarmed and to lose armor.
+      healer: Remove Curse of Tongues, your own first. Be ready to heal the tank through Swoop.
+      damage: Stay behind him. Interrupt Dominate Mind.
+    sections:
+      - title: Vampire Form
+        abilities:
+          - name: Shadow Bolt Volley
+            spell: 17228
+            tags: [healer]
+            text: Shadow damage to everyone around him every ten seconds. It has no cast to interrupt.
+          - name: Curse of Tongues
+            spell: 12889
+            tags: [curse]
+            text: >-
+              Everyone near him casts much more slowly for fifteen seconds. Remove it from the healer first.
+          - name: Dominate Mind
+            spell: 14515
+            tags: [interrupt, magic]
+            text: >-
+              From time to time he takes control of a player other than the tank for fifteen seconds. Interrupt the
+              two second cast, or dispel the player.
+      - title: Winged Form
+        abilities:
+          - name: Swoop
+            spell: 18144
+            tags: [tank]
+            text: He strikes everyone in front of him and stuns them for a moment. Only the tank should stand there.
+          - name: Wing Flap
+            spell: 12882
+            text: >-
+              A gust in front of him that deals Nature damage and throws players back. It can also come once in his
+              vampire form.
+          - name: Pierce Armor
+            spell: 6016
+            tags: [tank]
+            text: He cuts the tank's armor in half for a while.
+          - name: Disarm
+            spell: 8379
+            tags: [tank]
+            text: He knocks the weapon out of the tank's hands for several seconds.

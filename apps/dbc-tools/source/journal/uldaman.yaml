@@ -1,0 +1,877 @@
+# Dungeon Journal: Uldaman (stage J4). Player-facing text for the journal window; write_journal.py turns it into
+# client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. One page for the whole dungeon (the Finder's three
+# sections have none of their own). Checked against the built scripts in modules/mod-dungeon-bosses/src/Uldaman/
+# (2026-12-28: the boss .cpp files, their *Logic.h and UldamanRework.h) and the spells in source/npcs/uldaman/: the
+# code wins over docs/dungeons/uldaman-rework.md. Hard mode (archaedas_hard_mode.cpp, ArchaedasHardModeLogic.h and what
+# leads to it) is left out. Writing rules: the write_journal.py docstring. Magnitudes (share of max health of the
+# reference row, write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: uldaman
+name: Uldaman
+map: 70
+lfg_ids: [22, 323, 324, 325, 326, 327]
+band: Mid
+levels: "37-40"
+heroic_level: 60
+story: >-
+  Deep in the Badlands, dwarves dug into a vault the titans left behind, and lost it. Troggs swarm the upper halls, and
+  the Shadowforge dig on below for the Dark Irons. Revelosh carries the Shaft of Tsol, and three lost dwarves hold the
+  Medallion of Gni'kiv. Together they make the Staff of Prehistoria, the key to Ironaya's seal. Past her lies the
+  Stonevault, with two titan guardians, the Shadowforge dig master and Grimlok, the trogg king. Last comes the temple:
+  four Stone Keepers, and below them Archaedas, who guards the Discs of Norgannon.
+
+bosses:
+  - key: revelosh
+    name: Revelosh
+    creature: 6910
+    lore: >-
+      A trogg half again the size of his kin. He carries the Shaft of Tsol, one half of the Staff of Prehistoria. The
+      titan tool answers him badly, and his magic goes wrong in every color.
+    overview: >-
+      Every so often Revelosh lets off a Wild Surge in one of three colors, and the Shaft shows which. Blue: spread out.
+      Gold: step off the rune under you. Red: get away from him. Between surges, interrupt Command the Shaft, or the
+      next surge has two colors at once. Now and then he plants the Shaft and it throws him off. Attack him then, while
+      one player stays by the Shaft.
+    heroic_overview: >-
+      Every so often Revelosh lets off a Wild Surge in one of three colors, and the Shaft shows which. Blue: spread out.
+      Gold: step off the rune under you. Red: get away from him. Every surge leaves Wild Sparks drifting for the rest of
+      the fight. Interrupt every Command the Shaft, or the next surge has all three colors. When he plants the Shaft,
+      take turns standing by it.
+    roles:
+      tank: >-
+        Run from him on Red, and spread or step off your rune like everyone else. When the Shaft throws him, pick him up
+        again as he walks back.
+      healer: Heal the tank through the Wild Bolts, and the player who stands by the planted Shaft.
+      damage: >-
+        Interrupt Command the Shaft every time. One of you stays near the planted Shaft while the others attack him.
+    heroic_roles:
+      healer: >-
+        Heal the tank through the Wild Bolts, and whoever stands by the planted Shaft. Each arc hurts more than the last
+        until they swap.
+      damage: >-
+        Interrupt Command the Shaft every time. Two of you take turns by the planted Shaft. Keep clear of the drifting
+        sparks.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Wild Bolt
+            spell: 214740
+            tags: [tank]
+            text: >-
+              His steady cast on the tank: light damage from a random school of magic. It cannot be interrupted, so save
+              your kick for Command the Shaft.
+          - name: Command the Shaft
+            spell: 214753
+            tags: [interrupt]
+            text: >-
+              A cast halfway between surges. Interrupt it, and it backfires: he turns into a frog for six seconds. He
+              cannot attack or cast, and he takes more damage. If it finishes, his next surge fires two colors at once.
+            heroic_text: >-
+              A cast halfway between surges. Interrupt it, and it backfires: he turns into a frog for six seconds and
+              takes more damage. If it finishes, everyone takes moderate damage at once, and his next surge fires all
+              three colors together.
+          - name: The Grounded Shaft
+            spell: 214760
+            tags: [healer]
+            heroic_tags: [healer, deadly]
+            text: >-
+              He plants the Shaft, and it throws him back and stuns him. Then he walks slowly back to it. Until he has
+              it he does nothing and takes more damage. The Shaft hits the nearest player beside it every two seconds
+              for light damage. With nobody near, it hits everyone, so one player stays close.
+            heroic_text: >-
+              He plants the Shaft, and it throws him back and stuns him. Until he walks back to it he does nothing and
+              takes more damage. The Shaft hits the nearest player beside it every two seconds, or everyone if nobody is
+              near. The first hit is moderate, and each one leaves Static. One player who stays for all of them dies.
+          - name: Static
+            spell: 214762
+            heroic_only: true
+            text: >-
+              Every hit from the planted Shaft adds a stack for ten seconds, and each stack makes its next hit on you
+              much harder. It cannot be dispelled. After two or three hits, step away and let another player stand
+              closest.
+      - title: Wild Surge
+        abilities:
+          - name: Blue Arc Lattice
+            spell: 214745
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              The Shaft glows blue. When the cast ends, lightning jumps between every two players who stand close
+              together, the tank included. Each ally near you is one more hit of moderate damage and Weakened. Spread
+              out.
+            heroic_text: >-
+              The Shaft glows blue. When the cast ends, lightning jumps between every two players who stand close
+              together, the tank included. Each ally near you is one more hit of heavy damage and Weakened, and three
+              kill you. Spread out.
+          - name: Gold Rune Floor
+            spell: 214747
+            tags: [weakened]
+            text: >-
+              The Shaft glows gold, and a small rune appears under every player, the tank included. Step off yours, and
+              do not step onto someone else's. Anyone on a rune when the cast ends takes heavy damage and Weakened.
+          - name: Red Recoil
+            spell: 214749
+            text: >-
+              The Shaft glows red, and a big circle shows around him. Everyone, the tank too, gets out before it bursts
+              for heavy damage. It hurts him a little as well.
+            heroic_text: >-
+              The Shaft glows red, and a big circle shows around him. Everyone, the tank too, gets out before it bursts
+              for very heavy damage. It hurts him a little as well.
+          - name: Wild Sparks
+            spell: 214763
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              Every surge leaves a spark near him for each color it fired. They drift around at random for the rest of
+              the fight, and there is no limit. Touching one deals heavy damage and Weakened every second. A brief
+              outline shows where one is about to appear.
+
+  - key: lost_dwarves
+    name: The Lost Dwarves
+    creature: 6906
+    covers: [6907, 6908]
+    lore: >-
+      Baelog, Eric "The Swift" and Olaf worked out how to open the seal before you did, and they are not sharing.
+      Baelog's journal explains how to make the Staff of Prehistoria, and his chest holds the medallion you need.
+    overview: >-
+      The three start friendly. Talk to Baelog to begin. They share one health pool and fall together, so it does not
+      matter who you hit. One dwarf fights the tank while the other two trouble you from the back, and every twenty
+      seconds they switch. Olaf goes first, then Baelog, then Eric. Dodge Baelog's arrows and Eric's runs, and never
+      attack from in front of Olaf's shield.
+    heroic_overview: >-
+      The three start friendly. Talk to Baelog to begin. They share one health pool and fall together. One dwarf fights
+      the tank, the other two trouble you from the back, and they switch faster than on Normal. The two in the back also
+      call plays together. Interrupt the call and nothing happens. If it finishes, learn the answer to each: leave Olaf,
+      hide behind Olaf, or get off Eric's line.
+    roles:
+      tank: >-
+        The next dwarf comes to you by himself at each switch. Move him so Olaf's shield does not cover the melee, and
+        dodge arrows and runs like everyone else.
+      healer: Heal the tank through Olaf's stuns, and anyone caught by arrows, Eric's runs or the shield.
+      damage: Hit the dwarf who fights the tank, from outside Olaf's shield. All three share the damage.
+    heroic_roles:
+      damage: >-
+        Interrupt every call. The dwarf who made it is dazed and takes more damage, so hit him. Otherwise attack the
+        dwarf at the front, from outside Olaf's shield.
+    sections:
+      - title: At the front
+        abilities:
+          - name: Switch Viking
+            spell: 214780
+            text: >-
+              Every twenty seconds the dwarf at the front goes to the back and the next one takes his place. A yell
+              comes two seconds ahead. The tank keeps the threat, so nobody needs to stop.
+            heroic_text: >-
+              Every fifteen seconds the dwarf at the front goes to the back and the next one takes his place. A yell
+              comes two seconds ahead. The tank keeps the threat, so nobody needs to stop.
+          - name: Shield Slam
+            spell: 214782
+            tags: [tank]
+            text: While Olaf is at the front, he slams the tank with his shield and stuns them for two seconds.
+            heroic_text: >-
+              While Olaf is at the front, he slams the tank with his shield for light damage and stuns them for two
+              seconds.
+      - title: From the back
+        abilities:
+          - name: Arrow Volley
+            spell: 214783
+            tags: [weakened]
+            text: >-
+              While Baelog is in the back, two circles keep showing under two random players, the tank included. Step
+              out before the arrows land for heavy damage and Weakened.
+          - name: Headbutt Laps
+            spell: 214785
+            tags: [weakened]
+            text: >-
+              While Eric is in the back, he runs laps with his head down. A line shows from him through a random player,
+              the tank included, all the way to the wall. Step off it. A moment later he runs it, for heavy damage and
+              Weakened.
+          - name: Olaf's Guard
+            spell: 214788
+            text: >-
+              While Olaf is in the back, he stands beside the dwarf at the front with his shield up, facing where most
+              of you stand. In front of the shield you deal far less damage to them and take moderate damage every two
+              seconds. Attack from another side. He turns every few seconds.
+      - title: Plays
+        heroic_only: true
+        abilities:
+          - name: Dazed
+            spell: 214795
+            tags: [interrupt]
+            text: >-
+              Now and then one of the two in the back calls a play with a short cast. Interrupt the caller, and the play
+              is off. He is dazed for four seconds and takes more damage. If the call finishes, one of the three plays
+              below follows. Which one depends on who is at the front.
+          - name: Shield Bounce
+            spell: 214792
+            tags: [interrupt, weakened, deadly]
+            text: >-
+              Olaf calls it while Baelog is at the front. Eric bounces off Olaf's shield three times, two seconds apart,
+              and each time a circle around Olaf bursts for heavy damage and Weakened. Olaf stands beside the front
+              dwarf, so the tank and melee leave too. All three bursts kill you.
+          - name: Over the Top
+            spell: 214793
+            tags: [interrupt]
+            text: >-
+              Baelog calls it while Eric is at the front. Olaf plants his shield, and arrows rain on the whole room.
+              Everyone, the tank too, crowds into the circle behind Olaf, on the side away from Baelog. Anyone outside
+              takes very heavy damage.
+          - name: Pin and Charge
+            spell: 214794
+            tags: [interrupt, healer, weakened]
+            text: >-
+              Eric calls it while Olaf is at the front. Baelog pins a random player to the floor, the tank included, and
+              Eric charges them. It cannot be dispelled, and the pinned player takes heavy damage. Anyone else on the
+              line takes heavy damage and Weakened, so get off it.
+
+  - key: ironaya
+    name: Ironaya
+    creature: 7228
+    lore: >-
+      A titan construct set behind the Seal of Khaz'Mul to guard the Makers' records. The Staff of Prehistoria opens the
+      seal and wakes her. "None may steal the secrets of the Makers!"
+    overview: >-
+      Ironaya marks every player with a color, Holy gold or Arcane violet. Her hammers fall in one color: if it is
+      yours, stand in the circle with the others of your color, and if not, get out. When she calls Judgment, run to a
+      rune of your color, then break her shield before the channel ends. The colors are dealt again after every
+      Judgment.
+    heroic_overview: >-
+      Ironaya marks every player with a color, Holy gold or Arcane violet. From the second hammer on, she drops one of
+      each color at once. Stand in yours with the others of your color, and out of the other. When she calls Judgment,
+      run to a rune of your color, then break her shield before the channel ends. Between hammers, stand apart for Wrath
+      of Light.
+    roles:
+      tank: >-
+        Face her away from the group. You have a color too: share your hammers, and go to your rune for Judgment. Your
+        color is never the healer's.
+      healer: Dispel Makers' Brand. Heal the players who share a hammer, and anyone turned to stone.
+      damage: Share hammers of your color and leave the other. After each Judgment falls, break her shield fast.
+    heroic_roles:
+      healer: >-
+        Dispel Makers' Brand. Heal the players who share the hammers and those hit by Wrath of Light. Keep away from the
+        other color yourself.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Infusion of the Makers
+            spell: 214820
+            text: >-
+              As the fight starts, every player becomes Holy gold or Arcane violet, about half each. The tank and the
+              healer never share a color. It cannot be dispelled. After every Judgment the colors are dealt again, so
+              check yours.
+          - name: Hammer of the Makers
+            spell: 214822
+            heroic_tags: [weakened, deadly]
+            tags: [weakened]
+            text: >-
+              A hammer falls where a random player stands. Its color changes each time. If it is yours, share the
+              circle: the damage is split, and alone it is very heavy. The other color takes heavy damage and Weakened
+              inside, so get out. If nobody of its color is there, everyone takes moderate damage.
+            heroic_text: >-
+              From the second one on, a gold and a violet hammer fall at once, each where a random player stands. Share
+              the one of your color: the damage is split, and alone it kills you. The other color deals heavy damage and
+              Weakened. If nobody shares a hammer, everyone takes heavy damage.
+          - name: Makers' Brand
+            spell: 214838
+            tags: [magic, healer]
+            text: >-
+              A burning mark on a random player, the tank included, for heavy damage over twelve seconds. Dispel it. If
+              it runs out, that player changes color until the next Judgment, and may be in the wrong place for a
+              hammer.
+          - name: Arcing Smash
+            spell: 214842
+            tags: [tank]
+            text: She often swings at everyone in front of her. The tank keeps her turned away from the group.
+          - name: Wrath of Light
+            spell: 214840
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              A short cast at a random player, the tank included. It cannot be interrupted. The bolt jumps between
+              players who stand close, for heavy damage and Weakened. It takes the first player's color and deals very
+              heavy damage to the other color. Spread out.
+      - title: Judgment
+        abilities:
+          - name: Judgment
+            spell: 214823
+            tags: [weakened]
+            text: >-
+              She yells, and two gold and two violet runes light up by the pillars. You have three seconds to stand in
+              one of your color. Anyone else turns to stone for two seconds, takes heavy damage and Weakened, and then
+              light damage every two seconds until Judgment ends.
+            heroic_text: >-
+              She yells, and two gold and two violet runes light up by the pillars, smaller than on Normal. You have
+              three seconds to stand in one of your color. Anyone else turns to stone for two seconds, takes heavy
+              damage and Weakened, and then moderate damage every two seconds until Judgment ends.
+          - name: Shield of the Makers
+            spell: 214825
+            text: >-
+              A shield covers her while she channels Judgment. Once it has fallen, leave your rune and break the shield.
+              That ends the channel, and she takes more damage for six seconds.
+          - name: Wrath of the Makers
+            spell: 214836
+            tags: [healer]
+            text: >-
+              If the shield still holds when the channel ends, everyone takes heavy damage, wherever they stand.
+            heroic_text: >-
+              If the shield still holds when the channel ends, everyone takes very heavy damage, wherever they stand.
+
+  - key: obsidian_sentinel
+    name: Obsidian Sentinel
+    creature: 7023
+    lore: >-
+      A titan guardian of black glass, still following its orders beside a Shadowforge dig camp. It breaks pieces off
+      its own body to do so.
+    overview: >-
+      The Sentinel runs three directives, always in the same order, and its glow shows which: red Destruction, blue
+      Preservation, amber Excavation. In each it uses the same abilities, but they work differently. Red: get away from
+      it. Blue: get right under it, and interrupt its healing. Amber: everything it breaks stays on the floor until the
+      directive ends.
+    heroic_overview: >-
+      The Sentinel runs three directives, always in the same order, and its glow shows which: red Destruction, blue
+      Preservation, amber Excavation. Red: get away from it. Blue: get right under it, and interrupt its healing. Amber:
+      everything it breaks stays on the floor for a while. Kill every shard it leaves standing, because each one throws
+      the Glass Lance back at you.
+    roles:
+      tank: >-
+        Leave the Slam on red and amber, and stay right under it on blue. On amber, pull it to clean floor after each
+        cast. Pick up the shards it throws.
+      healer: >-
+        On red, a shard falls where the farthest player stands, which is often you. Move out of the circle at once.
+      damage: Interrupt Reconstitute and the Reforging Shard. Kill the Obsidian Shard. Melee follow the Slam in and out.
+    heroic_roles:
+      damage: >-
+        Interrupt Reconstitute and the Reforging Shard, then kill every shard, that one too. Melee follow the Slam in
+        and out.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Directives
+            spell: 214870
+            text: >-
+              Every twenty-five seconds it changes its directive: Destruction, then Preservation, then Excavation, then
+              from the start. In each one it uses a Slam, a Splinter and a third ability once, in any order.
+            heroic_text: >-
+              Every twenty seconds it changes its directive: Destruction, then Preservation, then Excavation, then from
+              the start. In each one it uses a Slam, a Splinter and a third ability once, in any order. It casts the
+              Slam faster than on Normal.
+          - name: Splintered
+            spell: 214886
+            text: >-
+              Every Splinter costs it a piece of itself. It gets smaller and deals a little less damage, up to 3 stacks.
+              Reconstitute clears them if you let it finish.
+          - name: Obsidian Mirrors
+            spell: 214894
+            heroic_only: true
+            tags: [weakened, deadly]
+            text: >-
+              When it fires a Glass Lance on red or amber, every shard still standing fires one too, at
+              the player nearest to that shard. On amber these also give Weakened. Killing the shard in
+              time stops its lance. Step off every line. Two lines at once on red kill you.
+      - title: "Red: Destruction"
+        abilities:
+          - name: Obsidian Slam
+            spell: 214873
+            text: >-
+              A big circle shows around it. Everyone, the tank too, gets out before it slams for heavy damage.
+            heroic_text: >-
+              A big circle shows around it. Everyone, the tank too, gets out before it slams for very heavy damage.
+          - name: Splinter
+            spell: 214882
+            text: >-
+              It throws a shard where the farthest player stands. Leave the circle, or take heavy damage. An Obsidian
+              Shard then stands up and fights. Kill it, but it sometimes reflects spells.
+            heroic_text: >-
+              It throws a shard where the farthest player stands. Leave the circle, or take very heavy damage. An
+              Obsidian Shard then stands up and fights. Kill it before the next Glass Lance. It sometimes reflects
+              spells.
+          - name: Glass Lance
+            spell: 214889
+            text: >-
+              A line shows from it through a random player, the tank included, all the way to the wall. Step off it, or
+              take heavy damage.
+            heroic_text: >-
+              A line shows from it through a random player, the tank included, all the way to the wall. Step off it, or
+              take very heavy damage.
+      - title: "Blue: Preservation"
+        abilities:
+          - name: Obsidian Slam
+            spell: 214873
+            text: >-
+              This time the Slam hits a wide ring around it, and the floor right under it is safe. Everyone runs in to
+              it. Anyone in the ring takes heavy damage.
+            heroic_text: >-
+              This time the Slam hits a wide ring around it, and the floor right under it is safe. Everyone runs in to
+              it. Anyone in the ring takes very heavy damage.
+          - name: Reforge
+            spell: 214887
+            tags: [interrupt]
+            text: >-
+              Its Splinter becomes a Reforging Shard beside it, which channels healing into it for up to fifteen
+              seconds. Interrupt the shard, and it crumbles.
+            heroic_text: >-
+              Its Splinter becomes a Reforging Shard beside it, which channels healing into it for up to fifteen
+              seconds. Interrupting stops the healing, but the shard stays and mirrors the Glass Lance until you kill
+              it.
+          - name: Reconstitute
+            spell: 214892
+            tags: [interrupt]
+            text: >-
+              It turns its lance on itself. Interrupt it, or it heals part of its health and gets back everything the
+              Splinters cost it.
+      - title: "Amber: Excavation"
+        abilities:
+          - name: Obsidian Slam
+            spell: 214873
+            tags: [weakened]
+            text: >-
+              A smaller circle around it. Everyone, the tank too, gets out, or takes heavy damage and Weakened. Rubble
+              then covers that floor, so the tank pulls it away.
+          - name: Splinter
+            spell: 214882
+            tags: [weakened]
+            text: >-
+              It throws a shard where a random player stands, the tank included. Leave the circle, or take heavy damage
+              and Weakened. The shard burrows, and a Pit stays there.
+          - name: Glass Lance
+            spell: 214889
+            tags: [weakened]
+            text: >-
+              A line shows from it to a random player, the tank included. Step off it, or take heavy damage and
+              Weakened. A Trench stays along the line.
+          - name: Rubble, Pits and Trenches
+            spell: 214877
+            text: >-
+              Broken floor deals light damage every second to anyone on it. It all clears when the red directive starts.
+
+  - key: ancient_stone_keeper
+    name: Ancient Stone Keeper
+    creature: 7206
+    lore: >-
+      A sandstone guardian who has stood under the desert so long that he became its weather. His hall has six pillars,
+      and you will need them.
+    overview: >-
+      The tank holds the Stone Keeper among the pillars, facing away from the group. When he calls a Dust Gale, he names
+      a side of the hall. Get behind a pillar, on the far side from the wind, before it hits. Sand Storms wander the
+      hall and can drift behind your pillar, so pick one that is free. Dispel Dust Devil, or it becomes another storm.
+    heroic_overview: >-
+      The tank holds the Stone Keeper among the pillars, facing away from the group. When he calls a Dust Gale, get
+      behind a pillar, on the far side from the wind. From the second gale on the wind turns: it blows from two sides in
+      a row, then three, then four, and keeps adding one. Walk around your pillar as it does. Twice as many storms and
+      Dust Devils fill the hall.
+    roles:
+      tank: >-
+        Hold him between the pillars, facing away from the group. Bring him to a pillar for every gale. The wind hits
+        you too.
+      healer: Dispel Dust Devil. The storms silence you, so keep your pillar clear of them.
+      damage: Stay behind him, out of Scouring Sands. Ranged stand near a pillar, because the gale leaves little time.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Dust Gale
+            spell: 214910
+            text: >-
+              He names north, south, east or west, and a wall of sand rises on that side. When the cast ends, anyone
+              without a pillar between them and that side takes very heavy damage, the tank too. It cannot be
+              interrupted.
+            heroic_text: >-
+              He names north, south, east or west, and a wall of sand rises on that side. When the cast ends, anyone
+              without a pillar between them and that side takes extreme damage, the tank too. It cannot be interrupted.
+          - name: Veering Gale
+            spell: 214911
+            heroic_only: true
+            tags: [deadly]
+            text: >-
+              The second Dust Gale blows from two sides, the third from three, and so on, with no limit. Each comes a
+              quarter turn around from the last, three seconds later. He names the first two sides. Circle your pillar
+              to stay out of the wind. Two gales kill you.
+          - name: Sand Storms
+            spell: 214915
+            text: >-
+              A storm rises where a random player stands, the tank included, and wanders the hall for half a minute. A
+              gale pushes it along, even behind a pillar. Inside you take light damage every second, move at half speed
+              and cannot cast.
+            heroic_text: >-
+              Two storms at a time rise where random players stand, the tank included, and wander the hall for half a
+              minute. A gale pushes them along, even behind a pillar. Inside you take light damage every second, move at
+              half speed and cannot cast.
+          - name: Scouring Sands
+            spell: 214917
+            tags: [tank]
+            text: >-
+              A short cast, then a blast of sand in a cone at the tank. The tank takes moderate damage, and anyone else
+              in front takes heavy damage. It cannot be interrupted, so keep him turned away.
+            heroic_text: >-
+              A short cast, then a blast of sand in a cone at the tank. The tank takes moderate damage, and anyone else
+              in front takes very heavy damage. It cannot be interrupted, so keep him turned away.
+          - name: Dust Devil
+            spell: 214920
+            tags: [magic, healer]
+            text: >-
+              He puts it on a random player, the tank included: moderate damage over ten seconds. Dispel it. If it runs
+              out, a Sand Storm rises where that player stands, so carry it away from the group and the pillars.
+            heroic_text: >-
+              He puts it on two random players, the tank included: moderate damage over ten seconds. Dispel both. If one
+              runs out, a Sand Storm rises where that player stands, so carry it away from the group and the pillars.
+
+  - key: galgann
+    name: Galgann Firehammer
+    creature: 7291
+    lore: >-
+      The Shadowforge dig master, a fire mage with a hammer and a gun. He is tunneling for Emperor Thaurissan's Dark
+      Irons, and he has packed his own cave with explosives.
+    overview: >-
+      Four Blasting Charges sit against the cave walls. Galgann lights a fuse, and it burns along the floor to one of
+      them. One player steps on the fuse to put it out. If nobody does, the charge blows and that part of the cave burns
+      for the rest of the fight. Between fuses, dodge his Firebombs. Dispel Amplify Flames, because everything he throws
+      is Fire.
+    heroic_overview: >-
+      Four Blasting Charges sit against the cave walls. From the second time on, Galgann lights two fuses at once, and
+      they burn faster. Two different players step on them. Each charge that blows leaves part of the cave burning and
+      fills it with smoke for the rest of the fight. Firebombs now fall while the fuses burn. Dispel Amplify Flames.
+    roles:
+      tank: >-
+        Hold him in the middle of the cave. The fuses start at him, so every one then has a long way to burn.
+      healer: Dispel Amplify Flames. Heal the player who steps on the fuse.
+      damage: >-
+        Step on each fuse, melee first, since it starts at his feet. You cannot do it with Amplify Flames on you.
+    heroic_roles:
+      healer: >-
+        Dispel Amplify Flames, so that player can put out fuses. Heal those who do. Every charge that blows means more
+        smoke to heal through.
+      damage: >-
+        Put out both fuses, one player each. One player cannot do both. You cannot do it with Amplify Flames on you.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Fire in the Hole
+            spell: 214950
+            text: >-
+              He lights a fuse that burns along the floor from him to a Blasting Charge. One player without Amplify
+              Flames steps on the burning end to put it out, for moderate damage. No more fuses come once all four
+              charges have blown.
+            heroic_text: >-
+              He lights a fuse, and from the second time on two at once, each to its own charge. They burn faster than
+              on Normal. A player without Amplify Flames steps on each burning end to put it out, for moderate damage.
+              One player cannot put out both.
+          - name: Cave-in
+            spell: 214952
+            heroic_tags: [deadly]
+            text: >-
+              If a fuse reaches its charge, the wall blows out in a half circle. Anyone there takes heavy damage, and
+              everyone in the cave takes light damage. Each charge blows once.
+            heroic_text: >-
+              If a fuse reaches its charge, the wall blows out in a half circle. Everyone in the cave takes moderate
+              damage. Anyone in the half circle takes very heavy damage on top, and the Burning Rubble under them kills
+              them if they do not get out at once. Each charge blows once.
+          - name: Burning Rubble
+            spell: 214954
+            text: >-
+              The floor in front of a blown charge burns for the rest of the fight. It deals light damage every second
+              and slows you by half. Stay off it.
+            heroic_text: >-
+              The floor in front of a blown charge burns for the rest of the fight. It deals moderate damage every
+              second and slows you by half. Stay off it.
+          - name: Firebombs
+            spell: 214961
+            tags: [weakened]
+            text: >-
+              He lobs three bombs where random players stand, the tank included. Step out of the circles before they
+              land for heavy damage and Weakened. He never throws them while a fuse burns.
+            heroic_text: >-
+              He lobs a bomb at every one of you, the tank included. Step out of the circles before they
+              land for heavy damage and Weakened. Each circle hits on its own, so spread out: a group
+              standing together takes them all. They come while the fuses burn, too.
+          - name: Amplify Flames
+            spell: 214962
+            tags: [magic, healer]
+            text: >-
+              A random player, the tank included, takes half again as much Fire damage for fifteen seconds, and cannot
+              put out fuses. Dispel it.
+          - name: Choking Smoke
+            spell: 214963
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              Each charge that blows adds a stack of smoke on everyone for the rest of the fight, up to 4 stacks. The
+              smoke deals light damage every second, more with each stack. It cannot be dispelled.
+
+  - key: grimlok
+    name: Grimlok
+    creature: 4854
+    lore: >-
+      "Me Grimlok, king!" The king of the troggs is a shaman, and he rules the Stonevault from a narrow warren with a
+      crystal-spined basilisk at his side.
+    overview: >-
+      Grimlok plants totems at his feet, and each fills a circle that helps everyone inside, you too. The tank drags him
+      and his basilisk out, and the group uses the circle instead. Magma is the exception: it only burns you. Interrupt
+      Chain Bolt and step out of the Earthen Spikes. The basilisk falls when Grimlok does, so put your damage into him.
+    heroic_overview: >-
+      Every plant is now two totems: a helpful one at Grimlok's feet and a Magma totem thrown at a player. They stand
+      much longer, and lightning links every totem to every other. Kill the Magma totems. The tank drags Grimlok and his
+      basilisk out of the helpful circles, and the group uses them instead. Interrupt Chain Bolt. The basilisk falls
+      when Grimlok does.
+    roles:
+      tank: >-
+        Hold Grimlok and the basilisk together, and drag both out of every totem's circle at once. He casts nothing for
+        two seconds after a plant, which is your chance.
+      healer: Stand in Windfury or Healing Spring once he is out of it. Purge his Bloodlust if you can.
+      damage: >-
+        Interrupt Chain Bolt. Follow the tank out of the circles as melee, and stand in Windfury at range. Purge his
+        Bloodlust.
+    heroic_roles:
+      damage: >-
+        Kill Magma totems first, then the others if the lightning leaves no room. Interrupt Chain Bolt, and purge his
+        Bloodlust.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Jade Spines
+            spell: 214999
+            tags: [tank]
+            text: >-
+              For every three seconds the basilisk spends in a helpful circle, its spines grow and it hits harder for
+              the rest of the fight, up to 5 stacks. Drag it out with Grimlok.
+            heroic_text: >-
+              For every three seconds the basilisk spends in a helpful circle, its spines grow and it hits harder for
+              the rest of the fight, up to 8 stacks. Drag it out with Grimlok.
+          - name: Chain Bolt
+            spell: 215000
+            tags: [interrupt]
+            text: >-
+              His steady cast at a random player, the tank included. It deals moderate damage and jumps to two more
+              players who stand close. Interrupt it, and keep some distance from each other.
+          - name: Earthen Spikes
+            spell: 215002
+            tags: [weakened]
+            text: >-
+              Circles show under two random players, the tank included. Step out before the spikes come up for heavy
+              damage and Weakened. It cannot be interrupted.
+            heroic_text: >-
+              Circles show under three random players, the tank included. Step out before the spikes come up for heavy
+              damage and Weakened. It cannot be interrupted, and it comes more often than on Normal.
+      - title: Totems
+        abilities:
+          - name: Stoneskin Totem
+            spell: 214994
+            tags: [tank]
+            text: >-
+              Everyone in the circle takes half damage, Grimlok and the basilisk too. Drag them out, or your damage is
+              wasted. You can also kill the totem.
+          - name: Windfury Totem
+            spell: 214995
+            text: >-
+              Everyone in the circle attacks and casts much faster. Drag Grimlok and the basilisk out, then stand in it
+              yourselves.
+          - name: Healing Spring Totem
+            spell: 214996
+            text: >-
+              Everyone in the circle heals a little every second. On Grimlok that is a lot of health, so drag him out at
+              once. Then use it for your wounded.
+          - name: Magma Totem
+            spell: 214998
+            heroic_tags: [weakened]
+            text: >-
+              This one comes at his feet and burns only players, for light damage every second. Everyone, the tank too,
+              steps out and pulls him along, or you kill the totem.
+            heroic_text: >-
+              He throws one at a random player, the tank included, with every plant. Leave the circle before it lands,
+              or take heavy damage and Weakened. After that it deals moderate damage every second to players near it.
+              Kill it.
+          - name: Linked Totems
+            spell: 215008
+            heroic_only: true
+            text: >-
+              Totems last more than half a minute, so up to four stand at once. Lightning runs along the floor between
+              every two of them and deals moderate damage every second to players on it. Killing a totem removes its
+              circle and its lightning.
+      - title: At 40% health
+        abilities:
+          - name: Bloodlust
+            spell: 215005
+            tags: [magic]
+            text: >-
+              Once, he sends himself and the basilisk into a frenzy: both attack much faster for half a
+              minute. It is magic, so purge it from both.
+
+  - key: stone_keepers
+    name: The Stone Keepers
+    creature: 4857
+    chest: {normal: 301400, heroic: 301401}
+    lore: >-
+      Four titan guardians stand in stone around an altar. They wake when someone claims the right to pass. It is a
+      trial, each waits its turn, and it is the last thing between you and Archaedas.
+    overview: >-
+      Using the altar wakes the Keeper nearest to you. The others are stone until their turn. Each has one power: the
+      south one Trample, the east one Fault Line, the west one Boulder, the north one Granite Shell. When one dies, its
+      core flies to the nearest sleeper, which wakes with its own power and all the powers before it. Where each Keeper
+      dies decides who comes next.
+    heroic_overview: >-
+      Using the altar wakes the Keeper nearest to you. When one dies, its core flies to the nearest sleeper, which wakes
+      with its own power and all the powers before it, and hits harder for each core. South has Trample, east Fault
+      Line, west Boulder, north Granite Shell. The others never rest: sleeping or dead, each keeps using its power from
+      its pedestal.
+    roles:
+      tank: >-
+        You pick the order. Kill each Keeper beside the sleeper you want next. Step out of Trample and the Core Burst
+        like everyone else.
+      healer: Heal the group through shared Boulders, and through the burst if a Granite Shell holds.
+      damage: >-
+        Break every Granite Shell. Stand together for the Boulder, then step off the Fault Line. Melee leave the corpse
+        when a Keeper dies.
+    heroic_roles:
+      tank: >-
+        You pick the order. Kill each Keeper beside the sleeper you want next. Do not stand by the south pedestal for
+        long, because it tramples on its own.
+    sections:
+      - title: The trial
+        abilities:
+          - name: Inherited Core
+            spell: 215045
+            text: >-
+              A few seconds after a Keeper dies, the sleeper nearest to its corpse wakes with the powers of every fallen
+              Keeper and its own. It does not hit harder, but it has more to do. The fourth has all four.
+            heroic_text: >-
+              A few seconds after a Keeper dies, the sleeper nearest to its corpse wakes with the powers of every fallen
+              Keeper and its own. Each core also makes it hit harder. The fourth has all four powers and three cores.
+          - name: Core Burst
+            spell: 215042
+            text: >-
+              A dead Keeper cracks open, and a circle shows around its corpse. Leave it. Three seconds later it bursts
+              for heavy damage. The last Keeper does not burst.
+            heroic_text: >-
+              A dead Keeper cracks open, and a circle shows around its corpse. Leave it. Three seconds later it bursts
+              for very heavy damage. The last Keeper does not burst.
+          - name: The Restless Ring
+            spell: 215046
+            heroic_only: true
+            text: >-
+              Every twenty seconds each of the other three uses its own power once from its pedestal, even after it has
+              died: a Trample there, a Fault Line, a Boulder, or a Granite Shell on the Keeper you are fighting.
+      - title: The four powers
+        abilities:
+          - name: Trample
+            spell: 215032
+            text: >-
+              The south Keeper's power. A circle shows around it. Everyone, the tank too, steps out before it stomps for
+              heavy damage, then goes back in.
+            heroic_text: >-
+              The south Keeper's power. A circle shows around it. Everyone, the tank too, steps out before it stomps for
+              very heavy damage. From the fourth Keeper it is extreme.
+          - name: Fault Line
+            spell: 215035
+            text: >-
+              The east Keeper's power. A line shows from it through where a random player stands, the tank included, and
+              stays there. Step off it, or take heavy damage.
+            heroic_text: >-
+              The east Keeper's power. A line shows from it through where a random player stands, the tank included, and
+              stays there. Step off it, or take very heavy damage. From the fourth Keeper it is extreme.
+          - name: Boulder
+            spell: 215039
+            heroic_tags: [deadly]
+            text: >-
+              The west Keeper's power. It throws a boulder where a random player stands, the tank included. Everyone
+              gets into the circle to split the damage. One player alone takes very heavy damage, and leaving it empty
+              does not save the player it was thrown at.
+            heroic_text: >-
+              The west Keeper's power. It throws a boulder where a random player stands, the tank included. Everyone
+              gets into the circle to split the damage. One player alone dies, and leaving it empty does not save the
+              player it was thrown at.
+          - name: Granite Shell
+            spell: 215040
+            text: >-
+              The north Keeper's power. A shell covers the Keeper and takes all damage for it. Break it within eight
+              seconds, or it bursts and everyone takes moderate damage.
+            heroic_text: >-
+              The north Keeper's power. A shell covers the Keeper and takes all damage for it. Break it within eight
+              seconds, or it bursts and everyone takes heavy damage.
+
+  - key: archaedas
+    name: Archaedas
+    creature: 2748
+    lore: >-
+      The titans' stone watcher. He keeps the Discs of Norgannon, the record of what the titans made and how their
+      earthen became flesh. He sleeps in a hall of sleeping earthen, and when he wakes, so do they. "Awake, ye servants!
+      Defend the Disks!"
+    overview: >-
+      Archaedas wakes the statues along the walls, and they march straight across the room. You cannot fight them, only
+      get out of their way. Watch the lanes on the floor, leave his Tremor, and dispel Hardening. At 70% health six
+      Guardians start to patrol around the middle, whirling. At 40% health four huge Vault Warders join, cracking the
+      floor behind them.
+    heroic_overview: >-
+      Archaedas wakes the statues along the walls, and they march straight across the room. You cannot fight them, only
+      dodge. Three march at a time, then one more for every fifth of his health he loses. Where two meet, they shatter
+      in a big burst. Leave his Tremor and dispel Hardening. At 70% health six Guardians patrol, whirling. At 40% health
+      four Vault Warders join.
+    roles:
+      tank: Move him off any lane that crosses him, leave the Tremor, and bring him back to clear floor.
+      healer: >-
+        Dispel Hardening at once. A slowed player cannot get out of the way of the statues. Keep an eye on the lanes
+        while you heal.
+      damage: >-
+        Attack only Archaedas. Melee leave the Tremor and come back. Look where you step, because the lanes keep coming.
+    heroic_roles:
+      damage: >-
+        Attack only Archaedas. Melee leave the Tremor and come back. Look for the big circles where two lanes cross, and
+        be gone before the statues meet.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Wake the Hall
+            spell: 215070
+            text: >-
+              Two statues at a time light up, three once he is below 70% health. Each shows its lane across the floor
+              for three seconds, then marches along it. Step off the lane. A statue that walks into you deals heavy
+              damage and knocks you away.
+            heroic_text: >-
+              Three statues at a time light up, and one more for every fifth of his health he loses. Each shows its lane
+              across the floor for three seconds, then marches along it. Step off the lane. A statue that walks into you
+              deals very heavy damage and knocks you away.
+          - name: Shatterpoints
+            spell: 215072
+            heroic_only: true
+            text: >-
+              Where two marching statues will meet, a big circle shows on the floor as they wake. When they meet, both
+              burst for very heavy damage to everyone inside. They stand by the wall again a few seconds later.
+          - name: Tremor
+            spell: 215079
+            text: >-
+              A cast bar runs, and a big circle shows around him. Everyone, the tank too, gets out before it ends, or
+              takes heavy damage. It cannot be interrupted. Look for lanes before you step.
+            heroic_text: >-
+              A cast bar runs, and a big circle shows around him. Everyone, the tank too, gets out before it ends, or
+              takes very heavy damage. It cannot be interrupted. Look for lanes before you step.
+          - name: Hardening
+            spell: 215081
+            tags: [magic, healer]
+            text: >-
+              A random player, the tank included, slowly turns to stone. They get slower every two seconds, up to 5
+              stacks. After ten seconds they are stone for two seconds and take moderate damage. Dispel it early.
+            heroic_text: >-
+              A random player, the tank included, slowly turns to stone. They get slower every two seconds, up to 5
+              stacks. After ten seconds they are stone for two seconds and take heavy damage. Dispel it early.
+      - title: At 70% health
+        abilities:
+          - name: Guardians' Patrol
+            spell: 215075
+            text: >-
+              Six Guardians wake and walk back and forth for the rest of the fight, whirling. Their paths never change
+              and make a star around the middle of the room. The middle and the edges stay clear. Touching a whirl deals
+              moderate damage every second.
+      - title: At 40% health
+        abilities:
+          - name: Vault Warders
+            spell: 215076
+            text: >-
+              Four Vault Warders walk slowly from one gap in the wall to the next and never stop. A wide band shows
+              where each is going. Get out of its way, or take heavy damage and be knocked back.
+            heroic_text: >-
+              Four Vault Warders walk slowly from one gap in the wall to the next and never stop. A wide band shows
+              where each is going. Get out of its way, or take very heavy damage and be knocked back.
+          - name: Cracked Floor
+            spell: 215077
+            text: >-
+              The floor cracks behind each Warder for eight seconds. Standing on a crack deals light damage every
+              second, so do not cross right behind one.
+            heroic_text: >-
+              The floor cracks behind each Warder for eight seconds. Standing on a crack deals moderate damage every
+              second, so do not cross right behind one.

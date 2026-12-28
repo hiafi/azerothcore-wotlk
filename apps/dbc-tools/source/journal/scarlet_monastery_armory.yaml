@@ -1,0 +1,275 @@
+# Dungeon Journal: Scarlet Monastery, the Armory (stage J4). Player-facing text for the journal window;
+# write_journal.py turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the
+# built scripts in modules/mod-dungeon-bosses/src/ScarletMonastery/ (2026-12-28: the boss .cpp files of
+# Crell, Halden and Herod,
+# and their *Logic.h) and the spells in source/npcs/scarlet_monastery/: the code wins over
+# docs/dungeons/scarlet-monastery-3-armory.md. Hard mode is left out. Writing rules: the write_journal.py
+# docstring. Magnitudes (share of max health of the reference row, write_journal.MAGNITUDES): light 1-10%, moderate
+# 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: scarlet_monastery_armory
+name: "Scarlet Monastery: Armory"
+map: 189
+world_source: scarlet_monastery
+floors: [3]
+lfg_ids: [163, 316]
+zone_names: [Scarlet Monastery]
+band: Mid
+levels: "34-37"
+heroic_level: 60
+story: >-
+  The Scarlet Crusade still trains for war here. Recruits collect their weapons from Forgemaster Gideon Crell in the
+  storeroom, and learn to use them from Drillmaster Corin Halden in the hall above. The ones who live long enough get to
+  train under Herod, the Scarlet Champion, in the Hall of Champions at the end. Twenty of his
+  trainees wait within earshot.
+
+bosses:
+  - key: forgemaster_gideon_crell
+    name: Forgemaster Gideon Crell
+    creature: 300940
+    lore: >-
+      Armorer of the Crusade. Every blade and breastplate in the monastery comes off his anvil, and he likes to test new
+      work himself before he hands it to a recruit. You will do for the test.
+    overview: >-
+      Crell works through one order after another, always in the same steps: Heat, Hammer, Quench. Dodge the sparks, run
+      in to the anvil and out again, then leave the steam. After that he picks up what he made. It is a blade the first
+      time and armor the next, and so on in turn.
+    heroic_overview: >-
+      Crell works through one order after another, always in the same steps: Heat, Hammer, Quench, Temper. The sparks
+      leave burning slag, which bursts when he quenches. Interrupt Temper, or he makes a masterwork. After every order
+      he picks up both a blade and a suit of armor.
+    roles:
+      tank: Walk him away from the trough when it steams. While he holds the Forged Blade, face him away from the group.
+      healer: Move through the steps like everyone else. Watch the tank while he holds the Forged Blade.
+      damage: >-
+        Stay out of his front and spread out while he holds the Blade. Watch your own health when you break the Red-Hot
+        Plate, because it burns you back.
+    heroic_roles:
+      damage: >-
+        Interrupt Temper every time. Spread out and stay out of his front while he holds the Blade. Break the Red-Hot
+        Plate, but watch your own health, because it burns you back.
+    sections:
+      - title: The Order
+        abilities:
+          - name: Heat
+            spell: 212900
+            tags: [weakened]
+            text: >-
+              He works the bellows, and ten circles show across the room. Moments later sparks land in them for heavy
+              damage and Weakened. Stand in a gap.
+            heroic_text: >-
+              He works the bellows, and sixteen circles show across the room. Moments later sparks land in them for
+              heavy damage and Weakened. Each leaves a pool of slag, light damage every second, until he quenches. Stand
+              in a gap.
+          - name: Hammer
+            spell: 212904
+            tags: [weakened]
+            text: >-
+              A cast you cannot interrupt. First the blow hits everywhere except a circle around the anvil, so run in.
+              Two seconds later it hits that circle, so run out. Each blow deals heavy damage and Weakened.
+            heroic_text: >-
+              A cast you cannot interrupt. First the blow hits everywhere except a circle around the anvil, so run in.
+              Then, sooner than on Normal, it hits that circle, so run out. Each blow deals heavy damage and Weakened.
+          - name: Quench
+            spell: 212908
+            tags: [tank]
+            heroic_tags: [tank, weakened]
+            text: >-
+              Steam fills a circle around the trough for eight seconds and deals light damage every second. The tank
+              walks him out of it so the melee can follow.
+            heroic_text: >-
+              Steam fills a circle around the trough for eight seconds, moderate damage every second, so the tank walks
+              him out. Every slag pool swells and bursts at the same time, wider than it was, for heavy damage and
+              Weakened. Bursts that overlap all hit you, so get well away.
+          - name: Temper
+            spell: 212912
+            heroic_only: true
+            tags: [interrupt]
+            text: >-
+              Interrupt this cast and the work is flawed: he keeps the Blade for only eight seconds, and the armor takes
+              half as much. If it finishes, he keeps the Blade for twenty-five seconds, and the armor takes twice as
+              much.
+      - title: The Forged Blade
+        abilities:
+          - name: Forged Blade
+            spell: 212915
+            tags: [tank, weakened]
+            text: >-
+              He holds the new blade for fifteen seconds and cleaves in front of him every six seconds. The tank takes
+              moderate damage. Anyone else in front takes heavy damage and Weakened.
+            heroic_text: >-
+              He holds the new blade for a time that depends on Temper, and cleaves in front of him every six seconds.
+              The tank takes moderate damage. Anyone else in front takes heavy damage and Weakened.
+          - name: Proving Strike
+            spell: 212918
+            tags: [weakened]
+            text: >-
+              Soon after he takes the Blade, he dashes through every player, one after another. A line shows before each
+              dash, only briefly after the first. The first dash deals heavy damage, the others moderate, each with
+              Weakened. Spread out, and step out of the line.
+            heroic_text: >-
+              Soon after he takes the Blade, he dashes through every player, one after another, and again every ten
+              seconds while he holds it. A line shows before each dash. Every dash deals heavy damage and Weakened.
+              Spread out, and step out of the line.
+      - title: The Red-Hot Plate
+        abilities:
+          - name: Red-Hot Plate
+            spell: 212920
+            text: >-
+              The armor absorbs your damage, and part of each hit burns whoever made it. Break it at a pace your health
+              can take. Sunder Armor, Expose Armor and Faerie Fire tear off more of it without burning you.
+          - name: Popping Rivets
+            spell: 212922
+            tags: [weakened]
+            text: >-
+              Each time you break another quarter of the armor, a rivet flies at a spot near a random player, the tank
+              included. A small circle shows for two seconds, then deals heavy damage and Weakened. Step out.
+            heroic_text: >-
+              Rivets fly twice as often as on Normal, each at a spot near a random player, the tank included. A small
+              circle shows for two seconds, then deals heavy damage and Weakened. Step out.
+
+  - key: drillmaster_corin_halden
+    name: Drillmaster Corin Halden
+    creature: 300942
+    lore: >-
+      The Crusade's Master-at-Arms. He turns recruits into soldiers by making them do the same drill until
+      they do it asleep. Today they get to do it with real enemies.
+    overview: >-
+      Halden only fights the tank. The recruits lined up behind him do the rest, and you cannot hurt them. He calls the
+      same commands in the same order: Charge, Spears, Javelins, Close Ranks. Learn the drill and you always know where
+      to stand next.
+    heroic_overview: >-
+      Halden only fights the tank. The recruits lined up behind him do the rest, and you cannot hurt them. He calls
+      commands in pairs: Charge then Spears, Javelins then Close Ranks. The second follows right after the first, so
+      move as soon as the first one lands. Interrupt Javelins every time.
+    roles:
+      tank: >-
+        The recruits always line up behind him, so where you stand decides where they face. Step out of a Charge lane,
+        and hold him still for Close Ranks.
+      healer: Most of this damage can be dodged. Stay well out of the ring during Close Ranks.
+      damage: >-
+        Interrupt Javelins. Melee go to his front corners for Spears, beside the tank, and stand right against him for
+        Close Ranks.
+    sections:
+      - title: The Drill
+        abilities:
+          - name: Charge!
+            spell: 212950
+            tags: [weakened]
+            text: >-
+              A lane shows in front of each of the five recruits, past Halden and on to the wall. Then they run down it
+              for heavy damage and Weakened. Stand in a gap between two lanes. The tank sidesteps too.
+            heroic_text: >-
+              A lane shows in front of each of the seven recruits, past Halden and on to the wall, with narrower gaps
+              than on Normal. Then they run down it for heavy damage and Weakened. Stand in a gap, and be ready for the
+              Spears that follow.
+          - name: Spears, level!
+            spell: 212952
+            tags: [weakened]
+            text: >-
+              The recruits lower their spears and strike in front of them, over Halden's back and sides. It deals heavy
+              damage and Weakened. Move past him to his front corners, near the tank, or stay far away.
+          - name: Javelins!
+            spell: 212954
+            tags: [interrupt, weakened]
+            text: >-
+              A two-second cast. Interrupt it, and nothing is thrown. If it finishes, a javelin flies at each player's
+              spot, shown as a circle, for heavy damage and Weakened. Step out of yours, and not into another.
+            heroic_text: >-
+              A two-second cast. Javelins fly either way, each at a spot close to a player, shown as a circle first:
+              heavy damage and Weakened. Look where the circles are before you move. Interrupt the cast, or a second
+              volley comes right after the first.
+          - name: Close Ranks!
+            spell: 212957
+            text: >-
+              The recruits circle him with spears out for six seconds. The ring deals light damage every second, and
+              staying in it the whole time is very heavy. Melee stand right against him, everyone else outside, and the
+              tank holds him still.
+            heroic_text: >-
+              The recruits circle him with spears out for eight seconds. The ring deals moderate damage every second,
+              and staying in it the whole time is extreme. Melee stand right against him, everyone else outside, and the
+              tank holds him still.
+
+  - key: herod
+    name: Herod
+    creature: 3975
+    lore: >-
+      The Scarlet Champion. He fights with an axe called Ravager in a sunken ring, and he is famous for the spin that
+      has ended more groups than anything else in this monastery.
+    overview: >-
+      Herod's Door shuts behind you. Every so often Herod spins up to the ledge around the pit and races along it,
+      throwing blades of light down at you, so everyone gets into the pit and dodges. In between he throws his
+      axe and cleaves. At 50% health he goes into a frenzy. When he dies, twenty trainees rush in.
+    roles:
+      tank: Face him away from the group. When he spins back to the middle of the pit, let him land, then pick him up.
+      healer: The frenzy at 50% health makes him hit much harder. Save something for the trainees after he dies.
+      damage: >-
+        Stay behind him. Get into the pit for the spin and dodge the blades. Save an area attack for the trainees at the
+        end.
+    sections:
+      - title: Blades of Light
+        abilities:
+          - name: The Ledge
+            spell: 212980
+            tags: [weakened]
+            text: >-
+              He yells, and the whole ledge is marked. Get down into the pit. He dashes out along a marked lane and
+              spins once around the ledge, dealing heavy damage and Weakened to anyone he passes.
+          - name: Blades of Light
+            spell: 212983
+            tags: [weakened]
+            text: >-
+              While he circles, blades fly across the pit at random players, the tank included, every two seconds. Each
+              shows as a line first and deals heavy damage and Weakened. Step sideways. They come faster below 50%
+              health.
+            heroic_text: >-
+              While he circles, blades fly across the pit at random players, the tank included, faster than on Normal.
+              Each shows as a line first and deals heavy damage and Weakened. Step sideways. Below 50% health they come
+              two at a time, and faster still.
+          - name: The Way Back
+            spell: 212985
+            tags: [tank, weakened]
+            text: >-
+              After his lap he dashes back to the middle of the pit along a marked lane, for heavy damage and Weakened.
+              Step out of the lane. The tank picks him up in the middle.
+      - title: Throughout
+        abilities:
+          - name: Ravager's Throw
+            spell: 212986
+            tags: [weakened]
+            text: >-
+              He throws his axe at a random player's spot, the tank included. A circle shows for two seconds, then a
+              line shows its way back to his hand. Both deal heavy damage and Weakened. Step out of the circle and stay
+              off the line. He does not cleave until he has it back.
+            heroic_text: >-
+              He throws his axe at a random player's spot, the tank included: a circle for two seconds, then heavy
+              damage and Weakened. The axe does not come straight back, see Ravager Whirls. On its way home it hits
+              everyone in a marked line.
+          - name: Ravager Whirls
+            spell: 212990
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              Before it flies back, the axe whirls across the floor toward a random player for five seconds. Its path
+              shows just ahead of it. It deals heavy damage and Weakened to anyone it touches, once each. Walk out of
+              its way.
+          - name: Champion's Cleave
+            spell: 212991
+            tags: [tank, weakened]
+            text: >-
+              Every six seconds he winds up and cleaves in front of him. The tank takes moderate damage. Anyone else
+              takes heavy damage and Weakened. He does not cleave while he spins or while his axe is out.
+      - title: At 50% health
+        abilities:
+          - name: Frenzy
+            spell: 212993
+            tags: [tank, healer]
+            text: >-
+              Once, for the rest of the fight. He attacks faster and hits harder, and his Blades of Light come more
+              often. It cannot be removed.
+      - title: After His Death
+        abilities:
+          - name: The Trainees
+            icon: Interface\Icons\Ability_Warrior_BattleShout
+            text: >-
+              Twenty Scarlet Trainees run in from the hall behind you. Each is weak, but they all come at once. Stay
+              together near the tank and hit them all at the same time.

@@ -1,0 +1,788 @@
+# Dungeon Journal: Razorfen Kraul (stage J4). Player-facing text for the journal window; write_journal.py turns it into
+# client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the built scripts in
+# modules/mod-dungeon-bosses/src/RazorfenKraul/ (2026-12-28: the boss .cpp files, their *Logic.h, CharlgaFight.h and
+# RazorfenKraulRework.h) and source/npcs/razorfen_kraul/: the code wins over docs/dungeons/razorfen-kraul-rework.md.
+# Hard mode is left out. Writing rules: the write_journal.py docstring. Magnitudes (share of max health of the
+# reference row, write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: razorfen_kraul
+name: Razorfen Kraul
+map: 47
+lfg_ids: [16, 335]
+band: Mid
+levels: "24-27"
+heroic_level: 60
+story: >-
+  Where the boar god Agamaggan fell, his blood soaked into the Barrens and giant thorns grew out of it. The quilboar
+  call him their father, and the Kraul, a maze of caves under the thorns, is their holiest ground. The crone Charlga
+  Razorflank has united the Razorfen there. She raises an army of earth shamans, thornweavers and death speakers, and
+  the god's own blood wells up in her hall. Fight through her captains, let the great boar out of his pen and bring the
+  crone down. Two rare enemies are only sometimes home, and something foul lives in the lower caves.
+
+bosses:
+  - key: roogug
+    name: Roogug
+    creature: 6168
+    lore: >-
+      A Razorfen geomancer who took up alchemy. He holds a stolen vial of phlogiston, a stuff that burns hot enough to
+      harden mail, and he does not quite understand it.
+    overview: >-
+      Roogug spills a slick of phlogiston under someone, then casts Spark to light it. Step off the slick and interrupt
+      Spark. Each fire he lights also burns the whole group a little. At half health he drinks from the vial and starts
+      to belch fire.
+    heroic_overview: >-
+      Slicks stay on the floor until something lights them, and fire jumps between slicks that touch. Spread out so they
+      fall apart from each other. Let a lone slick burn to clear the floor, and interrupt Spark when the new slick
+      touches others.
+    roles:
+      tank: >-
+        Walk him away from the slicks so the melee can stay on him. If he belches at you, point the cone away from the
+        group.
+      healer: Each fire that lights hurts everyone at once. After half health everyone takes steady damage too.
+      damage: >-
+        Interrupt Spark. Get off a slick as soon as it lands under you. Step out of his Belch, or point it away from the
+        others if it follows you.
+    heroic_roles:
+      tank: Keep him on clean floor, away from slicks. When the Belch points at you, step where it crosses no slicks.
+      healer: One spark can light many slicks, and each one hurts everyone. Heal the group up before a chain burns.
+      damage: >-
+        Interrupt Spark when the new slick touches others, and let it burn when it lies alone. Lead the Belch away from
+        slicks and friends.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Pour
+            spell: 220440
+            text: >-
+              He tips the vial, and a slick spreads under a random player, the tank included. It is harmless until it is
+              lit. Step off it at once, because Spark follows. An unlit slick dries up after a few seconds. Below half
+              health he pours two at a time.
+            heroic_text: >-
+              He tips the vial, and a slick spreads under a random player, the tank included. It is harmless until it is
+              lit, but it never dries up. Slicks that touch burn together, so stand apart and let them fall apart. Below
+              half health he pours two at a time.
+          - name: Spark
+            spell: 220442
+            tags: [interrupt, weakened]
+            text: >-
+              A cast right after each Pour that lights the new slick. Anyone standing in it takes heavy damage and
+              Weakened. Interrupt it, and the slick dries up unlit.
+            heroic_text: >-
+              A cast right after each Pour that lights the new slick, and every slick that touches it. Anyone standing
+              in one takes very heavy damage and Weakened. An interrupt leaves the slick unlit on the floor, as fuel for
+              later. Stop it when a chain would burn. Let a lone slick go.
+          - name: Flash Fire
+            spell: 220444
+            text: >-
+              Every slick that lights deals light damage to everyone, wherever they stand. Fewer lit slicks mean less
+              damage.
+            heroic_text: >-
+              Every slick that lights deals light damage to everyone, wherever they stand. Each slick in a chain adds
+              its own hit, with no limit, so a floor full of touching slicks can kill the whole group.
+          - name: Burning Phlogiston
+            spell: 220445
+            heroic_tags: [deadly]
+            text: >-
+              A lit slick burns for ten seconds and deals light damage every second to anyone in it. Walk out and wait
+              until it is gone.
+            heroic_text: >-
+              A lit slick burns for twenty seconds, twice as long as on Normal, and deals moderate damage every second
+              to anyone in it. Staying in it for a few seconds kills you. When it burns out, that floor is clean again.
+          - name: Lightning Bolt
+            spell: 220452
+            tags: [tank]
+            text: He throws bolts at the tank between his other casts for light damage. They cannot be interrupted.
+      - title: "Below 50%: The Swig"
+        abilities:
+          - name: Heartburn
+            spell: 220449
+            text: >-
+              At 50% health he stops and drinks from the vial. From then on the fire in his belly deals light damage to
+              everyone every few seconds until he dies. It cannot be avoided.
+          - name: Phlogiston Belch
+            spell: 220450
+            tags: [weakened]
+            text: >-
+              He turns to a random player, the tank included, and belches a wide cone of fire two seconds later. It does
+              heavy damage and Weakened. The cone follows that player until it lands. If he picks you, run far from him
+              or point it away from the others. Everyone else steps out to the side. It cannot be interrupted.
+            heroic_text: >-
+              He turns to a random player, the tank included, and belches a wide cone of fire two seconds later. It does
+              heavy damage and Weakened, and it lights every slick it crosses. The cone follows that player until it
+              lands. If he picks you, stand where it crosses no slicks and no friends. Everyone else steps out to the
+              side.
+
+  - key: jargba
+    name: Death Speaker Jargba
+    creature: 4428
+    lore: >-
+      Captain of the Death's Head, the quilboar who followed Charlga into the magic of the dead. He speaks for them, and
+      he likes his listeners without their bodies.
+    overview: >-
+      Jargba pulls players out of their own bodies. As a spirit you deal and heal double, while your body fights for him
+      with your role's attacks. Hit or heal hard as a spirit to break his hold, then walk back into your body. Everyone
+      else leaves stolen bodies alone, because their wounds pass to their owners.
+    heroic_overview: >-
+      A stolen body stays his until its owner breaks the hold, and he takes more of them all the time. Break every hold
+      as soon as you can. If he ever holds every living player's body at once, you all die.
+    roles:
+      tank: Pick up every stolen body and turn it away from the group. If yours is taken, hit Jargba to break the hold.
+      healer: Heal through the steady damage while a body is out. If yours is taken, your healing breaks the hold too.
+      damage: Stay on Jargba and never attack a stolen body. Interrupt Borrowed Mending. As a spirit, hit him hard.
+    sections:
+      - title: Out of Body
+        abilities:
+          - name: Dominate Mind
+            spell: 220490
+            text: >-
+              He takes the body of a random player, the tank included. You keep playing as a spirit and deal double
+              damage and healing. The body fights for him for fifteen seconds and cannot be killed. Below 50% health he
+              takes two at once. The cast cannot be interrupted.
+            heroic_text: >-
+              He takes the body of a random player who still has one, the tank included. You keep playing as a spirit
+              and deal double damage and healing. The body cannot be killed and fights for him until you break the hold.
+              He does it more often, and below 50% health he takes two at once.
+          - name: Break the Hold
+            spell: 220504
+            text: >-
+              As a spirit, attack Jargba, or heal the group. Do enough and his hold breaks early. Your body falls, and
+              he reels for five seconds and takes a quarter more damage.
+            heroic_text: >-
+              As a spirit, attack Jargba, or heal the group. Do enough and his hold breaks, which is the only way to get
+              your body back. It falls, and he reels for five seconds and takes a quarter more damage.
+          - name: Whole Again
+            spell: 220505
+            text: >-
+              After you break the hold, your body lies on the floor for six seconds. Walk onto it, and you deal a fifth
+              more damage and healing for ten seconds. Only its owner can claim it.
+          - name: Shared Wounds
+            spell: 220503
+            heroic_tags: [deadly]
+            text: >-
+              Half of the damage you deal to a stolen body you target passes to its owner, up to heavy damage in one
+              hold. The tank's attacks do not pass, and neither does splash from hitting Jargba. Leave the bodies to the
+              tank.
+            heroic_text: >-
+              All of the damage you deal to a stolen body you target passes to its owner, with no limit. Attacking one
+              kills your friend. The tank's attacks do not pass, and neither does splash from hitting Jargba. Leave the
+              bodies to the tank.
+          - name: The Dead Listen
+            spell: 220506
+            text: >-
+              While any body is stolen, everyone takes light damage every few seconds. It stops when no hold is left.
+          - name: The Fifth Body
+            spell: 220507
+            heroic_only: true
+            tags: [deadly]
+            text: >-
+              When he holds the body of every living player, he yells, and three seconds later all the spirits die. One
+              broken hold in that time saves you. Do not let holds pile up.
+      - title: Your Body Fights You
+        abilities:
+          - name: Borrowed Might
+            spell: 220494
+            tags: [tank, weakened]
+            text: >-
+              A tank's body winds up for two seconds and swings a wide cone in front of it. The one it is fighting takes
+              moderate damage. Anyone else in front takes heavy damage and Weakened. Keep out of its front.
+            heroic_text: >-
+              A tank's body winds up for two seconds and swings a wide cone in front of it. The one it is fighting takes
+              moderate damage. Anyone else in front takes very heavy damage and Weakened. Keep out of its front.
+          - name: Borrowed Mending
+            spell: 220497
+            tags: [interrupt]
+            text: >-
+              A healer's body casts a heal on Jargba, at most twice in one hold. Interrupt it, or it gives him back a
+              little health.
+            heroic_text: >-
+              A healer's body casts a big heal on Jargba again and again until its hold breaks. Interrupt every one, or
+              the fight stops moving.
+          - name: Borrowed Fury
+            spell: 220499
+            tags: [weakened]
+            text: >-
+              The body of a melee fighter stands still for two seconds, then spins. Everyone in the circle around it
+              takes heavy damage and Weakened. Step out, the tank too.
+            heroic_text: >-
+              The body of a melee fighter stands still for two seconds, then spins. Everyone in the circle around it
+              takes very heavy damage and Weakened. Step out, the tank too.
+          - name: Borrowed Aim
+            spell: 220501
+            tags: [weakened]
+            text: >-
+              A ranged fighter's body marks a circle under a random player, the tank included. Two seconds later the
+              shot lands for heavy damage and Weakened. Step out.
+      - title: On the Tank
+        abilities:
+          - name: Shadow Bolt
+            spell: 220509
+            tags: [tank]
+            text: He casts at the tank every few seconds for light damage. It cannot be interrupted.
+
+  - key: aggem
+    name: Aggem Thorncurse
+    creature: 4424
+    lore: >-
+      A thornweaver, one of the shamans who tend the thorns that grew from Agamaggan's blood. He calls the spirits of
+      his boar kin to fight for him, and his curse does not care whose side they are on.
+    overview: >-
+      Aggem's curse grows thorns around a player that cut friends and boars alike. Leave the curse on and carry it to
+      his Boar Spirits, because the thorns shred them. A boar stands dazed after each charge, and that is your moment.
+      Everyone else keeps clear of the carrier.
+    heroic_overview: >-
+      The curse never ends by itself, it grows, and it jumps to friends who stay in the thorns. A boar that dies to the
+      thorns takes the curse with it, so carry it to a dazed boar at once. Little else hurts the boars, and he keeps
+      calling more.
+    roles:
+      tank: Hold him in the open and step out of the charges. You are never cursed.
+      healer: Do not remove the curse unless the carrier is in trouble, because it kills the boars. Heal each charge.
+      damage: Stay on Aggem. When you are cursed, run to a dazed boar and stand by it. Keep away from other carriers.
+    heroic_roles:
+      tank: You can be cursed too. Walk him to a dazed boar and stand beside it, and the melee step back from you.
+      healer: >-
+        Leave the curse on, because it kills the boars. Remove it only when the carrier cannot reach a boar. Heal each
+        charge.
+      damage: Stay on Aggem and leave the boars to the thorns. When you are cursed, run to a dazed boar at once.
+    sections:
+      - title: The Curse
+        abilities:
+          - name: Thorncurse
+            spell: 220550
+            icon: Interface\Icons\Spell_Nature_Thorns
+            tags: [curse]
+            text: >-
+              He curses a random player, never the tank, for twelve seconds. Friends close to the carrier take light
+              damage every second. A Boar Spirit there loses a fifth of its health every second. If you carry it, stand
+              by a boar and away from friends. Below 50% health he curses two.
+            heroic_text: >-
+              He curses a random player, the tank included, and it never ends by itself. Friends close to the carrier
+              take light damage every second, and boars lose a fifth of their health. A boar that dies to your thorns
+              takes the curse with it. Below 50% health he curses two players at a time.
+          - name: Growing Thorns
+            spell: 220551
+            icon: Interface\Icons\Spell_Nature_AbolishMagic
+            heroic_only: true
+            tags: [curse]
+            text: >-
+              The curse gains a stack every four seconds, with no limit. Each stack hurts the carrier, friends nearby
+              and boars more. Do not carry it around. Take it to the nearest boar.
+          - name: Spreading Curse
+            spell: 220551
+            icon: Interface\Icons\Spell_Shadow_CurseOfSargeras
+            heroic_only: true
+            tags: [curse]
+            text: >-
+              A friend who stands in a carrier's thorns for two seconds is cursed as well. Step away the moment you see
+              thorns on someone. Two carriers can share one boar from opposite sides.
+      - title: Boar Spirits
+        abilities:
+          - name: Summon Boar Spirit
+            spell: 220555
+            icon: Interface\Icons\Ability_Hunter_Pet_Boar
+            text: >-
+              He calls a Boar Spirit at the start and another every fifteen seconds, up to three at a time. They only
+              charge and never bite. Thorns kill one in about five seconds, much faster than your weapons do.
+            heroic_text: >-
+              He calls a Boar Spirit at the start and another every twelve seconds, and he does not stop at three. They
+              only charge and never bite. Kill them with thorns, or the charges soon come from everywhere.
+          - name: Boar Charge
+            spell: 220557
+            icon: Interface\Icons\Ability_Warrior_Charge
+            tags: [weakened]
+            text: >-
+              Each boar marks a line through a random player, the tank included, and charges down it a moment later.
+              Anyone in the line takes heavy damage and Weakened. Step out sideways. Then the boar stands dazed for
+              three seconds. Bring the curse to it.
+            heroic_text: >-
+              Each boar marks a line through a random player, the tank included, and charges down it a moment later.
+              Anyone in the line takes very heavy damage and Weakened. Step out sideways. Then the boar stands dazed for
+              three seconds. Bring the curse to it.
+          - name: Hoofbeats
+            spell: 220560
+            icon: Interface\Icons\Spell_Nature_Earthquake
+            text: >-
+              Every charge shakes the cave and deals light damage to everyone. It cannot be avoided. Fewer boars mean
+              fewer charges.
+          - name: Spirit Hide
+            spell: 220563
+            icon: Interface\Icons\Spell_Nature_SpiritArmor
+            heroic_only: true
+            text: >-
+              Boar Spirits take only a quarter of the damage from everything but thorns. Do not waste time hitting them.
+              Carry the curse to them.
+
+  - key: ramtusk
+    name: Overlord Ramtusk
+    creature: 4420
+    lore: >-
+      War chief of the Razorfen and commander of the Kraul's fighters under Charlga. Among all her shamans and death
+      speakers he is the one plain soldier, with two axes, loyal guards and a banner he will not lose.
+    overview: >-
+      Ramtusk plants a war banner that makes his side hit harder and heal. Tear it out and carry it, and your group hits
+      harder instead. He will roar at the holder and charge. Throw the banner to a friend before the roar ends, and he
+      charges past and stumbles.
+    heroic_overview: >-
+      The banner is cursed. It gives you nothing and burns whoever holds it, a little more with every hold. You still
+      have to keep it from him. Pass it around so that nobody burns too much. A Totemic and a Berserker join his guard,
+      and he takes over the job of each guard that dies.
+    roles:
+      tank: Hold him and his guards, and pick him up again after each charge. Step out of Thunderclap too.
+      healer: Everyone takes damage at each roar. The banner's holder is the target of the spears and the charge.
+      damage: Kill the Spearhides first, then Ramtusk. Take turns with the banner, and stand ready to catch it.
+    heroic_roles:
+      healer: The banner burns its holder more with each hold, and the Berserker chases them. Keep the holder healthy.
+      damage: >-
+        Interrupt every Healing Wave. Kill the Totemic first, then the Spearhide, the Berserker and Ramtusk. Pass the
+        banner to whoever has held it least.
+    sections:
+      - title: The War Banner
+        abilities:
+          - name: War Banner
+            spell: 220592
+            icon: Interface\Icons\INV_BannerPVP_01
+            text: >-
+              He plants it beside him at the start. While it stands, he and his guards deal a quarter more damage and
+              slowly heal. Click it, or stand on it for a second, to take it. While one of you holds it, your whole
+              group deals a tenth more damage.
+            heroic_text: >-
+              He plants it beside him at the start. While it stands, he and his war band deal half again as much damage
+              and heal faster. Click it, or stand on it for a second, to take it. Holding it gives your group nothing,
+              but it keeps the banner from him.
+          - name: Throw the Banner
+            spell: 220595
+            icon: Interface\Icons\INV_BannerPVP_02
+            text: >-
+              To pass the banner, target a friend nearby and right-click its buff away. Without a friend targeted it
+              flies to someone in reach. You cannot throw it in the first three seconds. If the holder dies, it stands
+              planted again where they fell.
+          - name: Reclaim
+            spell: 220600
+            icon: Interface\Icons\Ability_Warrior_BattleShout
+            tags: [weakened]
+            text: >-
+              He roars at the holder for three seconds, then charges them. Throw the banner before the roar ends. If you
+              still hold it, you take heavy damage and Weakened, and he plants it again. The roar cannot be interrupted.
+            heroic_text: >-
+              He roars at the holder for three seconds, then charges them. Throw the banner before the roar ends. If you
+              still hold it, you take very heavy damage and Weakened, and he plants it again. The roar cannot be
+              interrupted.
+          - name: Off Balance
+            spell: 220604
+            icon: Interface\Icons\Ability_Rogue_Trip
+            text: >-
+              When he charges someone who has already thrown the banner, he misses and stumbles. For four seconds he
+              takes a fifth more damage.
+          - name: War Cry
+            spell: 220601
+            icon: Interface\Icons\Ability_Warrior_WarCry
+            text: Each Reclaim roar also deals light damage to everyone. It cannot be avoided.
+          - name: Mark of the Dead
+            spell: 220598
+            icon: Interface\Icons\Spell_Shadow_AnimateDead
+            heroic_only: true
+            text: >-
+              The cursed banner deals light damage every second to its holder. Each hold also leaves a mark on you that
+              never fades and makes the next hold burn more. Share the holds evenly, and pass early when you are low.
+      - title: Ramtusk and His Guards
+        abilities:
+          - name: Spear Throw
+            spell: 220605
+            icon: Interface\Icons\INV_Spear_06
+            tags: [weakened]
+            text: >-
+              A Spearhide throws at the banner's holder, or at a random player while it is planted. Two seconds later
+              the spear lands in a circle for heavy damage and Weakened. Step out. Killing both Spearhides stops it.
+            heroic_text: >-
+              The Spearhide throws at the banner's holder, or at a random player while it is planted. Two seconds later
+              the spear lands in a circle for heavy damage and Weakened, very heavy while the banner stands. Step out.
+              When the Spearhide dies, Ramtusk throws axes instead.
+          - name: Thunderclap
+            spell: 220607
+            icon: Interface\Icons\Spell_Nature_ThunderClap
+            tags: [tank, weakened]
+            text: >-
+              He winds up for two seconds, then strikes the ground around him for heavy damage, Weakened and a short
+              slow. Everyone steps out of the circle, the tank too. It cannot be interrupted.
+            heroic_text: >-
+              He winds up for two seconds, then strikes the ground around him for heavy damage, Weakened and a short
+              slow, very heavy while the banner stands. Everyone steps out of the circle, the tank too. It cannot be
+              interrupted.
+      - title: The War Band
+        heroic_only: true
+        abilities:
+          - name: Healing Wave
+            spell: 220610
+            icon: Interface\Icons\Spell_Nature_MagicImmunity
+            tags: [interrupt]
+            text: >-
+              The Totemic heals the most wounded of the war band, Ramtusk included, for a good part of their health.
+              Interrupt it every time, and kill the Totemic first.
+          - name: Berserker
+            spell: 220617
+            icon: Interface\Icons\Ability_Racial_BloodRage
+            text: >-
+              The Berserker leaves the tank and chases the banner's holder. Each swing deals heavy damage. Under half
+              health he swings faster. Throw the banner when he reaches you, and he turns to the new holder.
+          - name: The Fallen's Work
+            spell: 220612
+            icon: Interface\Icons\INV_Misc_Bandage_12
+            tags: [interrupt]
+            text: >-
+              Ramtusk takes over when a guard dies. Without the Spearhide he throws axes at the holder. Without the
+              Totemic he binds his wounds, a heal you can interrupt. Without the Berserker he attacks faster and roars
+              for the banner more often.
+
+  - key: halmgar
+    name: Earthcaller Halmgar
+    creature: 4842
+    kind: rare
+    lore: >-
+      An earthcaller speaks to the stone under the Kraul, and Halmgar is the only one here whose stone answers by
+      walking. His Stone Rumbler was called up long before you came.
+    overview: >-
+      Halmgar points, and his Stone Rumbler hits. He drops a totem under a player that slows everyone near it, and the
+      Rumbler slams that spot. Walk out at once, or kill the totem and walk out faster. Attack Halmgar, because he calls
+      a new Rumbler when it dies.
+    heroic_overview: >-
+      Two totems fall at a time, and the Rumbler slams them one after the other. Kill both before the slams land. Each
+      slam on a standing totem makes the Rumbler stronger for good.
+    roles:
+      tank: Hold Halmgar and the Rumbler together. A totem can fall under you too, so walk out of the slam.
+      healer: The tank takes hits from two enemies all fight. Heal anyone a slam catches.
+      damage: Attack Halmgar, not the Rumbler. Kill a totem when it drops. Ranged reach it best from outside the slow.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Earthbind Totem
+            spell: 220652
+            icon: Interface\Icons\Spell_Nature_StrengthOfEarthTotem02
+            text: >-
+              Halmgar drops a totem under a random player, the tank included. Everyone near it moves at half speed. It
+              has very little health, and the slow ends when it dies. The slam still comes, so leave either way.
+            heroic_text: >-
+              Halmgar drops two totems under two random players, the tank included. Everyone near one is slowed by more
+              than half. They have more health than on Normal. Kill both before the slams land. The slams still come, so
+              leave either way.
+          - name: Ground Slam
+            spell: 220655
+            icon: Interface\Icons\Ability_GolemThunderClap
+            tags: [weakened]
+            text: >-
+              The Rumbler winds up for three seconds, then slams the circle around the totem for heavy damage and
+              Weakened. The tank has to leave it too. Slowed, you only just make it from the middle, so go at once.
+            heroic_text: >-
+              The Rumbler winds up for four seconds and slams the first totem's circle, then the second one's two
+              seconds later. Each does very heavy damage and Weakened. The tank has to leave them too. Do not walk out
+              of one into the other.
+          - name: Growing Rumbler
+            spell: 220660
+            icon: Interface\Icons\Spell_Nature_StoneSkinTotem
+            heroic_only: true
+            text: >-
+              Each slam that lands on a standing totem makes the Rumbler bigger and stronger, with no limit. Kill the
+              totems in time. If it grows out of hand, kill the Rumbler, and the next one starts small.
+          - name: Stone Rumbler
+            spell: 220659
+            icon: Interface\Icons\Spell_Nature_EarthElemental_Totem
+            text: >-
+              His Stone Rumbler fights beside him from the start. Kill it and he calls another after a few seconds. It
+              crumbles when he dies, so put your damage on him.
+          - name: Lightning Bolt
+            spell: 220650
+            tags: [tank]
+            text: He throws bolts at the tank all fight long for light damage. They cannot be interrupted.
+
+  - key: agathelos
+    name: Agathelos the Raging
+    creature: 4422
+    lore: >-
+      A giant boar of Agamaggan's line, penned behind a ward deep in the Kraul. Charlga's keepers feed his fury on
+      purpose, and their ward is all that holds him.
+    overview: >-
+      Kill the two Ward Keepers, and the door opens and Agathelos walks out into the hall. His Rage keeps filling, and
+      when it is full he hurts everyone. Taking his Gore and Tusk Sweep on purpose drains it. Take turns, because each
+      one leaves you marked and the next hits far harder.
+    heroic_overview: >-
+      The mark for taking a hit never fades, and each one makes the next hit harder. Spread the hits over the whole
+      group. Below 50% health Gore and Tusk Sweep come at the same time. Every Rampage is worse than the last, so do not
+      skip many.
+    roles:
+      tank: Hold him still for Tusk Sweep and let someone share it with you. Leave Gore to the others if you can.
+      healer: Heal the next taker up before the hit, then through the bleed. Everyone takes more as his Rage fills.
+      damage: >-
+        Take turns. One player without a mark steps into Gore, and another joins the tank for Tusk Sweep. Marked players
+        stay out of both.
+    heroic_roles:
+      tank: >-
+        Hold him still for Tusk Sweep, because alone in it you die. Sharing it never marks you, so you can take a Gore
+        when the others carry marks.
+      damage: >-
+        Whoever has the fewest marks takes the next hit. Two or three join the tank for Tusk Sweep, and one stands in
+        Gore. Below 50% health do both at once.
+    sections:
+      - title: Rage
+        abilities:
+          - name: Seething
+            spell: 220670
+            icon: Interface\Icons\Spell_Shadow_UnholyFrenzy
+            text: >-
+              Every few seconds everyone takes light damage, more the fuller his Rage bar is. It cannot be avoided.
+              Drain the bar by taking Gore and Tusk Sweep.
+          - name: Rampage
+            spell: 220672
+            icon: Interface\Icons\Ability_Druid_ChallangingRoar
+            heroic_tags: [deadly]
+            text: >-
+              When his Rage is full, everyone takes heavy damage, and he attacks half again as fast for ten seconds.
+              Then the bar starts over. The next ones hit harder, up to a limit, until someone takes a Gore or shares a
+              Tusk Sweep.
+            heroic_text: >-
+              When his Rage is full, everyone takes heavy damage, and he attacks half again as fast for ten seconds.
+              Each Rampage hits harder than the one before, and nothing resets it. The fourth kills everyone. Take his
+              hits to delay it.
+          - name: Frenzy
+            spell: 220673
+            icon: Interface\Icons\Ability_Racial_BloodRage
+            text: >-
+              Below 25% health his Rage fills twice as fast, and Rampages come no matter how well you take his hits.
+              Save your strongest cooldowns to finish him.
+      - title: Hits to Take
+        abilities:
+          - name: Gore
+            spell: 220674
+            icon: Interface\Icons\INV_Misc_MonsterFang_01
+            heroic_tags: [deadly]
+            text: >-
+              A circle appears a short way from him, and three seconds later he lunges through it. Exactly one unmarked
+              player should stand in it, because everyone inside takes the full heavy hit and a moderate bleed. That
+              drains his Rage. If nobody does, no Rage drains.
+            heroic_text: >-
+              A circle appears a short way from him, and three seconds later he lunges through it. Exactly one player
+              should stand in it. Everyone inside takes a very heavy hit and a moderate bleed, and each mark you carry
+              makes it harder. Even one mark kills you from full health.
+          - name: Tusk Sweep
+            spell: 220678
+            icon: Interface\Icons\Ability_Warrior_Cleave
+            tags: [tank]
+            heroic_tags: [tank, deadly]
+            text: >-
+              He marks a small circle on the tank and sweeps it moments later. The hit is split evenly among everyone
+              inside. Two take heavy damage each, but the tank alone takes very heavy damage. Two or more also drain his
+              Rage. The tank stands still.
+            heroic_text: >-
+              He marks a small circle on the tank and sweeps it moments later. The hit is split evenly among everyone
+              inside, and your marks raise your share. The tank alone dies. Two take very heavy damage each, three take
+              heavy. The tank stands still.
+          - name: Left for Dead
+            spell: 220681
+            icon: Interface\Icons\Ability_Rogue_FeignDeath
+            text: >-
+              Taking a Gore, or sharing the tank's Tusk Sweep, knocks you down for two seconds and marks you for
+              twenty-five. A Gore or Sweep hits a marked player twice as hard. Sharing a Sweep never marks the tank.
+            heroic_text: >-
+              Taking a Gore, or sharing the tank's Tusk Sweep, knocks you down for two seconds and leaves a mark for the
+              rest of the fight. Each mark makes your next Gore or Sweep half again as hard. Sharing a Sweep never marks
+              the tank.
+
+  - key: blind_hunter
+    name: Blind Hunter
+    creature: 4425
+    kind: rare
+    lore: >-
+      An old pale bat that rules the Kraul's deepest cave. It has never seen anything, and it has never needed to.
+    overview: >-
+      The Blind Hunter finds you by sound. When it screeches, stop moving until it is done listening. If everyone stands
+      still, it flies in circles, lost, and takes more damage for a few seconds.
+    heroic_overview: >-
+      The bat now hears everything. When it screeches, stop moving, attacking and casting, and call back your pet,
+      until it is done listening. Every dive that lands makes it faster for the rest of the fight, and the screeches
+      come at uneven times.
+    roles:
+      tank: Hold it in one place. You have to stand still for the Screech too.
+      healer: Shock can hit anyone at any time. You can still cast during the Screech, but do not move.
+      damage: Stand still through the Screech and keep attacking. Save your best attacks for when it is lost.
+    heroic_roles:
+      tank: Stop moving and stop attacking for the Screech. Turn off your attack in time.
+      healer: Heal everyone up before the listening starts, because you cannot heal during it.
+      damage: >-
+        Stop everything before the Screech ends, your auto attack and your pet too. Save your best attacks for when it
+        is lost.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Screech
+            spell: 220710
+            text: >-
+              It screeches for two seconds, then listens for two more. While it listens, anyone who moves is found, the
+              tank included. Stop before the cast ends. You can still attack and cast. It cannot be interrupted.
+            heroic_text: >-
+              It screeches for two seconds, then listens for two more. While it listens, anyone who moves, attacks or
+              casts is found, the tank included, and so is anyone whose pet attacks. Stop everything and call your pet
+              back before the cast ends. It cannot be interrupted.
+          - name: Dive
+            spell: 220711
+            tags: [weakened]
+            text: >-
+              It dives at every player it found, once each, for heavy damage and Weakened.
+            heroic_text: >-
+              It dives at every player it found, once each, for very heavy damage and Weakened.
+          - name: Lost
+            spell: 220713
+            text: >-
+              If it found nobody, it circles blindly for four seconds. It does not bite, and it takes a quarter more
+              damage. Hit it with all you have.
+          - name: Sharpened Senses
+            spell: 220714
+            heroic_only: true
+            text: >-
+              Each dive that lands makes it attack a fifth faster for the rest of the fight, with no limit. A few loud
+              Screeches, and the tank cannot survive it.
+          - name: Shock
+            spell: 220715
+            text: >-
+              It shocks a random player nearby every few seconds for light damage, the tank included. It cannot be
+              avoided.
+            heroic_text: >-
+              It shocks a random player nearby every few seconds for moderate damage, the tank included. It cannot be
+              avoided.
+
+  - key: charlga
+    name: Charlga Razorflank
+    creature: 4421
+    lore: >-
+      The crone who united the Razorfen. She drove the tauren from the southern Barrens, and both they and the night
+      elves want her dead for it. Her power comes from Agamaggan, whose blood still wells up in her hall. She drinks it.
+    overview: >-
+      Pools of the boar god's blood rise around the hall, and Charlga walks off to drink them. Get there first. Each
+      pool you drink makes you stronger and burns you for the rest of the fight, so take turns. Each one she drinks
+      makes her stronger. Interrupt Chain Bolt, and stand apart.
+    heroic_overview: >-
+      Every pool leaves a deadly stain where it was drunk, whoever drank it, and she makes the stains splash. The floor
+      runs out as the fight goes on. Drink the pools before she does, stand clear of stains, and do not let her grow,
+      because now she has no limit.
+    roles:
+      tank: She leaves you for every pool. Pick her up again when she has drunk, or when the pool is gone.
+      healer: Drinkers burn for the rest of the fight, more with each drink. You can drink too, for stronger heals.
+      damage: >-
+        Take turns drinking the pools, and slow her when she walks to one. Interrupt Chain Bolt. Stay away from drinkers
+        when she casts Purity.
+    heroic_roles:
+      tank: >-
+        She leaves you for every pool. Pick her up again afterward, and move her off any stain so the melee can reach
+        her.
+      damage: >-
+        Take turns drinking the pools, and slow her when she walks to one. Interrupt Chain Bolt. Once you have drunk,
+        keep away from friends and stains for Purity.
+    sections:
+      - title: Blood of Agamaggan
+        abilities:
+          - name: Boar God's Blood
+            spell: 220739
+            text: >-
+              A pool rises some way from her. Stand in it for three seconds to drink it. For the rest of the fight you
+              deal a tenth more damage and healing per drink, but you burn for light damage every few seconds, and Chain
+              Bolt and Purity hit you harder. Below 50% health two pools rise.
+          - name: Thirst
+            spell: 220741
+            text: >-
+              When a pool has risen, she leaves the tank and walks to it, then drinks for two seconds. Drink it before
+              she finishes and she gets nothing. Slows work on her while she walks. Her drink cannot be interrupted.
+          - name: Swollen
+            spell: 220737
+            text: >-
+              Each pool she drinks makes her bigger and a tenth stronger for the rest of the fight, up to 5 stacks.
+              Every second stack lets Chain Bolt jump to one more player.
+            heroic_text: >-
+              Each pool she drinks makes her bigger and a tenth stronger for the rest of the fight, with no limit. Every
+              second stack lets Chain Bolt jump to one more player.
+          - name: Renew
+            spell: 220738
+            tags: [magic]
+            text: >-
+              Each pool she drinks also heals her for ten seconds. It is a Magic effect on her, so purge or dispel it
+              from her right away.
+      - title: Her Magic
+        abilities:
+          - name: Chain Bolt
+            spell: 220730
+            tags: [interrupt, weakened]
+            text: >-
+              She casts at the player nearest a risen pool, or at a random one, the tank included, for moderate damage.
+              It jumps to up to two players close to the target for moderate damage and Weakened. Interrupt it, and keep
+              away from whoever is drinking.
+            heroic_text: >-
+              She casts at the player nearest a risen pool, or at a random one, the tank included, for heavy damage. It
+              jumps to up to two players close to the target for heavy damage and Weakened. Interrupt it, and keep away
+              from whoever is drinking.
+          - name: Purity
+            spell: 220733
+            tags: [weakened]
+            text: >-
+              A circle appears around everyone who has drunk. Three seconds later the blood flares. The drinker takes
+              light damage per drink. Anyone else inside takes heavy damage and Weakened, so stand apart. It cannot be
+              interrupted.
+            heroic_text: >-
+              A circle appears around everyone who has drunk. Three seconds later the blood flares. The drinker takes
+              light damage per drink, and anyone else inside takes very heavy damage and Weakened. A stain the circle
+              touches splashes too, so drinkers stand clear of both.
+      - title: Stained Ground
+        heroic_only: true
+        abilities:
+          - name: Bloodstain
+            spell: 220742
+            tags: [deadly]
+            text: >-
+              Every pool, whoever drinks it, leaves a stain for the rest of the fight. It deals moderate damage every
+              second to anyone in it, and staying in it for a few seconds kills you. After you drink, step off at once.
+          - name: Stir the Blood
+            spell: 220743
+            tags: [weakened]
+            text: >-
+              She stirs for two seconds, then every stain splashes in a circle wider than itself. Anyone hit takes heavy
+              damage and Weakened. Move well clear of all stains, because two splashes
+              together can kill. It cannot be interrupted.
+
+  - key: tainted_blood
+    name: The Tainted Blood
+    creature: 301898
+    kind: optional
+    lore: >-
+      A great ooze of Agamaggan's blood in the unused lower caves. The Scourge's gift has fouled it, and it has been
+      growing down there in the dark.
+    overview: >-
+      You find it at the end of the lower caves, off the way to the other bosses. It curses the tank and sheds Clots at
+      75%, 50% and 25% health. The Clots crawl back and heal it, so kill them on the way.
+    heroic_overview: >-
+      It sheds two Clots at a time, and each one leaves a puddle for the rest of the fight where you kill it. Kill the
+      Clots before they reach it, but not where the group stands.
+    roles:
+      tank: Hold it still so the Clots have the whole way to crawl. You take more damage while you are cursed.
+      healer: Remove the tank's curse if you can. The tank takes more Physical damage while it lasts.
+      damage: Switch to a Clot the moment it appears. Slows, roots and stuns all work on it.
+    heroic_roles:
+      tank: Hold it away from the puddles. You take more damage while you are cursed.
+      damage: Split up and kill both Clots early, while they are still far out. Slows, roots and stuns work on them.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Curse of Blood
+            spell: 220850
+            tags: [curse, tank]
+            text: >-
+              It curses the tank to take a fifth more Physical damage for two minutes. Remove it when you can. It casts
+              the curse again every twenty seconds, and the cast cannot be interrupted.
+          - name: Clots
+            spell: 220851
+            text: >-
+              At 75%, 50% and 25% health it sheds a Clot that crawls back for about ten seconds. If the Clot arrives, it
+              heals the ooze for a tenth of its health. Kill it first. It does not fight back.
+            heroic_text: >-
+              At 75%, 50% and 25% health it sheds two Clots that crawl back for about ten seconds. Each one that arrives
+              heals the ooze for a tenth of its health. Kill both first. They do not fight back.
+          - name: Tainted Puddle
+            spell: 220852
+            icon: Interface\Icons\Spell_Shadow_CreepingPlague
+            heroic_only: true
+            tags: [deadly]
+            text: >-
+              A Clot you kill leaves a puddle where it dies, for the rest of the fight. It deals moderate damage every
+              second to anyone in it, and staying in it for a few seconds kills you. Kill Clots away from the group.

@@ -1,0 +1,705 @@
+# Dungeon Journal: Stratholme, the Main Gate (stage J4). Player-facing text for the journal window; write_journal.py
+# turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the built scripts in
+# modules/mod-dungeon-bosses/src/Stratholme/ (2026-12-28: the boss .cpp files of The Unforgiven, Forresten, Timmy,
+# Malor, Willey, Galford and Dathrohan / Balnazzar, their *Logic.h and StratholmeRework.h) and the spells in
+# source/npcs/stratholme/: the code wins over docs/dungeons/stratholme-rework.md. Hard mode is left out. Writing
+# rules: the write_journal.py docstring. Magnitudes (share of max health of the reference row,
+# write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: stratholme_main_gate
+name: "Stratholme: Main Gate"
+map: 329
+world_source: stratholme
+floors: [1]
+lfg_ids: [40, 304]
+zone_names: [Stratholme]
+band: Level 60
+levels: "60"
+heroic_level: 60
+story: >-
+  Prince Arthas put Stratholme to the sword to keep the plague from raising its people. The city has burned ever since.
+  Behind the main gate, restless ghosts and the risen dead walk the market streets. Beyond them the Scarlet Crusade
+  holds its Bastion and swears to cleanse the city. Fight through the streets, clear Crusaders' Square and break into
+  the Bastion. At its end waits Grand Crusader Dathrohan, who is not what his soldiers think he is.
+
+bosses:
+  - key: the_unforgiven
+    name: The Unforgiven
+    creature: 10516
+    lore: >-
+      One of the souls Arthas's soldiers cut down in the Culling. He could not let go. He replays that night in the
+      market crossroads, over and over, looking for someone to blame.
+    overview: >-
+      Ghostly soldiers march down a whole street at a time, so step out of the street they take. When he accuses you,
+      stand in the glow around a burning house, and the group kills the phantoms that follow you there. Phantoms killed
+      in the glow tear away part of his health. Every other one makes him stronger for the rest of the fight.
+    heroic_overview: >-
+      Ghostly soldiers march down one street and then the other, so find a corner outside both. When he accuses you,
+      stand in the glow around a burning house, and the group kills the phantoms there. Dispel Haunting Memory before it
+      runs out, or another phantom rises. Every phantom not freed in the glow makes him stronger.
+    roles:
+      tank: >-
+        Hold him near a burning house, never in the flames, so the group can reach the phantoms. Leave the March too.
+      healer: >-
+        You can be accused too. Heal the accused if a phantom reaches them, and everyone near him after Frost Nova.
+      damage: Leave phantoms alone until they stand in the glow of a fire. Then kill them before you go back to him.
+    heroic_roles:
+      healer: Dispel Haunting Memory at once on both players. You can be accused too, so know where the fires are.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: The March
+            spell: 206420
+            tags: [weakened]
+            text: >-
+              He yells, and a rank of ghost soldiers forms at the end of one of the two streets. A marker covers the
+              street from wall to wall. A few seconds later they march through it. Anyone in their path, the tank too,
+              takes heavy damage and Weakened. The streets alternate.
+            heroic_text: >-
+              He yells, and ghost soldiers march through one of the two streets, marked from wall to wall. Right after,
+              a second rank marches down the other street with less warning. Anyone in a rank's path, the tank too,
+              takes heavy damage and Weakened. Pick a spot outside both, or cross over behind the first rank.
+          - name: House Fire
+            spell: 206421
+            tags: [weakened]
+            text: >-
+              A house catches fire, and a small circle shows at its door. A moment later flames burst out for moderate
+              damage and Weakened. The spot then burns for a minute and deals light damage every second. Up to three
+              houses burn at once. A burning doorway is no shelter from the March.
+          - name: Firelight
+            spell: 206423
+            text: >-
+              An orange glow surrounds each burning house. The outer part of it is safe to stand in. A phantom that dies
+              anywhere in the glow is freed.
+          - name: The Accusation
+            spell: 206424
+            text: >-
+              He points at a random player, never the tank, and three phantoms rise around him and drift slowly toward
+              that player. They cannot be taunted. If an arrow hangs over your head, stand in a glow and let them come.
+            heroic_text: >-
+              He points at a random player, never the tank, and four tougher phantoms rise around him and drift slowly
+              toward that player. They cannot be taunted. If an arrow hangs over your head, stand in a glow and let them
+              come.
+          - name: Freed
+            spell: 206429
+            text: >-
+              Every phantom killed in the glow of a fire is set free, and a small part of his health is torn away with
+              it.
+          - name: Grudge
+            spell: 206427
+            text: >-
+              A phantom that dies outside the glow, lives too long or reaches its target pours back into him. Each one
+              gives him a stack of Grudge: more damage for the rest of the fight, with no cap.
+          - name: Grief
+            spell: 206426
+            heroic_tags: [deadly]
+            text: >-
+              A phantom that touches the player it follows deals heavy Shadow damage to them, and he gains a Grudge
+              stack. Back away through the glow if the group needs more time.
+            heroic_text: >-
+              A phantom that touches the player it follows deals heavy Shadow damage to them, and he gains
+              a Grudge stack. All four together kill you. Back away through the glow if the group needs
+              more time.
+          - name: Frost Nova
+            spell: 206431
+            text: >-
+              Every so often he freezes everyone close to him: light Frost damage and a short root. He never does it
+              right before a March, so you can always get out.
+          - name: Haunting Memory
+            spell: 206432
+            heroic_only: true
+            tags: [magic, healer]
+            text: >-
+              He haunts two random players, never the tank, for moderate damage over several seconds.
+              Dispel it. If it runs out, a phantom rises beside that player and follows them.
+          - name: The Cordon
+            spell: 206400
+            tags: [deadly]
+            text: >-
+              Once the fight is under way, ghost soldiers stand across both ends of the crossroads. Crossing their line
+              kills you or your pet outright. They leave when the fight ends.
+      - title: The Last Soul (Below 25% health)
+        abilities:
+          - name: The Last Soul
+            spell: 206430
+            text: >-
+              Once, at 25% health, he stops accusing. Every Grudge stack he holds rises again as a phantom, each one
+              following a random player, never the tank. Free it in the glow and he loses that stack. If you freed them
+              all earlier, none come.
+
+  - key: hearthsinger_forresten
+    name: Hearthsinger Forresten
+    creature: 10558
+    lore: >-
+      The minstrel of Festival Lane, who was still playing on the night the city fell. He never stopped. These days the
+      rats come to listen.
+    overview: >-
+      Forresten plays three songs in a fixed order, with a short break after each: the Jig, the Lullaby and the Piper's
+      Tune. Rats pour out of the gutters with every song. Once a song he builds toward a crescendo. Interrupt it, or the
+      song gets worse. Kill the rats before the Piper's Tune, because he throws every living one at you.
+    heroic_overview: >-
+      Forresten plays three songs in a fixed order, with shorter breaks: the Jig, the Lullaby and the Piper's Tune. More
+      and tougher rats come with every song. Interrupt the Crescendo once a song, or the song gets worse and more rats
+      come. Kill the rats before the Piper's Tune, because he throws every living one at you.
+    roles:
+      tank: Pick up the rats. You do not get drowsy in the Lullaby, but step out of notes and rat lines like everyone.
+      healer: Cure Plague Bite. Stand by the hearth during the Lullaby, and top the group up in the breaks.
+      damage: Interrupt every Crescendo. Kill the rats, best of all before the Piper's Tune.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Gutter Rats
+            spell: 206447
+            text: >-
+              Six rats rush out of the gutters at the start of the Jig and the Lullaby, and three at the start of the
+              Piper's Tune. They bite until you kill them.
+            heroic_text: >-
+              Eight rats rush out of the gutters at the start of the Jig and the Lullaby, and four at the start of the
+              Piper's Tune. They are tougher than on Normal and bite until you kill them.
+          - name: Plague Bite
+            spell: 206447
+            tags: [disease]
+            text: >-
+              Each rat bite adds a stack, up to 5 stacks: light damage every second for each player bitten. Bites from
+              all the rats add up. Cure it.
+          - name: Crescendo
+            spell: 206446
+            tags: [interrupt]
+            text: >-
+              Once in every song he builds toward a crescendo. Interrupt it, and nothing happens. If the cast finishes,
+              the song he is playing gets worse. Each song says how.
+            heroic_text: >-
+              Once in every song he builds toward a crescendo. Interrupt it, and nothing happens. If the cast finishes,
+              the song he is playing gets worse, and four more rats come.
+          - name: Shoot and Multi-Shot
+            spell: 14443
+            text: Between songs he takes up his bow and shoots at players for light damage. Use the break to heal up.
+      - title: The Jig
+        abilities:
+          - name: Notes
+            spell: 206440
+            tags: [weakened]
+            text: >-
+              Every couple of seconds small circles show under two random players, the tank included, and on two other
+              spots. A note bursts there for moderate damage and Weakened, and sets you dancing for a moment. Keep
+              stepping. A missed Crescendo makes them come twice as fast.
+            heroic_text: >-
+              Every couple of seconds small circles show under every player and on two other spots. A note bursts there
+              for moderate damage and Weakened, and sets you dancing for a moment. Spread out and keep stepping. A
+              missed Crescendo makes them come twice as fast.
+      - title: The Lullaby
+        abilities:
+          - name: The Hearth
+            spell: 206448
+            text: >-
+              A warm circle lights up on the floor a short way from him. Stay inside it until the song ends. A missed
+              Crescendo puts it out and lights another farther away, so follow it.
+          - name: Drowsy
+            spell: 206442
+            text: >-
+              Outside the hearth you gain a Drowsy stack every couple of seconds. At 3 stacks you fall asleep for a
+              moment. Rats go for drowsy and sleeping players first. Tanks are not affected.
+      - title: The Piper's Tune
+        abilities:
+          - name: Rat Stream
+            spell: 206444
+            tags: [weakened]
+            text: >-
+              Every living rat falls in behind him, and he sends them out one by one along narrow marked lines, aimed
+              close to each player in turn, the tank too. Each rat runs out and back. Touching a line's rat deals
+              moderate damage and Weakened. Stay off a line until it fades. A second stream often follows.
+          - name: Big Lines
+            spell: 206445
+            tags: [weakened]
+            text: >-
+              Only after a missed Crescendo: a wide line shows from him through every player but the tank. Step
+              sideways, away from the others' lines. It hits for heavy damage and Weakened.
+
+  - key: timmy_the_cruel
+    name: Timmy the Cruel
+    creature: 10808
+    lore: >-
+      A child of Stratholme, raised as a ghoul, who kept only his name and a child's idea of fun. The Crusade buried him
+      under Crusaders' Square. He is delighted to have playmates at last.
+    overview: >-
+      Timmy stays buried until the Scarlet soldiers around the square are dead. Then he wants to play. Freeze Tag comes
+      back again and again: spread out for the tag, then free frozen friends with a quick touch. He also takes turns
+      with three other games, sometimes in the middle of a round: more ghouls, a jump rope, and a clapping game you
+      should interrupt.
+    heroic_overview: >-
+      Timmy stays buried until the Scarlet soldiers around the square are dead. Then he wants to play, and he plays two
+      games at once. Spread out for Freeze Tag and free frozen friends with a quick touch. Interrupt every Patty Cake,
+      jump the rope, and kill his playmates before the next ones come.
+    roles:
+      tank: He can tag you too, so keep the melee off you when he does. Expect hard, fast hits.
+      healer: The tank takes more damage once he enrages. Step in to free frozen players, then step out again.
+      damage: Interrupt Patty Cake, kill the playmates first, and free anyone frozen close to you.
+    sections:
+      - title: Freeze Tag
+        abilities:
+          - name: Tag!
+            spell: 206460
+            text: >-
+              A round lasts about fifteen seconds. Every few seconds he tags a random player who is not frozen, the tank
+              included, and a circle follows them for a moment. Then it bursts and freezes them and everyone inside.
+              Move away from the others if you are tagged, or you all freeze together.
+          - name: Frozen
+            spell: 206461
+            text: >-
+              You move very slowly and take light Frost damage every second, but you can still attack and cast. It
+              cannot be dispelled. A player who is not frozen frees you by touching you. Step in, then right out again,
+              before the next tag lands.
+          - name: Shatter
+            spell: 206462
+            tags: [weakened]
+            text: >-
+              When the round ends, or as soon as everyone is frozen, every frozen player shatters for heavy Frost damage
+              and Weakened. Free them all before that.
+      - title: Other Games
+        abilities:
+          - name: Games in Turn
+            spell: 206465
+            heroic_only: true
+            text: >-
+              Every turn he plays two games together: the playmates with the Jump Rope, then Patty Cake with the
+              playmates, then Patty Cake followed at once by the Jump Rope. Freeze Tag can run at the same time.
+          - name: Guess Who
+            icon: Interface\Icons\Spell_Shadow_RaiseDead
+            text: >-
+              Three ghouls that look like him, only a little smaller, burst out at the edges of the square. They go for
+              frozen players first and stay until you kill them. Their name is Playmate.
+            heroic_text: >-
+              Four ghouls that look like him, only a little smaller, burst out at the edges of the square. They are
+              tougher than on Normal, go for frozen players first and stay until you kill them. Their name is Playmate.
+          - name: Jump Rope
+            spell: 206465
+            tags: [weakened]
+            text: >-
+              He swings a rope with three short casts in a row. Jump so that you are in the air each time the cast bar
+              ends, the tank too. Anyone on the ground anywhere in the square takes moderate damage and Weakened and is
+              knocked down for a moment. It cannot be interrupted.
+          - name: Patty Cake
+            spell: 206463
+            tags: [interrupt]
+            text: >-
+              He claps four times, and each clap hits everyone in the square. All four together are heavy damage. An
+              interrupt stops the claps that are left.
+            heroic_text: >-
+              He claps four times, and each clap hits everyone in the square for moderate damage. All four together are
+              very heavy. Interrupt it at once.
+      - title: Throughout
+        abilities:
+          - name: Thrash
+            spell: 12787
+            tags: [tank]
+            text: His swings on the tank often come with extra attacks.
+          - name: Ravenous Claw
+            spell: 17470
+            tags: [tank]
+            text: Every so often he claws the tank and heals himself for the damage.
+          - name: Enrage
+            spell: 8599
+            tags: [tank]
+            text: >-
+              Once, at 50% health, he attacks faster and hits harder for a while. An effect that calms enraged enemies,
+              such as Tranquilizing Shot, removes it.
+
+  - key: malor_the_zealous
+    name: Malor the Zealous
+    creature: 11032
+    lore: >-
+      A zealot of the Scarlet Crusade, and maybe the only one in Stratholme whose faith is real. He guards the Medallion
+      of Faith, a relic said to give the faithful the strength to resist corruption. He keeps it locked in a strongbox
+      by his side.
+    overview: >-
+      Malor's strength comes from the Medallion in his strongbox. When it blazes, a beam runs from the box to him, and
+      every second it reaches him he gains Faith. Take turns standing in the beam to block it. Faith makes his heals
+      bigger, so keep it low. At 10% health he prays, and any Faith he still has heals him.
+    heroic_overview: >-
+      When the Medallion blazes, a beam runs from the strongbox to Malor, and he gains Faith twice as fast as on Normal.
+      Take turns standing in it to block it. The beam burns harder, two players at a time are Unclean, and you must
+      interrupt every Holy Light. After Ground Smash, step back in close to him.
+    roles:
+      tank: >-
+        You cannot block the beam. Hold him some way from the strongbox, so blockers can stand clear of Ground Smash.
+      healer: Heal the player in the beam. You can block it too, and you must if you are Unclean.
+      damage: Take turns in the beam, a few seconds each. Interrupt Holy Light.
+    heroic_roles:
+      damage: Interrupt every Holy Light. Take short turns in the beam, and let Unclean players in first.
+    sections:
+      - title: The Medallion
+        abilities:
+          - name: The Medallion's Blaze
+            spell: 206480
+            text: >-
+              Every half minute the Medallion shines for a dozen seconds, and a narrow beam runs from the strongbox to
+              Malor. Any player but the tank blocks it by standing between them on the beam.
+          - name: Faith
+            spell: 206481
+            text: >-
+              Each second the beam reaches him gives him a stack, up to 10 stacks. Each stack raises his damage and
+              makes Holy Light and Miracle heal him for more. A stack fades every several seconds.
+            heroic_text: >-
+              Each second the beam reaches him gives him two stacks, up to 10 stacks. Each stack raises his damage and
+              makes Holy Light and Miracle heal him for more. A stack fades every several seconds.
+          - name: Searing Faith
+            spell: 206482
+            tags: [healer, deadly]
+            text: >-
+              Blocking burns. Each second in the beam adds a stack, and each stack deals light Holy damage every second,
+              so it climbs fast. Step out after about four seconds and let someone else in. The stacks fade once you are
+              out. Holding the whole blaze alone kills you.
+            heroic_text: >-
+              Blocking burns harder than on Normal. Each second in the beam adds a stack, and each stack deals light
+              Holy damage every second, so it climbs fast. Step out after about three seconds and let someone else in.
+              Holding the whole blaze alone kills you.
+          - name: Unclean
+            spell: 206484
+            text: >-
+              At the start of each blaze he names a random player, never the tank. If it is you, go straight into the
+              beam. Two seconds in it cleanse you. They do not have to be in a row.
+            heroic_text: >-
+              At the start of each blaze he names two random players, never the tank. If you are one of them, go
+              straight into the beam. Two seconds in it cleanse you, and both of you can stand in it together.
+          - name: Judgment
+            spell: 206485
+            text: >-
+              If you are still Unclean after eight seconds, he judges you for heavy Holy damage. It hits only you.
+      - title: Throughout
+        abilities:
+          - name: Ground Smash
+            spell: 206486
+            tags: [weakened]
+            text: >-
+              He raises his warhammer and stands still while a circle shows around him. Everyone, the tank too, steps
+              out before the cast ends, or takes heavy damage, Weakened and a short stun. It cannot be interrupted.
+          - name: Aftershock
+            spell: 206489
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              Right after Ground Smash lands, a ring shows just outside the first circle. Step back in close to him, or
+              farther out. Anyone in the ring takes heavy damage and Weakened.
+          - name: Holy Light
+            spell: 206490
+            tags: [interrupt]
+            text: >-
+              Every so often he casts a heal on himself. It is as big as his Faith, so with no stacks it does nothing.
+              Interrupt it when he has some.
+            heroic_text: >-
+              Every so often he casts a heal on himself. It works even without Faith and grows with every stack.
+              Interrupt it every time.
+          - name: Miracle
+            spell: 206492
+            text: >-
+              Once, at 10% health, he kneels and prays. It cannot be interrupted. When the cast ends he
+              heals for every Faith stack, and with 10 stacks he gets most of his health back. With no
+              stacks it does nothing. Keep the beam blocked near the end so he has none left.
+
+  - key: cannon_master_willey
+    name: Cannon Master Willey
+    creature: 10997
+    lore: >-
+      The Crusade's artillery master, a drillmaster who loves his two guns, Mercy and Zeal, more than his men. The
+      Crusade gave him this hall to hold, and he made it a firing range.
+    overview: >-
+      Riflemen march in and shoot on command. Kill them before he yells "Fire!" The last of each group drops a
+      cannonball. Carry it to one of his own guns to shoot him with it. Meanwhile he fires the guns down the hall, each
+      along its own half. He yells which one, so step into the other half.
+    heroic_overview: >-
+      Riflemen march in by fours and shoot on command. Kill them before he yells "Fire!" Carry the cannonball they drop
+      to one of his guns to shoot him with it. He also calls a Barrage: five blasts in a row with no marker on the
+      floor. Read the order, then step from half to half with it.
+    roles:
+      tank: You leave the called half too. He can knock you back, so do not stand where that puts you in a firing lane.
+      healer: >-
+        Stay out of his reach, or he interrupts your casts. Heal the players the riflemen aim at before "Fire!"
+      damage: Riflemen first, above all those taking aim. Then pick up the cannonball and load a gun.
+    sections:
+      - title: The Riflemen
+        abilities:
+          - name: Ready!
+            icon: Interface\Icons\INV_Weapon_Rifle_01
+            text: >-
+              Every so often three Crimson Riflemen march in and form up at the far end of the hall. Up to six can stand
+              at once. A new group waits until there is room for it.
+            heroic_text: >-
+              Every so often four Crimson Riflemen, tougher than on Normal, march in and form up at the far end of the
+              hall. Up to eight can stand at once. A new group waits until there is room for it.
+          - name: Aim!
+            spell: 206500
+            text: >-
+              Each rifleman of the group aims at a random player, the tank included. A red arrow shows over the target.
+              You have a few seconds to kill them.
+            heroic_text: >-
+              Each rifleman of the group aims at a random player, the tank included. A red arrow shows over the target.
+              Fire comes sooner than on Normal, so start on them as soon as they form up.
+          - name: Fire!
+            spell: 206502
+            tags: [healer]
+            text: >-
+              Every rifleman still aiming shoots its target for moderate damage. You cannot dodge it. A dead, stunned,
+              feared or polymorphed rifleman does not fire. The rest reload and aim again.
+      - title: The Cannonball
+        abilities:
+          - name: Scarlet Cannonball
+            spell: 206503
+            text: >-
+              The last rifleman of each group to die drops a cannonball. Walk over it to pick it up, one to a player,
+              never the tank. It lies there for a short while. Carrying it slows you, and after half a minute you lose
+              it.
+          - name: Load the Gun
+            spell: 206504
+            text: >-
+              Stand behind Mercy or Zeal for two seconds with a cannonball. The gun shoots Willey and tears away part of
+              his health. It never lands the killing blow.
+          - name: Shaken
+            spell: 206505
+            text: >-
+              Every shot also makes him take more damage for a while, up to 3 stacks. Each new shot refreshes it, so
+              load the balls close together.
+      - title: Throughout
+        abilities:
+          - name: Cannon Fire
+            spell: 206506
+            normal_only: true
+            text: >-
+              He yells "Mercy, fire!" or "Zeal, fire!", and a marker covers that gun's half of the hall, from end to
+              end. Mercy glows gold and Zeal glows orange. Everyone, the tank too, steps into the other half, or takes
+              heavy Fire damage.
+          - name: Barrage
+            spell: 206507
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              This replaces Cannon Fire. A message calls five blasts by gun, such as Mercy, Zeal, Mercy.
+              Mercy glows gold, Zeal glows orange, and each fires down its own half, with no marker.
+              Seconds later they fire in that order. Be in the other gun's half each time, the tank too.
+              Each blast is heavy damage and Weakened, and several can kill you.
+          - name: Knock Away
+            spell: 10101
+            tags: [tank]
+            text: >-
+              He knocks the tank back, and the tank loses some threat. Get back to him fast, and stay out of a marked
+              half.
+          - name: Pummel
+            spell: 15615
+            text: >-
+              He interrupts any player casting right next to him and stops their spells for a few seconds. Casters keep
+              their distance.
+
+  - key: archivist_galford
+    name: Archivist Galford
+    creature: 10811
+    lore: >-
+      Keeper of the Scarlet Crusade's records, and its censor. What the Crusade cannot keep, he burns. Duke Nicholas
+      Zverenhoff of the Argent Dawn wants him dead and his archive in ashes.
+    overview: >-
+      Everything Galford does leaves holy fire on the floor, and it never burns out. A wall of fire seals each end of
+      the hall. Drop your fire at the edges, in the side rooms and on top of old fire, and move the fight slowly along
+      the hall. Run out of clean floor, and you lose. Never let him stand in it.
+    heroic_overview: >-
+      Everything Galford does leaves holy fire on the floor, and it never burns out. Three of you carry Holy Fire at a
+      time, and a missed Pyroblast leaves a huge patch. Overlap the fire at the edges and in the side rooms, and keep
+      clean floor on your south side, where Burning Winds throws you.
+    roles:
+      tank: >-
+        Keep him out of the fire, because it makes him stronger. If Pyroblast is not interrupted, take it at the edge or
+        on old fire. Leave Fire Nova too.
+      healer: You can carry Holy Fire. Heal the carrier, and anyone who had to cross the flames.
+      damage: Interrupt Pyroblast. Carry Holy Fire away from the group, to an edge or onto old fire.
+    heroic_roles:
+      damage: >-
+        Interrupt every Pyroblast. Drop Holy Fire at an edge or on old fire, and stand clear of the other carriers.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Holy Fire
+            spell: 206520
+            tags: [weakened]
+            text: >-
+              He sets a random player on fire, never the tank, for light damage over several seconds. A circle follows
+              you. When the burn ends it lands where you stand: anyone else inside takes heavy damage and Weakened, and
+              the floor burns. It cannot be dispelled. Carry it away from the group, onto old fire or to an edge.
+            heroic_text: >-
+              He sets three random players on fire, never the tank, for light damage over several seconds. A circle
+              follows each of you. When it ends, anyone else inside takes heavy damage and Weakened, and the floor
+              burns. It cannot be dispelled. Do not cross paths. Drop it onto old fire or at an edge.
+          - name: Burning Floor
+            spell: 206526
+            tags: [deadly]
+            text: >-
+              Holy fire burns until the fight ends. It deals light damage at first, but every second inside adds a stack
+              of Scorched, and each stack makes it burn harder. Crossing one patch is fine. About eight seconds kill
+              you. The stacks fall off a few seconds after you step out.
+          - name: Kindled
+            spell: 206528
+            tags: [tank]
+            text: >-
+              While he stands in holy fire he deals more damage and takes only half. Pull him out at once.
+          - name: Pyroblast
+            spell: 206522
+            tags: [interrupt, tank]
+            text: >-
+              A long cast at the tank for heavy Fire damage that also leaves a patch of fire under the tank. Interrupt
+              it to stop both. If nobody can, the tank stands at an edge or on the rim of old fire.
+            heroic_text: >-
+              A long cast at the tank for heavy Fire damage that also leaves a very large patch of fire under the tank.
+              Interrupt it every time, because two or three of those cut off the hall.
+          - name: Fire Nova
+            spell: 206523
+            tags: [weakened]
+            text: >-
+              His robes kindle, and a circle shows around him. Everyone, the tank too, steps out before the cast ends,
+              or takes heavy Fire damage and Weakened. It cannot be interrupted, and it leaves fire under his feet, so
+              the tank moves him off it.
+          - name: Burning Winds
+            spell: 206529
+            heroic_only: true
+            text: >-
+              A gust throws everyone a short way south, toward the wall you started at. The throw does no damage and
+              stops short of the wall. Before the cast ends, stand where the floor south of you is clean.
+          - name: The Pyre
+            spell: 206535
+            tags: [deadly]
+            text: >-
+              Soon after the pull a wall of fire closes each end of the hall. Touching or crossing either one kills you
+              or your pet outright.
+
+  - key: balnazzar
+    name: Dathrohan and Balnazzar
+    creature: 10813
+    covers: [10812]
+    lore: >-
+      Saidan Dathrohan was a paladin of the Silver Hand and helped found the Scarlet Crusade. The dreadlord Balnazzar,
+      brother of Varimathras, killed him and took his shape. He has led the Crusade ever since.
+    overview: >-
+      Dathrohan calls out two attacks, and half the time he lies. If the yell names the Light, gather. If it speaks of
+      his own might or judgment, get away. At 40% health the mask comes off: Balnazzar rises at full health. Lead his
+      swarm away, leave the meteor, kill the Infernal, and interrupt Sleep.
+    heroic_overview: >-
+      Dathrohan calls out two attacks, and half the time he lies. His lies look exactly like the truth, so only the yell
+      helps: if it names the Light, gather, and if not, get away. At 40% health Balnazzar rises at full health. Dodge
+      two swarms, kill the Infernal fast, and interrupt every Sleep.
+    roles:
+      tank: >-
+        Sacred Ground and Judgment never hit you. In the second stage, stay out of the swarm and the meteor, and keep
+        him near the middle.
+      healer: Follow the yells like everyone else. Dispel a sleeping player, then heal the Nightmare that follows.
+      damage: Follow the yells. Interrupt Sleep, and kill the Infernal before you go back to him.
+    sections:
+      - title: "Stage 1: Dathrohan"
+        abilities:
+          - name: "Sacred Ground: Truth"
+            spell: 206548
+            text: >-
+              "Gather in the Light!" Get close to him before the cast ends. Everyone outside the holy ground at his feet
+              takes heavy Holy damage. It ignores the tank.
+          - name: "Sacred Ground: Lie"
+            spell: 206549
+            text: >-
+              "Bow before my Might!" Run away from him before the cast ends. Shadow erupts around him for heavy damage.
+              Dark cracks show under the gold. It ignores the tank.
+            heroic_text: >-
+              "Bow before my Might!" Run away from him before the cast ends. The ground looks holy, and the marker tells
+              you to come in. Both lie. Shadow erupts for heavy damage, a little farther out than the marker shows. It
+              ignores the tank.
+          - name: "Judgment: Truth"
+            spell: 206550
+            text: >-
+              "Share the Light's judgment!" A random player, never the tank, is marked. Everyone but the tank stands
+              right next to them. The damage is split evenly between you. Alone it is extreme, and with four of you it
+              is moderate.
+            heroic_text: >-
+              "Share the Light's judgment!" A random player, never the tank, is marked. Everyone but the tank stands
+              right next to them. The damage is split evenly between you. Alone it kills, and with four of you it is
+              heavy.
+            heroic_tags: [deadly]
+          - name: "Judgment: Lie"
+            spell: 206553
+            text: >-
+              "Fear my judgment!" A random player, never the tank, is marked. The marked player takes moderate damage,
+              and every other player close to them takes heavy damage. Get away from each other. The mark is dark
+              instead of gold.
+            heroic_text: >-
+              "Fear my judgment!" A random player, never the tank, is marked. The marked player takes moderate damage,
+              and every other player close to them takes heavy damage. Get away from each other, even though the mark
+              looks like the true one. Judgments come much more often.
+          - name: Crusader Strike
+            spell: 17281
+            tags: [magic, tank]
+            text: >-
+              He strikes the tank and leaves a mark that makes Holy damage hurt a little more, up to 5 stacks. It can be
+              dispelled.
+          - name: Holy Strike
+            spell: 17284
+            tags: [tank]
+            text: Every so often he hits the tank harder with a holy blow.
+      - title: The Unmasking (At 40% health)
+        abilities:
+          - name: Unmasked
+            spell: 206555
+            tags: [weakened]
+            text: >-
+              He stuns everyone for a few seconds, heals to full and becomes Balnazzar. As the stun ends, every player
+              but the tank is marked. Spread out at once. A few seconds later each mark bursts for heavy Shadow damage
+              and Weakened on every other marked player nearby.
+      - title: "Stage 2: Balnazzar"
+        abilities:
+          - name: Vampiric Aura
+            spell: 206569
+            text: >-
+              Every hit from the attacks in this stage heals him a little, his Infernals' hits too. Only his swings and
+              Mind Blast on the tank do not. Each hit you avoid makes the fight shorter.
+            heroic_text: >-
+              Every hit from the attacks in this stage heals him, twice as much as on Normal, his Infernals' hits too.
+              Only his swings and Mind Blast on the tank do not. Each hit you avoid makes the fight shorter.
+          - name: Carrion Swarm
+            spell: 206557
+            text: >-
+              A cone follows a random player, never the tank, while he casts. The target always takes moderate damage.
+              Anyone else inside, the tank too, takes heavy damage. If it follows you, run to an empty side of the room.
+            heroic_text: >-
+              A cone follows a random player, never the tank, while he casts, and a second one follows another player a
+              moment later. The targets always take moderate damage, and anyone else inside heavy damage. If one follows
+              you, turn it away from the group and from the other cone.
+          - name: Inferno
+            spell: 206561
+            text: >-
+              He marks the spot where a random player stands, never the tank. Move out of the circle. A meteor lands
+              there for heavy Fire damage, and an Infernal climbs out.
+          - name: Infernal
+            spell: 206563
+            text: >-
+              It attacks the nearest player and burns everyone close to it for light damage every second. Kill it first,
+              from range if you can. It crumbles by itself after less than a minute.
+            heroic_text: >-
+              It attacks the nearest player and burns everyone close to it. The burn starts light every second and grows
+              the longer it lives, until it is moderate. Kill it first, from range if you can. It crumbles by itself
+              after less than a minute.
+          - name: Sleep
+            spell: 206566
+            tags: [interrupt, magic, healer]
+            text: >-
+              A short cast at a random player, never the tank. Interrupt it. If it lands, that player sleeps for a few
+              seconds, and damage does not wake them. Dispel it to get them back sooner.
+          - name: Nightmare
+            spell: 206567
+            tags: [healer]
+            text: >-
+              When the sleep ends, even by a dispel, the player takes heavy Shadow damage over several seconds. It
+              cannot be dispelled.
+            heroic_text: >-
+              When the sleep ends, even by a dispel, the player takes heavy Shadow damage over several seconds. The
+              Nightmare also pulses three times and hits everyone for light damage each time, heavy in all. Only an
+              interrupt on Sleep prevents it.
+          - name: Mind Blast
+            spell: 17287
+            tags: [tank]
+            text: >-
+              He blasts the tank with Shadow damage every so often. It can be interrupted, but save your interrupts for
+              Sleep.
+          - name: Last Revenge
+            icon: Interface\Icons\Spell_Shadow_RaiseDead
+            text: >-
+              As he dies, five packs of undead rise in the halls you came through. They wait there, so
+              look ahead before you walk back.

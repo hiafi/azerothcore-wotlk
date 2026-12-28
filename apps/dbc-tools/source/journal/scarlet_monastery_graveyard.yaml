@@ -1,0 +1,406 @@
+# Dungeon Journal: Scarlet Monastery, the Graveyard (stage J4). Player-facing text for the journal window;
+# write_journal.py turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the
+# built scripts in modules/mod-dungeon-bosses/src/ScarletMonastery/ (2026-12-28: the boss .cpp files of
+# Vishas, Ironspine, Azshir and the Fallen Champion, and Thalnos,
+# and their *Logic.h) and the spells in source/npcs/scarlet_monastery/: the code wins over
+# docs/dungeons/scarlet-monastery-1-graveyard.md. Hard mode is left out. Writing rules: the write_journal.py
+# docstring. Magnitudes (share of max health of the reference row, write_journal.MAGNITUDES): light 1-10%, moderate
+# 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: scarlet_monastery_graveyard
+name: "Scarlet Monastery: Graveyard"
+map: 189
+world_source: scarlet_monastery
+floors: [1]
+lfg_ids: [18, 314]
+zone_names: [Scarlet Monastery]
+band: Mid
+levels: "29-32"
+heroic_level: 60
+story: >-
+  The Scarlet Crusade swore to wipe the undead out of Lordaeron, and it buries its own secrets here. Interrogator Vishas
+  works in the torture chamber by the entrance. The people he broke lie in the graveyard behind it, and some of them
+  have stopped lying still. A heretic mended with iron and two dead paladins haunt the lawn. Below, in the crypt, waits
+  Bloodmage Thalnos, once a mage of the Crusade and now one of the undead it hates. He wants vengeance.
+
+bosses:
+  - key: interrogator_vishas
+    name: Interrogator Vishas
+    creature: 3983
+    lore: >-
+      The Crusade's questioner. He puts prisoners on the rack until they confess to serving the Scourge, whether they do
+      or not. Vorrel Sengutz, one of his victims, is still in the room with him.
+    overview: >-
+      Vishas questions one player at a time, and he takes anyone standing near that player for an accomplice. If he
+      picks you, walk away from the group. If he picks someone else, let them go. Below 70% health he also swings a hot
+      branding iron in a cone, and below 30% health he does everything faster.
+    heroic_overview: >-
+      Vishas questions players, and he takes anyone standing near them for an accomplice. Walk away when he picks you.
+      In between he torments one player with a beam that kills them alone, so everyone he is not questioning steps into
+      it. Below 70% health he swings a branding iron, and below 30% health he questions two players at once.
+    roles:
+      tank: He never questions you. Hold him where the group has room to walk away, and step out of the iron's cone.
+      healer: Heal the questioned player through it. Dispel Pain. Walk away yourself when he picks you.
+      damage: Walk away from everyone when he questions you. Step out of the cone when he raises the iron.
+    heroic_roles:
+      tank: >-
+        He never questions you. Step into the Torment beam close to him. If the beam is on you, back away from him, so
+        the others have a line to stand in.
+      healer: Heal the questioned player and everyone sharing Torment. Step into the beam too. Dispel Pain.
+      damage: >-
+        Share every Torment unless he is questioning you. Walk away from everyone when he does. Step out of the cone
+        when he raises the iron.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Interrogation
+            spell: 212321
+            text: >-
+              After a short cast you cannot interrupt, he questions a random player, never the tank, for six seconds.
+              The whole of it is moderate damage and cannot be dispelled. Anyone near that player takes moderate damage
+              every two seconds, so walk away from the group. Below 30% health it comes more often.
+            heroic_text: >-
+              After a short cast you cannot interrupt, he questions a random player, never the tank, for six seconds.
+              The whole of it is moderate damage. Anyone near takes moderate damage every two seconds, so walk away from
+              the group. Below 30% health he questions two players, who also keep away from each other.
+          - name: Pain
+            spell: 212325
+            tags: [magic]
+            text: >-
+              He afflicts a random player, the tank included, with Shadow damage over eighteen seconds. All of it
+              together is moderate damage. Dispel it.
+          - name: Torment
+            spell: 212326
+            heroic_only: true
+            tags: [deadly]
+            text: >-
+              He stands still and holds a beam on a random player, the tank included, for about eight seconds. You
+              cannot interrupt it. Everyone standing in the beam splits its damage, and one player alone dies. Step into
+              the line between him and the target, unless he is questioning you.
+      - title: Below 70% health
+        abilities:
+          - name: Branding Iron
+            spell: 212323
+            tags: [weakened]
+            text: >-
+              He turns to a random player, the tank included, and raises the iron. After a two-second cast you cannot
+              interrupt, everyone in the cone takes heavy damage and Weakened. Step out to the side. Below 30% health it
+              comes a little more often.
+
+  - key: ironspine
+    name: Ironspine
+    creature: 6489
+    kind: optional
+    lore: >-
+      A heretic who broke on Vishas's rack. The Crusade mended his back with an iron rod, buried him, and he got up
+      again. The rod still holds him together, mostly.
+    overview: >-
+      Ironspine falls apart while you fight him. A Fist, a Ribcage and an Eye fly off one after another and try to get
+      home. Kill each part before it reaches him, because it heals him and makes him stronger. He also leaves pools of
+      rot under himself that last the whole fight, so the tank keeps walking him to clean ground.
+    heroic_overview: >-
+      Ironspine falls apart while you fight him, two parts at a time. Kill each part before it gets home, because it
+      heals him and makes him stronger every time, with no limit. The Ribcage can trap several of you, so stand apart.
+      Look away from the Eye when it glares. The tank keeps walking him off his pools of rot, which grow and then fade.
+    roles:
+      tank: Walk him out of each pool as it appears, in one direction, so you do not run out of clean ground.
+      healer: Heal the caged player. The squeezing gets harder until someone breaks the Ribcage.
+      damage: Kill the loose part first, every time. A Ribcage with someone inside comes before anything else.
+    heroic_roles:
+      healer: >-
+        Heal everyone in the Ribcage. The squeezing kills anyone you leave without healing. Turn away from the Eye
+        before it glares.
+      damage: >-
+        Kill the loose parts first, the Ribcage before the others. Stand apart so it traps only one of you. Look away
+        from the Eye when it glares.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Grave Rot
+            spell: 212350
+            text: >-
+              After a short cast you cannot interrupt, a pool opens under him. It deals light damage every second and
+              lasts the whole fight. The tank walks him off it at once. Each part you kill for good makes the pools come
+              faster.
+            heroic_text: >-
+              After a short cast you cannot interrupt, a pool opens under him. It deals light damage every second, grows
+              wider, and fades after about a minute. The tank walks him off it at once. Each part you kill for good
+              makes the pools come faster.
+          - name: Shatter
+            spell: 212356
+            text: >-
+              Every so often one part of him breaks off: first the Fist, then the Ribcage, then the Eye. Kill it before
+              it gets back. A part you kill is gone for the rest of the fight, and it leaves a pool of rot where it
+              dies, so step away.
+            heroic_text: >-
+              Every so often two parts of him break off, in the order Fist, Ribcage, Eye. Kill them before they get
+              back. A part you kill is gone for the rest of the fight, and it leaves a pool of rot where it dies, so
+              step away.
+          - name: Reassembled
+            spell: 212357
+            text: >-
+              A part that gets home joins him again. It heals him and raises his damage, up to 3 stacks. It will break
+              off again later.
+            heroic_text: >-
+              A part that gets home joins him again. It heals him more than on Normal and raises his damage every time,
+              with no limit. It will break off again later.
+      - title: The Loose Parts
+        abilities:
+          - name: Fist
+            spell: 212359
+            tags: [weakened]
+            text: >-
+              The Fist hops home. A small circle marks each landing two seconds ahead, and anyone in it takes heavy
+              damage and Weakened. The last hop lands right beside him, so the tank and melee step out too.
+          - name: Ribcage
+            spell: 212361
+            tags: [healer]
+            heroic_tags: [healer, deadly]
+            text: >-
+              It snaps shut on a random player, never the tank, for up to twelve seconds. The squeezing gets harder, and
+              all of it together is heavy damage. You cannot move, but you can still attack, so hit the cage. Breaking
+              it frees you. An effect that breaks roots does too.
+            heroic_text: >-
+              It snaps shut on a random player and everyone close to them, the tank too, for up to twelve seconds. The
+              squeezing gets harder and kills you if nobody heals you. You can still attack, so hit the cage. An effect
+              that breaks roots frees only the player it is used on.
+          - name: Eye
+            spell: 212364
+            text: >-
+              The Eye floats home slowly. While it is loose, every Grave Rot also opens a pool under two random players,
+              the tank included. A mark shows two seconds ahead. Walk away from the marked spot, toward the edge.
+          - name: Glare
+            spell: 212365
+            heroic_only: true
+            text: >-
+              While the Eye is loose, it glares every six seconds after a two-second cast. Anyone facing it is stunned
+              for two seconds. Turn your back to it until the glare is over.
+
+  - key: azshir_and_fallen_champion
+    name: Azshir and the Fallen Champion
+    creature: 6490
+    covers: [6488]
+    kind: optional
+    lore: >-
+      Two paladins who swore to stand by each other. The Champion fell, and Azshir the Sleepless keeps vigil at his
+      grave. He has kept it so long that he has not noticed he died too.
+    overview: >-
+      Both attack together, and both must die close together. Azshir stays at the grave and casts. The Champion fights
+      the tank and changes his seal every so often. If the Champion falls first, Azshir raises him. If Azshir falls
+      first, the Champion grows stronger with grief. Bring both low, then finish them at the same time.
+    heroic_overview: >-
+      Both attack together, and both must die close together. If the Champion falls first, Azshir raises him at half
+      health, twice at most. If Azshir falls first, the Champion's grief grows without end. The Seal of Justice kills a
+      player left alone, and Execution Sentence hurts everyone until you heal it away.
+    roles:
+      tank: >-
+        Hold the Champion beside Azshir, facing away from the group. Holy Wrath then hits him too and stops his attacks
+        for a moment. Step out of it yourself.
+      healer: Heal the tank through each Judgement and anyone struck by Holy Shock. Stand with the Justice mark.
+      damage: >-
+        Keep their health even. Interrupt Holy Light. Spread out for the brand and the shield, and stand together for
+        the Justice mark.
+    heroic_roles:
+      healer: >-
+        Heal Execution Sentence away first, as fast as you can. Then the tank and Holy Shock. Always stand with the
+        Justice mark.
+      damage: >-
+        Keep their health even and interrupt every Holy Light. Spread out for the brand and the shield. Run together for
+        the Justice mark, or it kills.
+    sections:
+      - title: The Vow
+        abilities:
+          - name: The Last Vigil
+            spell: 212409
+            text: >-
+              If the Champion falls first, Azshir prays over him for eight seconds and does nothing else. You cannot
+              interrupt it. Kill Azshir in that time and it is over. If he finishes, the Champion gets up with less than
+              half his health, and with less still the second time. He gets up twice at most.
+            heroic_text: >-
+              If the Champion falls first, Azshir prays over him for eight seconds and does nothing else. You cannot
+              interrupt it. Kill Azshir in that time and it is over. If he finishes, the Champion gets up with half his
+              health. He gets up twice at most.
+          - name: Grief
+            spell: 212412
+            text: >-
+              If Azshir falls first, the Champion hits harder and faster every five seconds, up to 5 stacks. Finish him
+              quickly.
+            heroic_text: >-
+              If Azshir falls first, the Champion hits harder and faster every five seconds, with no limit. Finish him
+              quickly.
+      - title: Azshir the Sleepless
+        abilities:
+          - name: Holy Light
+            spell: 212391
+            tags: [interrupt]
+            text: Every so often he heals whichever of the two has less health. Interrupt it.
+            heroic_text: >-
+              Every so often he heals whichever of the two has less health, for much more than on Normal. Interrupt
+              every one.
+          - name: Holy Shock
+            spell: 212390
+            tags: [healer]
+            text: Every few seconds he strikes a random player, the tank included, for moderate damage. It is instant.
+          - name: Holy Wrath
+            spell: 212392
+            tags: [tank, weakened]
+            text: >-
+              A two-second cast you cannot interrupt, with a circle around Azshir. Players in it take heavy damage and
+              Weakened, so step out. The Champion is hurt by it too and stops attacking for two seconds, so the tank
+              keeps him beside Azshir.
+          - name: Exorcism
+            spell: 212395
+            tags: [weakened]
+            text: >-
+              He aims a line through a random player, the tank included. Two seconds later everyone in it takes heavy
+              damage and Weakened. Step sideways out of it.
+          - name: Execution Sentence
+            spell: 212413
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              He sentences a random player, the tank included. Healing on them goes into the sentence until it is used
+              up. Then it bursts and hits everyone, harder for every second it was up: light at once, heavy after eight
+              seconds. Heal that player hard, right away.
+      - title: The Fallen Champion
+        abilities:
+          - name: Judgement
+            spell: 212397
+            tags: [tank]
+            text: Every ten seconds he judges the tank for moderate damage. Some seals add an effect to it.
+            heroic_text: Every ten seconds he judges the tank for heavy damage. Some seals add an effect to it.
+          - name: Seal of Command
+            spell: 212398
+            tags: [tank, weakened]
+            text: >-
+              His seals come in turn, and this one is first. While it lasts, every swing also cleaves everyone in front
+              of him but the tank for heavy damage and Weakened. The tank turns him away, and nobody else stands in
+              front.
+          - name: Seal of Righteousness
+            spell: 212400
+            tags: [weakened]
+            text: >-
+              His Judgement also brands two random players, never the tank. Five seconds later each brand bursts. The
+              bearer takes nothing, but everyone near them takes heavy damage and Weakened. Move away from the others.
+            heroic_text: >-
+              His Judgement also brands three random players, never the tank. Five seconds later each brand bursts. The
+              bearer takes nothing, but everyone near them takes heavy damage and Weakened. Move away from the others.
+          - name: Seal of Justice
+            spell: 212403
+            heroic_tags: [deadly]
+            text: >-
+              He marks a random player, the tank included. Five seconds later a hammer falls, and everyone near the mark
+              splits its damage. Alone it is very heavy, so stand with the marked player.
+            heroic_text: >-
+              He marks a random player, the tank included. Five seconds later a hammer falls, and everyone near the mark
+              splits its damage. One or two players alone die. Everyone runs to the marked player.
+          - name: Avenger's Shield
+            spell: 212406
+            tags: [weakened]
+            text: >-
+              A two-second cast at a player far from him: moderate damage, and they cannot cast for two seconds. Then it
+              bounces to players nearby for heavy damage and Weakened. Stand apart so it has nowhere to go. He does not
+              throw it while the Justice mark is up.
+
+  - key: bloodmage_thalnos
+    name: Bloodmage Thalnos
+    creature: 4543
+    lore: >-
+      A mage of the Scarlet Crusade who died and came back as the thing he used to hunt. He practices blood magic in the
+      crypt under the graveyard, hungry for vengeance.
+    overview: >-
+      Every player Thalnos hits feeds his Blood Ritual. Once it holds enough stacks, he spends some to make his next
+      spell stronger, so every hit you avoid keeps him weak. Interrupt Blood Bolt and Blood Nova. Carry Flame Spike to
+      the edge of the crypt, and walk away from the group with Boiling Blood.
+    heroic_overview: >-
+      Every player Thalnos hits feeds his Blood Ritual, which has no limit, and he spends the stacks on stronger spells.
+      Every hit you avoid keeps him weak. Interrupt Blood Bolt and Blood Nova. Carry Flame Spike to the edge, walk away
+      with Boiling Blood, and dispel Blood Brand, because its bearer feeds him with every hit they take.
+    roles:
+      tank: >-
+        Hold him near a wall with nobody behind you, because Blood Lance runs through you. Carry Flame Spike to the edge
+        when he marks you.
+      healer: Heal the tank through the bolts and the group after a nova. Boiling Blood always hurts its bearer.
+      damage: Interrupt Blood Nova first, then the bolts. Take your fire to the edge and your blood away from the group.
+    heroic_roles:
+      healer: Dispel Blood Brand at once. Heal the tank through the bolts and the group after a nova.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Blood Ritual
+            spell: 212440
+            text: >-
+              Each player hit by one of his normal spells gives him a stack, up to 10 stacks. With enough of them his
+              hands run red, and his next spell is an empowered one that uses some up. Interrupts and good footwork keep
+              the stacks low.
+            heroic_text: >-
+              Each player hit by one of his normal spells gives him a stack, with no limit. With enough of them his
+              hands run red, and his next spell is an empowered one that uses some up. Interrupts and good footwork keep
+              the stacks low.
+          - name: Blood Bolt
+            spell: 212442
+            tags: [interrupt, tank]
+            text: He casts it at the tank every few seconds for moderate damage. An interrupted bolt gives him no stack.
+            heroic_text: >-
+              He casts it at the tank for heavy damage, more often than on Normal. An interrupted bolt gives him no
+              stack.
+          - name: Flame Spike
+            spell: 212445
+            tags: [weakened]
+            text: >-
+              A circle follows a random player, the tank included, during a two-second cast you cannot interrupt. Then
+              it stays put, and a pillar of fire bursts there: heavy damage and Weakened. The ground burns for twenty
+              seconds, light damage every second. Carry it to the edge and step out.
+            heroic_text: >-
+              A circle follows a random player, the tank included, during a two-second cast you cannot interrupt. Then
+              it stays put, and a pillar of fire bursts there: heavy damage and Weakened. The ground burns for thirty
+              seconds, light damage every second. Carry it to the edge and step out.
+          - name: Boiling Blood
+            spell: 212450
+            tags: [weakened]
+            text: >-
+              A random player's blood boils for five seconds, never the tank's, and cannot be dispelled. When it erupts,
+              they take moderate damage, and anyone near them takes heavy damage and Weakened. Walk away from everyone.
+            heroic_text: >-
+              A random player's blood boils for five seconds, never the tank's, and cannot be dispelled. It erupts wider
+              than on Normal: heavy damage to them, and heavy damage and Weakened to anyone near. Walk well away from
+              everyone.
+          - name: Blood Nova
+            spell: 212453
+            tags: [interrupt]
+            text: >-
+              A three-second cast that deals moderate damage to everyone and gives him a stack for each of you.
+              Interrupt it.
+          - name: Blood Brand
+            spell: 212458
+            heroic_only: true
+            tags: [magic]
+            text: >-
+              He brands a random player, the tank included, for twelve seconds. Every hit they take gives him another
+              stack, up to one a second. Dispel it.
+      - title: Empowered Spells
+        abilities:
+          - name: Blood Lance
+            spell: 212443
+            tags: [interrupt, tank, weakened]
+            text: >-
+              Replaces a Blood Bolt. It hits the tank for heavy damage and runs on in a line behind them, for heavy
+              damage and Weakened to anyone else. Nobody stands behind the tank. An interrupt stops it.
+          - name: Empowered Flame Spike
+            spell: 212445
+            tags: [weakened]
+            text: >-
+              Three players carry a circle at once. Each takes theirs to a different spot at the edge, so the middle
+              stays clear.
+          - name: Empowered Boiling Blood
+            spell: 212450
+            tags: [weakened]
+            text: Two players boil at once. They walk away from the group and from each other.
+          - name: Empowered Blood Nova
+            spell: 212454
+            tags: [interrupt]
+            text: >-
+              It hits everyone for moderate damage, harder than the normal nova. The first interrupt only makes him
+              start over with a shorter, normal nova. A second interrupt stops that one too, so take turns.
+            heroic_text: >-
+              It hits everyone for heavy damage. The first interrupt only makes him start over with a shorter, normal
+              nova. A second interrupt stops that one too, so take turns.
