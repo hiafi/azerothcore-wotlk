@@ -19,3 +19,62 @@
 // (EnchantKnightOfTheEclipse.h).
 
 #include "EnchantKnightOfTheEclipse.h"
+#include "GameTime.h"
+#include "MysticEnchants.h"
+#include "Player.h"
+#include "SpellAuras.h"
+#include "SpellInfo.h"
+#include "SpellMgr.h"
+#include "Unit.h"
+
+namespace MysticEnchants::KnightOfTheEclipse
+{
+    bool CanCastStrike(Unit const* caster)
+    {
+        return IsClauseActive(caster, ENCHANT_KNIGHT_OF_THE_ECLIPSE, CLAUSE_STRIKE);
+    }
+
+    void OnStrikeHit(Player* player)
+    {
+        if (!player)
+            return;
+
+        // The trigger first, so the hit that enters an Eclipse also gives its Knight (default 8).
+        if (IsClauseActive(player, ENCHANT_KNIGHT_OF_THE_ECLIPSE, CLAUSE_ECLIPSE))
+            if (std::optional<Eclipse::Side> side = ChooseSide(Eclipse::GetLimits(player),
+                    uint32(GameTime::GetGameTimeMS().count())))
+                Eclipse::TryTrigger(player, *side);
+
+        if (!IsClauseActive(player, ENCHANT_KNIGHT_OF_THE_ECLIPSE, CLAUSE_KNIGHT))
+            return;
+
+        if (uint32 const knight = KnightDuring(player->HasAura(Eclipse::SPELL_ECLIPSE_SOLAR),
+                player->HasAura(Eclipse::SPELL_ECLIPSE_LUNAR)))
+            player->CastSpell(player, knight, true);
+    }
+
+    float SpendKnight(Player* player, uint32 spellId)
+    {
+        uint32 const knight = KnightSpentBy(OriginalOf(spellId));
+        if (!player || !knight || !IsClauseActive(player, ENCHANT_KNIGHT_OF_THE_ECLIPSE, CLAUSE_KNIGHT))
+            return 1.0f;
+
+        Aura* aura = player->GetAura(knight);
+        if (!aura)
+            return 1.0f;
+
+        int32 const pct = aura->GetSpellInfo()->Effects[EFFECT_0].CalcValue();
+        float const factor = KnightMultiplier(aura->GetStackAmount(), pct);
+        aura->Remove();
+        return factor;
+    }
+
+    void Clear(Unit* unit)
+    {
+        if (!unit)
+            return;
+
+        unit->RemoveAurasDueToSpell(SPELL_SOLAR_KNIGHT);
+        unit->RemoveAurasDueToSpell(SPELL_LUNAR_KNIGHT);
+    }
+}

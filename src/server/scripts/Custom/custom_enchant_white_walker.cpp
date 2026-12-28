@@ -18,6 +18,129 @@
 // Custom: classless enchants W6, White Walker: the scripts (EnchantWhiteWalker.h). Every effect is gated by
 // MysticEnchants::IsClauseActive.
 
+#include "EnchantWhiteWalker.h"
+#include "MysticEnchants.h"
+#include "Player.h"
+#include "ScriptMgr.h"
+#include "Spell.h"
+#include "SpellAuraEffects.h"
+#include "SpellScript.h"
+
+// 227410 - White Walker, the slotted enchant. The player's Slice and Ice does not outlive it.
+class spell_custom_white_walker_enchant : public AuraScript
+{
+    PrepareAuraScript(spell_custom_white_walker_enchant);
+
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        MysticEnchants::WhiteWalker::Clear(GetTarget());
+    }
+
+    void Register() override
+    {
+        AfterEffectRemove += AuraEffectRemoveFn(spell_custom_white_walker_enchant::HandleRemove, EFFECT_0,
+            SPELL_AURA_DUMMY, AURA_EFFECT_HANDLE_REAL);
+    }
+};
+
+// 227411 - Slice and Ice: cast only while clause 1 is usable and one two-handed weapon is held, nothing in the off
+// hand (the spell's own item requirement checks the two-hander's subclass).
+class spell_custom_white_walker_slice_and_ice : public SpellScript
+{
+    PrepareSpellScript(spell_custom_white_walker_slice_and_ice);
+
+    SpellCastResult HandleCheckCast()
+    {
+        return MysticEnchants::WhiteWalker::CheckSliceAndIce(GetCaster());
+    }
+
+    void Register() override
+    {
+        OnCheckCast += SpellCheckCastFn(spell_custom_white_walker_slice_and_ice::HandleCheckCast);
+    }
+};
+
+// 1752 Sinister Strike, 2098 Eviscerate, 227391 Eclipse Strike (a Sinister Strike twin): beside the stock and enchant
+// scripts. The cast's target and combo points are read before its hit (BeforeHit, a landed hit only); a landed hit on
+// that enemy (AfterHit runs only for a unit the cast hit; Eviscerate's EFFECT_1 also hits the rogue, skipped) launches
+// the Ice Lance on a crit and rolls Eviscerate's Fingers of Frost, once per cast.
+class spell_custom_white_walker_strike : public SpellScript
+{
+    PrepareSpellScript(spell_custom_white_walker_strike);
+
+    bool Load() override
+    {
+        return GetCaster()->IsPlayer();
+    }
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ MysticEnchants::WhiteWalker::SPELL_SLICE_AND_ICE,
+            MysticEnchants::WhiteWalker::SPELL_ICE_LANCE, MysticEnchants::WhiteWalker::SPELL_FINGERS_OF_FROST });
+    }
+
+    void HandleBeforeHit(SpellMissInfo missInfo)
+    {
+        Unit* caster = GetCaster();
+        Unit* target = GetHitUnit();
+        if (missInfo != SPELL_MISS_NONE || !caster || !target || target == caster || !_target.IsEmpty())
+            return;
+
+        _target = target->GetGUID();
+        _points = caster->GetComboPoints();
+    }
+
+    void HandleAfterHit()
+    {
+        Player* player = GetCaster()->ToPlayer();
+        Unit* target = GetHitUnit();
+        if (_done || !player || !target || target->GetGUID() != _target)
+            return;
+
+        _done = true;
+        bool crit = false;
+        for (TargetInfo const& info : *GetSpell()->GetUniqueTargetInfo())
+            if (info.targetGUID == _target)
+                crit = info.crit;
+
+        MysticEnchants::WhiteWalker::OnStrikeHit(player, target, GetSpellInfo()->Id, crit, GetSpell()->IsTriggered(),
+            _points);
+    }
+
+    void Register() override
+    {
+        BeforeHit += BeforeSpellHitFn(spell_custom_white_walker_strike::HandleBeforeHit);
+        AfterHit += SpellHitFn(spell_custom_white_walker_strike::HandleAfterHit);
+    }
+
+    ObjectGuid _target;
+    uint8 _points = 0;
+    bool _done = false;
+};
+
+// 74396 - Fingers of Frost, the charges: a second check script beside spell_mage_fingers_of_frost and Fingers of
+// Death's grant hook. Its consume row takes triggered casts, so White Walker's launched Ice Lance would spend a
+// charge: no proc of the charges while the owner is launching one (the cast is synchronous; its CAST-phase consume
+// runs inside it).
+class spell_custom_white_walker_fingers_of_frost : public AuraScript
+{
+    PrepareAuraScript(spell_custom_white_walker_fingers_of_frost);
+
+    bool HandleCheckProc(ProcEventInfo& /*eventInfo*/)
+    {
+        return !MysticEnchants::WhiteWalker::IsLaunchingIceLance(GetTarget());
+    }
+
+    void Register() override
+    {
+        DoCheckProc += AuraCheckProcFn(spell_custom_white_walker_fingers_of_frost::HandleCheckProc);
+    }
+};
+
 void AddSC_custom_enchant_white_walker()
 {
+    RegisterSpellScript(spell_custom_white_walker_enchant);
+    RegisterSpellScript(spell_custom_white_walker_slice_and_ice);
+    RegisterSpellScript(spell_custom_white_walker_strike);
+    RegisterSpellScript(spell_custom_white_walker_fingers_of_frost);
 }

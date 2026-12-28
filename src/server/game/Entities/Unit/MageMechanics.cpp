@@ -17,6 +17,7 @@
 
 #include "MageMechanics.h"
 #include "EnchantArugal.h" // Custom: classless enchants P1 (Shadow Missiles are Arcane Missiles)
+#include "EnchantWhiteWalker.h" // Custom: classless enchants W6, the launched Ice Lance reads no Fingers of Frost
 #include "HeroMechanics.h"
 #include "ObjectGuid.h"
 #include "Player.h"
@@ -160,7 +161,8 @@ namespace Mage
         {
             // Fingers of Frost ("treat the target as if it were Frozen") is a personal charge buff
             // on the caster, not the target.
-            if (caster->HasAura(SPELL_FINGERS_OF_FROST_CHARGES))
+            if (caster->HasAura(SPELL_FINGERS_OF_FROST_CHARGES) &&
+                !MysticEnchants::WhiteWalker::IsLaunchingIceLance(caster)) // Custom: W6, a launched lance reads none
                 return true;
 
             // Shattering Cold is caster-scoped by design - only the mage who applied it benefits.

@@ -1210,7 +1210,8 @@ namespace Rogue
             // 3a'''. U12: Blindside's empowered Sinister Strike rolls no Lethal poison either (its script applies every
             // Lethal at 100% in AfterHit; procs run before AfterHit, so the stamp is set in BeforeCast); the
             // Non-lethal poison still rolls.
-            if (spellInfo->Id == RogueData::SPELL_SINISTER_STRIKE && IsBlindsideEmpowered(rogue, spell) &&
+            if (MysticEnchants::OriginalOf(spellInfo->Id) == RogueData::SPELL_SINISTER_STRIKE && // Custom: W6, a twin
+                IsBlindsideEmpowered(rogue, spell) &&
                 GetPoisonSlot(auraId) == PoisonSlot::Lethal)
                 return false;
 
@@ -2634,7 +2635,8 @@ namespace Rogue
         StampBuilder(rogue, spellInfo);
 
         Unit* target = spell->m_targets.GetUnitTarget();
-        uint32 const firstRankId = spellInfo->GetFirstRankSpell()->Id;
+        // Custom: classless enchants W6, a twin counts as its original (Eclipse Strike: Sinister Strike)
+        uint32 const firstRankId = MysticEnchants::OriginalOf(spellInfo->GetFirstRankSpell()->Id);
 
         // Adrenaline Rush (13750 or Celerity's 203996): +1 point once per builder cast, at cast (R18: a dodged builder
         // keeps it). Fan of Knives takes the dispatcher's stamp case instead.
@@ -2679,7 +2681,7 @@ namespace Rogue
 
         // Blade Twisting: the five named casts' own ids only (copies, the second strike and the extra shots carry
         // other ids). One stack per hit, each refreshing 12 s; bp = the rank (re-set on every application).
-        switch (spellInfo->GetFirstRankSpell()->Id)
+        switch (MysticEnchants::OriginalOf(spellInfo->GetFirstRankSpell()->Id)) // Custom: W6, a twin counts
         {
             case RogueData::SPELL_SINISTER_STRIKE:
             case RogueData::SPELL_PISTOL_SHOT:

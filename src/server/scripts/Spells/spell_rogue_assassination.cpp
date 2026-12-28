@@ -24,6 +24,7 @@
 #include "Cell.h"
 #include "CellImpl.h"
 #include "Duration.h"
+#include "EnchantWhiteWalker.h" // Custom: classless enchants W6, Slice and Ice in Envenom
 #include "EngagementMechanics.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -526,7 +527,8 @@ class spell_rog_envenom_assassination : public SpellScript
         // The aura, not a cast: 5171's effect 0 (DUMMY, TARGET_UNIT_TARGET_ENEMY) makes it an enemy-targeted
         // spell, so a cast on the rogue fails Spell::CheckCast's explicit target check (BAD_TARGETS), and a cast
         // on the Envenom target fails when Envenom killed it. AddAura builds only the self aura effect (1).
-        Aura* sliceAndDice = rogue->AddAura(RogueData::SPELL_SLICE_AND_DICE, rogue);
+        // Custom: classless enchants W6, White Walker: refreshes the rogue's Slice and Ice (its twin) instead
+        Aura* sliceAndDice = rogue->AddAura(MysticEnchants::WhiteWalker::SliceAndDiceIdFor(rogue), rogue);
 
         // Envenom always gives the 5 point duration (the way the stock Cut to the Chase refreshed it), with the
         // duration modifiers applied.
