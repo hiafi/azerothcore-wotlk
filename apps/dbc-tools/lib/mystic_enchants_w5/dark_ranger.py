@@ -31,6 +31,14 @@ CORRUPTION = 172    # Corruption
 DRAIN_LIFE = 689    # Drain Life
 WARLOCK = 9
 
+# Drain Life's place: one per caster on the target (the P1 ruling "twins share one place"). Drain Life has no
+# SPELL_SPECIFIC and the core has no twin-aware exclusivity, so a new spell_group with rule 2 (exclusive from the same
+# caster), as Harbinger's 1320 does (reservation mystic_enchants_2: groups 1320-1339). Every Drain Life rank of the
+# stock Spell.dbc is a member (this fork trains only 689; no rank chain in spell_ranks carries the others), and every
+# Drain Life twin (a test checks every enchant's added spells with original 689).
+GROUP_DRAIN_LIFE = 1321
+DRAIN_LIFE_RANKS = (689, 699, 709, 7651, 11699, 11700, 27219, 27220, 47857)
+
 # The spec's numbers ([start] where marked). Potency is percent of the stat; weapon potency the weapon percent.
 SHADOW_ARROW_WEAPON_PCT = 60                # [start] ranged weapon damage as Shadow
 SHADOW_ARROW_DOT_POTENCY = 12.5494          # Corruption 172's EFFECT_0 (a test keeps them equal)
@@ -86,7 +94,7 @@ BLOOD_ARROW_TEXT = (
     f'Teaches you Blood Arrow: an instant shot of {WEAPONS} with an {BLOOD_ARROW_COOLDOWN_MS // 1000} sec cooldown '
     f'that deals {BLOOD_ARROW_WEAPON_PCT}% weapon damage as Shadow and Shadow damage over '
     f'{BLOOD_ARROW_DURATION_MS // 1000} sec, healing you for {BLOOD_ARROW_HEAL_PCT}% of that damage. Counts as Drain '
-    'Life, so your Drain Life talents affect it.'
+    'Life and takes its place on the target, so your Drain Life talents affect it.'
 )
 ARTILLERY_TEXT = (
     f'Your hunter shots, Shadow Arrow and Blood Arrow grant Shadow Shells, stacking up to {SHELLS_MAX} times. Teaches '

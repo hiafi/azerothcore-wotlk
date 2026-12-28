@@ -40,6 +40,8 @@ ATTR2_AUTO_REPEAT = 0x20
 RANGED_MASK, WAND_BIT = 262156, 0x80000     # bow, gun, crossbow; wand
 DEFENSE_RANGED = 3
 ICE_LANCE_ICON = 186
+EXCLUSIVE_FROM_SAME_CASTER = 2
+SPELL_DBC = REPO_ROOT / "var" / "extractors" / "dbc" / "Spell.dbc"
 LIVE = spell_tables.dsl_live_data(
     state.load_stock_rows(dbcfmt.TALENT), spell_tables.load_live_item_template_rows,
     lambda: state.load_existing_rows(dbcfmt.SKILLLINEABILITY), lambda: state.load_stock_rows(dbcfmt.CHRCLASSES),
@@ -140,6 +142,32 @@ class DarkRangerTest(unittest.TestCase):
         self.assertEqual(dot["_potency"]["total_potency"], P.BLOOD_ARROW_DOT_POTENCY)
         self.assertAlmostEqual(self.raw(P.SPELL_BLOOD_ARROW, "EffectMultipleValue_1"), 0.1)
         self.assertFalse(self.raw(P.SPELL_BLOOD_ARROW, "AttributesEx") & 0x4)  # not a channel
+
+    def test_blood_arrow_shares_drain_lifes_place(self):
+        # One per caster on the target: Blood Arrow, every Drain Life rank and every other Drain Life twin.
+        from lib import mystic_enchants_data as M
+        twins = {a.spell for a in M.ADDED_SPELLS if a.original == P.DRAIN_LIFE}
+        self.assertIn(P.SPELL_BLOOD_ARROW, twins)
+        members = {row["spell_id"] for row in self.reg.spell_groups if row["id"] == P.GROUP_DRAIN_LIFE}
+        self.assertEqual(members, set(P.DRAIN_LIFE_RANKS) | twins)
+        self.assertEqual({row["id"] for row in self.reg.spell_groups}, {P.GROUP_DRAIN_LIFE})
+        self.assertEqual([(r["group_id"], r["stack_rule"]) for r in self.reg.spell_group_rules],
+                         [(P.GROUP_DRAIN_LIFE, EXCLUSIVE_FROM_SAME_CASTER)])
+        block = IDS["reservations"]["mystic_enchants_2"]["spell_group"]
+        self.assertTrue(block["start"] <= P.GROUP_DRAIN_LIFE <= block["end"])
+        # Shadow Arrow needs no group: Corruption's place is its SPELL_SPECIFIC (family 5, d0 0x2).
+        self.assertNotIn(P.SPELL_SHADOW_ARROW, members)
+
+    @unittest.skipUnless(SPELL_DBC.exists(), "the stock Spell.dbc is in var/extractors/dbc")
+    def test_every_drain_life_rank_is_in_the_group(self):
+        from lib.dbcfile import read_dbc
+        # Player ranks only: a SkillLineAbility row. 30412 (level 70, no rank) is an NPC Drain Life.
+        learnable = {row["Spell"] for row in read_dbc(SPELL_DBC.with_name("SkillLineAbility.dbc"),
+                                                      dbcfmt.SKILLLINEABILITY)}
+        ranks = {row["ID"] for row in read_dbc(SPELL_DBC, dbcfmt.SPELL)
+                 if row["Name_Lang_enUS"] == "Drain Life" and row["SpellClassSet"] == 5
+                 and row["SpellClassMask_1"] & 0x8 and row["ID"] in learnable}
+        self.assertEqual(ranks, set(P.DRAIN_LIFE_RANKS))
 
     def test_shadow_artillery_reads_ranged_attack_power_only(self):
         spell = self.spells[P.SPELL_SHADOW_ARTILLERY]

@@ -13,7 +13,8 @@ section 4 batch 5, Dark Ranger). Ids, numbers and definitions: `lib/mystic_encha
 - 227252 Blood Arrow (taught, warlock tab Affliction): Drain Life 689's family and class bit (d0 0x8), cost, range;
   instant, 8 sec [start]; its DoT EFFECT_0 is a PERIODIC_LEECH over 6 sec at 1 sec ticks with its own potency that
   heals the caster for 10% of the damage (EffectMultipleValue 0.1), then 80% ranged weapon damage as Shadow [start].
-  Not bound to spell_warl_drain_life_affliction (that is the channel's leech script).
+  Not bound to spell_warl_drain_life_affliction (that is the channel's leech script). Shares Drain Life's place:
+  spell_group 1321, rule 2 (one per caster), with every Drain Life rank.
 - 227253 Shadow Artillery (taught, warlock tab Affliction): ground-targeted, 30 yd, 80% ranged attack power as Shadow
   [start] to enemies within 8 yd plus a 6 sec DoT (40% ranged attack power in all, a default). Family 0, DmgClass
   RANGED, needs a bow, gun, crossbow or wand (its subclass mask makes it a ranged weapon spell, so its attack power is
@@ -26,7 +27,7 @@ section 4 batch 5, Dark Ranger). Ids, numbers and definitions: `lib/mystic_encha
 from lib import mystic_enchants_kit as kit
 from lib.dsl import RANGE_SELF, AuraType, DispelType, Effect, EffectType, School
 from lib.dsl.dungeon_kit import kit_raw
-from lib.dsl.registry import custom_attr, scripted_by, spell
+from lib.dsl.registry import custom_attr, scripted_by, spell, spell_group, spell_group_rule
 from lib.mystic_enchants_w5 import dark_ranger as P
 
 FAMILY_WARLOCK = 5
@@ -105,8 +106,8 @@ blood_arrow_227252 = spell(
           'bit, cost and range; instant, 8 sec [start]. EFFECT_0 a 6 sec PERIODIC_LEECH at 1 sec ticks with its own '
           'potency (Drain Life\'s number is hand-set; 12.5 is a default) healing the caster for 10% of the damage '
           '(EffectMultipleValue 0.1); EFFECT_1 and EFFECT_2 80% ranged weapon damage as Shadow [start]. DmgClass '
-          'RANGED with USES_RANGED_SLOT, as Shadow Arrow. Grants a Shadow Shell (clause 3). Its look is Death '
-          'Coil\'s missile.',
+          'RANGED with USES_RANGED_SLOT, as Shadow Arrow. Shares Drain Life\'s place (spell_group 1321, rule '
+          '2). Grants a Shadow Shell (clause 3). Its look is Death Coil\'s missile.',
     raw_overrides=kit_raw(
         'Shoots a blood arrow that deals $s3% weapon damage as Shadow damage and drains the target for '
         f'{{pot1.total}} Shadow damage over $d, healing you for {P.BLOOD_ARROW_HEAL_PCT}% of the damage drained. '
@@ -120,6 +121,12 @@ blood_arrow_227252 = spell(
         StartRecoveryCategory=GCD_CATEGORY, StartRecoveryTime=GCD_MS),
 )
 scripted_by(blood_arrow_227252, 'spell_custom_dark_ranger_taught')
+
+# Drain Life's place: Blood Arrow's leech and Drain Life (every rank) are one per caster on the target; the newer one
+# replaces the older (rule 2, as Harbinger's group 1320).
+spell_group(P.GROUP_DRAIN_LIFE, *P.DRAIN_LIFE_RANKS, blood_arrow_227252)
+spell_group_rule(P.GROUP_DRAIN_LIFE, stack_rule=2,
+                 description='Drain Life and its twins (Blood Arrow): one per caster')
 
 shadow_artillery_227253 = spell(
     id=P.SPELL_SHADOW_ARTILLERY, name='Shadow Artillery', school=School.SHADOW, cast_time_ms=0, cooldown_ms=0,
