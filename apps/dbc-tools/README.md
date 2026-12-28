@@ -354,6 +354,10 @@ safety net if two edits collide).
   the `source/npcs` spells and the stock `Spell.dbc` (a worktree reads the shared checkout's `var/`, so pass `--out`
   there). `lib/test_journal.py` checks the schema, the "no numbers" lint, the spells, the creatures and that every
   boss with a `mod-dungeon-bosses` rework script has a page (`NOT_WRITTEN_YET` lists the dungeons still to write).
+  Each page's Loot tab (J8) comes from the `source/items` loot declarations through `item_variants.expand()` and
+  `loot_tables.build()` (about 30 s: the item_template replay); its icons need the stock `ItemDisplayInfo.dbc` in
+  `var/extractors/dbc/` (extract it from the client's `Data/enUS/patch-enUS-3.MPQ`; it is byte-identical to the
+  worldserver's `/azerothcore/env/dist/data/dbc/ItemDisplayInfo.dbc`). Run its tests through `run_tests.py`.
 
 `spell_weight` / `coeff_weight` columns are captured as passthrough
 metadata only — turning them into `BasePoints`/`RealPointsPerLevel` is
