@@ -24,14 +24,16 @@ Data tests (the real source):
   - loot (J8, `LootDataTests`, about 30 s: one `LootView.load` for the class): every journaled boss whose lootids
     have a declared list or explicit-chance gear row gets loot, held instances included (they resolve, they are not
     written); every item resolves (name, icon); a hard mode list sits only under `hardMode` and holds exactly the
-    boss's hard mode rows; every list is sorted by type, then slot. Skipped without
-    var/extractors/dbc/ItemDisplayInfo.dbc (here or in the shared checkout).
+    boss's LootMode 2 rows; every list is sorted by type, then slot; every LootMode of every `*_loot.py` is one of
+    a hand-written set and every lootid of every file (Blackrock Spire, Molten Core, Zul'Gurub and the world bosses
+    too, no pages yet) splits without a problem; a hand-checked table of lootids gives the expected lists. Skipped
+    without var/extractors/dbc/ItemDisplayInfo.dbc (here or in the shared checkout).
 
 Loot rule tests (fixtures, `LootRuleTests`): the type and slot order, the labels, the filter fields, the Lua shape and
 how `LootView.lists` splits a lootid's groups (lists, a picks pool, explicit chances, hard mode).
 
-Run through the runner (run directly, lib/ comes first on sys.path and its source.py shadows the source/ package the
-item sources import from, so the loot tests error):
+Do not run the file directly (`python lib/test_journal.py` puts lib/ first on sys.path, and its source.py shadows the
+source/ package the item sources import from, so the loot tests error); `run_tests.py` or `pytest` both work:
 
     cd apps/dbc-tools && .venv/bin/python3 run_tests.py lib/test_journal.py
 """
@@ -49,6 +51,8 @@ REPO_ROOT = TOOL_ROOT.parents[1]
 sys.path.insert(0, str(TOOL_ROOT))
 
 import write_journal as W  # noqa: E402
+
+LOOT_MODE_HARD_MODE_1 = 0x2   # SharedDefines.h: the only LootMode the journal files as hard mode
 
 MODULE_SRC = REPO_ROOT / "modules" / "mod-dungeon-bosses" / "src"
 DUNGEON_DIR = TOOL_ROOT / "source" / "world" / "dungeons"
@@ -431,6 +435,59 @@ class LootRuleTests(unittest.TestCase):
             (1, ["Helm"], {1: 8.0}),
         ])
 
+    def test_lists_skip_flex_and_link_modes_and_reject_unknown_ones(self):
+        gear = [_loot_item(1, 1, 4, 4, "Helm"), _loot_item(2, 12, 4, 0, "Trinket"), _loot_item(3, 16, 4, 1, "Cape")]
+        plan = _Plan(
+            groups={
+                (10, 1): [_row(10, 1, 1)],
+                (10, 2): [_row(10, 2, 2, mode=2)],
+                (10, 11): [_row(10, 1, 11, mode=4)],           # Blackrock Spire's flex second roll
+                (10, 12): [_row(10, 2, 12, mode=8)],           # its flex hard mode re-roll
+                (10, 13): [_row(10, 900, 13, mode=0x8000, reference=900, max_count=2)],   # a kit-read link
+                (11, 1): [_row(11, 3, 1, mode=3)],             # 1 | 2: neither a list nor hard mode
+                (12, 1): [_row(12, 3, 1, mode=16)],
+            },
+            references={900: [_row(900, 3, 1, mode=0x8000)]},
+        )
+        view = self._view(plan, gear)
+        default, hard, problems = view.lists(10)
+        self.assertEqual(problems, [])
+        self.assertEqual([[i.name for i in l.items] for l in default], [["Helm"]])
+        self.assertEqual([[i.name for i in l.items] for l in hard], [["Trinket"]])
+        for lootid, mode in ((11, "0x3"), (12, "0x10")):
+            default, hard, problems = view.lists(lootid)
+            self.assertEqual((default, hard), ([], []))
+            self.assertIn(f"LootMode {mode} is not one the journal knows", "\n".join(problems))
+
+    def test_heroic_lootids_need_a_world_source(self):
+        pairs = {11517: 310496}
+        boss = {"key": "b", "creature": 11517}
+        view = W.LootView(plan=None, heroic_pairs=pairs, items={})
+        view._resolve_lootids([{"instance": "no_such_map", "heroic_level": 60, "bosses": [boss]}], [])
+        self.assertIn("no world source", "\n".join(view.problems))
+        self.assertEqual(view.heroic_lootids, {11517: 11517})   # resolved, but reported
+        view = W.LootView(plan=None, heroic_pairs=pairs, items={})
+        view._resolve_lootids([{"instance": "a_wing", "world_source": "ragefire_chasm", "heroic_level": 60,
+                                "bosses": [boss]}], [])
+        self.assertEqual((view.problems, view.heroic_lootids), ([], {11517: 310496}))
+        # Normal only (no heroic_level): no world source needed.
+        view = W.LootView(plan=None, heroic_pairs=pairs, items={})
+        view._resolve_lootids([{"instance": "no_such_map", "bosses": [boss]}], [])
+        self.assertEqual((view.problems, view.heroic_lootids), ([], {}))
+        # A heroic body with rows of its own whose lootid resolved elsewhere.
+        view.plan = _Plan(groups={(310496, 1): [_row(310496, 1, 1)]})
+        view.heroic_lootids = {11517: 11517}
+        self.assertIn("has loot rows of its own", "\n".join(view.heroic_lootid_problems()))
+        view.heroic_lootids = {11517: 310496}
+        self.assertEqual(view.heroic_lootid_problems(), [])
+
+    def test_world_source_schema(self):
+        inst = _instance()
+        inst["world_source"] = "Scarlet Monastery"
+        self.assertIn("world_source must name", "\n".join(W.validate([inst])))
+        inst["world_source"] = "scarlet_monastery"
+        self.assertEqual(W.validate([inst]), [])
+
     def test_boss_loot_puts_hard_mode_under_hard_mode_only(self):
         gear = [_loot_item(1, 1, 4, 4, "Helm"), _loot_item(2, 12, 4, 0, "Trinket")]
         plan = _Plan(groups={(10, 1): [_row(10, 1, 1)], (20, 1): [_row(20, 1, 1)], (20, 2): [_row(20, 2, 2, mode=2)]})
@@ -599,12 +656,15 @@ class LootDataTests(unittest.TestCase):
                         problems.append(f"{inst['instance']}: {boss['key']}: {difficulty} lootids {sorted(declared)} "
                                         f"have gear, the page has none")
         self.assertEqual(problems, [])
-        # The two journal files the stage started from: every page has gear on both difficulties.
+        # A page with Normal gear in an instance with a heroic has Heroic gear too (a Normal-only instance such as
+        # Zul'Gurub, or a rare with no list of its own, needs neither).
         for inst in self.instances:
+            if inst.get("heroic_level") is None:
+                continue
             for boss in inst["bosses"]:
                 loot = self.loot.get((inst["instance"], boss["key"]))
-                self.assertIsNotNone(loot, boss["key"])
-                self.assertTrue(loot.normal and loot.heroic, boss["key"])
+                if loot and loot.normal:
+                    self.assertTrue(loot.heroic, (inst["instance"], boss["key"]))
 
     def test_held_instances_resolve_but_are_not_written(self):
         held = {i["instance"] for i in self.instances if W.is_held(i)}
@@ -640,7 +700,7 @@ class LootDataTests(unittest.TestCase):
                 if entry != lootid:
                     continue
                 for row in rows:
-                    if int(row["LootMode"]) & 1:
+                    if int(row["LootMode"]) != LOOT_MODE_HARD_MODE_1:
                         continue
                     ref = int(row["Reference"] or 0)
                     for member in (plan.references.get(ref, []) if ref else [row]):
@@ -665,6 +725,50 @@ class LootDataTests(unittest.TestCase):
                 for difficulty in ("normal", "heroic"):
                     shown = {i.entry for found in getattr(loot, difficulty) for i in found.items}
                     self.assertFalse(shown & want, (boss["key"], difficulty))
+
+    def test_every_loot_file_uses_known_loot_modes(self):
+        """Every `*_loot.py` group's LootMode is one this hand-written set names (not the generator's tables), and
+        every lootid splits without a problem: the files with no pages yet load too."""
+        known = {0x1, 0x2, 0x4, 0x8, 0x8000}
+        modes = {int(r["LootMode"]) for rows in self.view.plan.groups.values() for r in rows}
+        self.assertEqual(modes - known, set())
+        lootids = {entry for entry, _group in self.view.plan.groups}
+        for lootid in (9736, 12118, 11380, 6109):   # Blackrock Spire, Molten Core, Zul'Gurub, Azuregos
+            self.assertIn(lootid, lootids)
+        problems = []
+        for lootid in sorted(lootids):
+            problems += self.view.lists(lootid)[2]
+        self.assertEqual(problems, [])
+
+    def test_hand_checked_lists(self):
+        """Lists read from the loot files by hand (2026-12-28), not from the generator's rule: the default lists'
+        item names, then the hard mode lists'."""
+        expected = {
+            11520: ([["Crystalline Cuffs", "Crested Helm of the Beast", "Hungerer's Legplates", "Subterranean Cape",
+                      "Searing Blade Talisman", "Cursed Felblade", "Libram of the Hungerer"]], []),   # Taragaman
+            310499: ([["Crystalline Cuffs", "Crested Helm of the Beast", "Hungerer's Legplates", "Subterranean Cape",
+                       "Searing Blade Talisman", "Cursed Felblade", "Libram of the Hungerer"]],
+                     [["Heart of the Starving", "Taragaman's Fang", "Felstorm Greatblade"]]),
+            # Quartermaster Zigris: the flex second roll (group 11, LootMode 4) is not a hard mode list.
+            9736: ([["Cloudrunner Girdle", "Supply Sergeant's Girdle", "Quartermaster's Blunderbuss"]], []),
+            310240: ([["Cloudrunner Girdle", "Supply Sergeant's Girdle", "Quartermaster's Blunderbuss"]], []),
+            # Overlord Wyrmthalak heroic: the list, the token, the war horn at LootMode 2 (its LootMode 8 copy skipped).
+            310228: ([["Mark of the Dragon Lord", "Heart of Wyrmthalak", "Heart of the Scale", "Relentless Scythe",
+                       "Chillpike", "Trindlehaven Staff"], ["Molten Shoulders"]],
+                     [["Bloodaxe War Horn", "Shardstaff of Stolen Power", "Ward of the Three Tribes"]]),
+            # Gorosh: the title holder's legs token (LootMode 4) is left out.
+            9027: ([["Savage Gladiator Chain", "Bloodclot Band"]], []),
+            # Edwin VanCleef heroic.
+            310004: ([["Corsair's Overshirt", "Blackened Defias Armor", "Cape of the Brotherhood", "Cruel Barb"]],
+                     [["Blackguard's Signet", "Lantern of the Roaring Flame", "Powder Keg Fuse"]]),
+            # Lucifron, Jin'do, Azuregos: only 0x8000 kit-read links, nothing for the journal until J5.
+            12118: ([], []), 11380: ([], []), 6109: ([], []),
+        }
+        for lootid, want in expected.items():
+            default, hard, problems = self.view.lists(lootid)
+            self.assertEqual(problems, [], lootid)
+            got = ([[i.name for i in l.items] for l in default], [[i.name for i in l.items] for l in hard])
+            self.assertEqual(got, want, lootid)
 
     def test_lists_are_sorted_by_type_then_slot(self):
         for (instance, boss), loot in sorted(self.loot.items()):

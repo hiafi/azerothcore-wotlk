@@ -15,6 +15,9 @@ Source schema (one file per instance; every key below is checked by `validate`):
     band: Early                    # one of BANDS
     levels: "17-20"                # the level range shown on the instance page (text, "N-M")
     heroic_level: 60               # optional: the instance has a Heroic at this level
+    world_source: deadmines        # optional: the source/world/dungeons/<stem>.py whose heroic() gives the heroic
+                                   # lootids (default: the instance key; a shared-map page such as one Scarlet
+                                   # Monastery wing names its map's file)
     zone_names: [Deadmines]        # optional: other names the client may report for the instance (GetInstanceInfo's
                                    # name or the zone text), matched like `name` when the window opens inside it
     story: >-                      # the instance page's paragraph
@@ -107,18 +110,24 @@ paths from the working-copy `SpellIcon.dbc` (`var/model-visual-dbc/DBFilesClient
 Loot (stage J8, rulings 2026-12-28): each boss page gets an Abilities and a Loot tab. The Loot tab lists the boss's
 own gear only: its `boss_loot()` lists (set tokens count as gear) and the equippable items and tokens of its
 `loot_chance()` rows, never cloth, food, consumables, world drop references or quest items (none of those is
-declared). Hard mode lists (`loot_mode` without bit 1, `hard_mode_only` too) are shown on the Heroic tab as their own
-group; the ability pages still never mention hard mode. `LootView` resolves them through the same view generate.py
-builds, offline (about 30 s, the item_template replay and the item expansion; no loot SQL is read):
+declared). A group is filed by its `LootMode` (`LOOT_MODES`, exact values, not bits): 1 is the boss's list, 2 is
+hard mode (shown on the Heroic tab as its own group; the ability pages still never mention hard mode); 4 and 8
+(Blackrock Spire's flex second roll of a list already shown, its flex hard mode re-roll, and the Ring of Law's title
+holder token) and 0x8000 (the kit-read raid and world boss links no kill rolls, left for J5) are left out; any other
+value is an error, so a new loot system cannot slip in unlabeled. `LootView` resolves them through the same view
+generate.py builds, offline (about 30 s, the item_template replay and the item expansion; no loot SQL is read):
 
 - the DSL registry of `source/items` (`load_items_dir`), `item_variants.expand()` for every item's tier entries,
   names, item levels and qualities, and `loot_tables.build()` for the rows of each (lootid, group), the `picks` pool
   of a reference row and the explicit chances of a `loot_chance()` group;
 - the lootids: a page's `creature` and every `covers` entry. Normal is the lootid a `source/npcs` declaration gives the
   creature, else its entry (every stock boss row drops from its own entry). Heroic is the heroic body's lootid from
-  the instance's `source/world/dungeons/<instance>.py` (`heroic(overrides={entry: {"columns": {"lootid": ...}}})`,
-  the heroic body from `source/world/heroic_ids.lock`), else the normal lootid (the heroic template copies the
-  normal row). A hard mode group on a Normal lootid is an error (the Heroic tab is the only place it shows);
+  the instance's world source, `source/world/dungeons/<world_source or instance>.py` (`heroic(overrides={entry:
+  {"columns": {"lootid": ...}}})`, the heroic body from `source/world/heroic_ids.lock`), else the normal lootid (the
+  heroic template copies the normal row). A journaled instance with a heroic whose bosses have heroic bodies must
+  have that file (no silent fall back to the normal lootids), and a heroic body that has loot rows of its own entry
+  must resolve to that entry. A hard mode group on a Normal lootid is an error (the Heroic tab is the only place it
+  shows);
 - the icons: the item's `displayid` -> `ItemDisplayInfo.dbc` (`var/extractors/dbc/`, the stock client file; no
   custom display rows exist) InventoryIcon -> `Interface\\Icons\\<name>`, so the client needs no item cache to draw
   a row. Slot and type labels are written ready-made; `equip` / `class` / `subclass` stay for the filter.
@@ -304,7 +313,7 @@ def _check_tags(where: str, tags, problems: list[str]) -> None:
 
 
 INSTANCE_REQUIRED = ("instance", "name", "map", "band", "levels", "story", "bosses")
-INSTANCE_OPTIONAL = ("heroic_level", "zone_names", "status", "held_reason")
+INSTANCE_OPTIONAL = ("heroic_level", "world_source", "zone_names", "status", "held_reason")
 BOSS_REQUIRED = ("key", "name", "creature", "lore", "overview", "roles", "sections")
 BOSS_OPTIONAL = ("covers", "kind", "heroic_overview", "heroic_roles")
 SECTION_REQUIRED = ("title", "abilities")
@@ -344,6 +353,10 @@ def validate(instances: list[dict]) -> list[str]:
         heroic_level = inst.get("heroic_level")
         if heroic_level is not None and not is_int(heroic_level):
             problems.append(f"{where}: heroic_level must be an integer")
+        world_source = inst.get("world_source")
+        if world_source is not None and not (
+                isinstance(world_source, str) and re.fullmatch(r"[a-z0-9_]+", world_source)):
+            problems.append(f"{where}: world_source must name a source/world/dungeons/<stem>.py stem")
         _check_text(f"{where}: name", inst.get("name"), "instance_name", problems, numbers=False)
         zone_names = inst.get("zone_names")
         if zone_names is not None:
@@ -659,6 +672,16 @@ DIFFICULTIES = ("normal", "heroic", "hardMode")
 # items), a bag (18), ammo (24) or a quiver (27). Tokens are InventoryType 0 and always count.
 NOT_GEAR_SLOTS = frozenset((0, 18, 24, 27))
 
+# A loot group's LootMode (the exact value; SharedDefines.h LootModes) -> whether it is hard mode. The journal knows
+# these two and the skipped ones below; any other value is an error (a new loot system gets a ruling first).
+LOOT_MODES = {0x1: False, 0x2: True}   # LOOT_MODE_DEFAULT: the boss's list; LOOT_MODE_HARD_MODE_1: its hard mode
+SKIPPED_LOOT_MODES = {
+    0x4: "a second roll the boss script adds: Blackrock Spire's flex list (a copy of a list already shown) and the "
+         "Ring of Law title holder's token (Blackrock Depths, decided with its pages)",
+    0x8: "Blackrock Spire's flex hard mode re-roll (a copy of the hard mode list)",
+    0x8000: "a kit-read link no kill sets (Molten Core, Zul'Gurub, the world bosses: the code draws from the pool; J5)",
+}
+
 
 @dataclass(frozen=True)
 class LootItem:
@@ -835,6 +858,7 @@ class LootView:
         )
         view.problems += [f"loot: {e}" for e in plan.errors]
         view.plan = plan
+        view.problems += view.heroic_lootid_problems()
         view.declarations = [entry["_decl"] for entry in merged["loot_declarations"]]
         icons = _item_display_icons(_var("var", "extractors", "dbc", "ItemDisplayInfo.dbc"))
         if not icons:
@@ -859,7 +883,15 @@ class LootView:
                     declared[int(row["entry"])] = _plain(row["lootid"])
         for inst in instances:
             heroic_override: dict[int, int] = {}
-            path = TOOL_ROOT / "source" / "world" / "dungeons" / f"{inst['instance']}.py"
+            stem = inst.get("world_source") or inst["instance"]
+            path = TOOL_ROOT / "source" / "world" / "dungeons" / f"{stem}.py"
+            has_heroic_bodies = inst.get("heroic_level") is not None and any(
+                entry in self.heroic_pairs for boss in inst.get("bosses") or []
+                for entry in [boss.get("creature"), *(boss.get("covers") or [])])
+            if not path.is_file() and (has_heroic_bodies or inst.get("world_source")):
+                self.problems.append(
+                    f"{inst['instance']}: no world source {path.relative_to(TOOL_ROOT)} for its heroic lootids (set "
+                    "world_source: to the source/world/dungeons stem of its map)")
             if path.is_file():
                 reg = registry.load_class_file(path, **_dsl_kwargs())
                 for decl in reg.dungeons:
@@ -878,6 +910,15 @@ class LootView:
                     self.normal_lootids[entry] = normal
                     if inst.get("heroic_level") is not None and entry in self.heroic_pairs:
                         self.heroic_lootids[entry] = heroic_override.get(entry, normal)
+
+    def heroic_lootid_problems(self) -> list[str]:
+        """A heroic body with loot rows of its own entry (its heroic list) whose resolved lootid is another one: the
+        world source did not give it its own lootid, so the Heroic tab would show some other list."""
+        own = {entry for entry, _group in self.plan.groups}
+        return [f"heroic body {self.heroic_pairs[entry]} (of {entry}) has loot rows of its own, but its lootid "
+                f"resolves to {lootid} (the world source's heroic() override is missing)"
+                for entry, lootid in sorted(self.heroic_lootids.items())
+                if self.heroic_pairs[entry] in own and lootid != self.heroic_pairs[entry]]
 
     def _index_items(self, expansion, tokens: dict, live_items: dict, icons: dict[int, str]) -> None:
         from lib import loot_tables  # noqa: PLC0415
@@ -944,7 +985,14 @@ class LootView:
             chance_group = (entry, group) in plan.chance_groups
             by_mode: dict[bool, LootList] = {}
             for row in rows:
-                hard_mode = not int(row["LootMode"]) & 1
+                mode = int(row["LootMode"])
+                if mode in SKIPPED_LOOT_MODES:
+                    continue
+                if mode not in LOOT_MODES:
+                    problems.append(f"lootid {lootid} group {group}: LootMode {mode:#x} is not one the journal knows "
+                                    f"(LOOT_MODES, SKIPPED_LOOT_MODES)")
+                    continue
+                hard_mode = LOOT_MODES[mode]
                 ref = int(row["Reference"] or 0)
                 members = plan.references.get(ref, []) if ref else [row]
                 if ref and not members:
