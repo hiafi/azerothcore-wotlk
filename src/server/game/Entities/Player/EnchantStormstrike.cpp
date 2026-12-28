@@ -119,6 +119,9 @@ namespace MysticEnchants::Stormstrike
             *data = StrikesData();
         }
 
+        if (!info.FiresListeners())     // a fully missed Stormstrike fires no listener
+            return;
+
         for (Listener const& listener : Listeners())
             if (shaman->HasAura(listener.enchantAura))
                 listener.onLanded(info);

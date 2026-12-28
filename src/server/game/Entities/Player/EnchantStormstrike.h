@@ -20,9 +20,10 @@
 
 // Custom: classless enchants W6, the shared "your Stormstrike landed" hook (census-w6/WP1-REPORT.md "Shared pieces";
 // CENSUS-W6-D section 3). An enchant registers a Listener from its AddSC_ function. Once per Stormstrike 17364 cast
-// that hit its target, after the stock work of spell_sha_enh_stormstrike's AfterHit (one Custom line there calls
-// OnLanded), each listener whose enchant aura the shaman carries gets the target, the stock landed sum of both strikes
-// and each strike's damage and crit (tracked by the UnitScript in src/server/scripts/Custom/
+// that hit its target and had at least one weapon strike land (a damaging hit, absorbed or not; W6 review ruling E),
+// after the stock work of spell_sha_enh_stormstrike's AfterHit (one Custom line there calls OnLanded), each listener
+// whose enchant aura the shaman carries gets the target, the stock landed sum of both strikes and each strike's
+// damage and crit (tracked by the UnitScript in src/server/scripts/Custom/
 // custom_enchant_stormstrike.cpp, only for a player carrying a listener's aura). The listener checks its own clause
 // (MysticEnchants::IsClauseActive). Nothing runs while no listener is registered.
 
@@ -64,6 +65,8 @@ namespace MysticEnchants::Stormstrike
 
         constexpr bool AnyCrit() const { return mainHand.crit || offHand.crit; }
         constexpr uint8 StrikesHit() const { return uint8(mainHand.hit) + uint8(offHand.hit); }
+        // W6 review ruling E: the listeners run only when a weapon strike landed (a fully absorbed one counts).
+        constexpr bool FiresListeners() const { return landed > 0 || StrikesHit() > 0; }
     };
 
     struct Listener

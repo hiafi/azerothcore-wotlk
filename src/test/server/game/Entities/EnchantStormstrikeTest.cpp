@@ -34,6 +34,18 @@ TEST(EnchantStormstrikeTest, OnlyTheTwoStrikesAreHands)
     EXPECT_EQ(Stormstrike::HandOf(0), Stormstrike::Hand::None);
 }
 
+TEST(EnchantStormstrikeTest, AFullyMissedStormstrikeFiresNoListener)
+{
+    // W6 review ruling E: both strikes missed, dodged or met immunity.
+    Stormstrike::Landed landed;
+    EXPECT_FALSE(landed.FiresListeners());
+    landed.offHand.hit = true;          // one strike landed, fully absorbed (no stock landed sum)
+    EXPECT_TRUE(landed.FiresListeners());
+    landed.offHand.hit = false;
+    landed.landed = 120;                // the stock sum alone (the strikes were not tracked)
+    EXPECT_TRUE(landed.FiresListeners());
+}
+
 TEST(EnchantStormstrikeTest, ACritOnEitherHandCounts)
 {
     Stormstrike::Landed landed;
