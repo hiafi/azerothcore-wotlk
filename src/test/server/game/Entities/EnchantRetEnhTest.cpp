@@ -30,4 +30,24 @@ TEST(EnchantRetEnhTest, TheAuraStartsItsIdBlock)
     EXPECT_EQ(RetEnh::SPELL_RET_ENH_AURA,
               227350u + 20u * (ENCHANT_RET_ENH - ENCHANT_TEMPLAR_OF_FLAME));
 }
+
+TEST(EnchantRetEnhTest, IdsAndClauses)
+{
+    EXPECT_EQ(RetEnh::SPELL_STORMSTRIKE, 17364u);
+    EXPECT_EQ(RetEnh::SPELL_MAELSTROM_WEAPON_BUFF, 53817u);
+    EXPECT_EQ(RetEnh::CLAUSE_SEAL, 1);
+    EXPECT_EQ(RetEnh::CLAUSE_ART_OF_WAR, 2);
+}
+
+TEST(EnchantRetEnhTest, StormstrikeAddsOneSealStackOnlyWithAnActiveSeal)
+{
+    EXPECT_EQ(RetEnh::SealStacksFromStormstrike(true), 1);
+    EXPECT_EQ(RetEnh::SealStacksFromStormstrike(false), 0);
+}
+
+TEST(EnchantRetEnhTest, ArtOfWarGivesTwoMaelstromOnlyWithTheTalent)
+{
+    EXPECT_EQ(RetEnh::MaelstromFromArtOfWar(true), 2);
+    EXPECT_EQ(RetEnh::MaelstromFromArtOfWar(false), 0);
+}
 }

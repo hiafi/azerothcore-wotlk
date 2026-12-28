@@ -36,6 +36,7 @@
 #include "PaladinMechanics.h"
 #include "Generated/PaladinData.h"
 #include "Creature.h"
+#include "EnchantRetEnh.h"   // Custom: classless enchants W6 (Storm Crusader)
 #include "EnchantTemplarOfFlame.h"
 #include "GameTime.h"
 #include "Group.h"
@@ -678,6 +679,8 @@ class spell_pal_art_of_war : public AuraScript
     {
         if (Player* player = GetPlayer(GetTarget()))
             CooldownMechanics::ResetSpellCooldown(player, PaladinData::SPELL_EXORCISM);
+
+        MysticEnchants::RetEnh::OnArtOfWarProc(GetPlayer(GetTarget()));   // Custom: classless enchants W6
     }
 
     void Register() override
