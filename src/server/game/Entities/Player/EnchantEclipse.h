@@ -95,6 +95,10 @@ namespace MysticEnchants::Eclipse
     // `caster`'s Eclipse talent effect (EFFECT_0 of 48516/48521/48525, whose amount is the side's bonus), or null.
     AuraEffect const* FindTalent(Unit const* caster);
 
+    // `caster`'s two 30 s limits (all zero before its first Eclipse), for an enchant that picks a side by them
+    // (Knight of the Eclipse, W6). Read only.
+    Limits GetLimits(Unit const* caster);
+
     // Whether `caster` (a player) can enter `side` now. Does not look for the talent.
     bool CanTrigger(Unit const* caster, Side side);
 

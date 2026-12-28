@@ -19,6 +19,7 @@
 #include "Creature.h"
 #include "DBCStores.h"
 #include "DynamicObject.h"
+#include "EnchantTemplarOfFlame.h"
 #include "GameTime.h"
 #include "HealMechanics.h"
 #include "HeroMechanics.h"
@@ -107,43 +108,72 @@ namespace Paladin
         {
             PaladinData::SPELL_SEAL_OF_RIGHTEOUSNESS, PaladinData::SPELL_SEAL_OF_COMMAND,
             PaladinData::SPELL_SEAL_OF_VENGEANCE, PaladinData::SPELL_SEAL_OF_JUSTICE,
-            PaladinData::SPELL_SEAL_OF_LIGHT, PaladinData::SPELL_SEAL_OF_WISDOM
+            PaladinData::SPELL_SEAL_OF_LIGHT, PaladinData::SPELL_SEAL_OF_WISDOM,
+            // Custom: classless enchants W6 - Fervor (Templar of Flame)
+            MysticEnchants::TemplarOfFlame::SPELL_SEAL_OF_FERVOR
         };
 
         constexpr std::array<uint32, size_t(SealType::Count)> PRIMED_SPELLS =
         {
             PaladinData::SPELL_PRIMED_RIGHTEOUSNESS, PaladinData::SPELL_PRIMED_COMMAND,
             PaladinData::SPELL_PRIMED_VENGEANCE, PaladinData::SPELL_PRIMED_JUSTICE,
-            PaladinData::SPELL_PRIMED_LIGHT, PaladinData::SPELL_PRIMED_WISDOM
+            PaladinData::SPELL_PRIMED_LIGHT, PaladinData::SPELL_PRIMED_WISDOM,
+            // Custom: classless enchants W6 - Fervor (Templar of Flame)
+            MysticEnchants::TemplarOfFlame::SPELL_PRIMED_FERVOR
         };
 
         constexpr std::array<uint32, size_t(SealType::Count)> UNLEASH_SPELLS =
         {
             PaladinData::SPELL_UNLEASH_RIGHTEOUSNESS, PaladinData::SPELL_UNLEASH_COMMAND,
             PaladinData::SPELL_UNLEASH_VENGEANCE, PaladinData::SPELL_UNLEASH_JUSTICE,
-            PaladinData::SPELL_UNLEASH_LIGHT, PaladinData::SPELL_UNLEASH_WISDOM
+            PaladinData::SPELL_UNLEASH_LIGHT, PaladinData::SPELL_UNLEASH_WISDOM,
+            // Custom: classless enchants W6 - Fervor (Templar of Flame)
+            MysticEnchants::TemplarOfFlame::SPELL_UNLEASH_FERVOR
         };
 
         constexpr std::array<uint32, size_t(SealType::Count)> UNLEASH_AOE_SPELLS =
         {
             PaladinData::SPELL_UNLEASH_RIGHTEOUSNESS_AOE, PaladinData::SPELL_UNLEASH_COMMAND_AOE,
             PaladinData::SPELL_UNLEASH_VENGEANCE_AOE, PaladinData::SPELL_UNLEASH_JUSTICE_AOE,
-            PaladinData::SPELL_UNLEASH_LIGHT_AOE, PaladinData::SPELL_UNLEASH_WISDOM_AOE
+            PaladinData::SPELL_UNLEASH_LIGHT_AOE, PaladinData::SPELL_UNLEASH_WISDOM_AOE,
+            // Custom: classless enchants W6 - Fervor (Templar of Flame)
+            MysticEnchants::TemplarOfFlame::SPELL_UNLEASH_FERVOR_AOE
         };
 
         constexpr std::array<uint32, size_t(SealType::Count)> PASSIVE_SPELLS =
         {
             PaladinData::SPELL_SEAL_OF_RIGHTEOUSNESS_HIT, PaladinData::SPELL_SEAL_OF_COMMAND_HIT,
             PaladinData::SPELL_SEAL_OF_VENGEANCE_HIT, PaladinData::SPELL_SEAL_OF_JUSTICE_HIT,
-            PaladinData::SPELL_SEAL_OF_LIGHT_HIT, PaladinData::SPELL_SEAL_OF_WISDOM_HIT
+            PaladinData::SPELL_SEAL_OF_LIGHT_HIT, PaladinData::SPELL_SEAL_OF_WISDOM_HIT,
+            // Custom: classless enchants W6 - Fervor (Templar of Flame)
+            MysticEnchants::TemplarOfFlame::SPELL_SEAL_OF_FERVOR_HIT
         };
 
         constexpr std::array<uint32, size_t(SealType::Count)> PASSIVE_NORMALIZED_SPELLS =
         {
             PaladinData::SPELL_SEAL_OF_RIGHTEOUSNESS_HIT_NORMALIZED, PaladinData::SPELL_SEAL_OF_COMMAND_HIT_NORMALIZED,
             PaladinData::SPELL_SEAL_OF_VENGEANCE_HIT_NORMALIZED, PaladinData::SPELL_SEAL_OF_JUSTICE_HIT_NORMALIZED,
-            PaladinData::SPELL_SEAL_OF_LIGHT_HIT_NORMALIZED, PaladinData::SPELL_SEAL_OF_WISDOM_HIT_NORMALIZED
+            PaladinData::SPELL_SEAL_OF_LIGHT_HIT_NORMALIZED, PaladinData::SPELL_SEAL_OF_WISDOM_HIT_NORMALIZED,
+            // Custom: classless enchants W6 - Fervor (Templar of Flame)
+            MysticEnchants::TemplarOfFlame::SPELL_SEAL_OF_FERVOR_HIT_NORMALIZED
         };
+
+        // Custom: classless enchants W6 - a std::array zero-fills a missing initializer, and one 0 entry makes
+        // spell_pal_seal_aura::Validate unload the script for every seal (census-w6 1.1): each table names every type.
+        constexpr bool NamesEveryType(std::array<uint32, size_t(SealType::Count)> const& table)
+        {
+            for (uint32 spellId : table)
+                if (!spellId)
+                    return false;
+            return true;
+        }
+
+        static_assert(NamesEveryType(SEAL_SPELLS), "SEAL_SPELLS needs one seal per SealType");
+        static_assert(NamesEveryType(PRIMED_SPELLS), "PRIMED_SPELLS needs one Primed aura per SealType");
+        static_assert(NamesEveryType(UNLEASH_SPELLS), "UNLEASH_SPELLS needs one unleash per SealType");
+        static_assert(NamesEveryType(UNLEASH_AOE_SPELLS), "UNLEASH_AOE_SPELLS needs one unleash per SealType");
+        static_assert(NamesEveryType(PASSIVE_SPELLS), "PASSIVE_SPELLS needs one passive per SealType");
+        static_assert(NamesEveryType(PASSIVE_NORMALIZED_SPELLS), "PASSIVE_NORMALIZED_SPELLS needs one per SealType");
 
         uint32 LookupSpell(std::array<uint32, size_t(SealType::Count)> const& table, SealType type)
         {

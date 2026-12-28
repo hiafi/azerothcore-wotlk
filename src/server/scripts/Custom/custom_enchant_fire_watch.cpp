@@ -92,9 +92,10 @@ class spell_custom_fire_watch_enchant : public AuraScript
     }
 };
 
-// 60103 Lava Lash, 226361 Ice Lash (counts as Lava Lash): second bindings beside spell_sha_stoneskin_grant (and
-// spell_custom_ice_lash). A landed hit while the clause is active leaves an Explosive Charge on the target; a charge of
-// this caster already on it explodes first, then goes without exploding again. A miss, dodge or parry leaves none.
+// 60103 Lava Lash, 226361 Ice Lash, 227471 Lava Sweep (count as Lava Lash): second bindings beside
+// spell_sha_stoneskin_grant (and spell_custom_ice_lash, spell_custom_lava_sweep). A landed hit while the clause is active
+// leaves an Explosive Charge on the target; a charge of this caster already on it explodes first, then goes without
+// exploding again. A miss, dodge or parry leaves none.
 class spell_custom_fire_watch_lash : public SpellScript
 {
     PrepareSpellScript(spell_custom_fire_watch_lash);
@@ -124,7 +125,8 @@ class spell_custom_fire_watch_lash : public SpellScript
         using namespace MysticEnchants::FireWatch;
         Unit* caster = GetCaster();
         Unit* target = GetHitUnit();
-        if (!_hit || !caster || !target || target == caster || !target->IsAlive() ||
+        // Lava Sweep's cone: the charge goes on its main target only (W6; Lava Lash's target is always the main one).
+        if (!_hit || !caster || !target || target == caster || !target->IsAlive() || target != GetExplTargetUnit() ||
             !MysticEnchants::IsClauseActive(caster, MysticEnchants::ENCHANT_FIRE_WATCH, CLAUSE_CHARGE))
             return;
 

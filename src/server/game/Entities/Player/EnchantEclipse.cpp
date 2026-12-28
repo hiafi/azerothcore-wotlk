@@ -84,6 +84,11 @@ namespace MysticEnchants::Eclipse
         return nullptr;
     }
 
+    Limits GetLimits(Unit const* caster)
+    {
+        return caster ? CurrentLimits(caster) : Limits{};
+    }
+
     bool CanTrigger(Unit const* caster, Side side)
     {
         if (!caster || !caster->IsPlayer())

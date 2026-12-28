@@ -152,7 +152,9 @@ namespace MoltenSet
     // ruling 2026-11-27). Its source is COOLDOWN_TRIGGER_ALLOW_LIST in dbc-tools molten_set_bonuses.py.
     std::uint32_t constexpr kCooldownHookMinMs = 30000;
     std::uint32_t constexpr kMoltenCooldownTriggerAllowList[] = { 200333, 200829, 204148 };
-    std::uint32_t constexpr kCooldownHasteDenyList[] = { 20154, 20164, 20165, 20166, 20375, 21084, 31801, 21169 };
+    // Custom: classless enchants W6 - Seal of Fervor 227351, as in Player.cpp.
+    std::uint32_t constexpr kCooldownHasteDenyList[] = { 20154, 20164, 20165, 20166, 20375, 21084, 31801, 21169,
+        227351 };
 
     constexpr bool InList(std::uint32_t id, std::uint32_t const* list, std::uint32_t size)
     {

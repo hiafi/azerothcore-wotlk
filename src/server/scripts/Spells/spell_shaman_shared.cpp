@@ -31,6 +31,7 @@
 #include "CellImpl.h"
 #include "CooldownMechanics.h"
 #include "EnchantIceLash.h" // Custom
+#include "EnchantLavaSweep.h" // Custom
 #include "EngagementMechanics.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -253,6 +254,7 @@ class spell_sha_flametongue_proc : public AuraScript
 
         CooldownMechanics::ResetSpellCooldown(player, ShamanData::SPELL_LAVA_LASH);
         MysticEnchants::IceLash::OnLavaLashReset(player); // Custom: Ice Lash is a Lava Lash
+        MysticEnchants::LavaSweep::OnLavaLashReset(player); // Custom: Lava Sweep shares its cooldown
         player->CastSpell(player, ShamanData::SPELL_VOLCANIC_ERUPTION_BUFF, true, nullptr, aurEff);
     }
 

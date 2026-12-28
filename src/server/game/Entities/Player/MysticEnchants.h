@@ -140,6 +140,18 @@ namespace MysticEnchants
         ENCHANT_BEAST_AND_BLADE         = 62,
         ENCHANT_FIRE_WATCH              = 63,
         ENCHANT_MM_RET                  = 64,
+        // Classless enchants W6 (apps/dbc-tools/lib/mystic_enchants_w6/): the melee wave's batch 6 (paladin, shaman
+        // and hybrids), six engines, then the four epics
+        ENCHANT_TEMPLAR_OF_FLAME        = 65,
+        ENCHANT_ELEMENTAL_ASSASSIN      = 66,
+        ENCHANT_KNIGHT_OF_THE_ECLIPSE   = 67,
+        ENCHANT_WHITE_WALKER            = 68,
+        ENCHANT_SPELL_SHREDDER          = 69,
+        ENCHANT_ONE_WITH_THE_LIGHT      = 70,
+        ENCHANT_LAVA_SWEEP              = 71,
+        ENCHANT_STORMBORN               = 72,
+        ENCHANT_MOLTEN_EARTH            = 73,
+        ENCHANT_RET_ENH                 = 74,
     };
 
     // The Evoker's clauses (1-based, the order of the definitions and of the mask bits).

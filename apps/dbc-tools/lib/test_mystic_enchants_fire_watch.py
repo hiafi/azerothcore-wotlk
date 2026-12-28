@@ -149,6 +149,7 @@ class FireWatchTest(unittest.TestCase):
             (P.SPELL_EXPLOSIVE_CHARGE_BLAST, "spell_custom_fire_watch_blast"),
             (P.LAVA_LASH, "spell_custom_fire_watch_lash"),
             (P.ICE_LASH, "spell_custom_fire_watch_lash"),
+            (P.LAVA_SWEEP, "spell_custom_fire_watch_lash"),
         })
         text = SCRIPT.read_text()
         for name in ("spell_custom_fire_watch_enchant", "spell_custom_fire_watch_lash",
@@ -163,7 +164,7 @@ class FireWatchTest(unittest.TestCase):
         self.assertIn("scripted_by(ice_lash_226361, 'spell_sha_stoneskin_grant', 'spell_custom_ice_lash')", ice_lash)
 
     def test_every_lava_lash_twin_leaves_a_charge(self):
-        # A twin of Lava Lash (Lava Sweep in batch 6) needs the binding too: add it to LAVA_LASH_SPELLS.
+        # Every twin of Lava Lash (Ice Lash, Lava Sweep) needs the binding too: add it to LAVA_LASH_SPELLS.
         twins = {added.spell for added in D.ADDED_SPELLS if added.original == P.LAVA_LASH}
         self.assertIn(P.ICE_LASH, twins)
         self.assertEqual(twins, set(P.LAVA_LASH_SPELLS) - {P.LAVA_LASH})
@@ -171,8 +172,8 @@ class FireWatchTest(unittest.TestCase):
     def test_the_texts(self):
         (enchant,) = P.ENCHANTS
         charge, stacks = (clause.text for clause in enchant.clauses)
-        for part in ("Lava Lash", "Explosive Charge", "3 sec", "Fire damage", "8 yards", "Ice Lash counts as Lava "
-                     "Lash"):
+        for part in ("Lava Lash", "Explosive Charge", "3 sec", "Fire damage", "8 yards",
+                     "Ice Lash and Lava Sweep count as Lava Lash"):
             self.assertIn(part, charge)
         for part in ("Immolation Trap and Explosive Trap", "15 sec", "up to 5 times", "5%"):
             self.assertIn(part, stacks)

@@ -19,6 +19,7 @@
 // MysticEnchants::IsClauseActive.
 
 #include "EnchantAmpLavaLash.h"
+#include "EnchantLavaSweep.h"
 #include "MysticEnchants.h"
 #include "Player.h"
 #include "ScriptMgr.h"
@@ -31,7 +32,7 @@ using namespace MysticEnchants;
 
 // 226960 - Molten Lash, the slotted enchant. Its spell_proc row fires once per melee ability cast (phase CAST, after
 // the cooldown started) that crit. Lava Lash and Ice Lash (which counts as it) each cut their own cooldown by EFFECT_0
-// seconds, beside Volcanic Eruption's reset.
+// seconds, beside Volcanic Eruption's reset. Lava Lash and Lava Sweep share one cooldown: a crit of either cuts both.
 class spell_custom_amp_lava_lash_enchant : public AuraScript
 {
     PrepareAuraScript(spell_custom_amp_lava_lash_enchant);
@@ -54,6 +55,9 @@ class spell_custom_amp_lava_lash_enchant : public AuraScript
 
         AmpLavaLash::CutCooldownPastGcd(GetTarget()->ToPlayer(), spellInfo, spellInfo->Id,
             uint32(cutS) * IN_MILLISECONDS, ENCHANT_AMP_LAVA_LASH, AmpLavaLash::CLAUSE);
+        // W6: Lava Sweep and Lava Lash share one cooldown
+        MysticEnchants::LavaSweep::OnLashCooldownCut(GetTarget()->ToPlayer(), spellInfo,
+            uint32(cutS) * IN_MILLISECONDS);
     }
 
     void Register() override

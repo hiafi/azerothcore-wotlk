@@ -23,10 +23,10 @@ LAVA_LASH = 60103          # Lava Lash
 IMMOLATION_TRAP = 13795    # Immolation Trap
 EXPLOSIVE_TRAP = 13813     # Explosive Trap
 
-# The Lava Lash twins that carry the charge binding (each counts as Lava Lash through OriginalOf). Lava Sweep (batch 6)
-# joins this list when it is built.
+# The Lava Lash twins that carry the charge binding (each counts as Lava Lash through OriginalOf).
 ICE_LASH = 226361          # Ice Lash's Lava Lash (enchant 9)
-LAVA_LASH_SPELLS = (LAVA_LASH, ICE_LASH)
+LAVA_SWEEP = 227471        # Lava Sweep's cone (enchant 71): a charge on its main target only
+LAVA_LASH_SPELLS = (LAVA_LASH, ICE_LASH, LAVA_SWEEP)
 
 # The numbers (MELEE-MAPPING section 4; [start] where marked).
 CHARGE_DELAY_S = 3
@@ -44,7 +44,7 @@ ICON_EXPLOSIVE_CHARGE = 355     # INV_Misc_Bomb_05
 
 CHARGE_TEXT = (
     f'Your Lava Lash leaves an Explosive Charge on the target. After {CHARGE_DELAY_S} sec it explodes, dealing Fire '
-    f'damage to the target and enemies within {CHARGE_RADIUS} yards. Ice Lash counts as Lava Lash.'
+    f'damage to the target and enemies within {CHARGE_RADIUS} yards. Ice Lash and Lava Sweep count as Lava Lash.'
 )
 STACKS_TEXT = (
     f'Damage from your Immolation Trap and Explosive Trap grants Fire Watch for {STACK_DURATION_S} sec, stacking up '
