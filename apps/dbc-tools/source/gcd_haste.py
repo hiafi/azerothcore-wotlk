@@ -31,6 +31,11 @@ EXCLUDE: dict[int, str] = {
            "stays on the full 1.5s",
     47585: "Dispersion: its only bit (Priest bit 74) is shared with ~20 spells the core already hastes "
            "(Power Word: Shield, Renew, Mind Flay, ...); stays on the full 1.5s",
+    227251: "Shadow Arrow (Dark Ranger enchant, a RANGED shot of the warlock family): it carries Corruption's bit "
+            "(warlock bit 1) to count as Corruption and share its place, and the core already hastes Corruption; "
+            "stays on the full 1.5s",
+    227252: "Blood Arrow (Dark Ranger enchant, a RANGED shot of the warlock family): it carries Drain Life's bit "
+            "(warlock bit 3) to count as Drain Life, and the core already hastes Drain Life; stays on the full 1.5s",
 }
 
 # {spell_id: "reason"}: spells the data lists as player-learnable that no player can actually cast any more
