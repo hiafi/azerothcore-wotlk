@@ -20,11 +20,22 @@ Data tests (the real source):
     page's `creature` or `covers` in the instance's journal file. Dungeons on NOT_WRITTEN_YET and held instances
     (`status: held`) are skipped (J4 shrinks the list); a listed dungeon that has a journal file, or a dungeon with
     boss scripts on neither side, fails;
-  - the render is deterministic.
+  - the render is deterministic;
+  - loot (J8, `LootDataTests`, about 30 s: one `LootView.load` for the class): every journaled boss whose lootids
+    have a declared list or explicit-chance gear row gets loot, held instances included (they resolve, they are not
+    written); every item resolves (name, icon); a hard mode list sits only under `hardMode` and holds exactly the
+    boss's LootMode 2 rows; every list is sorted by type, then slot; every LootMode of every `*_loot.py` is one of
+    a hand-written set and every lootid of every file (Blackrock Spire, Molten Core, Zul'Gurub and the world bosses
+    too, no pages yet) splits without a problem; a hand-checked table of lootids gives the expected lists. Skipped
+    without var/extractors/dbc/ItemDisplayInfo.dbc (here or in the shared checkout).
 
-Run directly:
+Loot rule tests (fixtures, `LootRuleTests`): the type and slot order, the labels, the filter fields, the Lua shape and
+how `LootView.lists` splits a lootid's groups (lists, a picks pool, explicit chances, hard mode).
 
-    apps/dbc-tools/.venv/bin/python3 apps/dbc-tools/lib/test_journal.py
+Do not run the file directly (`python lib/test_journal.py` puts lib/ first on sys.path, and its source.py shadows the
+source/ package the item sources import from, so the loot tests error); `run_tests.py` or `pytest` both work:
+
+    cd apps/dbc-tools && .venv/bin/python3 run_tests.py lib/test_journal.py
 """
 
 from __future__ import annotations
@@ -40,6 +51,8 @@ REPO_ROOT = TOOL_ROOT.parents[1]
 sys.path.insert(0, str(TOOL_ROOT))
 
 import write_journal as W  # noqa: E402
+
+LOOT_MODE_HARD_MODE_1 = 0x2   # SharedDefines.h: the only LootMode the journal files as hard mode
 
 MODULE_SRC = REPO_ROOT / "modules" / "mod-dungeon-bosses" / "src"
 DUNGEON_DIR = TOOL_ROOT / "source" / "world" / "dungeons"
@@ -334,6 +347,178 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(text, W.render_lua([copy.deepcopy(inst)], dict(icons)))
 
 
+def _loot_item(entry, inv, cls, sub, name="Item", token=False):
+    slot, kind = W.item_labels(inv, cls, sub)
+    if token:
+        slot, kind = "Head", "Token"
+    return W.LootItem(entry, name, 3, 20, inv, cls, sub, "Interface\\Icons\\X", slot, kind,
+                      W.proficiency_for(inv, cls, sub), W.class_mask_for(-1, inv, cls, sub), token=token)
+
+
+class _Plan:
+    def __init__(self, groups, references=None, chance_groups=()):
+        self.groups, self.references, self.chance_groups = groups, references or {}, set(chance_groups)
+
+
+def _row(entry, item, group, mode=1, reference=0, max_count=1, chance=0):
+    return {"Entry": entry, "Item": item, "Reference": reference, "LootMode": mode, "GroupId": group,
+            "MaxCount": max_count, "Chance": chance}
+
+
+class LootRuleTests(unittest.TestCase):
+    def test_type_then_slot_order(self):
+        items = [
+            _loot_item(1, 12, 4, 0, "Trinket"), _loot_item(2, 13, 2, 7, "Sword"), _loot_item(3, 1, 4, 4, "Plate Helm"),
+            _loot_item(4, 8, 4, 1, "Cloth Boots"), _loot_item(5, 1, 4, 1, "Cloth Hood"),
+            _loot_item(6, 16, 4, 1, "Cape"),
+            _loot_item(7, 28, 4, 7, "Libram"), _loot_item(8, 2, 4, 0, "Neck"), _loot_item(9, 11, 4, 0, "Ring"),
+            _loot_item(10, 17, 2, 1, "Axe 2H"), _loot_item(11, 13, 2, 15, "Dagger"), _loot_item(12, 14, 4, 6, "Shield"),
+            _loot_item(13, 5, 4, 2, "Leather Chest"), _loot_item(14, 0, 15, 0, "Token", token=True),
+            _loot_item(15, 23, 4, 0, "Orb"), _loot_item(16, 3, 4, 3, "Mail Shoulders"),
+        ]
+        ordered = [i.name for i in sorted(items, key=lambda i: i.sort_key)]
+        self.assertEqual(ordered, [
+            "Cloth Hood", "Cloth Boots", "Leather Chest", "Mail Shoulders", "Plate Helm", "Cape", "Neck", "Ring",
+            "Trinket", "Dagger", "Axe 2H", "Sword", "Shield", "Orb", "Libram", "Token",
+        ])
+
+    def test_labels_and_filter_fields(self):
+        self.assertEqual(W.item_labels(1, 4, 4), ("Head", "Plate"))
+        self.assertEqual(W.item_labels(20, 4, 1), ("Chest", "Cloth"))
+        self.assertEqual(W.item_labels(16, 4, 1), ("Back", ""))
+        self.assertEqual(W.item_labels(11, 4, 0), ("Finger", ""))
+        self.assertEqual(W.item_labels(17, 2, 8), ("Two-Hand", "Sword"))
+        self.assertEqual(W.item_labels(14, 4, 6), ("Off Hand", "Shield"))
+        self.assertEqual(W.item_labels(28, 4, 8), ("Relic", "Idol"))
+        self.assertEqual(W.proficiency_for(1, 4, 4), 750)
+        self.assertEqual(W.proficiency_for(14, 4, 6), 9116)
+        self.assertEqual(W.proficiency_for(17, 2, 8), 202)
+        for inv, cls, sub in ((16, 4, 1), (2, 4, 0), (11, 4, 0), (12, 4, 0), (23, 4, 0), (28, 4, 7)):
+            self.assertIsNone(W.proficiency_for(inv, cls, sub), (inv, cls, sub))
+        self.assertIsNone(W.class_mask_for(-1, 1, 4, 4))
+        self.assertIsNone(W.class_mask_for(0, 1, 4, 4))
+        self.assertIsNone(W.class_mask_for(1535, 1, 4, 4))   # every stock class
+        self.assertIsNone(W.class_mask_for(32767, 1, 4, 4))
+        self.assertEqual(W.class_mask_for(2 | 64, 1, 4, 3), 66)
+        self.assertEqual(W.class_mask_for(-1, 28, 4, 7), 2)    # a libram: Paladin
+        self.assertEqual(W.class_mask_for(-1, 28, 4, 8), 1024)  # an idol: Druid
+
+    def _view(self, plan, items):
+        view = W.LootView(plan=plan, heroic_pairs={}, items={i.entry: i for i in items})
+        view._live_items, view._icons = {}, {}
+        return view
+
+    def test_lists_split_groups_picks_chances_and_hard_mode(self):
+        gear = [_loot_item(1, 1, 4, 4, "Helm"), _loot_item(2, 12, 4, 0, "Trinket"), _loot_item(3, 16, 4, 1, "Cape"),
+                _loot_item(4, 0, 15, 0, "Key"), _loot_item(5, 0, 15, 0, "Token", token=True),
+                _loot_item(6, 18, 1, 0, "Bag")]
+        plan = _Plan(
+            groups={
+                (10, 1): [_row(10, 900, 1, reference=900, max_count=2)],
+                (10, 2): [_row(10, 2, 2, mode=2), _row(10, 3, 2, mode=2)],
+                (10, 4): [_row(10, 4, 4, chance=5), _row(10, 3, 4, chance=10), _row(10, 6, 4, chance=10),
+                          _row(10, 901, 4, mode=2, reference=901, chance=8)],
+                (11, 1): [_row(11, 1, 1)],
+                (10, 5): [],
+            },
+            references={900: [_row(900, 1, 1), _row(900, 2, 1), _row(900, 5, 1)], 901: [_row(901, 1, 0, mode=2)]},
+            chance_groups={(10, 4)},
+        )
+        default, hard, problems = self._view(plan, gear).lists(10)
+        self.assertEqual(problems, [])
+        self.assertEqual([(l.picks, [i.name for i in l.items], l.chances) for l in default], [
+            (2, ["Helm", "Trinket", "Token"], None),
+            (1, ["Cape"], {3: 10.0}),
+        ])
+        self.assertEqual([(l.picks, [i.name for i in l.items], l.chances) for l in hard], [
+            (1, ["Cape", "Trinket"], None),
+            (1, ["Helm"], {1: 8.0}),
+        ])
+
+    def test_lists_skip_flex_and_link_modes_and_reject_unknown_ones(self):
+        gear = [_loot_item(1, 1, 4, 4, "Helm"), _loot_item(2, 12, 4, 0, "Trinket"), _loot_item(3, 16, 4, 1, "Cape")]
+        plan = _Plan(
+            groups={
+                (10, 1): [_row(10, 1, 1)],
+                (10, 2): [_row(10, 2, 2, mode=2)],
+                (10, 11): [_row(10, 1, 11, mode=4)],           # Blackrock Spire's flex second roll
+                (10, 12): [_row(10, 2, 12, mode=8)],           # its flex hard mode re-roll
+                (10, 13): [_row(10, 900, 13, mode=0x8000, reference=900, max_count=2)],   # a kit-read link
+                (11, 1): [_row(11, 3, 1, mode=3)],             # 1 | 2: neither a list nor hard mode
+                (12, 1): [_row(12, 3, 1, mode=16)],
+            },
+            references={900: [_row(900, 3, 1, mode=0x8000)]},
+        )
+        view = self._view(plan, gear)
+        default, hard, problems = view.lists(10)
+        self.assertEqual(problems, [])
+        self.assertEqual([[i.name for i in l.items] for l in default], [["Helm"]])
+        self.assertEqual([[i.name for i in l.items] for l in hard], [["Trinket"]])
+        for lootid, mode in ((11, "0x3"), (12, "0x10")):
+            default, hard, problems = view.lists(lootid)
+            self.assertEqual((default, hard), ([], []))
+            self.assertIn(f"LootMode {mode} is not one the journal knows", "\n".join(problems))
+
+    def test_heroic_lootids_need_a_world_source(self):
+        pairs = {11517: 310496}
+        boss = {"key": "b", "creature": 11517}
+        view = W.LootView(plan=None, heroic_pairs=pairs, items={})
+        view._resolve_lootids([{"instance": "no_such_map", "heroic_level": 60, "bosses": [boss]}], [])
+        self.assertIn("no world source", "\n".join(view.problems))
+        self.assertEqual(view.heroic_lootids, {11517: 11517})   # resolved, but reported
+        view = W.LootView(plan=None, heroic_pairs=pairs, items={})
+        view._resolve_lootids([{"instance": "a_wing", "world_source": "ragefire_chasm", "heroic_level": 60,
+                                "bosses": [boss]}], [])
+        self.assertEqual((view.problems, view.heroic_lootids), ([], {11517: 310496}))
+        # Normal only (no heroic_level): no world source needed.
+        view = W.LootView(plan=None, heroic_pairs=pairs, items={})
+        view._resolve_lootids([{"instance": "no_such_map", "bosses": [boss]}], [])
+        self.assertEqual((view.problems, view.heroic_lootids), ([], {}))
+        # A heroic body with rows of its own whose lootid resolved elsewhere.
+        view.plan = _Plan(groups={(310496, 1): [_row(310496, 1, 1)]})
+        view.heroic_lootids = {11517: 11517}
+        self.assertIn("has loot rows of its own", "\n".join(view.heroic_lootid_problems()))
+        view.heroic_lootids = {11517: 310496}
+        self.assertEqual(view.heroic_lootid_problems(), [])
+
+    def test_world_source_schema(self):
+        inst = _instance()
+        inst["world_source"] = "Scarlet Monastery"
+        self.assertIn("world_source must name", "\n".join(W.validate([inst])))
+        inst["world_source"] = "scarlet_monastery"
+        self.assertEqual(W.validate([inst]), [])
+
+    def test_boss_loot_puts_hard_mode_under_hard_mode_only(self):
+        gear = [_loot_item(1, 1, 4, 4, "Helm"), _loot_item(2, 12, 4, 0, "Trinket")]
+        plan = _Plan(groups={(10, 1): [_row(10, 1, 1)], (20, 1): [_row(20, 1, 1)], (20, 2): [_row(20, 2, 2, mode=2)]})
+        view = self._view(plan, gear)
+        view.normal_lootids, view.heroic_lootids = {7: 10}, {7: 20}
+        loot, problems = view.boss_loot({"instance": "x"}, {"key": "b", "creature": 7})
+        self.assertEqual(problems, [])
+        self.assertEqual([[i.entry for i in l.items] for l in loot.normal], [[1]])
+        self.assertEqual([[i.entry for i in l.items] for l in loot.heroic], [[1]])
+        self.assertEqual([[i.entry for i in l.items] for l in loot.hardMode], [[2]])
+        view.normal_lootids = {7: 20}
+        _loot, problems = view.boss_loot({"instance": "x"}, {"key": "b", "creature": 7})
+        self.assertIn("hard mode group on Normal", "\n".join(problems))
+
+    def test_render_loot_shape(self):
+        inst = _instance()
+        inst["heroic_level"] = 60
+        helm = _loot_item(1, 1, 4, 4, "Helm")
+        token = _loot_item(5, 0, 15, 0, "Token", token=True)
+        loot = W.BossLoot(normal=[W.LootList(items=[helm, token], picks=2)],
+                          heroic=[W.LootList(items=[helm], chances={1: 2.5})], hardMode=[W.LootList(items=[helm])])
+        text = W.render_lua([inst], {("x", "b", 0, 0): "Interface\\Icons\\A"}, {("x", "b"): loot})
+        for snippet in ("        loot = {\n          normal = {\n            { picks = 2, items = {",
+                        'id = 1, name = "Helm", quality = 3, ilvl = 20, slot = "Head", type = "Plate", '
+                        'icon = "Interface\\\\Icons\\\\X", equip = 1, class = 4, subclass = 4, prof = 750 },',
+                        'slot = "Head", type = "Token"', "token = true", "{ chance = true, items = {",
+                        "prof = 750, chance = 2.5 },", "          hardMode = {"):
+            self.assertIn(snippet, text)
+        self.assertNotIn("        loot = {", W.render_lua([inst], {("x", "b", 0, 0): "Interface\\Icons\\A"}))
+
+
 class DataTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -424,14 +609,184 @@ class DataTests(unittest.TestCase):
     def test_not_written_yet_names_real_dungeons(self):
         self.assertLessEqual(NOT_WRITTEN_YET, set(boss_scripts_by_dir()))
 
+
+
+def _item_display_info() -> bool:
+    return W._var("var", "extractors", "dbc", "ItemDisplayInfo.dbc") is not None
+
+
+@unittest.skipUnless(_item_display_info(), "no var/extractors/dbc/ItemDisplayInfo.dbc here or in the shared checkout")
+class LootDataTests(unittest.TestCase):
+    """The real loot (J8): one LootView for the class (about 30 s)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.instances = W.load_instances()
+        cls.registries = W.load_npc_registries()
+        cls.view = W.LootView.load(cls.instances, cls.registries)
+        cls.loot, cls.problems = W.resolve_loot(cls.instances, cls.view)
+
+    def test_the_loot_resolves(self):
+        self.assertEqual(self.problems, [])
+
+    def _gear_lootids(self) -> set[int]:
+        """The lootids with a declared list or an explicit-chance row of gear."""
+        out = set()
+        for decl in self.view.declarations:
+            if decl.chance is not None:
+                item = self.view.item(decl.item_entry)
+                if item is not None and (item.token or item.inventory_type not in W.NOT_GEAR_SLOTS):
+                    out.add(decl.lootid)
+            elif decl.listing and not decl.removal:
+                out.add(decl.lootid)
+        return out
+
+    def test_every_boss_with_declared_gear_has_loot(self):
+        gear = self._gear_lootids()
+        problems = []
+        for inst in self.instances:
+            for boss in inst["bosses"]:
+                entries = [boss["creature"], *(boss.get("covers") or [])]
+                loot = self.loot.get((inst["instance"], boss["key"]))
+                for difficulty, lootids in (("normal", self.view.normal_lootids),
+                                            ("heroic", self.view.heroic_lootids)):
+                    declared = {lootids[e] for e in entries if e in lootids} & gear
+                    if declared and not (loot and (getattr(loot, difficulty) or
+                                                   (difficulty == "heroic" and loot.hardMode))):
+                        problems.append(f"{inst['instance']}: {boss['key']}: {difficulty} lootids {sorted(declared)} "
+                                        f"have gear, the page has none")
+        self.assertEqual(problems, [])
+        # A page with Normal gear in an instance with a heroic has Heroic gear too (a Normal-only instance such as
+        # Zul'Gurub, or a rare with no list of its own, needs neither).
+        for inst in self.instances:
+            if inst.get("heroic_level") is None:
+                continue
+            for boss in inst["bosses"]:
+                loot = self.loot.get((inst["instance"], boss["key"]))
+                if loot and loot.normal:
+                    self.assertTrue(loot.heroic, (inst["instance"], boss["key"]))
+
+    def test_held_instances_resolve_but_are_not_written(self):
+        held = {i["instance"] for i in self.instances if W.is_held(i)}
+        self.assertTrue(held)
+        self.assertTrue({key[0] for key in self.loot} >= held)
+        sneed = self.loot[("deadmines", "sneed")]
+        self.assertEqual([l.picks for l in sneed.normal], [2])
+        self.assertEqual(len(self.loot[("deadmines", "vancleef")].hardMode), 1)
+
+    def test_every_item_resolves(self):
+        problems = []
+        for (instance, boss), loot in sorted(self.loot.items()):
+            for difficulty in W.DIFFICULTIES:
+                for found in getattr(loot, difficulty):
+                    if not found.items:
+                        problems.append(f"{instance}: {boss}: an empty {difficulty} list")
+                    for item in found.items:
+                        if not item.name or not item.icon.startswith("Interface\\Icons\\") or not item.ilvl:
+                            problems.append(f"{instance}: {boss}: item {item.entry} {item.name!r} {item.icon!r}")
+                        if not item.token and not item.slot:
+                            problems.append(f"{instance}: {boss}: item {item.entry} has no slot label")
+                        for text in (item.name, item.slot, item.type):
+                            if "|" in text:
+                                problems.append(f"{instance}: {boss}: a | in {text!r}")
+        self.assertEqual(problems, [])
+
+    def test_hard_mode_lists_only_under_hard_mode(self):
+        plan = self.view.plan
+
+        def hard_rows(lootid):
+            out = set()
+            for (entry, _group), rows in plan.groups.items():
+                if entry != lootid:
+                    continue
+                for row in rows:
+                    if int(row["LootMode"]) != LOOT_MODE_HARD_MODE_1:
+                        continue
+                    ref = int(row["Reference"] or 0)
+                    for member in (plan.references.get(ref, []) if ref else [row]):
+                        item = self.view.item(int(member["Item"]))
+                        if item and (item.token or item.inventory_type not in W.NOT_GEAR_SLOTS):
+                            out.add(item.entry)
+            return out
+
+        for inst in self.instances:
+            for boss in inst["bosses"]:
+                loot = self.loot.get((inst["instance"], boss["key"]))
+                if loot is None:
+                    continue
+                entries = [boss["creature"], *(boss.get("covers") or [])]
+                want = set()
+                for entry in entries:
+                    if entry in self.view.heroic_lootids:
+                        want |= hard_rows(self.view.heroic_lootids[entry])
+                    self.assertEqual(hard_rows(self.view.normal_lootids[entry]), set(), boss["key"])
+                got = {i.entry for found in loot.hardMode for i in found.items}
+                self.assertEqual(got, want, boss["key"])
+                for difficulty in ("normal", "heroic"):
+                    shown = {i.entry for found in getattr(loot, difficulty) for i in found.items}
+                    self.assertFalse(shown & want, (boss["key"], difficulty))
+
+    def test_every_loot_file_uses_known_loot_modes(self):
+        """Every `*_loot.py` group's LootMode is one this hand-written set names (not the generator's tables), and
+        every lootid splits without a problem: the files with no pages yet load too."""
+        known = {0x1, 0x2, 0x4, 0x8, 0x8000}
+        modes = {int(r["LootMode"]) for rows in self.view.plan.groups.values() for r in rows}
+        self.assertEqual(modes - known, set())
+        lootids = {entry for entry, _group in self.view.plan.groups}
+        for lootid in (9736, 12118, 11380, 6109):   # Blackrock Spire, Molten Core, Zul'Gurub, Azuregos
+            self.assertIn(lootid, lootids)
+        problems = []
+        for lootid in sorted(lootids):
+            problems += self.view.lists(lootid)[2]
+        self.assertEqual(problems, [])
+
+    def test_hand_checked_lists(self):
+        """Lists read from the loot files by hand (2026-12-28), not from the generator's rule: the default lists'
+        item names, then the hard mode lists'."""
+        expected = {
+            11520: ([["Crystalline Cuffs", "Crested Helm of the Beast", "Hungerer's Legplates", "Subterranean Cape",
+                      "Searing Blade Talisman", "Cursed Felblade", "Libram of the Hungerer"]], []),   # Taragaman
+            310499: ([["Crystalline Cuffs", "Crested Helm of the Beast", "Hungerer's Legplates", "Subterranean Cape",
+                       "Searing Blade Talisman", "Cursed Felblade", "Libram of the Hungerer"]],
+                     [["Heart of the Starving", "Taragaman's Fang", "Felstorm Greatblade"]]),
+            # Quartermaster Zigris: the flex second roll (group 11, LootMode 4) is not a hard mode list.
+            9736: ([["Cloudrunner Girdle", "Supply Sergeant's Girdle", "Quartermaster's Blunderbuss"]], []),
+            310240: ([["Cloudrunner Girdle", "Supply Sergeant's Girdle", "Quartermaster's Blunderbuss"]], []),
+            # Overlord Wyrmthalak heroic: the list, the token, the war horn at LootMode 2 (its LootMode 8 copy skipped).
+            310228: ([["Mark of the Dragon Lord", "Heart of Wyrmthalak", "Heart of the Scale", "Relentless Scythe",
+                       "Chillpike", "Trindlehaven Staff"], ["Molten Shoulders"]],
+                     [["Bloodaxe War Horn", "Shardstaff of Stolen Power", "Ward of the Three Tribes"]]),
+            # Gorosh: the title holder's legs token (LootMode 4) is left out.
+            9027: ([["Savage Gladiator Chain", "Bloodclot Band"]], []),
+            # Edwin VanCleef heroic.
+            310004: ([["Corsair's Overshirt", "Blackened Defias Armor", "Cape of the Brotherhood", "Cruel Barb"]],
+                     [["Blackguard's Signet", "Lantern of the Roaring Flame", "Powder Keg Fuse"]]),
+            # Lucifron, Jin'do, Azuregos: only 0x8000 kit-read links, nothing for the journal until J5.
+            12118: ([], []), 11380: ([], []), 6109: ([], []),
+        }
+        for lootid, want in expected.items():
+            default, hard, problems = self.view.lists(lootid)
+            self.assertEqual(problems, [], lootid)
+            got = ([[i.name for i in l.items] for l in default], [[i.name for i in l.items] for l in hard])
+            self.assertEqual(got, want, lootid)
+
+    def test_lists_are_sorted_by_type_then_slot(self):
+        for (instance, boss), loot in sorted(self.loot.items()):
+            for difficulty in W.DIFFICULTIES:
+                for found in getattr(loot, difficulty):
+                    keys = [i.sort_key for i in found.items]
+                    self.assertEqual(keys, sorted(keys), (instance, boss, difficulty))
+
     def test_the_render_is_deterministic(self):
         index = W.SpellIndex.load(self.registries)
         if not index.stock_loaded or not index.icons:
             self.skipTest("no stock Spell.dbc or SpellIcon working copy")
-        text = W.build(index=index)
-        self.assertEqual(text, W.build(index=index))
+        text = W.build(index=index, loot_view=self.view, registries=self.registries)
+        self.assertEqual(text, W.build(index=index, loot_view=self.view, registries=self.registries))
         for inst in self.instances:
             self.assertEqual(f'key = "{inst["instance"]}"' in text, not W.is_held(inst), inst["instance"])
+        self.assertIn("hardMode = {", text)
+        self.assertNotIn('"Sneed"', text)   # held Deadmines stays out of the file, loot included
 
 
 if __name__ == "__main__":
