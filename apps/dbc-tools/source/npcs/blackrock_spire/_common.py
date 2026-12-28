@@ -29,6 +29,7 @@ creature ids in its BrsCreatures enum, gameobject ids in BrsGameObjects; ids.yam
   the_beast.py                B13  spells 210490-210519, creature 300735
   drakkisath.py               B14  spells 210520-210559
   drakkisath_hard_mode.py     B15  spells 210560-210619, creatures 300736-300741
+  dungeon_quests.py           Q60-B  the quest NPCs, creatures 302453-302454 (the `blackrock_spire_quests` reservation)
   shared spells 210000-210019 (kit cast bars, flex markers), spare spells 210340-210349 and 210620-210699, the generic
   stalker 300713, spare creatures 300714-300729 (wave 1) and 300742-300779 (wave 2), gameobjects 301256-301279: ask
   the orchestrator. The gear's `blackrock_spire_items` reservation (206800-206829, 300650-300654) is

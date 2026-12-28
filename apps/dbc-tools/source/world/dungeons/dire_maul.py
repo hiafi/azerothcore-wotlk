@@ -59,8 +59,8 @@ fresh deploy it runs before their INSERTs and cannot reach them: a hand spawn in
 pods and the Limiter are placed by the instance at run time, not spawned. The 17 stock hall spawns the Kromcrush rev
 hides (spawnMask 0: five Captains, four Reavers, the Mage-Lord and seven Mastiffs) stay hidden on heroic too: the
 generator leaves a spawn with spawnMask 0 alone (lib/dungeon_heroic.py; `0 | 2` would have made them heroic-only).
-Revanchion 14690 and the Isalien event stay normal-only (a game event). No dungeon quest giver stands in this build (the
-stock quest changes are data on stock NPCs), so `normal_only_creatures` is empty.
+Revanchion 14690 and the Isalien event stay normal-only (a game event). `normal_only_creatures` holds the three dungeon
+quest NPCs of stage Q60-B (302455-302457, one at each wing's entrance).
 
 **Trash** takes the tier as it is (elite 46,250 health and 550 a 2.0 s swing, normal 15,000 and 200, rare 92,500 and
 900, as every earlier vanilla heroic): no override, except the units below.
@@ -321,6 +321,10 @@ def _declared_kit_entries() -> set[int]:
 
 _declared = _declared_kit_entries()
 
+# Kept off heroic: the dungeon quest NPCs (source/npcs/dire_maul/dungeon_quests.py, stage Q60-B; the
+# `dire_maul_quests` slice).
+_NORMAL_ONLY_CREATURES = (302455, 302456, 302457)
+
 dire_maul = dungeon(
     429, "Dire Maul",
     creatures=CREATURES,
@@ -342,6 +346,9 @@ dire_maul = dungeon(
         # as a trigger so the clean check sees its spawn and no heroic body is made for it.
         creature(301640, "Web Flow", "trigger", spawns=1),
         creature(301730, "Lightning Totem", "trash", summoned_by=("C++ boss_king_gordok_rework (D15): KG5",)),
+        creature(302455, "Keeper Thalwen", "npc", spawns=1),
+        creature(302456, "Archivist Ildreth", "npc", spawns=1),
+        creature(302457, "Grubnok the Unkinged", "npc", spawns=1),
     ),
     heroic=heroic(
         map_difficulty_id=1013, access_id=135, min_level=60, max_players=5,
@@ -350,6 +357,7 @@ dire_maul = dungeon(
         encounter_ids=range(1140, 1156),
         spawn_mask=True,
         event_spawns=False,
+        normal_only_creatures=_NORMAL_ONLY_CREATURES,
         overrides={
             # Bosses: the Logic headers' heroic health (the spec's, 3.6, the R1 B retune applied), the heroic melee of
             # decision 4 B (411 a 2.0 s swing). The boss columns come from the normal rows (module docstring).

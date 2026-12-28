@@ -25,6 +25,7 @@ creature ids in its ScholomanceCreatures enum, gameobject ids in ScholomanceGame
   ras_hard_mode.py             S12  spells 206190-206204, creature 300535, gameobjects 301150-301152, 301154
   graduate_exam.py             S13  spells 206365-206384, creatures 300548-300554, gameobject 301153
   hard_mode_items.py           W1   (item variants) creature 300465, the `scholomance_items` reservation
+  dungeon_quests.py            Q60-A  the quest NPC, creature 302452 (the `scholomance_quests` reservation)
   shared spells 206100-206109 (KS / S11, none declared yet), spare spells 206385-206399, creatures 300555-300579,
   gameobjects 301155-301199: ask the orchestrator.
 

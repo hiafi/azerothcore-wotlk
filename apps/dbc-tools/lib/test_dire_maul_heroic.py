@@ -286,10 +286,11 @@ class DeclarationTest(unittest.TestCase):
         # one row and one access row for all three sections (handoff 2.5): nothing else of the map
         self.assertEqual([r["ID"] for r in self.reg.map_difficulties if r["MapID"] == MAP_ID], [MAP_DIFFICULTY_ID])
 
-    def test_spawns_go_to_heroic_and_no_quest_giver_is_pinned_to_normal(self):
+    def test_spawns_go_to_heroic_and_only_the_quest_npcs_are_pinned_to_normal(self):
         self.assertTrue(self.heroic["spawn_mask"])
         self.assertFalse(self.heroic["event_spawns"])
-        self.assertEqual(self.heroic["normal_only_creatures"], ())
+        # the dungeon quest NPCs of stage Q60-B, one at each wing's entrance (lib/test_dungeon_quests_60.py)
+        self.assertEqual(self.heroic["normal_only_creatures"], (302455, 302456, 302457))
 
     def test_no_stock_encounter_row_is_repointed(self):
         # the sixteen stock rows 343-350 and 361-368 keep their names, bits and credits (FD-DM's credit move is an

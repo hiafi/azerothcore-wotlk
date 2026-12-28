@@ -545,6 +545,9 @@ quest:
 # Rest); Scarlet Monastery (stage Q3) and Blackrock Depths (stage Q4) build no new quest and take none of the block;
 # the next dungeons take 90120-90129, 90130-90139, ... Checked free 2026-11-24 for 90110: live quest_template
 # tops out at 26034 apart from 90000 / 90001, and no pending SQL, source file, module or worktree names 90102-90199.
+# The level 60 set (stages Q60-A and Q60-B, 2026-12-28) takes the next five ids after the Sunken Temple's 90126, in
+# order: 90127 The Crusade's True Master (Stratholme), 90128 School's Out (Scholomance), 90129 The False Warchief
+# (Blackrock Spire), 90130 The Root of the Rot and 90131 A Crown for Nobody (Dire Maul). Next free: 90132.
 dungeon_quest:
   start: 90100
   end: 90199
@@ -1626,3 +1629,21 @@ reservations:
     creaturemodeldata: {start: 90500, end: 90519}
     gameobjectdisplayinfo: {start: 90002, end: 90009}
     soundentries: {start: 90191, end: 90199}
+
+  # Dungeon quests, level 60 set (docs/plans/dungeon-quests/dungeon-quests.STAGE-Q60-HANDOFF.md, 2026-12-28): the eight
+  # quest NPCs, one reservation per dungeon because each scope writes its own (source/npcs/<dungeon>/dungeon_quests.py).
+  # Stage Q60-A: 302450 Argent Agent Dovrel and 302451 Argent Agent Merrin (Stratholme), 302452 Maelin of Caer Darrow
+  # (Scholomance). Stage Q60-B: 302453 Rixi Cogfang and 302454 Azurelle (Blackrock Spire), 302455 Keeper Thalwen,
+  # 302456 Archivist Ildreth and 302457 Grubnok the Unkinged (Dire Maul). Their `creature` spawn guids are the entry
+  # times ten (3024500, 3024510, ... 3024570); `gameobject` guids 3024500-3024506 are Stratholme's supply crates (their
+  # own guid space). Quests 90127-90131 are in the `dungeon_quest` block; the reward items are minted (`item_minted`,
+  # from 77606). Checked free 2026-12-28: no live creature_template row in 302386-399999 but the heroic block's, no live
+  # creature or gameobject guid in 3024500-3024599, and no source, module, lock or pending SQL file of any worktree.
+  stratholme_quests:
+    creature: {start: 302450, end: 302451}
+  scholomance_quests:
+    creature: {start: 302452, end: 302452}
+  blackrock_spire_quests:
+    creature: {start: 302453, end: 302454}
+  dire_maul_quests:
+    creature: {start: 302455, end: 302457}

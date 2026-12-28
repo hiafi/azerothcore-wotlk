@@ -303,6 +303,10 @@ def _wave(wave: str, overrides: dict) -> dict:
     return overrides if wave in _bound else {}
 
 
+# Kept off heroic: the dungeon quest NPCs (source/npcs/blackrock_spire/dungeon_quests.py, stage Q60-B; the
+# `blackrock_spire_quests` slice).
+_NORMAL_ONLY_CREATURES = (302453, 302454)
+
 blackrock_spire = dungeon(
     229, "Blackrock Spire",
     creatures=CREATURES,
@@ -337,6 +341,8 @@ blackrock_spire = dungeon(
         creature(300737, "Rage Talon Captain", "trash", summoned_by=("C++ boss_drakkisath_rework",)),
         creature(300738, "Rage Talon Fire Tongue", "trash", summoned_by=("C++ boss_drakkisath_rework",)),
         creature(300739, "Rage Talon Dragon Guard", "trash", summoned_by=("C++ boss_drakkisath_rework",)),
+        creature(302453, "Rixi Cogfang", "npc", spawns=1),
+        creature(302454, "Azurelle", "npc", spawns=1),
     ),
     heroic=heroic(
         map_difficulty_id=1004, access_id=126, min_level=60, max_players=10,
@@ -346,6 +352,7 @@ blackrock_spire = dungeon(
         encounter_ids=range(1041, 1055),
         spawn_mask=True,
         event_spawns=False,
+        normal_only_creatures=_NORMAL_ONLY_CREATURES,
         overrides={
             # Wave 1: the Lower Spire (health at 5 players from handoff 3.6; lootids are the predicted heroic entries)
             9196: _boss(287_500, 310199),  # Highlord Omokk
