@@ -101,6 +101,8 @@ void AddSC_custom_enchant_locust_ranger();
 void AddSC_custom_enchant_beast_and_blade();
 void AddSC_custom_enchant_fire_watch();
 void AddSC_custom_enchant_mm_ret();
+void AddSC_custom_enchant_pet_specials();
+void AddSC_custom_enchant_trap_damage();
 
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
@@ -190,4 +192,6 @@ void AddCustomScripts()
     AddSC_custom_enchant_beast_and_blade();
     AddSC_custom_enchant_fire_watch();
     AddSC_custom_enchant_mm_ret();
+    AddSC_custom_enchant_pet_specials();
+    AddSC_custom_enchant_trap_damage();
 }
