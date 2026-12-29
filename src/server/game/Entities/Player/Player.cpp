@@ -16575,6 +16575,10 @@ bool Player::HasCasterSpec()
 
 bool Player::HasHealSpec()
 {
+    // Custom: classless enchants W8 (decision 9): a Hero that does not tank, with a heal-from-damage enchant slotted
+    if (Hero::IsHero(this) && !HasTankSpec() && Hero::IsHealerByEnchant(this))
+        return true;
+
     switch (GetSpec(GetActiveSpec()))
     {
         case TALENT_TREE_PALADIN_HOLY:

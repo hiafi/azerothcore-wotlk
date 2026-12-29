@@ -448,6 +448,13 @@ namespace Hero
         return false;
     }
 
+    bool IsHealerByEnchant(Player const* hero)
+    {
+        bool const enchanted = std::any_of(std::begin(HEAL_FROM_DAMAGE_AURAS), std::end(HEAL_FROM_DAMAGE_AURAS),
+            [hero](uint32 spellId) { return hero->HasAura(spellId); });
+        return HealsByEnchant(enchanted, IsTankNow(hero));
+    }
+
     Classes ArchetypeClass(Player const* hero)
     {
         return ArchetypeForFocus(Focus(hero));
