@@ -67,7 +67,9 @@ SV_MIST_BREATH = 94052          # a copy of SV 10683 with the breath cast `acidc
 MINTED_SPELL_VISUALS = (SV_ANCIENT_SHELL, SV_VERDAN_SLAM, SV_MIST_BREATH)
 # Game object displays (stock models, no vmap collision: a prop that must block line of sight uses another GO).
 GODI_THUNDERSPINE = 90070       # WC_DruidOfTheThunderSpine (2.4 x 0.9 x 3.6 yd): Pythas's Lightning Rod
-GODI_DREAM_PORTAL = 90071       # Spells\Creature_SpellPortal_Green (1.6 x 5.0 x 4.2 yd): the green portal GO (301540)
+# Spells\Creature_SpellPortal_Green (1.6 x 5.0 x 4.2 yd). Particles only, no mesh: players could not click it, so GOs
+# 301540 and 301547 wear the stock green instance portal 6450 instead (rev_wc_dream_portal_clickable.sql).
+GODI_DREAM_PORTAL = 90071
 MINTED_GAMEOBJECT_DISPLAYS = (GODI_THUNDERSPINE, GODI_DREAM_PORTAL)
 MINTED_CREATURE_DISPLAYS = ()   # ruling #26 B amended and #27 A amended: nothing minted (CDI / CMD 90990-90994 unused)
 
