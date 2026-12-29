@@ -128,6 +128,8 @@ public:
 
     time_t GetApplyTime() const { return m_applyTime; }
     bool HasCasterDiedSinceApply(Unit const* caster) const;
+    // Custom: classless enchants W9 - tells one application from the next (EnchantNatureHeal.h, ExtendUpTo)
+    Milliseconds GetRefreshTime() const { return m_refreshTime; }
     int32 GetMaxDuration() const { return m_maxDuration; }
     void SetMaxDuration(int32 duration) { m_maxDuration = duration; }
     int32 CalcMaxDuration() const { return CalcMaxDuration(GetCaster()); }
