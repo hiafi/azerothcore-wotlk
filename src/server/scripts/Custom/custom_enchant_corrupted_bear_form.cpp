@@ -15,8 +15,8 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-// Custom: classless enchants W7, Corrupted Bear Form: the scripts (EnchantCorruptedBearForm.h). Every effect is gated by
-// MysticEnchants::IsClauseActive and form 8. The damage penalty 227741 is put on and taken off by
+// Custom: classless enchants W7, Corrupted Bear Form: the scripts (EnchantCorruptedBearForm.h). Every effect is gated
+// by MysticEnchants::IsClauseActive and form 8. The damage penalty 227741 is put on and taken off by
 // MysticEnchants::BearGate (the listener below).
 
 #include "EnchantBearGate.h"

@@ -35,14 +35,14 @@ corrupted_strike_227742 = kit.strike_hit(
 )
 kit.threat_row(corrupted_strike_227742, P.STRIKE_THREAT)
 
-# Shadow school, so the penalty below never touches the Corrupted Strike or Corruption (misc 1: Physical only). The core
+# Physical only (misc 1), so the penalty never touches the Corrupted Strike or Corruption, which are Shadow. The core
 # multiplies it with the form's own MOD_DAMAGE_PERCENT_DONE.
 form_227741 = kit.enchant_aura(
     P.SPELL_CORRUPTED_BEAR_FORM_FORM, 'Corrupted Bear Form', 'Physical damage dealt reduced by $s1%.',
     effects=[kit.self_aura(AuraType.MOD_DAMAGE_PERCENT_DONE, P.PHYSICAL_DAMAGE_PCT, misc_value=SCHOOL_MASK_PHYSICAL)],
     icon=P.ICON,
-    notes='Classless enchants W7, Corrupted Bear Form: the form aura of the bear gate (hidden, never saved), on only in '
-          'Bear Form and Dire Bear Form while clause 1 is usable. MOD_DAMAGE_PERCENT_DONE -30, Physical.',
+    notes='Classless enchants W7, Corrupted Bear Form: the form aura of the bear gate (hidden, never saved), on only '
+          'in Bear Form and Dire Bear Form while clause 1 is usable. MOD_DAMAGE_PERCENT_DONE -30, Physical.',
 )
 
 corrupted_bear_form_227740 = kit.enchant_aura(
@@ -51,8 +51,8 @@ corrupted_bear_form_227740 = kit.enchant_aura(
     f'Maul and Mangle (Bear) also deal {pot_text(corrupted_strike_227742, variant="avg")} Shadow damage and cause high '
     f'threat. Maul and Mangle (Bear) have a {P.CORRUPTION_CHANCE_PCT}% chance to apply your Corruption.',
     icon=P.ICON, ProcTypeMask=PROC_FLAG_DONE_MELEE_AUTO_ATTACK, ProcChance=100,
-    notes='Classless enchants W7, Corrupted Bear Form: the slotted enchant aura (hidden, never saved). Its proc row sees '
-          'the melee auto attacks; the script checks form 8 and the clause.',
+    notes='Classless enchants W7, Corrupted Bear Form: the slotted enchant aura (hidden, never saved). Its proc row '
+          'sees the melee auto attacks; the script checks form 8 and the clause.',
 )
 kit.bear_gate(corrupted_bear_form_227740)
 # Landed swings only: hits, crits, absorbed and fully blocked ones. No miss, dodge, parry or immune, and no spell flag.
