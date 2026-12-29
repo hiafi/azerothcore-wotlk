@@ -50,7 +50,6 @@
 #include "Cell.h"
 #include "CellImpl.h"
 #include "DruidMechanics.h"
-#include "EnchantSeedOfLife.h" // Custom: classless enchants W9
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "HealMechanics.h"
@@ -88,6 +87,7 @@ namespace
 // 5185, 8936, 18562, 200560, 200561, 44203, 200569 - Harmony / Nature's Mending / Waking Dream /
 // Omen capstone direct-heal multiplier (CORE-AUDIT row 11). Lifebloom's bloom (33778) is NOT bound
 // here - spell_dru_lifebloom_resto's TriggerLifebloomBloom call applies Harmony itself.
+// The original caster is the druid: a Bloom jump (200561) is launched by the ally it left, who has no Harmony to give.
 class spell_dru_harmony_direct : public SpellScript
 {
     PrepareSpellScript(spell_dru_harmony_direct);
@@ -97,8 +97,7 @@ class spell_dru_harmony_direct : public SpellScript
         if (missInfo != SPELL_MISS_NONE)
             return;
 
-        Unit* caster = MysticEnchants::SeedOfLife::HarmonyCaster(GetSpellInfo(), GetCaster(),
-            GetOriginalCaster()); // Custom: classless enchants W9
+        Unit* caster = GetOriginalCaster();
         Unit* target = GetHitUnit();
         if (!caster || !target)
             return;
@@ -111,8 +110,7 @@ class spell_dru_harmony_direct : public SpellScript
 
     void HandleOnHit()
     {
-        Unit* caster = MysticEnchants::SeedOfLife::HarmonyCaster(GetSpellInfo(), GetCaster(),
-            GetOriginalCaster()); // Custom: classless enchants W9
+        Unit* caster = GetOriginalCaster();
         Unit* target = GetHitUnit();
         if (!caster || !target || GetHitHeal() <= 0)
             return;

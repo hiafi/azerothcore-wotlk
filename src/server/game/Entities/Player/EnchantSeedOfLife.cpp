@@ -84,10 +84,4 @@ namespace MysticEnchants::SeedOfLife
         for (Unit* unit : units)
             unit->RemoveAurasDueToSpell(SPELL_SEED_OF_LIFE_HOT, druid->GetGUID());
     }
-
-    Unit* HarmonyCaster(SpellInfo const* spellInfo, Unit* caster, Unit* originalCaster)
-    {
-        return spellInfo->Id == Druid::SPELL_BLOOM_JUMP && originalCaster && originalCaster != caster &&
-            IsClauseActive(originalCaster, ENCHANT_SEED_OF_LIFE, CLAUSE_BLOOM) ? originalCaster : caster;
-    }
 }

@@ -27,7 +27,6 @@
 #include "Define.h"
 #include <algorithm>
 
-class SpellInfo;
 class Unit;
 
 namespace MysticEnchants::SeedOfLife
@@ -79,11 +78,6 @@ namespace MysticEnchants::SeedOfLife
 
     // The enchant came off: no seed of `druid`'s stays on those nearby. One further away runs out by itself.
     void RemoveSeeds(Unit* druid);
-
-    // Whose Harmony a direct heal gets, for spell_dru_harmony_direct: `caster`, except for a Bloom jump. An ally
-    // launches that one for the druid (`originalCaster`), so without this it asks the ally. Only while the druid's
-    // Bloom clause is active: everyone else's jumps stay as they are.
-    Unit* HarmonyCaster(SpellInfo const* spellInfo, Unit* caster, Unit* originalCaster);
 }
 
 #endif
