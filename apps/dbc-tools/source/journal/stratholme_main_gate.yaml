@@ -662,6 +662,13 @@ bosses:
               A cone follows a random player, never the tank, while he casts, and a second one follows another player a
               moment later. The targets always take moderate damage, and anyone else inside heavy damage. If one follows
               you, turn it away from the group and from the other cone.
+          - name: Scarlet Standard
+            spell: 206587
+            heroic_only: true
+            text: >-
+              Once Willey is dead, click the banner in his yard, and everyone in the group gets this relic. Use it when
+              a cone is about to hit more than its target. For five seconds the swarms pass over anyone standing in its
+              small ring of light, the target too. Each player's relic has its own cooldown, so take turns.
           - name: Inferno
             spell: 206561
             text: >-

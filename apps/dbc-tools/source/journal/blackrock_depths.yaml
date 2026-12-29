@@ -1594,8 +1594,9 @@ bosses:
     heroic_overview: >-
       You fight the Emperor and Moira together. Block her healing beam, dispel Necrosis, and kill each Twilight's Hammer
       Ambassador that comes with the guards. Below 40% health, fire strikes under everyone's feet. Killing Moira first
-      ends the healing. Once she is dead, the Emperor becomes an Avatar of Flame, and fire rains on the room. If a quest
-      asks you to free her, do not kill her: you cannot turn it in on this run.
+      ends the healing and makes the Emperor an Avatar of Flame, and fire rains on the room. If he falls while she
+      lives, he does not die: he rises again on his throne, much stronger, and you must beat him once more. If a quest
+      asks you to free her, that is the only way, because you cannot turn it in if she dies.
     roles:
       tank: >-
         Hold the Emperor a short way from Moira and pick up the guards. Once Moira is dead, face him away from the

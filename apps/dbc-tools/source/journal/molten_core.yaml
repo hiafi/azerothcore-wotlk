@@ -1082,9 +1082,10 @@ bosses:
       know what is behind you: lava, or a trap that hurts the whole raid. Twice he buries his hammer and sinks
       while his Sons run for it. Each time he comes back with more of the floor on fire.
     heroic_overview: >-
-      Ragnaros throws you straight away from him, so always know what is behind you. When he comes back from the
-      lava, meteors hunt your raid, and nothing you do can hurt them. Only his own blows can, by throwing them
-      onto a Magma Trap. Keep a few traps, and bring the meteors in front of them.
+      Ragnaros throws you straight away from him, so always know what is behind you. When he comes back from the lava,
+      meteors hunt your raid, and nothing you do can hurt them. Only his own blows can, by throwing them onto a Magma
+      Trap. Keep a few traps, and bring the meteors in front of them. Click out at least one of the seven runes before
+      you wake him. If all seven still burn, he does not die when you beat him, but rises again, stronger.
     roles:
       tank: >-
         Trade him at 4 stacks of Burning Wound, and always leave someone in melee range. The other tank sets
