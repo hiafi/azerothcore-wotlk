@@ -130,8 +130,8 @@ namespace MysticEnchants::NatureHeal
         if (!shaman)
             return 0;
 
-        // Two auras under one id: the pulses are a periodic aura on the shaman, the ground effect belongs to the zone and
-        // lives as long as the zone's own aura. A pulse without its zone heals nobody.
+        // Two auras under one id: the pulses are a periodic aura on the shaman, the ground effect belongs to the zone
+        // and lives as long as the zone's own aura. A pulse without its zone heals nobody.
         Aura* rain = shaman->GetAura(ShamanData::SPELL_HEALING_RAIN, shaman->GetGUID());
         DynamicObject* zone = shaman->GetDynObject(ShamanData::SPELL_HEALING_RAIN);
         if (!rain || !zone)

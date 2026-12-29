@@ -84,11 +84,11 @@ namespace MysticEnchants::NatureHeal
 
     // Adds up to `ms` to `aura`, at most `limitMs` in all since it was applied or last refreshed. Counts only what this
     // function added: other extensions (Swiftmend, Flourish) neither use up the limit nor reset it. Returns what was
-    // added, 0 for a removed or permanent aura. One limit per aura: two effects that extend the same one share the count.
+    // added, 0 for a removed or permanent aura. Two effects that extend the same aura share the count.
     int32 ExtendUpTo(Aura* aura, int32 ms, int32 limitMs);
 
-    // The same for `shaman`'s Healing Rain: its aura (the pulses) and its zone on the ground stay together. 0 without an
-    // active rain. A new cast starts a new count.
+    // The same for `shaman`'s Healing Rain: its aura (the pulses) and its zone on the ground stay together. 0 without
+    // an active rain. A new cast starts a new count.
     int32 ExtendHealingRain(Unit* shaman, int32 ms, int32 limitMs);
 
     // Both of Light's Grace's buffs at rank 3 values, without the talent: the next Flash of Light +30%, the next Holy
@@ -98,8 +98,8 @@ namespace MysticEnchants::NatureHeal
     // Nature's Grace's haste at the rank `player` knows, without its chance roll. False without the talent.
     bool GrantNaturesGrace(Player* player);
 
-    // A Living Seed of `player`'s on `ally` for a heal of `heal`, at the rank `player` knows, without its chance roll. A
-    // running seed of `player`'s that holds more stays and gets its time back. False without the talent.
+    // A Living Seed of `player`'s on `ally` for a heal of `heal`, at the rank `player` knows, without its chance roll.
+    // A running seed of `player`'s that holds more stays and gets its time back. False without the talent.
     bool PlantLivingSeed(Player* player, Unit* ally, uint32 heal);
 }
 
