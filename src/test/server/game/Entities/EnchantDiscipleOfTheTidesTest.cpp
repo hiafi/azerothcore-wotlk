@@ -28,6 +28,29 @@ using namespace MysticEnchants;
 
 TEST(EnchantDiscipleOfTheTidesTest, TheAuraStartsItsIdBlock)
 {
-    EXPECT_EQ(DiscipleOfTheTides::SPELL_DISCIPLE_OF_THE_TIDES_AURA, 227920u + 20u * (ENCHANT_DISCIPLE_OF_THE_TIDES - ENCHANT_ORACLE_OF_THE_ECLIPSE));
+    EXPECT_EQ(DiscipleOfTheTides::SPELL_DISCIPLE_OF_THE_TIDES_AURA,
+              227920u + 20u * (ENCHANT_DISCIPLE_OF_THE_TIDES - ENCHANT_ORACLE_OF_THE_ECLIPSE));
+}
+
+TEST(EnchantDiscipleOfTheTidesTest, TheClausesCountFromOne)
+{
+    EXPECT_EQ(DiscipleOfTheTides::CLAUSE_BLESSED_WAVES, 1);
+    EXPECT_EQ(DiscipleOfTheTides::CLAUSE_TIDAL_SHIELD, 2);
+}
+
+TEST(EnchantDiscipleOfTheTidesTest, TheShieldIsAShareOfTheWholeHeal)
+{
+    EXPECT_EQ(DiscipleOfTheTides::ShieldAmount(3000, 3000, 50, 10), 1500);
+    EXPECT_EQ(DiscipleOfTheTides::ShieldAmount(3000, 1, 50, 10), 1500);     // any of it landed: the full share
+    EXPECT_EQ(DiscipleOfTheTides::ShieldAmount(3000, 0, 50, 10), 300);      // all of it was overhealing
+    EXPECT_EQ(DiscipleOfTheTides::ShieldAmount(0, 0, 50, 10), 0);
+    EXPECT_EQ(DiscipleOfTheTides::ShieldAmount(100000000, 1, 50, 10), 50000000);
+}
+
+TEST(EnchantDiscipleOfTheTidesTest, TheLargerShieldStays)
+{
+    EXPECT_EQ(DiscipleOfTheTides::KeptShield(1500, 0), 1500);
+    EXPECT_EQ(DiscipleOfTheTides::KeptShield(300, 900), 900);   // an overheal never shrinks the running shield
+    EXPECT_EQ(DiscipleOfTheTides::KeptShield(1500, 900), 1500); // and they never add up
 }
 }
