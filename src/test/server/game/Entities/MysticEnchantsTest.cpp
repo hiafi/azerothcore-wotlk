@@ -223,6 +223,7 @@ TEST(MysticEnchantsTest, RequirementKindsAreTold)
         { { { RequirementKind::OffhandWeapon, 0 } } },
         { { { RequirementKind::Enchant, ENCHANT_PURE_SHADOW } } },
         { { { RequirementKind::Shield, 0 } } },
+        { { { RequirementKind::StatFocus, 222203 } } },
     };
     auto const only = [&clauses](RequirementKind kind)
     {
@@ -233,6 +234,33 @@ TEST(MysticEnchantsTest, RequirementKindsAreTold)
     EXPECT_EQ(only(RequirementKind::OffhandWeapon), 0b010u);
     EXPECT_EQ(only(RequirementKind::Enchant), 0b100u);
     EXPECT_EQ(only(RequirementKind::Shield), 0b1000u);  // an off-hand weapon is not a shield
+    EXPECT_EQ(only(RequirementKind::StatFocus), 0b10000u);
+}
+
+TEST(MysticEnchantsTest, OnlyAClauseAuraThatNeedsAFocusFollowsIt)
+{
+    auto const spirit = [](Requirement const& r) { return r.kind == RequirementKind::StatFocus && r.value == 222203; };
+    auto const strength = [](Requirement const& r)
+    {
+        return r.kind == RequirementKind::StatFocus && r.value == 222200;
+    };
+    ClauseRequirements const conversion = { { { RequirementKind::StatFocus, 222203 } } };
+    EXPECT_TRUE(NeedsFocus(conversion));
+    EXPECT_TRUE(ClauseAuraOn(conversion, spirit));
+    EXPECT_FALSE(ClauseAuraOn(conversion, strength));
+
+    // Every other clause aura is on while the enchant is on, usable or not
+    ClauseRequirements const plain = { { { RequirementKind::Spell, 686 } } };
+    EXPECT_FALSE(NeedsFocus(plain));
+    EXPECT_FALSE(NeedsFocus({}));
+    EXPECT_TRUE(ClauseAuraOn(plain, strength));
+    EXPECT_TRUE(ClauseAuraOn({}, strength));
+    EXPECT_FALSE(ClauseAuraOn({ {}, plain.front() }, spirit));  // a group with no valid row
+
+    // Beside a focus, only the focus decides the aura; the clause itself needs both
+    ClauseRequirements const both = { { { RequirementKind::StatFocus, 222203 } }, { { RequirementKind::Spell, 686 } } };
+    EXPECT_TRUE(ClauseAuraOn(both, spirit));
+    EXPECT_FALSE(ClauseUsable(both, spirit));
 }
 
 TEST(MysticEnchantsTest, AGroupWithNoValidRequirementIsNeverMet)

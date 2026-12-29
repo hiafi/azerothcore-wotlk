@@ -317,6 +317,7 @@ namespace MysticEnchants
         OffhandWeapon = 1,  // a weapon in the off hand (a shield or held item is not one); value 0
         Enchant       = 2,  // that enchant is on; value = its id
         Shield        = 3,  // a shield in the off hand, not broken or disarmed; value 0
+        StatFocus     = 4,  // the Hero has that stat focus; value = its aura (Hero::FOCUS_AURAS)
     };
 
     struct Requirement
@@ -337,6 +338,33 @@ namespace MysticEnchants
     {
         return std::all_of(groups.begin(), groups.end(), [&meets](RequirementGroup const& group)
         {
+            return std::any_of(group.begin(), group.end(), meets);
+        });
+    }
+
+    // Whether a clause needs a stat focus (stage W8): its clause aura then follows the focus (ClauseAuraOn).
+    inline bool GroupNeedsFocus(RequirementGroup const& group)
+    {
+        return std::any_of(group.begin(), group.end(),
+            [](Requirement const& requirement) { return requirement.kind == RequirementKind::StatFocus; });
+    }
+
+    inline bool NeedsFocus(ClauseRequirements const& groups)
+    {
+        return std::any_of(groups.begin(), groups.end(), GroupNeedsFocus);
+    }
+
+    // Whether a clause's own aura is on while the enchant is on: always, usable or not, except that a clause that needs
+    // a stat focus has it only while that focus is on (stage W8). Its other needs are not asked: nothing tells the
+    // server at once when they change. A group whose rows were all invalid turns the aura off, as it does the clause.
+    template <typename Meets>
+    bool ClauseAuraOn(ClauseRequirements const& groups, Meets&& meets)
+    {
+        return std::all_of(groups.begin(), groups.end(), [&meets](RequirementGroup const& group)
+        {
+            if (!group.empty() && !GroupNeedsFocus(group))
+                return true;
+
             return std::any_of(group.begin(), group.end(), meets);
         });
     }
@@ -454,6 +482,12 @@ namespace MysticEnchants
 
     // ---- the world side (MysticEnchants.cpp) ----
 
+    struct ClauseAura
+    {
+        uint8 clause = 0;   // 1-based
+        uint32 aura = 0;
+    };
+
     struct Definition
     {
         uint32 id = 0;
@@ -461,7 +495,7 @@ namespace MysticEnchants
         uint32 item = 0;                            // the scroll that teaches it
         uint32 aura = 0;                            // on the player while the enchant is slotted and on
         std::vector<ClauseRequirements> clauses;    // per clause, what it needs
-        std::vector<uint32> clauseAuras;            // the clauses' own auras: on while the enchant is on, usable or not
+        std::vector<ClauseAura> clauseAuras;        // the clauses' own auras: on while the enchant is on (ClauseAuraOn)
         std::vector<uint32> taughtSpells;           // known while the enchant is on
     };
 
@@ -496,6 +530,10 @@ namespace MysticEnchants
     // Makes `on` the player's enchants: their auras, clause auras and taught spells replace every other enchant's.
     // Returns whether anything changed.
     bool SetEnchants(Player* player, std::span<Definition const* const> on);
+
+    // Puts the clause auras that need a stat focus on or off by the focus the player has now, for the enchants that are
+    // on (stage W8). Hero::ApplyFocus calls it at every focus change. Returns whether anything changed.
+    bool SyncFocusAuras(Player* player);
 
     // The taught spells of SetEnchants alone, for the load before the spells are read (no aura may be added yet).
     bool SetTaughtSpells(Player* player, std::span<Definition const* const> on);

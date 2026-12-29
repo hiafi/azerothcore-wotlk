@@ -54,8 +54,9 @@ LUA_HEADER = (
     "-- clauses = { text, ... }, requires = { clause, ... } } for the Mystic tab of the Class Advancement window\n"
     "-- (classless-ui H4). A clause of requires is { group, ... } (all needed, {} = always usable), a group { need,\n"
     "-- ... } (any one is enough), a need a spell's first rank, \"offhand\" (an off-hand weapon), \"shield\"\n"
-    "-- (a shield equipped) or \"enchant:<id>\" (that enchant is on). The usable clauses come from the server\n"
-    "-- (CMYS LIB masks, bit 0 = clause 1); requires is informational.\n"
+    "-- (a shield equipped), \"enchant:<id>\" (that enchant is on) or \"focus:<aura>\" (the Hero has that stat\n"
+    "-- focus). The usable clauses come from the server (CMYS LIB masks, bit 0 = clause 1); requires is\n"
+    "-- informational.\n"
 )
 
 _LUA_ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
@@ -109,6 +110,12 @@ def check(enchants=M.ENCHANTS, scrolls=M.SCROLLS, added=M.ADDED_SPELLS) -> list[
                         problems.append(f"{where}: bad requirement {need}")
                     if need.kind == M.KIND_ENCHANT and (need.value not in ids or need.value == enchant.id):
                         problems.append(f"{where}: needs enchant {need.value}, which is not another enchant")
+                    if need.kind == M.KIND_FOCUS and need.value not in M.FOCUS_AURAS:
+                        problems.append(f"{where}: {need.value} is not a stat focus aura")
+            # The aura follows the focus alone, so another need would show in the window and do nothing.
+            if clause.aura and len(clause.requires) != 1 and any(
+                    need.kind == M.KIND_FOCUS for group in clause.requires for need in group):
+                problems.append(f"{where}: a clause aura that follows a stat focus can need nothing else")
         scroll = items.get(enchant.item)
         if scroll is None or scroll["enchant"] != enchant.id:
             problems.append(f"enchant {enchant.id}: no scroll {enchant.item} teaching it")
@@ -131,7 +138,8 @@ def _lua_need(need) -> str:
     if need.kind == M.KIND_SPELL:
         return str(need.value)
     words = {M.KIND_OFFHAND: "offhand", M.KIND_SHIELD: "shield"}
-    return lua_string(words.get(need.kind) or f"enchant:{need.value}")
+    prefix = "focus" if need.kind == M.KIND_FOCUS else "enchant"
+    return lua_string(words.get(need.kind) or f"{prefix}:{need.value}")
 
 
 def _lua_list(items) -> str:
@@ -170,8 +178,9 @@ SQL_HEADER = """\
 -- mystic_enchant_clause: per clause (1-based), what makes it usable (190A): every group must be met, any one
 -- requirement of a group meets it; a clause with no row needs nothing. kind 0: any rank of the spell `requirement`
 -- (its first rank) is owned; 1: a weapon in the off hand (`requirement` 0); 2: the enchant `requirement` is on;
--- 3: a shield is equipped (`requirement` 0).
--- mystic_enchant_clause_aura: a hidden aura of one clause, on the player while the enchant is on.
+-- 3: a shield is equipped (`requirement` 0); 4: the Hero has the stat focus whose aura is `requirement`.
+-- mystic_enchant_clause_aura: a hidden aura of one clause, on the player while the enchant is on (and, for a clause
+-- that needs a stat focus, while that focus is on).
 -- mystic_enchant_spell: the spells an enchant adds. taught 1: known while the enchant is on, on the tab of `class`;
 -- original: the spell it counts as (0 = none).
 -- Read at startup by MysticEnchants::LoadDefinitions (src/server/game/Entities/Player/MysticEnchants.cpp).

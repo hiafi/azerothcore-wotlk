@@ -89,6 +89,7 @@
 #include "Tokenize.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
+#include "custom_mystic_enchants.h"
 #include <atomic>
 #include <chrono>
 #include <string>
@@ -236,6 +237,7 @@ namespace
         }
 
         Hero::SetFocus(player, *focus);
+        CustomMysticEnchants::SendClauseMasks(player);  // a clause may need a focus (classless enchants W8)
     }
 
     void HandleAbilityMessage(Player* player, std::string_view body)

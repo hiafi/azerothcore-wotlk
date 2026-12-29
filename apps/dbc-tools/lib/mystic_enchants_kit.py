@@ -3,6 +3,7 @@ Shared spell pieces of the classless enchants (`source/world/mystic_enchants*.py
 
 - `enchant_aura(...)`: the hidden aura of a slotted enchant, and of a clause (`Clause.aura`);
 - `self_aura(...)`: one APPLY_AURA effect on the caster;
+- `healing_from_agility(...)`, `healing_from_attack_power(...)`, `ranged_ap_from_agility(...)`: stat conversions (W8);
 - `taught_spell_rows(...)`: the SkillLineAbility rows that put a taught spell on its class tab;
 - `strike_hit(...)`: a magic hit off a melee strike (stage W6), cast by `MysticEnchants::StrikeHit::Cast`;
 - `threat_row(...)`, `threat_window(...)`: more threat, for an enchant's own damage spell or for some of the player's
@@ -85,6 +86,30 @@ def self_aura(aura: int, amount: int, **more) -> Effect:
     DieSides 1). `more` goes to `Effect` (misc_value, trigger_spell, class masks, ...)."""
     return Effect(type=EffectType.APPLY_AURA, apply_aura=aura, base_points=amount - 1,
                   implicit_target_a=TARGET_UNIT_CASTER, **more)
+
+
+# Stat conversions (stage W8 WP1). Each aura reads its MiscValue from the row, and 0 silently converts nothing or the
+# wrong stat.
+AURA_HEALING_OF_STAT_PERCENT = 175          # MiscValue: the stat
+AURA_RANGED_AP_OF_STAT_PERCENT = 212        # MiscValue: the stat
+AURA_HEALING_OF_ATTACK_POWER_PERCENT = 238  # MiscValue: a school mask
+STAT_AGILITY = 1
+ALL_SCHOOLS = 127
+
+
+def healing_from_agility(pct: int) -> Effect:
+    """Healing power +`pct`% of Agility."""
+    return self_aura(AURA_HEALING_OF_STAT_PERCENT, pct, misc_value=STAT_AGILITY)
+
+
+def healing_from_attack_power(pct: int) -> Effect:
+    """Healing power +`pct`% of melee attack power."""
+    return self_aura(AURA_HEALING_OF_ATTACK_POWER_PERCENT, pct, misc_value=ALL_SCHOOLS)
+
+
+def ranged_ap_from_agility(pct: int) -> Effect:
+    """Ranged attack power +`pct`% of Agility."""
+    return self_aura(AURA_RANGED_AP_OF_STAT_PERCENT, pct, misc_value=STAT_AGILITY)
 
 
 def enchant_aura(spell_id: int, name: str, text: str, *, effects: list[Effect] | None = None,

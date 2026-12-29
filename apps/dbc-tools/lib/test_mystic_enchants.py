@@ -278,19 +278,32 @@ class MysticEnchantTableTest(unittest.TestCase):
         enchants = (dataclasses.replace(M.ENCHANTS[0], clauses=(
             M.Clause("a", M.all_of(100, M.any_of(200, 300)), aura=226201),
             M.Clause("b", M.all_of(M.OFFHAND_WEAPON, M.enchant_on(2), M.SHIELD)),
-            M.Clause("c"))),
+            M.Clause("c"), M.Clause("d", M.all_of(M.SPIRIT_FOCUS), aura=226204))),
                     dataclasses.replace(M.ENCHANTS[1], clauses=(M.Clause("a"),)))
         added = (M.taught_spell(1, 226202, kit.PRIEST, original=589), M.helper_spell(1, 226203, 8092))
         self.assertEqual(W.check(enchants, added=added), [])
         sql = W.render_sql(enchants, added=added)
         self.assertIn("(1, 1, 1, 0, 100),\n(1, 1, 2, 0, 200),\n(1, 1, 2, 0, 300),\n(1, 2, 1, 1, 0),\n(1, 2, 2, 2, 2),\n"
-                      "(1, 2, 3, 3, 0);", sql)
-        self.assertIn("(`enchant`, `clause`, `aura`) VALUES\n(1, 1, 226201);", sql)
+                      "(1, 2, 3, 3, 0),\n(1, 4, 1, 4, 222203);", sql)
+        self.assertIn("(`enchant`, `clause`, `aura`) VALUES\n(1, 1, 226201),\n(1, 4, 226204);", sql)
         self.assertIn("(1, 226202, 589, 1, 5),\n(1, 226203, 8092, 0, 0);", sql)
         lua = W.render_lua(enchants)
         self.assertIn('{ { 100 }, { 200, 300 } },', lua)
         self.assertIn('{ { "offhand" }, { "enchant:2" }, { "shield" } },', lua)
+        self.assertIn('{ { "focus:222203" } },', lua)
         self.assertIn("            {},\n", lua)
+
+    def test_the_focus_auras_are_the_servers(self):
+        header = (TOOL_ROOT.parents[1] / "src/server/game/Entities/Unit/HeroMechanics.h").read_text(encoding="utf-8")
+        for name, aura in zip(("STRENGTH", "AGILITY", "INTELLECT", "SPIRIT", "HYBRID"), M.FOCUS_AURAS, strict=True):
+            self.assertRegex(header, rf"SPELL_FOCUS_{name}\s+= {aura},")
+        self.assertEqual(M.SPIRIT_FOCUS, M.Requirement(M.KIND_FOCUS, 222203))
+
+    def test_a_stat_conversion_names_its_stat_or_schools(self):
+        # MiscValue 0 reads Strength (175, 212) or no school at all (238).
+        for effect, aura, misc in ((kit.healing_from_agility(50), 175, 1), (kit.ranged_ap_from_agility(10), 212, 1),
+                                   (kit.healing_from_attack_power(25), 238, 127)):
+            self.assertEqual((int(effect.apply_aura), effect.misc_value), (aura, misc))
 
     def test_empty_tables_have_no_insert(self):
         bare = dataclasses.replace(M.ENCHANTS[1], clauses=(M.Clause("a"),))
@@ -312,6 +325,10 @@ class MysticEnchantTableTest(unittest.TestCase):
         self.assertTrue(problems(requires=M.all_of(0)))                                 # no spell
         self.assertTrue(problems(requires=M.all_of(M.Requirement(M.KIND_SHIELD, 1))))   # takes no value
         self.assertTrue(problems(requires=M.all_of(M.Requirement(9, 1))))               # no such kind
+        self.assertEqual(problems(requires=M.all_of(M.SPIRIT_FOCUS), aura=226202), [])
+        self.assertEqual(problems(requires=M.all_of(M.SPIRIT_FOCUS, 686)), [])          # no aura: a script asks both
+        self.assertTrue(problems(requires=M.all_of(M.SPIRIT_FOCUS, 686), aura=226202))  # the aura asks the focus only
+        self.assertTrue(problems(requires=M.all_of(M.Requirement(M.KIND_FOCUS, 686))))  # not a focus
         self.assertTrue(problems(aura=M.ENCHANTS[1].aura))                              # an aura used twice
         self.assertTrue(problems(added=(M.taught_spell(1, 226202, 10),)))               # no class 10
         self.assertTrue(problems(added=(M.taught_spell(99, 226202, 5),)))               # no such enchant

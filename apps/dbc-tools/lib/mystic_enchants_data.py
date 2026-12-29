@@ -54,8 +54,9 @@ from lib.mystic_enchants_w8 import (
     cauterizing_flames, cryotherapist, dark_surgeon, dominant_word_shield, grove_ranger, holy_radiance, vampire_lord,
 )
 from lib.mystic_enchants_types import (  # noqa: F401 - re-exported
-    KINDS, KINDS_WITHOUT_VALUE, KIND_ENCHANT, KIND_OFFHAND, KIND_SHIELD, KIND_SPELL, OFFHAND_WEAPON, SHIELD,
-    AddedSpell, Clause, Enchant, Requirement, all_of, any_of, enchant_on, helper_spell, taught_spell,
+    FOCUS_AURAS, KINDS, KINDS_WITHOUT_VALUE, KIND_ENCHANT, KIND_FOCUS, KIND_OFFHAND, KIND_SHIELD, KIND_SPELL,
+    OFFHAND_WEAPON, SHIELD, SPIRIT_FOCUS, AddedSpell, Clause, Enchant, Requirement, all_of, any_of, enchant_on,
+    helper_spell, taught_spell,
 )
 
 # Spells (ids.yaml reservation mystic_enchants, 222220-222239; MysticEnchants.h MysticEnchantSpells).
