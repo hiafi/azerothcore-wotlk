@@ -139,8 +139,7 @@ namespace StratDathrohan
         {
             return baseMs;
         }
-        // Before each call: the cones (two at once, 25% / 50%, the Standard's ward) and the Inferno (the 31.25k
-        // Infernal).
+        // Before each call: the cones (two at once, 25% / 50%) and the Inferno (the 31.25k Infernal).
         virtual void TuneCarrion(DathrohanFight const& /*fight*/, CarrionSpec& /*spec*/) const { }
         virtual void TuneInferno(DathrohanFight const& /*fight*/, InfernoSpec& /*spec*/) const { }
         // BZ5's percent per hit (the hard mode's 3%).

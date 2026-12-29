@@ -531,6 +531,9 @@ namespace StratDathrohan
     // The hard mode's knobs on S7's stage 2 kit (DathrohanFight.h GrandLie::TuneCarrion / TuneInferno)
     // ----------------------------------------------------------------------------------------------------------------
 
+    // The Scarlet Standard's ring (S8's SPELL_GL_STANDARD): its holders are spared by the cones on every heroic.
+    inline constexpr std::uint32_t kCarrionWardAura = 206587;
+
     // One Carrion Swarm call: how many cones (the second and later ones start `secondDelayMs` apart, each at another
     // non-tank), their percents, and a ward aura that spares its holders (their cone eligibility: maxStacks 0; a
     // warded target's own hit is skipped too). The spells are S7's; S8 may pass its own.
@@ -550,6 +553,7 @@ namespace StratDathrohan
     {
         CarrionSpec spec;
         spec.cones = kCarrionCones(heroic);
+        spec.wardAura = heroic ? kCarrionWardAura : 0;
         return spec;
     }
 
