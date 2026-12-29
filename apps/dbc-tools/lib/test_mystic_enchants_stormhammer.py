@@ -26,7 +26,6 @@ SOURCE = TOOL_ROOT / "source" / "world" / "mystic_enchants_stormhammer.py"
 WARRIOR_CLASS = TOOL_ROOT / "source" / "classes" / "warrior"
 HEADER = CORE / "game" / "Entities" / "Player" / "EnchantStormhammer.h"
 SCRIPT = CORE / "scripts" / "Custom" / "custom_enchant_stormhammer.cpp"
-PLAYER = CORE / "game" / "Entities" / "Player" / "Player.cpp"
 FIRST, LAST = 227700, 227719
 FAMILY_SHAMAN = 11
 ATTR0_IS_ABILITY, ATTR2_DO_NOT_RESET_COMBAT_TIMERS = 0x10, 0x20000
@@ -65,7 +64,7 @@ class StormhammerTest(unittest.TestCase):
         self.assertLessEqual(max(self.spells), LAST)
         header = HEADER.read_text()
         for name, value in (("STORMHAMMER_AURA", P.SPELL_STORMHAMMER_AURA), ("CHARGED_AIR", P.SPELL_CHARGED_AIR),
-                            ("STORMHAMMER", P.SPELL_STORMHAMMER), ("CONCUSSION_BLOW", P.CONCUSSION_BLOW)):
+                            ("STORMHAMMER", P.SPELL_STORMHAMMER)):
             self.assertRegex(header, rf"SPELL_{name}\s+= {value},")
 
     def test_the_window(self):
@@ -97,6 +96,18 @@ class StormhammerTest(unittest.TestCase):
         self.assertGreater(self.raw(self.hammer, "Speed"), 0)
         self.assertTrue(self.raw(self.hammer, "AttributesEx2") & ATTR2_DO_NOT_RESET_COMBAT_TIMERS)
 
+    def test_the_hammers_cooldown_is_its_own(self):
+        # User ruling 2026-12-28: neither button starts, changes or resets the other's cooldown.
+        self.assertEqual((self.hammer["cooldown_ms"], self.hammer["category_cooldown_ms"]), (30000, 0))
+        for spell in (self.hammer, self.blow):
+            self.assertFalse(spell.get("category"), spell["id"])
+            self.assertFalse(self.raw(spell, "Category"), spell["id"])
+        for name in ("Player.cpp", "EnchantLavaSweep.cpp"):     # where a shared cooldown would be mirrored
+            self.assertNotIn("Stormhammer", (CORE / "game" / "Entities" / "Player" / name).read_text(), name)
+        for spell in self.spells.values():
+            for column in ("Description_Lang_enUS", "AuraDescription_Lang_enUS"):
+                self.assertNotRegex(self.raw(spell, column) or "", r"(?i)shares? its cooldown", spell["id"])
+
     def test_the_hammer_only_deals_damage(self):
         self.assertEqual(self.hammer["effect1"]["type"], SCHOOL_DAMAGE)
         self.assertIsNone(self.hammer.get("effect2"))
@@ -122,8 +133,6 @@ class StormhammerTest(unittest.TestCase):
                                  (P.THUNDER_CLAP, "spell_custom_stormhammer_thunder_clap"),
                                  (P.SPELL_STORMHAMMER, "spell_custom_stormhammer")})
         self.assertEqual(set(re.findall(r"RegisterSpellScript\((\w+)\);", SCRIPT.read_text())), {n for _, n in bound})
-        self.assertIn("MysticEnchants::Stormhammer::OnCooldownStarted(this, spellInfo, itemId, recTime + "
-                      "cooldownHasteDeltaMs);", PLAYER.read_text())
 
     def test_the_taught_spell(self):
         (added,) = P.ADDED_SPELLS
@@ -139,7 +148,7 @@ class StormhammerTest(unittest.TestCase):
         self.assertEqual(window.requires, T.all_of(
             P.THUNDER_CLAP, T.any_of(P.LIGHTNING_BOLT, P.CHAIN_LIGHTNING, P.STORMSTRIKE)))
         self.assertEqual(hammer.requires, T.all_of(P.CONCUSSION_BLOW))
-        for part in ("Counts as Concussion Blow", "shares its cooldown", "melee weapon", "does not stun"):
+        for part in ("Counts as Concussion Blow", "its own cooldown", "melee weapon", "does not stun"):
             self.assertIn(part, hammer.text)
 
     def test_lints(self):

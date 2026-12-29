@@ -11,8 +11,8 @@ MAPPING.md` section 4, Stormhammer (Protection Warrior x shaman lightning)). Ids
   spell_custom_stormhammer_thunder_clap, a second script on Thunder Clap 6343; the Thunderstruck echo 200065 is another
   spell and gives none.
 - 227702 Stormhammer (taught, warrior tab Protection, counts as Concussion Blow 12809): Concussion Blow's family, both
-  class bits (its talents reach it, the GCD haste aura 201560 too), rage cost, cooldown, weapon need and strike frame,
-  thrown 30 yd as Nature damage. MAGIC class: it uses spell hit and is never dodged, parried or blocked; IS_ABILITY
+  class bits (its talents reach it, the GCD haste aura 201560 too), rage cost, weapon need and strike frame, thrown
+  30 yd as Nature damage. Its 30 sec cooldown is its own: no category, and neither button touches the other's. MAGIC class: it uses spell hit and is never dodged, parried or blocked; IS_ABILITY
   keeps the core from hasting its GCD a second time and reflection and grounding off it. No stun, so Concussion Blow's
   script (only the Concussed fallback for a target immune to the stun) is not bound. Its look is Thorim's Stormhammer
   37489: a hammer missile with lightning on the hands and the target.
@@ -52,12 +52,12 @@ stormhammer_227702 = spell(
     spell_icon_id=P.ICON_HAMMER,
     notes='Classless enchants W7, Stormhammer: taught while the enchant is on; cast only while clause 2 is usable '
           '(spell_custom_stormhammer). Concussion Blow 12809\'s family, class bits, cost, GCD, weapon need and '
-          'cooldown length, without the stun; 60% attack power plus 15% spell power as Nature [start], 30 yd. Shares '
-          'Concussion Blow\'s cooldown through the core, no category. spell_threat x2 [start].',
+          'cooldown length, without the stun; 60% attack power plus 15% spell power as Nature [start], 30 yd. Its '
+          'cooldown is its own, no category (user ruling 2026-12-28). spell_threat x2 [start].',
     raw_overrides=kit_raw(
         'Throws a hammer of lightning at the enemy, dealing {pot1} Nature damage (based on attack power and spell '
-        'power) and causing a high amount of threat. Needs a melee weapon. Shares its cooldown with Concussion '
-        'Blow.\n\nCounts as Concussion Blow.',
+        'power) and causing a high amount of threat. Needs a melee weapon.\n\nCounts as '
+        'Concussion Blow but has its own cooldown.',
         instant=True, AttributesEx=ATTR1_CONCUSSION_BLOW, AttributesEx2=ATTR2_DO_NOT_RESET_COMBAT_TIMERS,
         AttributesEx3=ATTR3_REQUIRES_MAIN_HAND, BaseLevel=P.SPELL_LEVEL, DefenseType=kit.DEFENSE_MAGIC,
         EquippedItemClass=ITEM_CLASS_WEAPON, EquippedItemSubclass=ANY_MELEE_WEAPON, FacingCasterFlags=1,
@@ -85,7 +85,7 @@ stormhammer_227700 = kit.enchant_aura(
     P.SPELL_STORMHAMMER_AURA, 'Stormhammer',
     f'Thunder Clap damage makes your Lightning Bolt, Chain Lightning and Stormstrike cause ${P.SPELL_CHARGED_AIR}s1% '
     f'more threat for ${P.SPELL_CHARGED_AIR}d. Teaches you Stormhammer: a thrown hammer for '
-    f'{pot_text(stormhammer_227702)} Nature damage and high threat. Counts as Concussion Blow and shares its cooldown.',
+    f'{pot_text(stormhammer_227702)} Nature damage and high threat. Counts as Concussion Blow.',
     icon=P.ICON, school=School.NATURE,
     notes='Classless enchants W7, Stormhammer: the slotted enchant aura (hidden, never saved).',
 )

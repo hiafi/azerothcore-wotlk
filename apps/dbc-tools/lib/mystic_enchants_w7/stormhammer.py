@@ -14,7 +14,7 @@ from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of, any_o
 ENCHANT_STORMHAMMER = 75
 SPELL_STORMHAMMER_AURA = 227700
 SPELL_CHARGED_AIR = 227701          # the window: more threat from the lightning spells
-SPELL_STORMHAMMER = 227702          # taught: counts as Concussion Blow, shares its cooldown
+SPELL_STORMHAMMER = 227702          # taught: counts as Concussion Blow, with its own cooldown
 ITEM_SCROLL_STORMHAMMER = 79288
 
 # The player spells the enchant names (first ranks).
@@ -35,7 +35,7 @@ HAMMER_SP_POTENCY = 15.0
 HAMMER_THREAT = 2.0                 # [start] its spell_threat multiplier
 HAMMER_RAGE = 15
 HAMMER_RANGE_YARDS = 30.0
-COOLDOWN_MS = 30000                 # Concussion Blow's
+COOLDOWN_MS = 30000                 # its own, never linked to Concussion Blow's (user ruling 2026-12-28)
 SPELL_LEVEL = 30                    # Concussion Blow's
 
 ICON, TEXTURE = 25, 'Interface\\Icons\\Ability_ThunderBolt'
@@ -49,7 +49,7 @@ WINDOW_TEXT = (
 HAMMER_TEXT = (
     f'Teaches you Stormhammer: throw a hammer of lightning up to {HAMMER_RANGE_YARDS:g} yards for {HAMMER_RAGE} rage, '
     'dealing Nature damage based on your attack power and spell power and causing high threat. It does not stun. Needs '
-    'a melee weapon. Counts as Concussion Blow and shares its cooldown.'
+    'a melee weapon. Counts as Concussion Blow but has its own cooldown.'
 )
 
 # The key ability goes first in `all_of`. Each clause works alone.

@@ -16,8 +16,7 @@
  */
 
 // Custom: classless enchants W7, Stormhammer: the scripts (EnchantStormhammer.h). Every effect is gated by
-// MysticEnchants::IsClauseActive. The shared cooldown is MysticEnchants::Stormhammer::OnCooldownStarted
-// (Player::ApplyCustomCooldownRules).
+// MysticEnchants::IsClauseActive.
 
 #include "EnchantStormhammer.h"
 #include "ScriptMgr.h"
