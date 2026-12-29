@@ -119,6 +119,13 @@ void AddSC_custom_enchant_stormhammer();
 void AddSC_custom_enchant_crimson_champion();
 void AddSC_custom_enchant_corrupted_bear_form();
 void AddSC_custom_enchant_carnage_incarnate();
+void AddSC_custom_enchant_cauterizing_flames();
+void AddSC_custom_enchant_cryotherapist();
+void AddSC_custom_enchant_vampire_lord();
+void AddSC_custom_enchant_grove_ranger();
+void AddSC_custom_enchant_dark_surgeon();
+void AddSC_custom_enchant_holy_radiance();
+void AddSC_custom_enchant_dominant_word_shield();
 void AddSC_custom_enchant_pet_specials();
 void AddSC_custom_enchant_trap_damage();
 
@@ -228,6 +235,13 @@ void AddCustomScripts()
     AddSC_custom_enchant_crimson_champion();
     AddSC_custom_enchant_corrupted_bear_form();
     AddSC_custom_enchant_carnage_incarnate();
+    AddSC_custom_enchant_cauterizing_flames();
+    AddSC_custom_enchant_cryotherapist();
+    AddSC_custom_enchant_vampire_lord();
+    AddSC_custom_enchant_grove_ranger();
+    AddSC_custom_enchant_dark_surgeon();
+    AddSC_custom_enchant_holy_radiance();
+    AddSC_custom_enchant_dominant_word_shield();
     AddSC_custom_enchant_pet_specials();
     AddSC_custom_enchant_trap_damage();
 }

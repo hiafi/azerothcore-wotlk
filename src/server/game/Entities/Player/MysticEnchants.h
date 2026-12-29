@@ -158,6 +158,15 @@ namespace MysticEnchants
         ENCHANT_CRIMSON_CHAMPION        = 76,
         ENCHANT_CORRUPTED_BEAR_FORM     = 77,
         ENCHANT_CARNAGE_INCARNATE       = 78,
+        // Classless enchants W8 (apps/dbc-tools/lib/mystic_enchants_w8/): the tank and healer wave's batch 2, five healers
+        // by damage, then the two priest epics
+        ENCHANT_CAUTERIZING_FLAMES      = 79,
+        ENCHANT_CRYOTHERAPIST           = 80,
+        ENCHANT_VAMPIRE_LORD            = 81,
+        ENCHANT_GROVE_RANGER            = 82,
+        ENCHANT_DARK_SURGEON            = 83,
+        ENCHANT_HOLY_RADIANCE           = 84,
+        ENCHANT_DOMINANT_WORD_SHIELD    = 85,
     };
 
     // The Evoker's clauses (1-based, the order of the definitions and of the mask bits).
