@@ -1,6 +1,7 @@
 """
 Classless enchants W7 WP1, the bear gate: `mystic_enchants_kit.bear_gate` (the C++ side is
-`src/server/game/Entities/Player/EnchantBearGate.h`; the bindings on the two forms are in `lib/test_mystic_enchants.py`).
+`src/server/game/Entities/Player/EnchantBearGate.h`; the bindings on the two forms are in
+`lib/test_mystic_enchants.py`).
 """
 
 from __future__ import annotations

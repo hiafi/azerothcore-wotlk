@@ -163,8 +163,8 @@ def threat_row(damage, pct_mod: float) -> dict:
     sla_row_id(damage.id)   # raises outside the enchant blocks
     raw = damage.raw_overrides or {}
     if raw.get('AttributesEx', 0) & ATTR1_NO_THREAT or raw.get('AttributesEx3', 0) & ATTR3_SUPPRESS_TARGET_PROCS:
-        raise ValueError(f'threat_row({damage.id}): the spell makes no threat (AttributesEx 0x400), or none on a target '
-                         'not yet in combat (AttributesEx3 0x20000)')
+        raise ValueError(f'threat_row({damage.id}): the spell makes no threat (AttributesEx 0x400), or none on a '
+                         'target not yet in combat (AttributesEx3 0x20000)')
     return spell_threat(damage, flat_mod=0, pct_mod=pct_mod)
 
 
