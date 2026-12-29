@@ -4,16 +4,18 @@ Shared spell pieces of the classless enchants (`source/world/mystic_enchants*.py
 - `enchant_aura(...)`: the hidden aura of a slotted enchant, and of a clause (`Clause.aura`);
 - `self_aura(...)`: one APPLY_AURA effect on the caster;
 - `taught_spell_rows(...)`: the SkillLineAbility rows that put a taught spell on its class tab;
-- `strike_hit(...)`: a magic hit off a melee strike (stage W6), cast by `MysticEnchants::StrikeHit::Cast`.
+- `strike_hit(...)`: a magic hit off a melee strike (stage W6), cast by `MysticEnchants::StrikeHit::Cast`;
+- `threat_row(...)`, `threat_window(...)`: more threat, for an enchant's own damage spell or for some of the player's
+  spells while a buff is on (stage W7).
 """
 
 from __future__ import annotations
 
 from lib import hero_abilities
 from lib import mystic_enchants_types as T
-from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School
+from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School, SpellModOp, model
 from lib.dsl.dungeon_kit import kit_raw
-from lib.dsl.registry import custom_attr, scripted_by, skill_line_ability, spell
+from lib.dsl.registry import custom_attr, scripted_by, skill_line_ability, spell, spell_threat
 
 TARGET_UNIT_CASTER = 1
 DURATION_INFINITE = 21
@@ -24,6 +26,7 @@ ATTR0_NO_AURA_CANCEL = 0x80000000
 ATTR1_NO_THREAT = 0x400
 ATTR2_ALLOW_DEAD_TARGET = 0x1
 ATTR3_SUPPRESS_CASTER_PROCS = 0x00010000
+ATTR3_SUPPRESS_TARGET_PROCS = 0x00020000
 ATTR3_ALLOW_AURA_WHILE_DEAD = 0x100000
 ATTR4_ALLOW_ENTERING_ARENA = 0x200000
 ATTR0_CU_AURA_CANNOT_BE_SAVED = 0x01000000
@@ -130,3 +133,48 @@ def strike_hit(spell_id: int, name: str, school: School, ap_potency: float, *, s
     )
     scripted_by(helper, STRIKE_HIT_SCRIPT)
     return helper
+
+
+def threat_row(damage, pct_mod: float) -> dict:
+    """Multiplies the threat of `damage`, a damage spell the enchant declares, by `pct_mod` (one `spell_threat` row;
+    2.0: twice its damage). It multiplies with a `threat_window` and with the player's stance or form. The row's flat
+    threat is 0: with a row, the engine's own small flat threat (the spell's level) is gone.
+
+    Only a spell declared in the enchant blocks: a row on a stock spell would change it for every player. ValueError
+    for a spell that can make no threat at all."""
+    if not isinstance(damage, model.Spell):
+        raise ValueError(f'threat_row({damage!r}): pass the declared spell, never a stock id')
+    sla_row_id(damage.id)   # raises outside the enchant blocks
+    raw = damage.raw_overrides or {}
+    if raw.get('AttributesEx', 0) & ATTR1_NO_THREAT or raw.get('AttributesEx3', 0) & ATTR3_SUPPRESS_TARGET_PROCS:
+        raise ValueError(f'threat_row({damage.id}): the spell makes no threat (AttributesEx 0x400), or none on a target '
+                         'not yet in combat (AttributesEx3 0x20000)')
+    return spell_threat(damage, flat_mod=0, pct_mod=pct_mod)
+
+
+def threat_window(spell_id: int, name: str, pct: int, *, family: int, masks: tuple[int, int, int], duration_ms: int,
+                  text: str, aura_text: str | None = None, icon: int = ICON_PLACEHOLDER,
+                  school: School = School.NORMAL, notes: str = '', **raw):
+    """A visible self buff: +`pct`% threat from the player's spells of `family` with any of the `masks` bits (the three
+    SpellClassMask dwords), for `duration_ms`. Cast it triggered from the enchant's script. Two of them on one spell
+    add up; the result multiplies with a `spell_threat` row and the stance or form.
+
+    The threat is read when the damage lands, so a bolt in the air counts if it lands inside the window. For "your next
+    X" no ProcCharges (ValueError): a cast that hits nothing would keep the charge and a missile would lose it at
+    launch. Read the buff in the SpellScript's BeforeCast and remove it in AfterCast, which for an instant spell without
+    a missile runs after every target was hit. Never saved."""
+    if not family or not any(masks):
+        raise ValueError(f'threat_window({spell_id}): needs a spell family and a mask, or it matches the wrong spells')
+    if raw.get('ProcCharges'):
+        raise ValueError(f'threat_window({spell_id}): no ProcCharges, remove the buff in AfterCast')
+    columns = dict(AttributesEx=ATTR1_NO_THREAT, AttributesEx3=ATTR3_SUPPRESS_CASTER_PROCS, SpellClassSet=family,
+                   **{f'EffectSpellClassMaskA_{n}': mask for n, mask in enumerate(masks, start=1) if mask})
+    window = spell(
+        id=spell_id, name=name, school=school, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0,
+        mana_cost_pct=0, range_yards=RANGE_SELF, duration_ms=duration_ms,
+        effects=[self_aura(AuraType.ADD_PCT_MODIFIER, pct, misc_value=int(SpellModOp.THREAT))], spell_icon_id=icon,
+        notes=notes, raw_overrides=kit_raw(text, text if aura_text is None else aura_text, instant=True,
+                                           **{**columns, **raw}),
+    )
+    custom_attr(window, ATTR0_CU_AURA_CANNOT_BE_SAVED)
+    return window
