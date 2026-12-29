@@ -61,23 +61,26 @@ namespace MysticEnchants::AllyHeal
         float range;
         uint32 healSpellId;
         bool withCaster;
+        Without without;
 
         bool operator()(Unit* unit) const
         {
             return NeedsHealing(unit->GetHealth(), unit->GetMaxHealth()) && unit->IsAlive() &&
                 (withCaster || unit != caster) && center->IsWithinDistInMap(unit, range) &&
+                StaysIn(unit == without.unit, without.aura != 0,
+                    without.aura && unit->HasAura(without.aura, caster->GetGUID())) &&
                 CanHeal(caster, unit, healSpellId);
         }
     };
 
     std::vector<Unit*> Pick(Unit* caster, WorldObject const* center, float range, uint32 count, uint32 healSpellId,
-        bool withCaster)
+        bool withCaster, Without const& without)
     {
         std::vector<Unit*> allies;
         if (!caster || !caster->IsAlive() || !center || !count || !caster->IsInMap(center))
             return allies;
 
-        InjuredAllyCheck check{ caster, center, range, healSpellId, withCaster };
+        InjuredAllyCheck check{ caster, center, range, healSpellId, withCaster, without };
         Acore::UnitListSearcher<InjuredAllyCheck> searcher(caster, allies, check);
         Cell::VisitObjects(center, searcher, range);
         KeepMostInjured(allies, count, [](Unit const* ally) { return ally->GetHealthPct(); });
