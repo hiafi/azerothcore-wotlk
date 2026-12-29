@@ -22,8 +22,8 @@
 // an enchant or of one of its clauses gets the block proc row and the script spell_custom_enchant_block_hook with
 // mystic_enchants_kit.block_hook (apps/dbc-tools), and the enchant registers a Listener for that aura from its AddSC_
 // function. Blocks are taken melee and ranged swings and abilities, partly or fully blocked (HitMask 0x40), at most
-// once per the row's cooldown (1 s). The cooldown belongs to the aura, so two listeners on two auras do not share it, and a
-// block while the listener's clause is off does not start it.
+// once per the row's cooldown (1 s). The cooldown belongs to the aura, so two listeners on two auras do not share it, and
+// a block while the listener's clause is off does not start it.
 
 #include "Define.h"
 
