@@ -18,6 +18,7 @@
 // Custom: classless enchants W7, Carnage Incarnate - pins the pure rules (EnchantCarnageIncarnate.h). No Player or
 // world is needed.
 
+#include "EnchantBearGate.h"
 #include "EnchantCarnageIncarnate.h"
 #include "MysticEnchants.h"
 #include "gtest/gtest.h"
@@ -30,5 +31,33 @@ TEST(EnchantCarnageIncarnateTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(CarnageIncarnate::SPELL_CARNAGE_INCARNATE_AURA,
               227700u + 20u * (ENCHANT_CARNAGE_INCARNATE - ENCHANT_STORMHAMMER));
+}
+
+TEST(EnchantCarnageIncarnateTest, ASwipeDrawsOneBloodPerEnemyUpToTheCap)
+{
+    using CarnageIncarnate::BloodGain;
+    using CarnageIncarnate::GainBlood;
+
+    EXPECT_EQ(GainBlood(0, 0), (BloodGain{ 0, false }));
+    EXPECT_EQ(GainBlood(0, 1), (BloodGain{ 1, false }));
+    EXPECT_EQ(GainBlood(4, 5), (BloodGain{ 9, false }));
+    EXPECT_EQ(GainBlood(10, 1), (BloodGain{ 11, false }));
+}
+
+TEST(EnchantCarnageIncarnateTest, TheTwelfthBloodSpendsThemAll)
+{
+    using CarnageIncarnate::BloodGain;
+    using CarnageIncarnate::GainBlood;
+
+    EXPECT_EQ(GainBlood(11, 1), (BloodGain{ 0, true }));
+    EXPECT_EQ(GainBlood(10, 5), (BloodGain{ 0, true }));       // the rest is lost
+    EXPECT_EQ(GainBlood(0, 12), (BloodGain{ 0, true }));
+    EXPECT_EQ(GainBlood(3, 4000000000u), (BloodGain{ 0, true }));   // no overflow
+}
+
+TEST(EnchantCarnageIncarnateTest, BestialFuryIsNotTheTankBear)
+{
+    EXPECT_TRUE(BearGate::IsTankBear(FORM_DIREBEAR));
+    EXPECT_FALSE(BearGate::IsTankBear(FORM_BEAR));
 }
 }
