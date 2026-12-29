@@ -18,25 +18,14 @@
 // Custom: classless enchants W7, the shared self-heal: the world side (EnchantSelfHeal.h).
 
 #include "EnchantSelfHeal.h"
+#include "EnchantAllyHeal.h"
 #include "Player.h"
-#include "SpellInfo.h"
-#include "SpellMgr.h"
-#include "ThreatManager.h"
 
 namespace MysticEnchants::SelfHeal
 {
     int32 Heal(Player* player, uint32 healSpellId, uint32 amount)
     {
-        SpellInfo const* healSpell = sSpellMgr->GetSpellInfo(healSpellId);
-        if (!player || !player->IsAlive() || !healSpell || !amount)
-            return 0;
-
-        uint32 const heal = player->SpellHealingBonusTaken(player, healSpell, amount, HEAL);
-        HealInfo healInfo(player, player, heal, healSpell, healSpell->GetSchoolMask());
-        int32 const gain = player->HealBySpell(healInfo);
-        // HealBySpell adds no threat by itself.
-        player->GetThreatMgr().ForwardThreatForAssistingMe(player, float(gain) * THREAT_PER_HEAL, healSpell);
-        return gain;
+        return AllyHeal::Heal(player, player, healSpellId, amount);
     }
 
     int32 HealFromDamage(Player* player, uint32 healSpellId, uint32 damage, int32 pct)

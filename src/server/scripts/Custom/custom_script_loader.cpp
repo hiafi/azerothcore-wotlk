@@ -113,6 +113,7 @@ void AddSC_custom_enchant_lava_sweep();
 void AddSC_custom_enchant_stormborn();
 void AddSC_custom_enchant_molten_earth();
 void AddSC_custom_enchant_ret_enh();
+void AddSC_custom_enchant_ally_heal();
 void AddSC_custom_enchant_bear_gate();
 void AddSC_custom_enchant_block_hook();
 void AddSC_custom_enchant_stormhammer();
@@ -229,6 +230,7 @@ void AddCustomScripts()
     AddSC_custom_enchant_stormborn();
     AddSC_custom_enchant_molten_earth();
     AddSC_custom_enchant_ret_enh();
+    AddSC_custom_enchant_ally_heal();
     AddSC_custom_enchant_bear_gate();
     AddSC_custom_enchant_block_hook();
     AddSC_custom_enchant_stormhammer();

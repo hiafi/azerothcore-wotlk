@@ -30,9 +30,6 @@ class Player;
 
 namespace MysticEnchants::SelfHeal
 {
-    // Half the effective heal is threat, as for every heal.
-    constexpr float THREAT_PER_HEAL = 0.5f;
-
     // Pure: `pct` percent of `base` (damage or maximum health), rounded down. Zero or a negative percent: none.
     constexpr uint32 ShareOf(uint32 base, int32 pct)
     {
