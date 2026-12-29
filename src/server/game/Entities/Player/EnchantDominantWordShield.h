@@ -25,14 +25,57 @@
 // unit tested without the world (src/test/server/game/Entities/EnchantDominantWordShieldTest.cpp).
 
 #include "Define.h"
+#include <algorithm>
+
+class Player;
+class Unit;
 
 namespace MysticEnchants::DominantWordShield
 {
+    // The clauses (1-based, the order of the definitions).
+    enum Clauses : uint8
+    {
+        CLAUSE_SHIELD   = 1,    // the large, short shield on a hurt target, and its shorter cooldown
+        CLAUSE_RAPTURE  = 2,    // Rapture restores more mana
+    };
+
     // apps/dbc-tools/lib/mystic_enchants_w8/dominant_word_shield.py
     enum Spells : uint32
     {
+        // EFFECT_0 = the absorb, EFFECT_1 = the health the target must be below, EFFECT_2 = Rapture's mana, percents
         SPELL_DOMINANT_WORD_SHIELD_AURA = 227900,
+        SPELL_POWER_WORD_SHIELD         = 17,   // not Greater Power Word: Shield 200155, which shares its script
     };
+
+    constexpr int32 SHIELD_DURATION_MS = 5000;
+    constexpr uint32 COOLDOWN_CUT_MS = 1000;
+
+    // ---- pure rules ----
+
+    // `pct` percent of `amount`, rounded down. Nothing below 100: the enchant only ever adds.
+    constexpr int32 Raised(int32 amount, int32 pct)
+    {
+        return amount > 0 && pct > 100 ? int32(std::min<int64>(int64(amount) * pct / 100, 0x7FFFFFFF)) : amount;
+    }
+
+    constexpr bool IsShieldSpell(uint32 spellId)
+    {
+        return spellId == SPELL_POWER_WORD_SHIELD;
+    }
+
+    // ---- the world side (EnchantDominantWordShield.cpp) ----
+
+    // Whether the shield `spellId` that `caster` puts on `target` now is the large one.
+    bool Applies(Unit const* caster, Unit const* target, uint32 spellId);
+
+    // spell_priest.cpp: the absorb of that shield, `amount` itself when it is not the large one.
+    int32 Absorb(Unit const* caster, Unit const* target, uint32 spellId, int32 amount);
+
+    // spell_priest.cpp: the mana Rapture gives, to the priest or to the shielded target.
+    int32 RaptureMana(Unit const* caster, int32 mana);
+
+    // A cast of the large shield takes COOLDOWN_CUT_MS off the cooldown it just started.
+    void CutCooldown(Player* priest);
 }
 
 #endif
