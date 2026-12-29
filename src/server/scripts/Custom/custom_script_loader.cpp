@@ -127,6 +127,14 @@ void AddSC_custom_enchant_grove_ranger();
 void AddSC_custom_enchant_dark_surgeon();
 void AddSC_custom_enchant_holy_radiance();
 void AddSC_custom_enchant_dominant_word_shield();
+void AddSC_custom_enchant_oracle_of_the_eclipse();
+void AddSC_custom_enchant_disciple_of_the_tides();
+void AddSC_custom_enchant_seed_of_life();
+void AddSC_custom_enchant_overflow();
+void AddSC_custom_enchant_low_tide();
+void AddSC_custom_enchant_blooming_growth();
+void AddSC_custom_enchant_mending_tide();
+void AddSC_custom_enchant_tidecaller();
 void AddSC_custom_enchant_pet_specials();
 void AddSC_custom_enchant_trap_damage();
 
@@ -244,6 +252,14 @@ void AddCustomScripts()
     AddSC_custom_enchant_dark_surgeon();
     AddSC_custom_enchant_holy_radiance();
     AddSC_custom_enchant_dominant_word_shield();
+    AddSC_custom_enchant_oracle_of_the_eclipse();
+    AddSC_custom_enchant_disciple_of_the_tides();
+    AddSC_custom_enchant_seed_of_life();
+    AddSC_custom_enchant_overflow();
+    AddSC_custom_enchant_low_tide();
+    AddSC_custom_enchant_blooming_growth();
+    AddSC_custom_enchant_mending_tide();
+    AddSC_custom_enchant_tidecaller();
     AddSC_custom_enchant_pet_specials();
     AddSC_custom_enchant_trap_damage();
 }

@@ -167,6 +167,16 @@ namespace MysticEnchants
         ENCHANT_DARK_SURGEON            = 83,
         ENCHANT_HOLY_RADIANCE           = 84,
         ENCHANT_DOMINANT_WORD_SHIELD    = 85,
+        // Classless enchants W9 (apps/dbc-tools/lib/mystic_enchants_w9/): the tank and healer wave's batch 3, four
+        // Nature healer engines, then four epics
+        ENCHANT_ORACLE_OF_THE_ECLIPSE   = 86,
+        ENCHANT_DISCIPLE_OF_THE_TIDES   = 87,
+        ENCHANT_SEED_OF_LIFE            = 88,
+        ENCHANT_OVERFLOW                = 89,
+        ENCHANT_LOW_TIDE                = 90,
+        ENCHANT_BLOOMING_GROWTH         = 91,
+        ENCHANT_MENDING_TIDE            = 92,
+        ENCHANT_TIDECALLER              = 93,
     };
 
     // The Evoker's clauses (1-based, the order of the definitions and of the mask bits).

@@ -915,13 +915,15 @@ reservations:
   # Classless enchants, the tank and healer wave (stage W7 on), directly after mystic_enchants_2's spells (whose
   # 227550-227699 stay with the melee wave's amplifiers): 227700-228079 the wave's 19 enchants, 20 each, the first the
   # enchant's aura (stage W7, the four tank engines, enchants 75-78 at 227700-227779, scrolls 79288-79291;
-  # stage W8, five healers by damage and two priest epics, enchants 79-85 at 227780-227919, scrolls 79292-79298);
+  # stage W8, five healers by damage and two priest epics, enchants 79-85 at 227780-227919, scrolls 79292-79298;
+  # stage W9, four Nature healer engines and four epics, enchants 86-93 at 227920-228079, scrolls 79299-79306);
   # 228080-228099 the wave's shared rows; 228100-228199 the wave's amplifiers. SkillLineAbility: the same formula,
   # 33000 + 2 x (spell - 226200), so 36000-36999. The scrolls (79200-79499) and spell groups (1320-1339) stay declared
   # in mystic_enchants_2 above. Checked free 2026-12-28: live spell_dbc has nothing at 227550-239999 (it tops out at
   # 227530 there), no spell_proc or spell_script_names row at 227550-228999, no skilllineability_dbc row at
   # 36000-36999, no item_template or item_dbc row at 79273-79499, nothing declared there on any branch.
   # Checked again for W8 after the W7 deploy, 2026-12-28: free from 227780 on.
+  # And for W9 after the W8 deploy, 2026-12-29: free from 227920 on (scrolls from 79299).
   mystic_enchants_3:
     spell: {start: 227700, end: 228199}
     skilllineability: {start: 36000, end: 36999}
