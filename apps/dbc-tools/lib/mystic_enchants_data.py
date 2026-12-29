@@ -4,8 +4,8 @@ rulings 180B-197A, open decisions 198-207 built as option A) and the classless e
 (`.agents/plans/classless-fusions/`). Evoker is declared here, each P1 pilot in its own file under
 `lib/mystic_enchants_p1/` (stage W1: `lib/mystic_enchants_w1/`, stage W2: `lib/mystic_enchants_w2/`, stage W3:
 `lib/mystic_enchants_w3/`, stage W4: `lib/mystic_enchants_w4/`, stage W5: `lib/mystic_enchants_w5/`, stage W6:
-`lib/mystic_enchants_w6/`, stage W7: `lib/mystic_enchants_w7/`, stage W8: `lib/mystic_enchants_w8/`), and `ENCHANTS` /
-`ADDED_SPELLS` below hold them all.
+`lib/mystic_enchants_w6/`, stage W7: `lib/mystic_enchants_w7/`, stage W8: `lib/mystic_enchants_w8/`, stage W9:
+`lib/mystic_enchants_w9/`), and `ENCHANTS` / `ADDED_SPELLS` below hold them all.
 Pure data, the one table every copy comes from:
 
 - `source/world/mystic_enchants.py` and `source/world/mystic_enchants_<pilot>.py` declare the spells;
@@ -52,6 +52,10 @@ from lib.mystic_enchants_w6 import (
 from lib.mystic_enchants_w7 import carnage_incarnate, corrupted_bear_form, crimson_champion, stormhammer
 from lib.mystic_enchants_w8 import (
     cauterizing_flames, cryotherapist, dark_surgeon, dominant_word_shield, grove_ranger, holy_radiance, vampire_lord,
+)
+from lib.mystic_enchants_w9 import (
+    blooming_growth, disciple_of_the_tides, low_tide, mending_tide, oracle_of_the_eclipse, overflow, seed_of_life,
+    tidecaller,
 )
 from lib.mystic_enchants_types import (  # noqa: F401 - re-exported
     FOCUS_AURAS, KINDS, KINDS_WITHOUT_VALUE, KIND_ENCHANT, KIND_FOCUS, KIND_OFFHAND, KIND_SHIELD, KIND_SPELL,
@@ -151,9 +155,15 @@ W8_ENCHANTS = (
     cauterizing_flames, cryotherapist, vampire_lord, grove_ranger, dark_surgeon,
     holy_radiance, dominant_word_shield,
 )
+# Stage W9, in enchant id order: the tank and healer wave's batch 3, four Nature healer engines (86-89), then four epics
+# (90-93).
+W9_ENCHANTS = (
+    oracle_of_the_eclipse, disciple_of_the_tides, seed_of_life, overflow,
+    low_tide, blooming_growth, mending_tide, tidecaller,
+)
 PILOTS = (
     P1_PILOTS + W1_ENCHANTS + W2_ENCHANTS + W3_ENCHANTS + W4_ENCHANTS + W5_ENCHANTS + W6_ENCHANTS + W7_ENCHANTS +
-    W8_ENCHANTS
+    W8_ENCHANTS + W9_ENCHANTS
 )
 
 ENCHANTS: tuple[Enchant, ...] = EVOKER_ENCHANTS + tuple(e for pilot in PILOTS for e in pilot.ENCHANTS)

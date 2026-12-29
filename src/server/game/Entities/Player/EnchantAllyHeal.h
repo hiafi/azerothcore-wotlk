@@ -91,6 +91,19 @@ namespace MysticEnchants::AllyHeal
         return ticks > 0 ? int32(std::min<uint64>(pays / uint64(ticks), 0x7FFFFFFF)) : 0;
     }
 
+    // Whom Pick leaves out besides those it never heals (stage W9). The default leaves out nobody.
+    struct Without
+    {
+        Unit const* unit = nullptr;     // "another ally": this one is not picked
+        uint32 aura = 0;                // not one that has this aura of the caster's (another caster's does not count)
+    };
+
+    // Whether a unit stays in: it is not the one left out, and lacks the aura if one is asked for.
+    constexpr bool StaysIn(bool isLeftOut, bool asksForAura, bool hasAura)
+    {
+        return !isLeftOut && !(asksForAura && hasAura);
+    }
+
     // ---- the world side (EnchantAllyHeal.cpp) ----
 
     // The extra percent of the heal `ally` takes, for a buff the enchant put on it. Read once per heal and ally.
@@ -118,8 +131,9 @@ namespace MysticEnchants::AllyHeal
 
     // The at most `count` most injured units CanHeal accepts within `range` of `center` (the enemy or the caster),
     // lowest health percent first. Hurt and alive only, the whole raid, no line of sight. Empty for a dead caster.
+    // `without` leaves out one unit, or those with an aura of the caster's.
     std::vector<Unit*> Pick(Unit* caster, WorldObject const* center, float range, uint32 count, uint32 healSpellId,
-        bool withCaster = true);
+        bool withCaster = true, Without const& without = {});
 
     // Heals `ally` for `amount` at once under the hidden row `healSpellId`, after healing-taken modifiers and heal
     // absorbs. Returns the health gained; 0 for a dead unit, a missing row or no amount.

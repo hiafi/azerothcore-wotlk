@@ -459,9 +459,14 @@ namespace Druid
     void OnCoreHotApplied(Unit* target, Aura* aura);
     void ClearCoreHotApplication(Unit* target, Aura* aura);
 
+    // Whether `target` has a heal over time of `caster`'s that Bloom accepts: Rejuvenation or Germination, or a Seed of
+    // Life while the enchant's Bloom clause is active (classless enchants W9). Asked for Bloom's own target
+    // (`spell_dru_bloom`'s CheckCast) and for each jump.
+    bool IsBloomCarrier(Unit const* caster, Unit const* target);
+
     // Bloom's breadth-first jump scheduler (RESTO §6). Call site: `spell_dru_bloom`'s AfterHit.
     // Schedules 0.3 s-spaced waves via `caster->m_Events`, each wave healing up to 3 new targets
-    // (20 yd, LoS, carrying the caster's Rejuvenation/Germination, lowest HP% first) per unit in the
+    // (20 yd, LoS, `IsBloomCarrier`, lowest HP% first) per unit in the
     // previous wave, until no new targets remain; each target is visited at most once.
     void StartBloomJumps(Unit* caster, Unit* primary);
 

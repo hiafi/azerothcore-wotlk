@@ -125,4 +125,14 @@ TEST(EnchantAllyHealTest, ReplaceKeepsGroveMedicineAtItsRate)
     EXPECT_EQ(replaced, 100);
     EXPECT_GE(rolled, 195);
 }
+
+TEST(EnchantAllyHealTest, WithoutLeavesOutOneUnitOrThoseWithTheAura)
+{
+    EXPECT_TRUE(StaysIn(false, false, false));
+    EXPECT_FALSE(StaysIn(true, false, false));
+    EXPECT_FALSE(StaysIn(false, true, true));
+    EXPECT_TRUE(StaysIn(false, true, false));
+    // No aura asked for: having one does not matter.
+    EXPECT_TRUE(StaysIn(false, false, true));
+}
 }

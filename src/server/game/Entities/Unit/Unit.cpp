@@ -43,6 +43,7 @@
 #include "EnchantEndlessAgony.h" // Custom: classless enchants W2, Endless Agony
 #include "EnchantHolyAscension.h" // Custom: classless enchants W3, Holy Ascension
 #include "EnchantIceLash.h" // Custom: classless enchants P1 (Ice Lash always crits with Fingers of Frost)
+#include "EnchantLowTide.h" // Custom: classless enchants W9, Low Tide
 #include "EnchantProphetOfWrath.h" // Custom: classless enchants W2, Prophet of Wrath
 #include "Errors.h"
 #include "GameObjectAI.h"
@@ -9385,6 +9386,8 @@ float Unit::SpellTakenCritChance(Unit const* caster, SpellInfo const* spellProto
         {
             return caster->GetGUID() == aurEff->GetCasterGUID();
         });
+        // Custom: classless enchants W9, Low Tide: Nature heals on allies with the caster's Riptide
+        MysticEnchants::LowTide::ApplyCritTaken(this, caster, spellProto, skipEffectCheck, crit_chance);
     }
 
     // Modify critical chance by victim SPELL_AURA_MOD_ATTACKER_SPELL_AND_WEAPON_CRIT_CHANCE

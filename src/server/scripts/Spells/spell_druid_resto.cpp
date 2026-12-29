@@ -50,6 +50,7 @@
 #include "Cell.h"
 #include "CellImpl.h"
 #include "DruidMechanics.h"
+#include "EnchantSeedOfLife.h" // Custom: classless enchants W9
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "HealMechanics.h"
@@ -96,7 +97,8 @@ class spell_dru_harmony_direct : public SpellScript
         if (missInfo != SPELL_MISS_NONE)
             return;
 
-        Unit* caster = GetCaster();
+        Unit* caster = MysticEnchants::SeedOfLife::HarmonyCaster(GetSpellInfo(), GetCaster(),
+            GetOriginalCaster()); // Custom: classless enchants W9
         Unit* target = GetHitUnit();
         if (!caster || !target)
             return;
@@ -109,7 +111,8 @@ class spell_dru_harmony_direct : public SpellScript
 
     void HandleOnHit()
     {
-        Unit* caster = GetCaster();
+        Unit* caster = MysticEnchants::SeedOfLife::HarmonyCaster(GetSpellInfo(), GetCaster(),
+            GetOriginalCaster()); // Custom: classless enchants W9
         Unit* target = GetHitUnit();
         if (!caster || !target || GetHitHeal() <= 0)
             return;
@@ -146,8 +149,7 @@ class spell_dru_bloom : public SpellScript
         if (!caster || !target)
             return SPELL_FAILED_BAD_TARGETS;
 
-        if (target->HasAura(Druid::SPELL_REJUVENATION, caster->GetGUID()) ||
-            target->HasAura(Druid::SPELL_GERMINATION, caster->GetGUID()))
+        if (Druid::IsBloomCarrier(caster, target))
             return SPELL_CAST_OK;
 
         return SPELL_FAILED_BAD_TARGETS;

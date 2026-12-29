@@ -31,6 +31,7 @@
 #include "DataMap.h"
 #include "Duration.h"
 #include "EnchantHarbinger.h" // Custom: classless enchants P1
+#include "EnchantSeedOfLife.h" // Custom: classless enchants W9
 #include "EnchantSolarFlare.h" // Custom: classless enchants W2
 #include "MysticEnchants.h" // Custom: classless enchants W2 - MysticEnchants::OriginalOf
 #include "GameTime.h"
@@ -897,8 +898,7 @@ namespace Druid
                     if (std::find(visited->begin(), visited->end(), unit->GetGUID()) != visited->end())
                         return true;
 
-                    if (!unit->HasAura(SPELL_REJUVENATION, caster->GetGUID()) &&
-                        !unit->HasAura(SPELL_GERMINATION, caster->GetGUID()))
+                    if (!IsBloomCarrier(caster, unit))
                         return true;
 
                     if (!source->IsWithinLOSInMap(unit))
@@ -957,6 +957,16 @@ namespace Druid
             caster->m_Events.AddEventAtOffset(
                 [caster, visited, frontier]() { RunBloomWave(caster, visited, frontier); }, delay);
         }
+    }
+
+    bool IsBloomCarrier(Unit const* caster, Unit const* target)
+    {
+        if (!caster || !target)
+            return false;
+
+        return target->HasAura(SPELL_REJUVENATION, caster->GetGUID()) ||
+            target->HasAura(SPELL_GERMINATION, caster->GetGUID()) ||
+            MysticEnchants::SeedOfLife::IsBloomCarrier(caster, target); // Custom: classless enchants W9
     }
 
     void StartBloomJumps(Unit* caster, Unit* primary)

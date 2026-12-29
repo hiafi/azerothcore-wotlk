@@ -19,6 +19,7 @@
 #define __HEALMECHANICS_H
 
 #include "Define.h"
+#include "SharedDefines.h"
 #include <vector>
 
 class SpellInfo;
@@ -49,6 +50,20 @@ namespace Heal
     // `PROC_FLAG_DONE_PERIODIC`, or `damagetype == DOT` in a calculation hook) - this function only
     // classifies the spell definition, not the event that invoked it.
     bool IsDirectNatureHeal(SpellInfo const* spellInfo);
+
+    // "Your Nature healing over time" (classless enchants W9): a class-family spell of the Nature school with a
+    // SPELL_AURA_PERIODIC_HEAL effect. Shaman: Riptide's and Earthliving. Druid: Rejuvenation, Germination, Regrowth's,
+    // Lifebloom, Wild Growth, Cenarion Ward's, Cultivation and the enchant Seed of Life. Family 0 (heals over time from
+    // items) is left out, as above. Healing Rain is not one: its pulses are direct heals.
+    // Classifies the spell only. Riptide and Regrowth also heal directly, so the caller must know it looks at a tick
+    // (PROC_FLAG_DONE_PERIODIC, or UnitScript::ModifyPeriodicDamageAurasTick, which runs for damage ticks too), and
+    // that the tick is the player's own (the hook's attacker, null when the caster is gone).
+    constexpr bool IsNaturePeriodicHeal(uint32 spellFamily, uint32 schoolMask, bool hasPeriodicHeal)
+    {
+        return hasPeriodicHeal && spellFamily != SPELLFAMILY_GENERIC && (schoolMask & SPELL_SCHOOL_MASK_NATURE);
+    }
+
+    bool IsNaturePeriodicHeal(SpellInfo const* spellInfo);
 
     // Most injured friendly units (lowest health %), party/raid members of `caster` within `range`
     // of `center`, alive, excluding `exclude`; at most `count`; sorted lowest health % first.
