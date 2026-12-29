@@ -156,20 +156,14 @@ INSERT INTO `quest_offer_reward` (`ID`, `Emote1`, `RewardText`, `VerifiedBuild`)
 -- The quest NPC: 302452 Maelin of Caer Darrow (the entrance)
 -- ---------------------------------------------------------------------------------------------------------------------
 
--- TODO(designer .gps): the spawn waits for the designer's in-game spot. To add it: fill the X, Y, Z, O of each row
--- in from `.gps` and uncomment the block (nothing else changes: the guids are reserved in ids.yaml, the world file
--- already declares the spawns and keeps them off heroic). lib/test_dungeon_quests_60.py skips its spawn check while
--- the block is commented, checks the rows once it is not, and fails with DQ60_REQUIRE_DEPLOY=1 while a spawn is
--- missing.
--- BEGIN SPAWN TODO
--- DELETE FROM `creature` WHERE `guid` IN (3024520) AND `id` IN (302452);
--- INSERT INTO `creature` (`guid`, `id`, `map`, `zoneId`, `areaId`, `spawnMask`, `phaseMask`, `equipment_id`,
---     `position_x`, `position_y`, `position_z`, `orientation`, `spawntimesecs`, `wander_distance`, `currentwaypoint`,
---     `curhealth`, `curmana`, `MovementType`, `npcflag`, `unit_flags`, `dynamicflags`, `ScriptName`, `VerifiedBuild`,
---     `CreateObject`, `Comment`) VALUES
--- (3024520, 302452, 289, 0, 0, 1, 1, 0, X, Y, Z, O, 300, 0, 0, 0, 0, 0, 0, 0, 0, '', 0, 0,
---     'Scholomance Q60: Maelin of Caer Darrow, the entrance quest giver');
--- END SPAWN TODO
+-- The spawns, at the designer's in-game spots (2026-12-28), normal only (spawnMask 1).
+DELETE FROM `creature` WHERE `guid` IN (3024520) AND `id` IN (302452);
+INSERT INTO `creature` (`guid`, `id`, `map`, `zoneId`, `areaId`, `spawnMask`, `phaseMask`, `equipment_id`,
+    `position_x`, `position_y`, `position_z`, `orientation`, `spawntimesecs`, `wander_distance`, `currentwaypoint`,
+    `curhealth`, `curmana`, `MovementType`, `npcflag`, `unit_flags`, `dynamicflags`, `ScriptName`, `VerifiedBuild`,
+    `CreateObject`, `Comment`) VALUES
+(3024520, 302452, 289, 0, 0, 1, 1, 0, 203.20, 126.47, 134.91, 3.217, 300, 0, 0, 0, 0, 0, 0, 0, 0, '', 0, 0,
+    'Scholomance Q60: Maelin of Caer Darrow, the entrance quest giver');
 
 -- Starters and enders. The stock givers and enders keep their rows.
 DELETE FROM `creature_queststarter` WHERE `id` = 302452;

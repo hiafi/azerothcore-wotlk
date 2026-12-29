@@ -218,23 +218,18 @@ INSERT INTO `quest_offer_reward` (`ID`, `Emote1`, `RewardText`, `VerifiedBuild`)
 -- The quest NPCs: 302455 Keeper Thalwen (East), 302456 Archivist Ildreth (West), 302457 Grubnok the Unkinged (North)
 -- ---------------------------------------------------------------------------------------------------------------------
 
--- TODO(designer .gps): the spawns wait for the designer's in-game spots. To add them: fill the X, Y, Z, O of each row
--- in from `.gps` and uncomment the block (nothing else changes: the world file already declares the spawns and keeps
--- them off heroic). lib/test_dungeon_quests_60.py skips its spawn check while the block is commented, checks the rows
--- once it is not, and fails with DQ60_REQUIRE_DEPLOY=1 while a spawn is missing.
--- BEGIN SPAWN TODO
--- DELETE FROM `creature` WHERE `guid` IN (3024550, 3024560, 3024570) AND `id` IN (302455, 302456, 302457);
--- INSERT INTO `creature` (`guid`, `id`, `map`, `zoneId`, `areaId`, `spawnMask`, `phaseMask`, `equipment_id`,
---     `position_x`, `position_y`, `position_z`, `orientation`, `spawntimesecs`, `wander_distance`, `currentwaypoint`,
---     `curhealth`, `curmana`, `MovementType`, `npcflag`, `unit_flags`, `dynamicflags`, `ScriptName`, `VerifiedBuild`,
---     `CreateObject`, `Comment`) VALUES
--- (3024550, 302455, 429, 0, 0, 1, 1, 0, X, Y, Z, O, 300, 0, 0, 0, 0, 0, 0, 0, 0, '', 0, 0,
---     'Dire Maul Q60: Keeper Thalwen, the East quest giver'),
--- (3024560, 302456, 429, 0, 0, 1, 1, 0, X, Y, Z, O, 300, 0, 0, 0, 0, 0, 0, 0, 0, '', 0, 0,
---     'Dire Maul Q60: Archivist Ildreth, the West quest giver'),
--- (3024570, 302457, 429, 0, 0, 1, 1, 0, X, Y, Z, O, 300, 0, 0, 0, 0, 0, 0, 0, 0, '', 0, 0,
---     'Dire Maul Q60: Grubnok the Unkinged, the North quest giver');
--- END SPAWN TODO
+-- The spawns, at the designer's in-game spots (2026-12-28), normal only (spawnMask 1).
+DELETE FROM `creature` WHERE `guid` IN (3024550, 3024560, 3024570) AND `id` IN (302455, 302456, 302457);
+INSERT INTO `creature` (`guid`, `id`, `map`, `zoneId`, `areaId`, `spawnMask`, `phaseMask`, `equipment_id`,
+    `position_x`, `position_y`, `position_z`, `orientation`, `spawntimesecs`, `wander_distance`, `currentwaypoint`,
+    `curhealth`, `curmana`, `MovementType`, `npcflag`, `unit_flags`, `dynamicflags`, `ScriptName`, `VerifiedBuild`,
+    `CreateObject`, `Comment`) VALUES
+(3024550, 302455, 429, 0, 0, 1, 1, 0, 64.52, -178.93, -2.71, 2.129, 300, 0, 0, 0, 0, 0, 0, 0, 0, '', 0, 0,
+    'Dire Maul Q60: Keeper Thalwen, the East quest giver'),
+(3024560, 302456, 429, 0, 0, 1, 1, 0, -80.49, 178.66, -3.47, 5.441, 300, 0, 0, 0, 0, 0, 0, 0, 0, '', 0, 0,
+    'Dire Maul Q60: Archivist Ildreth, the West quest giver'),
+(3024570, 302457, 429, 0, 0, 1, 1, 0, 272.60, -32.21, -2.59, 2.791, 300, 0, 0, 0, 0, 0, 0, 0, 0, '', 0, 0,
+    'Dire Maul Q60: Grubnok the Unkinged, the North quest giver');
 
 -- Starters and enders. The stock givers and enders keep their rows. Ildreth also gives the Treasure (7462, 7877), which
 -- 7461 opens, so a player who turns 7461 in to her is offered it (designer 2026-12-28, decision 16 A); the chest ends it.

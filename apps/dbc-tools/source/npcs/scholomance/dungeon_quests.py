@@ -13,7 +13,7 @@ friendly to both factions (faction 35), a quest giver only (npcflag 2), civilian
 no script, gossip or loot (shared doc section 14, Quest NPCs).
 
 Heroic: normal only (`_NORMAL_ONLY_CREATURES` in source/world/dungeons/scholomance.py; its `extra=` lists her as an
-npc, which gets no heroic template). The spawn (waiting for the designer's `.gps`), the starters and enders and the
+npc, which gets no heroic template). The spawn (the designer's `.gps` spots), the starters and enders and the
 quests are the hand-written data/sql/updates/pending_db_world/rev_dungeon_quests_scholomance.sql.
 """
 

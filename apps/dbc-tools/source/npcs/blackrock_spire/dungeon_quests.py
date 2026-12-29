@@ -15,7 +15,7 @@ form (creature type Dragonkin, as Haleh and Awbee are), the High Elf Refugee's (
 either yet.
 
 Heroic: normal only (`_NORMAL_ONLY_CREATURES` in source/world/dungeons/blackrock_spire.py; its `extra=` lists them as
-npcs, which get no heroic template). The spawns (waiting for the designer's `.gps`), the starters and enders and the
+npcs, which get no heroic template). The spawns (the designer's `.gps` spots), the starters and enders and the
 quests are the hand-written data/sql/updates/pending_db_world/rev_dungeon_quests_blackrock_spire.sql.
 """
 

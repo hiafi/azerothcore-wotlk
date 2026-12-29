@@ -223,22 +223,16 @@ UPDATE `quest_template` SET
 -- The quest NPCs: 302450 Argent Agent Dovrel (Main Gate), 302451 Argent Agent Merrin (Service Entrance)
 -- ---------------------------------------------------------------------------------------------------------------------
 
--- TODO(designer .gps): the spawns wait for the designer's in-game spots. To add them: fill the X, Y, Z, O of each
--- row in from `.gps` and uncomment the block (nothing else changes: the guids are reserved in ids.yaml, the world
--- file already declares the spawns and keeps them off heroic). lib/test_dungeon_quests_60.py skips its spawn check
--- while the block is commented, checks the rows once it is not, and fails with DQ60_REQUIRE_DEPLOY=1 while a spawn
--- is missing.
--- BEGIN SPAWN TODO
--- DELETE FROM `creature` WHERE `guid` IN (3024500, 3024510) AND `id` IN (302450, 302451);
--- INSERT INTO `creature` (`guid`, `id`, `map`, `zoneId`, `areaId`, `spawnMask`, `phaseMask`, `equipment_id`,
---     `position_x`, `position_y`, `position_z`, `orientation`, `spawntimesecs`, `wander_distance`, `currentwaypoint`,
---     `curhealth`, `curmana`, `MovementType`, `npcflag`, `unit_flags`, `dynamicflags`, `ScriptName`, `VerifiedBuild`,
---     `CreateObject`, `Comment`) VALUES
--- (3024500, 302450, 329, 0, 0, 1, 1, 0, X, Y, Z, O, 300, 0, 0, 0, 0, 0, 0, 0, 0, '', 0, 0,
---     'Stratholme Q60: Argent Agent Dovrel, the Main Gate quest giver'),
--- (3024510, 302451, 329, 0, 0, 1, 1, 0, X, Y, Z, O, 300, 0, 0, 0, 0, 0, 0, 0, 0, '', 0, 0,
---     'Stratholme Q60: Argent Agent Merrin, the Service Entrance quest giver');
--- END SPAWN TODO
+-- The spawns, at the designer's in-game spots (2026-12-28), normal only (spawnMask 1).
+DELETE FROM `creature` WHERE `guid` IN (3024500, 3024510) AND `id` IN (302450, 302451);
+INSERT INTO `creature` (`guid`, `id`, `map`, `zoneId`, `areaId`, `spawnMask`, `phaseMask`, `equipment_id`,
+    `position_x`, `position_y`, `position_z`, `orientation`, `spawntimesecs`, `wander_distance`, `currentwaypoint`,
+    `curhealth`, `curmana`, `MovementType`, `npcflag`, `unit_flags`, `dynamicflags`, `ScriptName`, `VerifiedBuild`,
+    `CreateObject`, `Comment`) VALUES
+(3024500, 302450, 329, 0, 0, 1, 1, 0, 3408.92, -3371.89, 142.57, 3.293, 300, 0, 0, 0, 0, 0, 0, 0, 0, '', 0, 0,
+    'Stratholme Q60: Argent Agent Dovrel, the Main Gate quest giver'),
+(3024510, 302451, 329, 0, 0, 1, 1, 0, 3618.47, -3641.12, 138.51, 4.000, 300, 0, 0, 0, 0, 0, 0, 0, 0, '', 0, 0,
+    'Stratholme Q60: Argent Agent Merrin, the Service Entrance quest giver');
 
 -- Starters and enders. The stock givers and enders keep their rows.
 DELETE FROM `creature_queststarter` WHERE `id` IN (302450, 302451);

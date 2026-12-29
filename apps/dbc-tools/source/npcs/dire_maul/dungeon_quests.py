@@ -16,7 +16,7 @@ Lorekeeper Mykos's (14382); Grubnok, a thrown-out Gordok ogre, the Gordok Brute'
 any of them yet.
 
 Heroic: normal only (`_NORMAL_ONLY_CREATURES` in source/world/dungeons/dire_maul.py; its `extra=` lists them as npcs,
-which get no heroic template). The spawns (waiting for the designer's `.gps`), the starters and enders and the quests
+which get no heroic template). The spawns (the designer's `.gps` spots), the starters and enders and the quests
 are the hand-written data/sql/updates/pending_db_world/rev_dungeon_quests_dire_maul_60.sql (rev_dungeon_quests_dire_maul
 .sql is the live Lethtendris's Web stage).
 """

@@ -254,21 +254,17 @@ INSERT INTO `quest_offer_reward` (`ID`, `Emote1`, `RewardText`, `VerifiedBuild`)
 -- The quest NPCs: 302453 Rixi Cogfang (Lower Spire), 302454 Azurelle (Upper Spire)
 -- ---------------------------------------------------------------------------------------------------------------------
 
--- TODO(designer .gps): the spawns wait for the designer's in-game spots. To add them: fill the X, Y, Z, O of each row
--- in from `.gps` and uncomment the block (nothing else changes: the world file already declares the spawns and keeps
--- them off heroic). lib/test_dungeon_quests_60.py skips its spawn check while the block is commented, checks the rows
--- once it is not, and fails with DQ60_REQUIRE_DEPLOY=1 while a spawn is missing.
--- BEGIN SPAWN TODO
--- DELETE FROM `creature` WHERE `guid` IN (3024530, 3024540) AND `id` IN (302453, 302454);
--- INSERT INTO `creature` (`guid`, `id`, `map`, `zoneId`, `areaId`, `spawnMask`, `phaseMask`, `equipment_id`,
---     `position_x`, `position_y`, `position_z`, `orientation`, `spawntimesecs`, `wander_distance`, `currentwaypoint`,
---     `curhealth`, `curmana`, `MovementType`, `npcflag`, `unit_flags`, `dynamicflags`, `ScriptName`, `VerifiedBuild`,
---     `CreateObject`, `Comment`) VALUES
--- (3024530, 302453, 229, 0, 0, 1, 1, 0, X, Y, Z, O, 300, 0, 0, 0, 0, 0, 0, 0, 0, '', 0, 0,
---     'Blackrock Spire Q60: Rixi Cogfang, the Lower Spire quest giver'),
--- (3024540, 302454, 229, 0, 0, 1, 1, 0, X, Y, Z, O, 300, 0, 0, 0, 0, 0, 0, 0, 0, '', 0, 0,
---     'Blackrock Spire Q60: Azurelle, the Upper Spire quest giver');
--- END SPAWN TODO
+-- The spawns, at the designer's in-game spots (2026-12-28), normal only (spawnMask 1). Lower and Upper share one
+-- entrance: Rixi has the spot, Azurelle stands 2 yards to her right, clear of the doorway.
+DELETE FROM `creature` WHERE `guid` IN (3024530, 3024540) AND `id` IN (302453, 302454);
+INSERT INTO `creature` (`guid`, `id`, `map`, `zoneId`, `areaId`, `spawnMask`, `phaseMask`, `equipment_id`,
+    `position_x`, `position_y`, `position_z`, `orientation`, `spawntimesecs`, `wander_distance`, `currentwaypoint`,
+    `curhealth`, `curmana`, `MovementType`, `npcflag`, `unit_flags`, `dynamicflags`, `ScriptName`, `VerifiedBuild`,
+    `CreateObject`, `Comment`) VALUES
+(3024530, 302453, 229, 0, 0, 1, 1, 0, 74.71, -248.98, 61.02, 1.254, 300, 0, 0, 0, 0, 0, 0, 0, 0, '', 0, 0,
+    'Blackrock Spire Q60: Rixi Cogfang, the Lower Spire quest giver'),
+(3024540, 302454, 229, 0, 0, 1, 1, 0, 76.61, -249.60, 60.54, 1.254, 300, 0, 0, 0, 0, 0, 0, 0, 0, '', 0, 0,
+    'Blackrock Spire Q60: Azurelle, the Upper Spire quest giver');
 
 -- Starters and enders. Marshal Maxwell (9560) no longer gives 5081 but still ends it; the other stock givers and enders
 -- keep their rows.

@@ -14,7 +14,7 @@ stock Argent Dawn models no dungeon quest NPC uses yet: the Argent Recruiter's (
 (11194) for her.
 
 Heroic: normal only (`_NORMAL_ONLY_CREATURES` in source/world/dungeons/stratholme.py; its `extra=` lists them as npcs,
-which get no heroic template). The spawns (waiting for the designer's `.gps`), the starters and enders and the quests
+which get no heroic template). The spawns (the designer's `.gps` spots), the starters and enders and the quests
 are the hand-written data/sql/updates/pending_db_world/rev_dungeon_quests_stratholme.sql.
 """
 
