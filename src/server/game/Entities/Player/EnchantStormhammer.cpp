@@ -18,3 +18,31 @@
 // Custom: classless enchants W7, Stormhammer: the hook functions called from other files (EnchantStormhammer.h).
 
 #include "EnchantStormhammer.h"
+#include "EnchantLavaSweep.h"
+#include "MysticEnchants.h"
+#include "Player.h"
+#include "SpellInfo.h"
+
+namespace MysticEnchants::Stormhammer
+{
+    void OpenWindow(Unit* caster)
+    {
+        if (caster && IsClauseActive(caster, ENCHANT_STORMHAMMER, CLAUSE_WINDOW))
+            caster->CastSpell(caster, SPELL_CHARGED_AIR, true);
+    }
+
+    bool IsHammerActive(Unit const* caster)
+    {
+        return caster && IsClauseActive(caster, ENCHANT_STORMHAMMER, CLAUSE_HAMMER);
+    }
+
+    void OnCooldownStarted(Player* player, SpellInfo const* spellInfo, uint32 itemId, int32 cooldownMs)
+    {
+        if (!player || !spellInfo || itemId)
+            return;
+
+        uint32 const sibling = SiblingOf(spellInfo->Id);
+        if (sibling && IsHammerActive(player) && player->HasSpell(sibling))
+            LavaSweep::MirrorCooldown(player, sibling, cooldownMs);
+    }
+}

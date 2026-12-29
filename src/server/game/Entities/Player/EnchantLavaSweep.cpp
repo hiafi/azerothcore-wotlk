@@ -47,12 +47,8 @@ namespace MysticEnchants::LavaSweep
         return weapon && weapon->GetTemplate()->InventoryType != INVTYPE_2HWEAPON;
     }
 
-    void OnCooldownStarted(Player* player, SpellInfo const* spellInfo, uint32 itemId, int32 cooldownMs)
+    void MirrorCooldown(Player* player, uint32 sibling, int32 cooldownMs)
     {
-        if (!player || !spellInfo || itemId)
-            return;
-
-        uint32 const sibling = SharedSibling(player, spellInfo->Id);
         SpellInfo const* siblingInfo = sibling ? sSpellMgr->GetSpellInfo(sibling) : nullptr;
         if (!siblingInfo || !MirrorsCooldown(player->GetSpellHistory()->GetRemainingCooldown(siblingInfo), cooldownMs))
             return;
@@ -61,6 +57,14 @@ namespace MysticEnchants::LavaSweep
         WorldPacket data;
         player->BuildCooldownPacket(data, SPELL_COOLDOWN_FLAG_NONE, sibling, uint32(cooldownMs));
         player->SendDirectMessage(&data);
+    }
+
+    void OnCooldownStarted(Player* player, SpellInfo const* spellInfo, uint32 itemId, int32 cooldownMs)
+    {
+        if (!player || !spellInfo || itemId)
+            return;
+
+        MirrorCooldown(player, SharedSibling(player, spellInfo->Id), cooldownMs);
     }
 
     void OnLavaLashReset(Player* player)

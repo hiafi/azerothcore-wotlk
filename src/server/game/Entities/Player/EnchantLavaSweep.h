@@ -105,6 +105,10 @@ namespace MysticEnchants::LavaSweep
     // The main hand holds a one-handed weapon.
     bool HasOneHander(Player const* player);
 
+    // `sibling` (0: nothing) gets a cooldown of `cooldownMs` unless its own ends later, and the client is told. The
+    // caller has checked that the two share it. Also used by Stormhammer (EnchantStormhammer.h).
+    void MirrorCooldown(Player* player, uint32 sibling, int32 cooldownMs);
+
     // Player::ApplyCustomCooldownRules: Lava Lash or Lava Sweep just started its cooldown (`cooldownMs`, Cooldown Haste
     // included): the other one gets the same end and the client is told. Never from an item.
     void OnCooldownStarted(Player* player, SpellInfo const* spellInfo, uint32 itemId, int32 cooldownMs);

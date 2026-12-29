@@ -31,4 +31,25 @@ TEST(EnchantStormhammerTest, TheAuraStartsItsIdBlock)
     EXPECT_EQ(Stormhammer::SPELL_STORMHAMMER_AURA,
               227700u + 20u * (ENCHANT_STORMHAMMER - ENCHANT_STORMHAMMER));
 }
+
+TEST(EnchantStormhammerTest, OneThunderClapOpensTheWindowOnceAndOnlyWithDamage)
+{
+    static_assert(Stormhammer::OpensWindow(1, false));
+    EXPECT_FALSE(Stormhammer::OpensWindow(500, true));  // the second enemy of the same cast
+    EXPECT_FALSE(Stormhammer::OpensWindow(0, false));   // fully absorbed or no damage
+}
+
+TEST(EnchantStormhammerTest, ConcussionBlowAndTheHammerAreEachOthersSibling)
+{
+    EXPECT_EQ(Stormhammer::SiblingOf(Stormhammer::SPELL_CONCUSSION_BLOW), uint32(Stormhammer::SPELL_STORMHAMMER));
+    EXPECT_EQ(Stormhammer::SiblingOf(Stormhammer::SPELL_STORMHAMMER), uint32(Stormhammer::SPELL_CONCUSSION_BLOW));
+    EXPECT_EQ(Stormhammer::SiblingOf(Stormhammer::SPELL_CHARGED_AIR), 0u);
+    EXPECT_EQ(Stormhammer::SiblingOf(6343), 0u);
+}
+
+TEST(EnchantStormhammerTest, TheClausesFollowTheDefinitions)
+{
+    EXPECT_EQ(Stormhammer::CLAUSE_WINDOW, 1);
+    EXPECT_EQ(Stormhammer::CLAUSE_HAMMER, 2);
+}
 }
