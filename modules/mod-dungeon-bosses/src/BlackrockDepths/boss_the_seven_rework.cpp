@@ -953,11 +953,13 @@ public:
     }
 
     // TS8: one Spread, landing `warnMs` from now: every player within 6 yd of another takes 5% / 8% (the tank too).
+    // One hit a second, however many stand close.
     void RegisterHatred(uint32 warnMs)
     {
         float const pct = kHatredPct(_heroic);
         MechanicRef ref = Mechanic::Spread(Owner(), kHatredRadiusYd, Ms(warnMs));
-        ref.Damage(pct).TankDamage(pct).School(SPELL_SCHOOL_SHADOW).Spell(SPELL_TS_HATRED).Tag(TAG_TS_HATRED);
+        ref.Damage(pct).TankDamage(pct).School(SPELL_SCHOOL_SHADOW).Spell(SPELL_TS_HATRED).HitOncePerTick()
+            .Tag(TAG_TS_HATRED);
         TrackMood(ref.Handle());
     }
 
