@@ -23,7 +23,8 @@ BLOOM = 200560  # Bloom, a talent
 
 ICON, TEXTURE = 2860, 'Interface\\Icons\\Ability_Druid_GiftoftheEarthmother'
 
-# Stub (W9 WP1): the clause texts are placeholders; EnchantSeedOfLife.h counts on their order. The key ability goes first in `all_of`.
+# Stub (W9 WP1): the clause texts are placeholders; EnchantSeedOfLife.h counts on their order. The key ability goes
+# first in `all_of`.
 ENCHANTS: tuple[Enchant, ...] = (
     Enchant(
         id=ENCHANT_SEED_OF_LIFE, name='Seed of Life', item=ITEM_SCROLL_SEED_OF_LIFE,
