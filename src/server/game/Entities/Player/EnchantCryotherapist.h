@@ -31,8 +31,33 @@ namespace MysticEnchants::Cryotherapist
     // apps/dbc-tools/lib/mystic_enchants_w8/cryotherapist.py
     enum Spells : uint32
     {
-        SPELL_CRYOTHERAPIST_AURA = 227800,
+        SPELL_CRYOTHERAPIST_AURA    = 227800,   // EFFECT_0 = heal percent, EFFECT_1 = allies, EFFECT_2 = cap percent
+        SPELL_ICY_PENANCE           = 227801,   // taught: the channel
+        SPELL_ICY_PENANCE_BOLT      = 227802,   // one bolt of it
+        SPELL_CRYOTHERAPY           = 227803,   // the heal over time on an ally
+        SPELL_FROSTBOLT             = 116,
+        SPELL_ICE_LANCE             = 30455,
     };
+
+    // 1-based, the order of the definitions.
+    constexpr uint8 CLAUSE_CRYOTHERAPY = 1;     // Frostbolt and Ice Lance damage heals
+    constexpr uint8 CLAUSE_ICY_PENANCE = 2;     // Icy Penance, and the healing of its bolts
+
+    // The clause under which the damage of a spell heals, 0 for every other spell. `original` is the spell it counts as
+    // (MysticEnchants::OriginalOf), so Water Bolt is a Frostbolt.
+    constexpr uint8 ClauseOfDamage(uint32 original)
+    {
+        switch (original)
+        {
+            case SPELL_FROSTBOLT:
+            case SPELL_ICE_LANCE:
+                return CLAUSE_CRYOTHERAPY;
+            case SPELL_ICY_PENANCE_BOLT:
+                return CLAUSE_ICY_PENANCE;
+            default:
+                return 0;
+        }
+    }
 }
 
 #endif
