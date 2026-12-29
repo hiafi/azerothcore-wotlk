@@ -29,4 +29,33 @@ TEST(EnchantOverflowTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(Overflow::SPELL_OVERFLOW_AURA, 227920u + 20u * (ENCHANT_OVERFLOW - ENCHANT_ORACLE_OF_THE_ECLIPSE));
 }
+
+TEST(EnchantOverflowTest, TheClauseCountsFromOne)
+{
+    EXPECT_EQ(Overflow::CLAUSE_ENGINE, 1);
+}
+
+TEST(EnchantOverflowTest, TheThirdHealingTouchOverflows)
+{
+    EXPECT_FALSE(Overflow::Overflows(0));
+    EXPECT_FALSE(Overflow::Overflows(1));
+    EXPECT_TRUE(Overflow::Overflows(2));
+    EXPECT_TRUE(Overflow::Overflows(3));
+}
+
+// The third cast takes the stacks away, so six casts in a row overflow twice.
+TEST(EnchantOverflowTest, CastsDuringOverflowCountTowardTheNext)
+{
+    uint8 flowing = 0;
+    int overflows = 0;
+    for (int cast = 0; cast < 6; ++cast)
+    {
+        bool const full = Overflow::Overflows(flowing);
+        overflows += full;
+        flowing = full ? 0 : flowing + 1;
+    }
+
+    EXPECT_EQ(overflows, 2);
+    EXPECT_EQ(flowing, 0);
+}
 }

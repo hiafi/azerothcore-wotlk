@@ -26,13 +26,37 @@
 
 #include "Define.h"
 
+class Player;
+
 namespace MysticEnchants::Overflow
 {
+    // The clause (1-based, the order of the definitions).
+    enum Clauses : uint8
+    {
+        CLAUSE_ENGINE = 1,  // Healing Touch casts give Flowing, the third gives Overflow for the next Chain Heal
+    };
+
     // apps/dbc-tools/lib/mystic_enchants_w9/overflow.py
     enum Spells : uint32
     {
         SPELL_OVERFLOW_AURA = 227980,
+        SPELL_FLOWING       = 227981,   // the count of Healing Touch casts, 15 s
+        SPELL_OVERFLOW_BUFF = 227982,   // the next Chain Heal heals 50% more: one charge, spent by its spell_proc row
     };
+
+    constexpr uint8 CASTS_PER_OVERFLOW = 3;
+
+    // Whether a Healing Touch cast with `flowing` stacks up turns them into Overflow. Overflow itself does not matter:
+    // casts while it is up count toward the next, which only renews it (one charge, never two).
+    constexpr bool Overflows(uint8 flowing)
+    {
+        return flowing + 1 >= CASTS_PER_OVERFLOW;
+    }
+
+    // ---- the world side (EnchantOverflow.cpp) ----
+
+    // `player` cast Healing Touch: one more Flowing, or Overflow in its place.
+    void CountHealingTouch(Player* player);
 }
 
 #endif
