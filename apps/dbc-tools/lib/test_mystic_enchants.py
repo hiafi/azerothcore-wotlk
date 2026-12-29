@@ -38,7 +38,7 @@ AURA_MOD_CRIT_PCT = 290
 ATTR0_PASSIVE = 0x40
 ATTR0_CU_AURA_CANNOT_BE_SAVED = 0x01000000
 
-RESERVATIONS = ("mystic_enchants", "mystic_enchants_2")
+RESERVATIONS = ("mystic_enchants", "mystic_enchants_2", "mystic_enchants_3")
 # The stock spell groups an enchant adds a member to (generate.py passes every live group id): Immolate's place, 1099
 # (Elemental Destruction's Elemental Immolation).
 STOCK_GROUPS = {1099}
@@ -52,7 +52,7 @@ def header_constant(test: unittest.TestCase, header: str, name: str) -> int:
 
 
 def in_reservation(kind: str, entry: int) -> bool:
-    blocks = [IDS["reservations"][name][kind] for name in RESERVATIONS]
+    blocks = [IDS["reservations"][name][kind] for name in RESERVATIONS if kind in IDS["reservations"][name]]
     return any(block["start"] <= entry <= block["end"] for block in blocks)
 
 
@@ -198,7 +198,7 @@ class MysticEnchantTableTest(unittest.TestCase):
     def test_the_sql_sorts_after_the_first_table_files(self):
         # The updater applies pending files in name order: on a new database the last file that creates the tables wins.
         # Each file rewrites every enchant (write_mystic_enchants.py), so the newest one must sort last.
-        self.assertEqual(W.SQL_PATH.name, "rev_classless_ui_w6_enchants.sql")
+        self.assertEqual(W.SQL_PATH.name, "rev_classless_ui_w7_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_h4_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_p1_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w1_enchants.sql")
@@ -206,6 +206,7 @@ class MysticEnchantTableTest(unittest.TestCase):
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w3_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w4_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w5_enchants.sql")
+        self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w6_enchants.sql")
         pending = [f.name for f in W.SQL_PATH.parent.glob("*.sql")
                    if "CREATE TABLE `mystic_enchant` " in f.read_text(encoding="utf-8", errors="replace")]
         self.assertIn("rev_classless_ui_p1_enchants.sql", pending)
@@ -214,6 +215,7 @@ class MysticEnchantTableTest(unittest.TestCase):
         self.assertIn("rev_classless_ui_w3_enchants.sql", pending)
         self.assertIn("rev_classless_ui_w4_enchants.sql", pending)
         self.assertIn("rev_classless_ui_w5_enchants.sql", pending)
+        self.assertIn("rev_classless_ui_w6_enchants.sql", pending)
         self.assertTrue(all(name <= W.SQL_PATH.name for name in pending), pending)
 
     def test_the_applied_p1_file_is_kept(self):
@@ -251,6 +253,12 @@ class MysticEnchantTableTest(unittest.TestCase):
         w5 = W.SQL_PATH.parent / "rev_classless_ui_w5_enchants.sql"
         self.assertTrue(w5.is_file())
         self.assertNotEqual(W.SQL_PATH, w5)
+
+    def test_the_applied_w6_file_is_kept(self):
+        # Applied on the live database 2026-12-28 (stage W6), so never edited again.
+        w6 = W.SQL_PATH.parent / "rev_classless_ui_w6_enchants.sql"
+        self.assertTrue(w6.is_file())
+        self.assertNotEqual(W.SQL_PATH, w6)
 
     def test_every_requirement_kind_and_added_spells_are_written(self):
         enchants = (dataclasses.replace(M.ENCHANTS[0], clauses=(
@@ -316,7 +324,8 @@ class PilotTest(unittest.TestCase):
         # and 79242. Stage W3 too: the caster enchants 39-46 from 226740 and 79226 (the caster wave's block ends at
         # 226899 and 79233), the amplifiers 47-48 from 227010 and 79245. Stage W4 opens the melee wave: enchants 49-57
         # from 227030 and 79247, 20 spells each; stage W5 goes on with enchants 58-64 from 227210 and 79256, stage W6
-        # with enchants 65-74 from 227350 and 79263.
+        # with enchants 65-74 from 227350 and 79263. Stage W7 opens the tank and healer wave (reservation
+        # mystic_enchants_3): enchants 75-78 from 227700 and 79288, past the ids of the melee wave's amplifiers.
         for index, enchant in enumerate(M.ENCHANTS[1:]):
             enchant_id = 2 + index
             if enchant_id <= 20:
@@ -335,8 +344,10 @@ class PilotTest(unittest.TestCase):
                 expected = (enchant_id, 227030 + 20 * (enchant_id - 49), 79247 + (enchant_id - 49))
             elif enchant_id <= 64:
                 expected = (enchant_id, 227210 + 20 * (enchant_id - 58), 79256 + (enchant_id - 58))
-            else:
+            elif enchant_id <= 74:
                 expected = (enchant_id, 227350 + 20 * (enchant_id - 65), 79263 + (enchant_id - 65))
+            else:
+                expected = (enchant_id, 227700 + 20 * (enchant_id - 75), 79288 + (enchant_id - 75))
             self.assertEqual((enchant.id, enchant.aura, enchant.item), expected)
 
     def test_the_spells_are_in_the_reservation_and_the_scope(self):
@@ -402,11 +413,24 @@ class KitTest(unittest.TestCase):
             (33283, hero_abilities.skill_line_id(11), hero_abilities.HERO_CLASS_MASK, 0)])
 
     def test_the_row_ids_stay_in_the_reservation(self):
-        block = IDS["reservations"]["mystic_enchants_2"]
-        self.assertEqual((kit.SPELL_BLOCK_START, kit.SPELL_BLOCK_END), (block["spell"]["start"], block["spell"]["end"]))
-        self.assertEqual(kit.SLA_BLOCK_START, block["skilllineability"]["start"])
-        last = kit.SLA_BLOCK_START + 2 * (kit.SPELL_BLOCK_END - kit.SPELL_BLOCK_START) + 1
-        self.assertEqual(last, block["skilllineability"]["end"])
+        blocks = [IDS["reservations"][name] for name in ("mystic_enchants_2", "mystic_enchants_3")]
+        self.assertEqual(kit.SPELL_BLOCKS, tuple((b["spell"]["start"], b["spell"]["end"]) for b in blocks))
+        self.assertEqual(kit.SLA_BLOCK_START, blocks[0]["skilllineability"]["start"])
+        for (first, last), block in zip(kit.SPELL_BLOCKS, blocks):
+            rows = block["skilllineability"]
+            self.assertEqual((kit.sla_row_id(first), kit.sla_row_id(last) + 1), (rows["start"], rows["end"]))
+
+    def test_a_spell_outside_the_blocks_has_no_row_id(self):
+        # Both blocks and nothing else: the blocks touch today, so the ids around and between them are checked from
+        # the table itself.
+        inside = {i for start, end in kit.SPELL_BLOCKS for i in range(start, end + 1)}
+        first, last = min(inside), max(inside)
+        for spell_id in range(first - 5, last + 6):
+            if spell_id in inside:
+                kit.sla_row_id(spell_id)
+            else:
+                with self.assertRaises(ValueError):
+                    kit.sla_row_id(spell_id)
 
     def test_only_a_taught_spell_of_the_block_gets_rows(self):
         with self.assertRaises(ValueError):

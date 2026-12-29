@@ -38,9 +38,9 @@ TARGET_UNIT_TARGET_ENEMY = 6
 ATTR3_ALWAYS_HIT = 0x00040000       # the strike already landed
 DEFENSE_MAGIC = 1
 
-# source/ids.yaml reservations.mystic_enchants_2: the spell block and the two SkillLineAbility ids per spell of it.
-SPELL_BLOCK_START = 226200
-SPELL_BLOCK_END = 227699
+# source/ids.yaml reservations.mystic_enchants_2 and mystic_enchants_3: the spell blocks, first and last id each. The
+# two SkillLineAbility ids per spell follow one formula over both, counted from the first block's start.
+SPELL_BLOCKS = ((226200, 227699), (227700, 228199))
 SLA_BLOCK_START = 33000
 
 # The stock class spellbook lines (write_class_advancement.SPEC_SKILL_LINES), for `taught_spell_rows`.
@@ -79,15 +79,21 @@ def enchant_aura(spell_id: int, name: str, text: str, *, effects: list[Effect] |
     return aura
 
 
+def sla_row_id(spell_id: int) -> int:
+    """The first of an enchant spell's two SkillLineAbility ids. ValueError for a spell outside the enchant blocks."""
+    if not any(start <= spell_id <= end for start, end in SPELL_BLOCKS):
+        blocks = ', '.join(f'{start}-{end}' for start, end in SPELL_BLOCKS)
+        raise ValueError(f'spell {spell_id} is outside the enchant blocks {blocks}')
+    return SLA_BLOCK_START + 2 * (spell_id - SPELL_BLOCKS[0][0])
+
+
 def taught_spell_rows(added: T.AddedSpell, stock_line: int) -> None:
     """Puts a taught spell on its class tab: one SkillLineAbility row on the class's stock spec line (`stock_line`, a
     LINE_* above) for the class itself, one on the class's Hero line for a Hero, as `source/world/hero_abilities.py`
     does. AcquireMethod 0: holding the line never teaches the spell. The ids follow from the spell id."""
     if not added.taught:
         raise ValueError(f'spell {added.spell} is not a taught spell')
-    if not SPELL_BLOCK_START <= added.spell <= SPELL_BLOCK_END:
-        raise ValueError(f'spell {added.spell} is outside the enchant block {SPELL_BLOCK_START}-{SPELL_BLOCK_END}')
-    row_id = SLA_BLOCK_START + 2 * (added.spell - SPELL_BLOCK_START)
+    row_id = sla_row_id(added.spell)
     rows = ((stock_line, 1 << (added.class_id - 1)),
             (hero_abilities.skill_line_id(added.class_id), hero_abilities.HERO_CLASS_MASK))
     for offset, (line, class_mask) in enumerate(rows):

@@ -92,7 +92,7 @@ spellradius:
 
 skilllineability:
   start: 30400
-  end: 35999  # extended by the warlock-rework Affliction pass (A6, PLAN §5/§9.6) - warlock
+  end: 36999  # extended by the warlock-rework Affliction pass (A6, PLAN §5/§9.6) - warlock
   # took 30456-30499, leaving nothing spare; the stock base file tops out at 21980 and no custom
   # SLA id existed above 30449 at the time, so 30500-30999 was free. Extended again to 31199 by
   # crafting rework C5 (89 gem cuts); checked free 2026-11-11: no skilllineability_dbc row above
@@ -100,7 +100,9 @@ skilllineability:
   # 31200-31913); checked free 2026-11-12: no skilllineability_dbc row above 31145 live. Extended to 32999 by the
   # Classless Hero HC6 for the Hero ability rows 32200-32999 (reservations.hero_abilities). Extended to 35999 by the
   # classless enchants P1 for the taught spells' rows 33000-35999 (reservations.mystic_enchants_2); checked free
-  # 2026-12-24: no skilllineability_dbc row above 32897 live, no declaration above 32999 on any branch.
+  # 2026-12-24: no skilllineability_dbc row above 32897 live, no declaration above 32999 on any branch. Extended to
+  # 36999 by the classless enchants W7 for the rows 36000-36999 (reservations.mystic_enchants_3); checked free
+  # 2026-12-28: no skilllineability_dbc row above 35543 live, no declaration above 35999 on any branch.
 
 # item_dbc rows for custom item_template entries above 56806 (the last real
 # client item - see DBCStores.cpp's own assert). Unlike every block above,
@@ -897,6 +899,7 @@ reservations:
   # 79247-79255; checked free 2026-12-27; stage W5, the melee wave's batch 5: enchants 58-64 at 227210-227349, 20
   # each, scrolls 79256-79262; checked free 2026-12-27; stage W6, the melee wave's batch 6: enchants 65-74 at
   # 227350-227549, 20 each, scrolls 79263-79272; checked free 2026-12-28; 227550-227699 left for the amplifiers).
+  # The tank and healer wave goes on in mystic_enchants_3 below; its scrolls 79288-79306 and spell groups are here.
   # Items: scrolls 79200-79208 in that order (items.csv rows, item_template in the writer's pending world SQL).
   # SkillLineAbility: two rows per taught spell at 33000 + 2 x (spell - 226200)
   # (lib/mystic_enchants_kit.taught_spell_rows). spell_group: twins that share one place on a target, 1320 onward.
@@ -908,6 +911,18 @@ reservations:
     item: {start: 79200, end: 79499}
     skilllineability: {start: 33000, end: 35999}
     spell_group: {start: 1320, end: 1339}
+
+  # Classless enchants, the tank and healer wave (stage W7 on), directly after mystic_enchants_2's spells (whose
+  # 227550-227699 stay with the melee wave's amplifiers): 227700-228079 the wave's 19 enchants, 20 each, the first the
+  # enchant's aura (stage W7, the four tank engines, enchants 75-78 at 227700-227779, scrolls 79288-79291);
+  # 228080-228099 the wave's shared rows; 228100-228199 the wave's amplifiers. SkillLineAbility: the same formula,
+  # 33000 + 2 x (spell - 226200), so 36000-36999. The scrolls (79200-79499) and spell groups (1320-1339) stay declared
+  # in mystic_enchants_2 above. Checked free 2026-12-28: live spell_dbc has nothing at 227550-239999 (it tops out at
+  # 227530 there), no spell_proc or spell_script_names row at 227550-228999, no skilllineability_dbc row at
+  # 36000-36999, no item_template or item_dbc row at 79273-79499, nothing declared there on any branch.
+  mystic_enchants_3:
+    spell: {start: 227700, end: 228199}
+    skilllineability: {start: 36000, end: 36999}
 
   # mod-boss-mechanics (source/npcs/boss_mechanics.py, stage M1): Weakened 205000, resolve spells 205001-205007 (one per
   # school), the drills' Baited and Marked stand-ins 205008 and 205009 (stage M4), the M5 descriptor stand-ins
