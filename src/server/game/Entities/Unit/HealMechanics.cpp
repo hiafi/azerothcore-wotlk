@@ -20,6 +20,7 @@
 #include "GridNotifiersImpl.h"
 #include "Unit.h"
 #include "SharedDefines.h"
+#include "SpellAuraDefines.h"
 #include "SpellInfo.h"
 #include <algorithm>
 #include <array>
@@ -60,6 +61,12 @@ namespace Heal
             return false;
 
         return true;
+    }
+
+    bool IsNaturePeriodicHeal(SpellInfo const* spellInfo)
+    {
+        return spellInfo && IsNaturePeriodicHeal(spellInfo->SpellFamilyName, spellInfo->GetSchoolMask(),
+            spellInfo->HasAura(SPELL_AURA_PERIODIC_HEAL));
     }
 
     void SelectMostInjured(Unit* caster, WorldObject const* center, float range, uint8 count,
