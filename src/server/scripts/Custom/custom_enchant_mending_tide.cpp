@@ -18,6 +18,81 @@
 // Custom: classless enchants W9, Mending Tide: the scripts (EnchantMendingTide.h). Every effect is gated by
 // MysticEnchants::IsClauseActive.
 
+#include "EnchantMendingTide.h"
+#include "MysticEnchants.h"
+#include "ScriptMgr.h"
+#include "SpellAuraEffects.h"
+#include "SpellInfo.h"
+#include "SpellScript.h"
+#include "SpellScriptLoader.h"
+
+// 228040 - Mending Tide, the slotted enchant. Its spell_proc row is the player's own Riptide landing, never a triggered
+// copy. Its removal (an unslot, a build swap, the logout) takes Mending Tides and its Keep Riptide buff away.
+class spell_custom_mending_tide : public AuraScript
+{
+    PrepareAuraScript(spell_custom_mending_tide);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ MysticEnchants::MendingTide::SPELL_MENDING_TIDES,
+            MysticEnchants::MendingTide::SPELL_KEEP_RIPTIDE });
+    }
+
+    bool CheckProc(ProcEventInfo& eventInfo)
+    {
+        SpellInfo const* spellInfo = eventInfo.GetSpellInfo();
+        return eventInfo.GetActor() == GetTarget() && eventInfo.GetActionTarget() && spellInfo &&
+            MysticEnchants::OriginalOf(spellInfo->Id) == MysticEnchants::MendingTide::SPELL_RIPTIDE;
+    }
+
+    void HandleProc(AuraEffect const* /*aurEff*/, ProcEventInfo& eventInfo)
+    {
+        PreventDefaultAction();
+        MysticEnchants::MendingTide::OnRiptide(GetTarget(), eventInfo.GetActionTarget());
+    }
+
+    void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)
+    {
+        MysticEnchants::MendingTide::Clear(GetTarget());
+    }
+
+    void Register() override
+    {
+        DoCheckProc += AuraCheckProcFn(spell_custom_mending_tide::CheckProc);
+        OnEffectProc += AuraEffectProcFn(spell_custom_mending_tide::HandleProc, EFFECT_0, SPELL_AURA_DUMMY);
+        AfterEffectRemove += AuraEffectRemoveFn(spell_custom_mending_tide::HandleRemove, EFFECT_0, SPELL_AURA_DUMMY,
+            AURA_EFFECT_HANDLE_REAL);
+    }
+};
+
+// 228041 - Mending Tides, on the ally: a wave every 2 sec, cast by the shaman.
+class spell_custom_mending_tides : public AuraScript
+{
+    PrepareAuraScript(spell_custom_mending_tides);
+
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ MysticEnchants::MendingTide::SPELL_MENDING_TIDES_HEAL,
+            MysticEnchants::MendingTide::SPELL_MENDING_CHAINS });
+    }
+
+    void HandlePeriodic(AuraEffect const* /*aurEff*/)
+    {
+        PreventDefaultAction();
+        Unit* shaman = GetCaster();
+        if (!shaman || !MysticEnchants::MendingTide::Wave(shaman, GetTarget()))
+            Remove();
+    }
+
+    void Register() override
+    {
+        OnEffectPeriodic += AuraEffectPeriodicFn(spell_custom_mending_tides::HandlePeriodic, EFFECT_0,
+            SPELL_AURA_PERIODIC_DUMMY);
+    }
+};
+
 void AddSC_custom_enchant_mending_tide()
 {
+    RegisterSpellScript(spell_custom_mending_tide);
+    RegisterSpellScript(spell_custom_mending_tides);
 }

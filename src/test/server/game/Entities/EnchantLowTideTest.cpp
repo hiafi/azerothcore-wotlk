@@ -29,4 +29,34 @@ TEST(EnchantLowTideTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(LowTide::SPELL_LOW_TIDE_AURA, 227920u + 20u * (ENCHANT_LOW_TIDE - ENCHANT_ORACLE_OF_THE_ECLIPSE));
 }
+
+TEST(EnchantLowTideTest, TheClausesCountFromOne)
+{
+    EXPECT_EQ(LowTide::CLAUSE_CRIT, 1);
+    EXPECT_EQ(LowTide::CLAUSE_SPREAD, 2);
+    EXPECT_EQ(LowTide::CLAUSE_EXTENSION, 3);
+}
+
+TEST(EnchantLowTideTest, HealingWaveSpreadsAndARiptideTickExtends)
+{
+    using LowTide::CritEffect;
+    using LowTide::EffectOf;
+    EXPECT_EQ(EffectOf(LowTide::SPELL_HEALING_WAVE, false), CritEffect::Spread);
+    EXPECT_EQ(EffectOf(LowTide::SPELL_RIPTIDE, true), CritEffect::Extend);
+    // Riptide's direct heal is let through by the proc row's mask, but does nothing
+    EXPECT_EQ(EffectOf(LowTide::SPELL_RIPTIDE, false), CritEffect::None);
+    EXPECT_EQ(EffectOf(LowTide::SPELL_HEALING_WAVE, true), CritEffect::None);
+    EXPECT_EQ(EffectOf(8004, false), CritEffect::None);
+}
+
+TEST(EnchantLowTideTest, RiptidesOwnHealOverTimeAlwaysCounts)
+{
+    using LowTide::CountsAsRiptideTarget;
+    EXPECT_TRUE(CountsAsRiptideTarget(true, false, false));     // any Nature heal on a Riptide target
+    EXPECT_TRUE(CountsAsRiptideTarget(true, false, true));
+    EXPECT_TRUE(CountsAsRiptideTarget(false, true, true));      // a first or spread Riptide: its ticks
+    EXPECT_FALSE(CountsAsRiptideTarget(false, true, false));    // but not its direct heal
+    EXPECT_FALSE(CountsAsRiptideTarget(false, false, true));    // nor another heal over time
+    EXPECT_FALSE(CountsAsRiptideTarget(false, false, false));
+}
 }

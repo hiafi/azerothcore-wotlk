@@ -28,6 +28,21 @@ using namespace MysticEnchants;
 
 TEST(EnchantMendingTideTest, TheAuraStartsItsIdBlock)
 {
-    EXPECT_EQ(MendingTide::SPELL_MENDING_TIDE_AURA, 227920u + 20u * (ENCHANT_MENDING_TIDE - ENCHANT_ORACLE_OF_THE_ECLIPSE));
+    EXPECT_EQ(MendingTide::SPELL_MENDING_TIDE_AURA,
+              227920u + 20u * (ENCHANT_MENDING_TIDE - ENCHANT_ORACLE_OF_THE_ECLIPSE));
+}
+
+TEST(EnchantMendingTideTest, TheClausesCountFromOne)
+{
+    EXPECT_EQ(MendingTide::CLAUSE_TIDES, 1);
+    EXPECT_EQ(MendingTide::CLAUSE_CHAINS, 2);
+    EXPECT_EQ(MendingTide::CLAUSE_KEEP_RIPTIDE, 3);
+}
+
+TEST(EnchantMendingTideTest, OnlyItsOwnKeepRiptideBuffGoesWithTheEnchant)
+{
+    EXPECT_TRUE(MendingTide::IsOwnKeepRiptide(MendingTide::KEEP_RIPTIDE_MARK));
+    EXPECT_FALSE(MendingTide::IsOwnKeepRiptide(1));     // 202671's own amount, from the Improved Chain Heal talent
+    EXPECT_FALSE(MendingTide::IsOwnKeepRiptide(0));
 }
 }
