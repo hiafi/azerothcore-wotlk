@@ -1,0 +1,620 @@
+# Dungeon Journal: Razorfen Downs (stage J4, wave 3). Player-facing text for the journal window; write_journal.py turns
+# it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the built scripts in
+# modules/mod-dungeon-bosses/src/RazorfenDowns/ (2026-12-28: the boss .cpp files, their *Logic.h, AmnennarFight.h and
+# RazorfenDownsRework.h) and the spells in source/npcs/razorfen_downs/: the code wins over
+# docs/dungeons/razorfen-downs-rework.md. Hard mode is left out. Writing rules: the write_journal.py docstring.
+# Magnitudes (share of max health of the reference row, write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy
+# 26-50%, very heavy 51-80%, extreme 81%+.
+instance: razorfen_downs
+name: Razorfen Downs
+map: 129
+lfg_ids: [20, 337]
+band: Mid
+levels: "34-37"
+heroic_level: 60
+story: >-
+  The quilboar of the Barrens once held these thorn-choked halls. Then the Scourge came, and the Death's Head tribe took
+  its offer. Their captives feed an idol that burns as an oven, and their dead do not stay down. Amnennar the
+  Coldbringer, a lich who hears Ner'zhul's voice directly, rules them all from the top of the spiral. The caverns split
+  in two. One way leads past the idol and the gong to Tuten'kash and Mordresh Fire Eye. The other leads past Glutton and
+  up the spiral to Amnennar.
+
+bosses:
+  - key: the_idol
+    name: The Idol
+    creature: 7356
+    lore: >-
+      The Death's Head quilboar roast the captives they drag out of the Barrens inside this idol, and then they eat
+      them. Belnistrasz has come to shut it down for good. The cooks will not let their fire go out, and Plaguemaw the
+      Rotting will not miss a meal.
+    overview: >-
+      Clear the room, then talk to Belnistrasz to begin. Four waves of quilboar come while he works, then Plaguemaw the
+      Rotting. The idol spits fire, breathes flame across the room and heats up the whole time, so do not stall. Kill
+      the wave adds before Plaguemaw eats them. The fight ends when he dies. If nobody living stays in the room, the
+      ritual fails, and you talk to Belnistrasz again.
+    heroic_overview: >-
+      Clear the room, then talk to Belnistrasz to begin. Four waves come, the first two bigger, then Plaguemaw the
+      Rotting. Interrupt the Flamecallers, or they stoke the idol and it burns hotter for the rest of the fight.
+      Interrupt the Captain's Bloodlust. Plaguemaw grows with every meal and has no limit, so leave him nothing to eat.
+      The ritual fails if nobody living stays in the room.
+    roles:
+      tank: >-
+        Pick up each wave as it enters. Pull the Patrons away from the Captain's banner, turn the Chef away from the
+        group, and step out of Plaguemaw's belch.
+      healer: >-
+        The whole group takes fire damage that climbs until the end. Keep moving out of circles while you heal, and
+        cleanse the disease from the belch.
+      damage: >-
+        Kill the Captain first, then Flamecallers, Patrons and the Chef. Interrupt Flame Strike. Clear the adds before
+        you turn to Plaguemaw.
+    heroic_roles:
+      damage: >-
+        Interrupt Stoke the Oven and Bloodlust before anything else. Kill the Captain, then Flamecallers, then Patrons.
+        Stop the Hungry Patrons before they reach Plaguemaw.
+    sections:
+      - title: The Idol
+        abilities:
+          - name: Oven Heat
+            spell: 221600
+            text: >-
+              Everyone in the room burns for light damage every couple of seconds. The heat gains a stack every twenty
+              seconds, up to 10 stacks. You cannot avoid or dispel it, so a slow fight hurts more. It ends when
+              Plaguemaw dies.
+            heroic_text: >-
+              Everyone in the room burns for light damage every couple of seconds. The heat gains a stack every twenty
+              seconds and one more for each Stoke the Oven you let through, up to 10 stacks. You cannot dispel it. It
+              ends when Plaguemaw dies.
+          - name: Flame Spit
+            spell: 221601
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              The idol spits burning fat at the feet of two random players, the tank included. Circles show for two
+              seconds. Step out, or take heavy damage and Weakened.
+            heroic_text: >-
+              The idol spits burning fat at the feet of three random players, the tank included, and more
+              often. Circles show for two seconds. Step out, or take heavy damage and Weakened. Where two
+              circles overlap, they kill you, so stand apart.
+          - name: Burning Fat
+            spell: 221602
+            text: >-
+              Each spit leaves a burning patch on the floor for eight seconds. Standing in it deals light damage every
+              second. Walk around it.
+          - name: The Idol's Breath
+            spell: 221605
+            tags: [weakened]
+            text: >-
+              From the third wave on, the idol's mouth turns toward a random player, the tank included. Two seconds
+              later it breathes a cone of fire where they stood when it turned: heavy damage and Weakened. Step sideways
+              out of the cone. It does not follow you.
+            heroic_text: >-
+              From the third wave on, the idol's mouth turns toward a random player, the tank included. Two seconds
+              later it breathes a cone of fire where they stood: very heavy damage and Weakened. Step sideways out of
+              the cone. It breathes more often than on Normal.
+      - title: The Waves
+        abilities:
+          - name: Flame Strike
+            spell: 221603
+            tags: [interrupt, weakened]
+            text: >-
+              A Flamecaller casts at the ground under a random player, and a circle shows. Interrupt the cast and the
+              circle vanishes. Otherwise step out, or take heavy damage and Weakened.
+          - name: Battle Command
+            spell: 221608
+            text: >-
+              The Captain in the third wave carries a banner. Patrons near him deal much more damage. Kill him first, or
+              drag the Patrons away from him.
+          - name: Meat Hook
+            spell: 221610
+            tags: [weakened]
+            text: >-
+              The Chef in the fourth wave throws a hook down a line at the farthest player. The first player in the line
+              takes heavy damage and Weakened and is dragged to his feet, where the Cleaver swings. Step out of the
+              line. It cannot be interrupted.
+          - name: Cleaver
+            spell: 221613
+            tags: [weakened]
+            text: >-
+              The Chef winds up and swings in a cone in front of him. His own target is spared. Everyone else in it
+              takes heavy damage and Weakened, so stand behind him. If the hook drags you in, move at once.
+          - name: Stoke the Oven
+            spell: 221621
+            heroic_only: true
+            tags: [interrupt]
+            text: >-
+              Every Flamecaller that lives long enough starts to feed the fire, again and again. Interrupt it. Each cast
+              that finishes adds a stack of Oven Heat that stays for the rest of the fight.
+          - name: Bloodlust
+            spell: 221622
+            heroic_only: true
+            tags: [interrupt, magic]
+            text: >-
+              The Captain casts this soon after he enters. If it finishes, every Patron and Flamecaller in the room
+              attacks and casts faster until it dies. Interrupt it; he tries again twenty seconds later. A purge takes
+              it off one add at a time.
+      - title: Plaguemaw the Rotting
+        abilities:
+          - name: Devour
+            spell: 221615
+            text: >-
+              When he arrives, and every five seconds after, he pulls in the nearest wave add and eats it. The Chef is
+              too big for him. Each meal heals him a little and gives a stack of Glutted: more damage, up to 5 stacks.
+              Kill the adds first, so there is nothing left to eat.
+            heroic_text: >-
+              When he arrives, and every five seconds after, he pulls in the nearest wave add and eats it. Each meal
+              heals him a little and gives a stack of Glutted: more damage, with no cap. The Chef is worth 3 stacks.
+              Kill the adds first, so there is nothing left to eat.
+          - name: Hungry Patrons
+            spell: 221624
+            heroic_only: true
+            text: >-
+              Every twenty seconds, three more Patrons walk in to be eaten. They ignore you and head straight for
+              Plaguemaw. Kill them on the way, and slow, root or stun any you cannot reach in time.
+          - name: Putrid Belch
+            spell: 221617
+            tags: [disease, weakened]
+            text: >-
+              A cast bar runs that cannot be interrupted, and a circle shows around him. Everyone steps out, the tank
+              too. Anyone caught takes heavy damage and Weakened, and a Disease lowers their Strength and Agility for
+              ten seconds.
+
+  - key: tutenkash
+    name: Tuten'kash
+    creature: 7355
+    lore: >-
+      A crypt fiend sealed in his own tomb, with his brood asleep in the webs around him. The gong next door is how the
+      quilboar call him to dinner.
+    overview: >-
+      Ring the gong, and Tuten'kash comes down in the room next to it. He strings web strands from wall to wall. Touch
+      one, and he feels it and leaps on that spot. That is also how you clear them: tug a strand where several cross,
+      away from the group, and step out before he lands. His landing snaps every strand near it.
+    heroic_overview: >-
+      Ring the gong, and Tuten'kash comes down in the room next to it. He strings web strands from wall to wall, faster
+      than on Normal and with no limit. Touch one, and it roots you while he leaps on you. Take turns: one healthy
+      player, away from the group, tugs where several strands cross. If nobody does, the web fills the room.
+    roles:
+      tank: >-
+        Hold him away from the strands, and pick up Fiends and Reavers. He comes back to you after each leap, so stay
+        where you can reach him. Move out of Web Spray when it is aimed at you.
+      healer: >-
+        Remove the curse from players who tug strands. Watch your feet, because one careless step on a strand brings him
+        down on you.
+      damage: >-
+        Kill Tomb Reavers first, then Fiends, then him. Ranged can tug strands far from the group. Keep a kick for the
+        Reavers' Spin.
+    heroic_roles:
+      healer: >-
+        The player who tugs is rooted and takes a heavy hit every time. Have them at full health first, and remove their
+        curse between tugs.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Web Strand
+            spell: 221700
+            text: >-
+              He strings a strand across the room through a random player's spot, the tank included. You see it for two
+              seconds before it turns live. Strands stay up, and only the newest five stand. Touching one does no
+              damage, but it slows you for a moment and calls his Pounce.
+            heroic_text: >-
+              He strings a strand across the room through a random player's spot, the tank included. You see it for two
+              seconds before it turns live. Strands stay up, with no limit, and come faster than on Normal. Touching one
+              roots you for two seconds and calls his Pounce.
+          - name: Pounce
+            spell: 221704
+            tags: [weakened]
+            text: >-
+              Two seconds after a strand is touched, he leaps at that spot. Step out of the circle, or take heavy damage
+              and Weakened. The landing snaps every strand near it, so tug where several cross, away from the group.
+            heroic_text: >-
+              Two seconds after a strand is touched, he leaps at that spot. The rooted player takes heavy damage. Anyone
+              else in the circle takes the same and Weakened, so stay away from them. The landing snaps every strand
+              near it.
+          - name: Curse of Tuten'kash
+            spell: 221706
+            tags: [curse]
+            text: >-
+              Every tug curses the player who made it. They attack and cast slower for half a minute, up to 3 stacks.
+              Remove the curse, or let someone else take the next tug.
+            heroic_text: >-
+              Every tug curses the player who made it. They attack and cast slower for half a minute, and it stacks with
+              no cap. Remove the curse, and take turns tugging.
+          - name: Web Spray
+            spell: 221709
+            tags: [weakened]
+            text: >-
+              He turns to a random player, the tank included, and sprays a cone where they stood. Step sideways, or take
+              heavy damage and Weakened and be rooted. The spray leaves three strands that meet at his feet, so one tug
+              there clears them all.
+            heroic_text: >-
+              He turns to a random player, the tank included, and sprays a cone where they stood. Step sideways, or take
+              heavy damage and Weakened and be rooted. The spray leaves five strands that meet at his feet, so one tug
+              there clears them all.
+          - name: Tomb Fiends
+            icon: Interface\Icons\Ability_Hunter_Pet_Spider
+            text: >-
+              Every twenty seconds, Fiends climb down the strands and rush along them at a random player. About one
+              comes for every two strands, at most three. Fewer strands mean fewer Fiends.
+            heroic_text: >-
+              Every twenty seconds, Fiends climb down the strands and rush along them at a random player. One comes for
+              each strand, at most three. Kill them before the next group arrives.
+          - name: Virulent Poison
+            spell: 221712
+            tags: [poison]
+            text: >-
+              His bite and the Fiends' bites can poison you: light damage in all over half a minute. A new bite starts
+              it over. Cleanse it when you have nothing better to do.
+      - title: Below 60% health
+        abilities:
+          - name: Tomb Reavers
+            spell: 221711
+            tags: [interrupt]
+            text: >-
+              Two Tomb Reavers join him. Every so often each one casts Spin, which strings another strand through a
+              random player's spot. Interrupt it, and kill the Reavers first, or the room fills with web.
+            heroic_text: >-
+              Three Tomb Reavers join him. Every so often each one casts Spin, which strings another strand through a
+              random player's spot. Share out your interrupts, and kill the Reavers first, or the room fills with web.
+
+  - key: mordresh
+    name: Mordresh Fire Eye
+    creature: 7357
+    lore: >-
+      A skeletal mage who preaches the Scourge's word from a mound in the largest cavern. His Faithful stand in rows and
+      listen. When the sermon ends in fire, they burn gladly for him.
+    overview: >-
+      Mordresh's Faithful Skeletons stand still in four clusters and do nothing, until his fire touches them. Then they
+      burn, get up at full health and attack. Kill the unlit ones where they stand, and take your fire away from the
+      rest. A burning skeleton explodes shortly after it dies, so move off the corpse.
+    heroic_overview: >-
+      Mordresh's Faithful Skeletons stand still in clusters until fire touches them. Then they burn, attack, and explode
+      after twelve seconds even if you do nothing. Each explosion lights the skeletons near it, so one mistake can set
+      off the whole room. Drag burning skeletons away from the unlit ones, and thin out the clusters early.
+    roles:
+      tank: >-
+        Hold him away from the clusters. Run out with everyone else when he casts Fire Nova. Pick up burning skeletons,
+        and keep them off the healer.
+      healer: >-
+        The marked player always takes the Fireball unless it is interrupted. Move out of the group when it is you.
+      damage: >-
+        Interrupt Fireball. Kill unlit skeletons in the biggest cluster, because that is where he goes next. Step off a
+        burning skeleton when it dies.
+    heroic_roles:
+      tank: >-
+        Hold him away from the clusters, and run out of Fire Nova. Drag burning skeletons far from the unlit ones before
+        they explode, then step away yourself.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: The Faithful
+            spell: 221767
+            text: >-
+              Twelve skeletons stand in four clusters and do not fight. If any of his fire touches one, it catches fire,
+              gets up at full health and attacks the nearest player. Killed before that, it dies quietly.
+          - name: Fireball
+            spell: 221760
+            tags: [interrupt, weakened]
+            text: >-
+              He marks a random player, the tank included. Unless you interrupt him, they take moderate damage. Everyone
+              else in the circle around them takes heavy damage and Weakened, and skeletons in it catch fire. If you are
+              marked, step away from both.
+            heroic_tags: [interrupt, weakened, deadly]
+            heroic_text: >-
+              He marks two random players, the tank included. One interrupt stops both. Otherwise each takes moderate
+              damage, and anyone else in a circle takes heavy damage and Weakened. Standing in both circles kills you.
+              Skeletons in them catch fire, so step away from everything.
+          - name: Fire Nova
+            spell: 221764
+            tags: [weakened]
+            text: >-
+              He vanishes in a flash of fire, appears in the biggest cluster of unlit skeletons and casts
+              for two seconds. It cannot be interrupted. Run out of the circle around him, the tank too,
+              or take heavy damage and Weakened. Every skeleton in it catches fire.
+          - name: Bone Burst
+            spell: 221768
+            tags: [weakened]
+            text: >-
+              Two seconds after a burning skeleton dies, its bones explode. A circle shows on the corpse. Step out, or
+              take heavy damage and Weakened.
+            heroic_text: >-
+              Two seconds after a burning skeleton dies, its bones explode for heavy damage and Weakened, and light any
+              unlit skeleton in the circle. It also burns out and explodes on its own twelve seconds after it catches
+              fire. Drag it away from the others.
+          - name: Rise, Brethren
+            spell: 221770
+            text: >-
+              Every half minute he raises up to four fallen skeletons, never more than twelve in all. They stand unlit
+              where the clusters were. Kill them again before his fire gets to them.
+            heroic_text: >-
+              Every half minute he raises every missing skeleton and adds two more. The crowd grows the longer you take.
+              Thin out the clusters between his casts.
+
+  - key: glutton
+    name: Glutton
+    creature: 8567
+    lore: >-
+      An abomination sewn together by the Scourge and never once full. The corpses of the tunnels are dragged to his
+      hall, and he takes the strength of whatever he swallows.
+    overview: >-
+      Five corpses lie along Glutton's hall. When he gets hungry, he runs to the one nearest to him and eats it, heals a
+      little, and uses its strength for the rest of the fight. The tank picks the meal by where he holds Glutton. His
+      Bile dissolves any corpse it lands on, so spoil the ones you do not want him to have. With no corpse left, he
+      bites players.
+    heroic_overview: >-
+      Seven corpses lie along the hall, and two of them are second helpings that make an ability stronger. Glutton eats
+      the nearest one each time he gets hungry. Bile dissolves corpses, but every one you spoil brings his bites closer.
+      Each bite makes him stronger, with no cap. Finish him before he bites too often.
+    roles:
+      tank: >-
+        Look at the corpses before the pull. When he gets hungry, have him next to the one you want him to eat. Keep his
+        front away from the group.
+      healer: >-
+        Everyone near him takes steady damage. When he runs out of corpses, heal the player he looks at to full before
+        the bite lands.
+      damage: >-
+        Carry Bile onto a corpse he should not eat, or to a wall. Spread a little, and stay out of his front. Save
+        strong abilities for the end, when he eats faster.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Feeding
+            spell: 221822
+            text: >-
+              He gets hungry about every half minute. Three seconds later he runs to the corpse nearest to him, eats,
+              heals a little and gains its ability. At 20% health he gets hungry twice as often.
+            heroic_text: >-
+              He gets hungry about every twenty seconds. Three seconds later he runs to the corpse nearest to him, eats,
+              heals a little and gains its ability. At 20% health he gets hungry twice as often.
+          - name: Bile
+            spell: 221827
+            tags: [weakened]
+            text: >-
+              A circle follows a random player, the tank included, for two seconds, then lands. Anyone else in it takes
+              heavy damage and Weakened. It leaves a pool that lasts the whole fight and dissolves a corpse under it.
+              Carry it to a corpse you want gone or to a wall, then step out.
+          - name: Bile Pool
+            spell: 221828
+            text: >-
+              Standing in a pool deals light damage every second. The pools stay for the whole fight, so do not drop
+              them in the middle of the hall.
+          - name: Disease Cloud
+            spell: 221821
+            text: >-
+              Everyone close to him takes light damage every few seconds. It cannot be dispelled. Ranged players stay
+              back and avoid it.
+          - name: The Bite
+            spell: 221824
+            text: >-
+              With no corpse left, he looks at the player nearest to him. Three seconds later he bites them for heavy
+              damage and heals a little. It cannot be avoided, so heal that player up first.
+            heroic_tags: [deadly]
+            heroic_text: >-
+              With no corpse left, he looks at the player nearest to him. Three seconds later he bites for very heavy
+              damage and heals. Heal that player to full first. Each bite makes him hit and bite harder, with no cap.
+              The fourth kills anyone.
+      - title: What He Has Eaten
+        abilities:
+          - name: "Quilguard: Gore"
+            spell: 221830
+            tags: [weakened]
+            text: >-
+              He charges down a line at the farthest player. The line shows for two seconds. Step out of it, or take
+              heavy damage and Weakened.
+            heroic_text: >-
+              He charges down a line at the farthest player. The line shows for two seconds. Step out of it, or take
+              heavy damage and Weakened. After a second quilguard he charges twice in a row.
+          - name: "Frostweaver: Frost Breath"
+            spell: 221832
+            tags: [weakened]
+            text: >-
+              He breathes a cone of frost in front of him. His target is spared. Everyone else in it takes heavy damage
+              and Weakened, so stay beside or behind him. It cannot be interrupted.
+            heroic_text: >-
+              He breathes a cone of frost in front of him. His target is spared. Everyone else in it takes heavy damage
+              and Weakened. It cannot be interrupted. After a second frostweaver the cone is wider, so stand behind him.
+          - name: "Tomb Fiend: Venom Spit"
+            spell: 221835
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              Circles show under two random players, the tank included. Step out within two seconds, or take heavy
+              damage and Weakened.
+            heroic_text: >-
+              Circles show under two random players, the tank included. Step out, or take heavy damage and
+              Weakened. Where the two overlap, they kill you. After a second tomb fiend, more circles show
+              as the first ones land, so keep moving.
+          - name: "Ghoul: Ravenous"
+            spell: 221836
+            tags: [tank]
+            text: >-
+              He attacks faster for the rest of the fight. You cannot dodge this one, so the ghoul is a good corpse to
+              spoil with Bile.
+            heroic_text: >-
+              He attacks faster for the rest of the fight, and a second ghoul makes him faster still. You cannot dodge
+              this one, so the ghoul is a good corpse to spoil with Bile.
+          - name: "Boar: Thick Hide"
+            spell: 221837
+            text: >-
+              He takes less damage for the rest of the fight. That makes everything last longer, so the boar is a good
+              corpse to spoil with Bile.
+            heroic_text: >-
+              He takes less damage for the rest of the fight, and a second boar adds more. The longer he lives, the more
+              he bites, so the boar is a good corpse to spoil with Bile.
+
+  - key: ragglesnout
+    name: Ragglesnout
+    creature: 7354
+    kind: rare
+    lore: >-
+      Most quilboar here were raised by the Scourge. Ragglesnout is still alive. He took the offer willingly, learned
+      shadow magic for it, and keeps to a cave of his own.
+    overview: >-
+      Ragglesnout is not always here. He reaches into a player's mind, and three seconds later shadow bursts around
+      them. Walk out of the group when he picks you, or have the magic dispelled. Below 40% health he starts to heal
+      himself, so save an interrupt for it.
+    heroic_overview: >-
+      Ragglesnout is not always here. He reaches into two minds at once, and shadow bursts around both. Everyone a burst
+      hits is taken next, so one player in the wrong place spreads it to the group. Stay spread out. Below 40% health he
+      heals himself for more than on Normal, so save an interrupt for it.
+    roles:
+      tank: >-
+        Your mind is safe while he is on you. Hold him still, and step away from a marked player who has nowhere to go.
+      healer: >-
+        Dispel Dominate Mind if the player cannot get clear in time. Dispel Shadow Word: Pain when you can.
+      damage: >-
+        Walk out of the group when he takes your mind. Melee can stay in otherwise. Below 40% health, keep every
+        interrupt for Heal.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Dominate Mind
+            spell: 221883
+            tags: [magic, weakened]
+            text: >-
+              He marks a random player, never his target. After three seconds they are stunned and shadow bursts around
+              them. They take nothing, but everyone else in the circle takes heavy damage and Weakened. Walk away from
+              the group, or have it dispelled before it bursts.
+            heroic_tags: [magic, weakened, deadly]
+            heroic_text: >-
+              He marks two random players, never his target. After three seconds they are stunned, and everyone else in
+              their circles takes very heavy damage and Weakened. Two bursts at once kill you. Players hit are marked
+              next, except his target. Walk away, or be dispelled in time.
+          - name: "Shadow Word: Pain"
+            spell: 221882
+            tags: [magic]
+            text: >-
+              A random player without it, the tank included, takes moderate damage in all over eighteen seconds. Dispel
+              it when nobody is under Dominate Mind.
+          - name: Shadow Bolt
+            spell: 221880
+            tags: [interrupt, tank]
+            text: >-
+              He throws these at his target almost all the time, for moderate damage. Interrupt them early in the fight.
+              Below 40% health, save your interrupts for Heal.
+      - title: Below 40% health
+        abilities:
+          - name: Heal
+            spell: 221881
+            tags: [interrupt]
+            text: >-
+              Every fifteen seconds he casts a slow heal on himself. Interrupt it every time, or the fight drags on. An
+              interrupt on Shadow Bolt does not stop him from casting it.
+            heroic_text: >-
+              Every fifteen seconds he casts a slow heal on himself, twice as strong as on Normal. Interrupt it every
+              time. An interrupt on Shadow Bolt does not stop him from casting it.
+
+  - key: amnennar
+    name: Amnennar the Coldbringer
+    creature: 7358
+    lore: >-
+      The lich who brought the Scourge to the Downs. Ner'zhul speaks straight into his mind, and he speaks for Ner'zhul
+      here. He waits at the top of the spiral, above everyone who serves him.
+    overview: >-
+      Amnennar begins with frost, adds shadow at 70% health, and calls Frost Spectres at 55% and 30% health. The
+      spectres cannot be killed. They drift through the room, and their novas freeze anyone close, which sets up his Ice
+      Lance. Lead his Blizzard away, move him out of Death and Decay, and always know where the spectres are.
+    heroic_overview: >-
+      Amnennar begins with frost, adds shadow at 70% health, and calls Frost Spectres at 55% and 30% health. After that,
+      new ones never stop coming. His storms stay and drift. A spectre that crosses Death and Decay turns to shadow, and
+      its nova kills. Interrupt every Shadow Bolt Volley, and keep the room tidy to the end.
+    roles:
+      tank: >-
+        Walk him out of Death and Decay, and mind where Amnennar's Wrath will throw you. A wall at your back is safer
+        than the edge of a patch.
+      healer: >-
+        Dispel a frozen player at once, before the Ice Lance lands. Stay clear of the spectres yourself, because nobody
+        may be left to free you.
+      damage: >-
+        Interrupt Frostbolt, and Shadow Bolt once he uses it. Purge or steal his Frost Armor. If Blizzard follows you,
+        walk it away from the group.
+    heroic_roles:
+      tank: >-
+        Death and Decay lands under you, so stand where no spectre is about to drift. Then walk him out, and mind where
+        Amnennar's Wrath will throw you.
+      damage: >-
+        Always have an interrupt ready for Shadow Bolt Volley. Purge or steal his Frost Armor. If Blizzard follows you,
+        walk it to the edge, because it stays behind.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Frostbolt
+            spell: 221900
+            tags: [interrupt, magic, tank]
+            text: >-
+              A slow cast at his target: light damage, and they move slower for a few seconds. Interrupt it when nothing
+              worse is coming.
+          - name: Amnennar's Wrath
+            spell: 221907
+            tags: [tank]
+            text: >-
+              He strikes his target for light damage and knocks them back. Check what is behind you: a patch, a storm or
+              a spectre is a bad place to land.
+          - name: Frost Armor
+            spell: 221909
+            tags: [magic]
+            text: >-
+              He wears it from the pull and puts it back on after it is taken. While it is up, anyone who hits him in
+              melee moves slower for a few seconds. Purge it or steal it.
+          - name: Blizzard
+            spell: 221917
+            text: >-
+              He marks a random player who is not his target. A storm forms where they were and follows them slowly for
+              twelve seconds. It deals light damage every second and slows. Lead it away from the group. It cannot be
+              dispelled.
+            heroic_text: >-
+              He marks a random player who is not his target. A storm follows them slowly for twelve seconds. It deals
+              moderate damage every second and slows. Lead it to the edge. Afterward it stays and drifts through the
+              room, up to four at a time.
+      - title: From 70% health
+        abilities:
+          - name: Death and Decay
+            spell: 221922
+            text: >-
+              A circle shows under his target, and two seconds later the ground rots for twenty seconds. Standing in it
+              deals light damage every second. The tank walks him out so melee can follow.
+            heroic_text: >-
+              A circle shows under his target, and two seconds later the ground rots for twenty seconds. Standing in it
+              deals moderate damage every second. The tank walks him out. Place it where no spectre will drift through.
+          - name: Shadow Bolt
+            spell: 221903
+            normal_only: true
+            tags: [interrupt]
+            text: >-
+              A quick cast at a random player, the tank included, for moderate damage. Interrupt it before Frostbolt.
+          - name: Shadow Bolt Volley
+            spell: 221905
+            heroic_only: true
+            tags: [interrupt]
+            text: >-
+              Heavy damage to the whole group, every twelve seconds. This is the cast to interrupt. Agree on an order,
+              and let Frostbolt go if you have to.
+      - title: From 55% health
+        abilities:
+          - name: Frost Spectres
+            spell: 221912
+            tags: [magic, weakened]
+            text: >-
+              Two spectres appear, and two more at 30% health. They cannot be attacked. Each drifts slowly, and every
+              twelve seconds it glows for two seconds and bursts: heavy damage, Weakened, and frozen in place for three
+              seconds. Step out of the circle. Magic dispels free you.
+            heroic_text: >-
+              Three appear, three more at 30% health, then another every twenty seconds. They cannot be attacked. Every
+              twelve seconds each glows, then bursts in a wider circle: heavy damage, Weakened, and frozen for three
+              seconds. Step out. Magic dispels free you.
+          - name: Ice Lance
+            spell: 221916
+            tags: [magic]
+            text: >-
+              He throws an Ice Lance at any frozen player. If they are still frozen when it lands, it deals heavy
+              damage. Dispel them first, and it does nothing.
+            heroic_tags: [magic, deadly]
+            heroic_text: >-
+              He throws an Ice Lance at any frozen player. If they are still frozen when it lands, it deals heavy
+              damage. With the spectre's burst, that kills from full health. Dispel them first, and it does nothing.
+          - name: Shadow Nova
+            spell: 221924
+            heroic_only: true
+            tags: [magic, weakened, deadly]
+            text: >-
+              A spectre that drifts through Death and Decay turns to shadow for twenty seconds. Each burst then deals
+              heavy damage and Weakened, plus Grave Rot, very heavy damage in all over ten seconds. Together they kill
+              you. Stay out, or get the rot dispelled at once.

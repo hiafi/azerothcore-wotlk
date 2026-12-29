@@ -1,0 +1,692 @@
+# Dungeon Journal: Blackfathom Deeps (stage J4, wave 1). Player-facing text for the journal window; write_journal.py
+# turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the built scripts in
+# modules/mod-dungeon-bosses/src/BlackfathomDeeps/ (2026-12-28: the boss .cpp files, their *Logic.h, AkumaiFight.h,
+# BlackfathomDeepsRework.h, the instance script) and the spell data in source/npcs/blackfathom_deeps/: the code wins
+# over docs/dungeons/blackfathom-deeps-rework.md. The order is kRouteOrder (BlackfathomDeepsRework.h). Hard mode is
+# left out. Writing rules: the write_journal.py docstring. Magnitudes (share of max health of the reference row,
+# write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: blackfathom_deeps
+name: Blackfathom Deeps
+map: 48
+lfg_ids: [10, 336]
+band: Early
+levels: "21-24"
+heroic_level: 60
+story: >-
+  On the coast of Ashenvale, a drowned temple of Elune sinks away into the dark. Naga and murlocs moved into its
+  flooded caves, and the Twilight's Hammer followed them down to worship what sleeps at the bottom: Aku'mai, an old
+  servant of the Old Gods. Her door stays shut until you light the four Fires of Aku'mai, which stand around Twilight
+  Lord Kelris in his hall. Each fire calls a wave of attackers when you light it. Light one, clear its wave, then light
+  the next. When all four burn and every wave is dead, the portal to her cavern opens.
+
+bosses:
+  - key: baron_aquanis
+    name: Baron Aquanis
+    creature: 12876
+    lore: >-
+      A water baron bound by the Twilight's Hammer and grown huge. He floats over the first pool and lets nobody across.
+    overview: >-
+      The Baron never moves. You fight him from three rocks that stand in a line in his pool. He keeps flooding the
+      rock most of you stand on, so hop to the next one in time. When he calls the Surge, everyone goes to the one calm
+      rock. Interrupt Frostbolt, because a slowed player cannot make the jump.
+    heroic_overview: >-
+      The Baron never moves. Each Swell floods every rock but one, and the Swells come faster and faster, so the whole
+      group hops together to the dry one. The Surge kills anyone who misses the calm rock. Every dip in the pool makes
+      his waves hit you harder for the rest of the fight. Interrupt Frostbolt and dispel its slow.
+    roles:
+      tank: >-
+        Stand on the near side of a rock, where you can reach him. With nobody in reach he casts Frostbolt at his
+        target.
+      healer: Heal the Frostbolt target and anyone a wave catches. Dispel the slow before the next hop.
+      damage: Fight him from the near side of each rock and interrupt Frostbolt. Hop as soon as your rock is marked.
+    heroic_roles:
+      healer: >-
+        Dispel the Frostbolt slow right away. It never fades on its own, and a slowed player cannot make the next jump.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Swell
+            spell: 221000
+            tags: [weakened]
+            text: >-
+              The rock most of you stand on is marked, and three seconds later a wave takes it. Anyone still there takes
+              heavy damage and Weakened and is washed into the pool. The rock stays flooded for ten seconds, and
+              stepping on it washes you off again. Hop to a dry rock next to it.
+            heroic_text: >-
+              Every rock but one is marked, and three seconds later the wave takes them all. Anyone caught takes very
+              heavy damage and Weakened and is washed into the pool. The dry rock is always next to the one most of you
+              stand on, and it changes every time. Swells come faster as the fight goes on.
+          - name: Surge
+            spell: 221002
+            heroic_tags: [deadly]
+            text: >-
+              Every third wave is a Surge. He yells and casts for six seconds, and one rock glows calm, never the one
+              most of you stand on. Get to it. Anyone on another rock takes heavy damage and is washed into the pool.
+              It cannot be interrupted.
+            heroic_text: >-
+              Every third wave is a Surge. He yells and casts for six seconds, and one rock glows calm, often the one
+              furthest from you. All flooding stops while he casts, so the way is clear. Anyone on another rock is
+              killed. It cannot be interrupted.
+          - name: Frostbolt
+            spell: 221005
+            tags: [interrupt, magic]
+            text: >-
+              A three-second cast at a random player, the tank included, after each wave. It deals moderate damage and
+              slows them for four seconds. Interrupt it, or dispel the slow so they can jump again.
+            heroic_text: >-
+              A three-second cast at a random player, the tank included, every twelve seconds. It deals heavy damage
+              and a slow that lasts until it is dispelled. Interrupt it, or dispel the slow before the next hop.
+          - name: Spat Back
+            spell: 221009
+            text: >-
+              Fall in the pool and it throws you back onto the nearest dry rock after a moment. A missed jump only costs
+              you time.
+            heroic_text: >-
+              Fall in the pool and it throws you back onto the nearest dry rock after a moment, but you come out
+              Waterlogged.
+          - name: Waterlogged
+            spell: 221010
+            heroic_only: true
+            text: >-
+              Each time the pool throws you back, you gain a stack that lasts the whole fight. Each stack makes Swell
+              and Surge hit you half again as hard, with no limit. With 2 stacks a Swell kills you from full health.
+
+  - key: ghamoo_ra
+    name: Ghamoo-ra
+    creature: 4887
+    lore: >-
+      The oldest thing in the lake, a colossal snapping turtle that the naga feed and keep on an island of his own.
+    overview: >-
+      Between jets, Ghamoo-ra drops water orbs around his island, so carry yours to the edge and keep the middle clear.
+      Then he crawls to the center and sprays a jet of water in one full circle. Run around him ahead of the jet, close
+      to his shell but never in it.
+    heroic_overview: >-
+      Carry your water orbs to the edge, because on Heroic they never go away. When he crawls to the center he sprays a
+      jet of water in one full circle. Run around him ahead of it, close to his shell but never in it, while geysers
+      burst up under your feet and new orbs keep coming.
+    roles:
+      tank: Hold him, carry your own orbs out to the edge, and run ahead of the jet with everyone else.
+      healer: Heal his bites, the orb splashes and the constant spray during the jet. You must heal on the move.
+      damage: >-
+        Drop your orbs at the edge. During the jet, stay close to his shell and keep pace. Ranged come in before it
+        starts.
+    sections:
+      - title: Between Spouts
+        heroic_title: Throughout
+        abilities:
+          - name: Water Orb
+            spell: 221067
+            tags: [weakened]
+            text: >-
+              Every few seconds a bubble forms over a player, the tank included. Four seconds later it drops where they
+              stand and splashes everyone for light damage. The orb stays there. Touching it deals moderate damage and
+              Weakened and knocks you back. Carry it to the edge of the island.
+            heroic_text: >-
+              Every few seconds a bubble forms over a player, the tank included, even during the Spout. Four seconds
+              later it drops where they stand and splashes everyone for light damage. The orb stays all fight. Touching
+              it deals heavy damage and Weakened and knocks you back. Carry it to the edge.
+      - title: The Spout
+        abilities:
+          - name: Spout
+            spell: 221060
+            tags: [weakened]
+            text: >-
+              He crawls to the center and winds up for three seconds, showing where the jet starts. Then it turns one
+              full circle around him. It deals heavy damage and Weakened and throws you outward behind it. Run ahead of
+              it, close in: too far out, you cannot keep up. It turns the other way each time.
+            heroic_text: >-
+              He crawls to the center and winds up for three seconds, showing where the jet starts. Then it turns one
+              full circle around him. It deals very heavy damage and Weakened and throws you outward behind it. Run
+              ahead of it, close in: too far out, you cannot keep up. It turns the other way each time.
+          - name: Drenched
+            spell: 221063
+            text: >-
+              A Spout hit leaves you Drenched for a minute. The next Spout that hits you while it lasts hits half again
+              as hard.
+            heroic_text: >-
+              A Spout hit leaves you Drenched for a minute. Each stack makes the next Spout hit half again as hard, with
+              no limit. A second hit while you are Drenched kills you from full health.
+          - name: Shell Spin
+            spell: 221064
+            tags: [deadly]
+            text: >-
+              His shell spins while the jet runs, and a circle shows its reach. Standing in it deals light damage every
+              second, and staying in for the whole jet kills you. Run just outside it.
+            heroic_text: >-
+              His shell spins while the jet runs, and a circle shows its reach. Standing in it deals moderate damage
+              every second, and a few seconds of it kill you. Run just outside it.
+          - name: Spray
+            spell: 221066
+            tags: [healer]
+            text: >-
+              Everyone takes light damage every two seconds while the jet runs. You cannot avoid it.
+          - name: Jet and Orbs
+            spell: 221069
+            normal_only: true
+            text: >-
+              No new orbs form during the Spout, and the jet harmlessly bursts every orb it sweeps over. Until it gets
+              there, run around the ones in your way.
+          - name: Geysers
+            spell: 221070
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              While the jet runs, small circles appear all over the island, and two seconds later water bursts up in
+              each. It deals heavy damage and Weakened and knocks you into the air. More appear at once with each Spout.
+              Weave between them as you run.
+
+  - key: lady_sarevess
+    name: Lady Sarevess
+    creature: 4831
+    lore: >-
+      The naga sea witch who rules the lake for the Blackfathom tribe. She fights with ice and storm, and uses one to
+      aim the other.
+    overview: >-
+      Sarevess repeats one pattern. She marks players with Cold Arrows, and each arrow leaves a lightning rod at the
+      player's feet. Then her Forked Lightning runs from her to the nearest rod and on to the others. Spread out for the
+      arrows, look at the lines, and step off them before the strike.
+    heroic_overview: >-
+      Sarevess marks everyone with Cold Arrows, and each arrow leaves a lightning rod. Her Forked Lightning then runs
+      between every rod and to the tornadoes that roam the island. Spread out for the arrows, find a gap in the web and
+      stand in it. Lines tied to a tornado move with it.
+    roles:
+      tank: You can be marked too. Your rod is often the closest one, so step off the line that runs to it.
+      healer: >-
+        Heal the arrows and the thunder, which nobody avoids. Dispel Chilled so slowed players can leave the lines.
+      damage: Take your arrow away from everyone else, then step off the lines before the cast ends.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Cold Arrow
+            spell: 221120
+            tags: [magic, weakened]
+            text: >-
+              Three players, the tank included, are marked with a circle for three seconds. The marked player takes
+              light damage. Anyone else in the circle takes moderate damage and Weakened and is Chilled, slowed for six
+              seconds. Move apart. A lightning rod stands where each arrow lands.
+            heroic_text: >-
+              Five players, the tank included, are marked with a circle for three seconds. The marked player takes
+              moderate damage. Anyone else in the circle takes heavy damage and Weakened and is Chilled, slowed until
+              dispelled. Move apart. A lightning rod stands where each arrow lands.
+          - name: Forked Lightning
+            spell: 221125
+            tags: [weakened]
+            text: >-
+              A three-second cast that cannot be interrupted. Lines appear from her to the nearest rod, and from that
+              rod to the others. Then lightning runs down them and the rods shatter. On a line you take heavy damage
+              and Weakened. Step off before the cast ends.
+            heroic_text: >-
+              A three-second cast that cannot be interrupted. Lines appear from her to the nearest rod, and from every
+              rod to every other rod and each tornado. On a line you take very heavy damage and Weakened. Find a gap
+              and stay clear of the lines that move.
+          - name: Thunder
+            spell: 221127
+            tags: [healer]
+            text: >-
+              Every Forked Lightning also deals light damage to everyone. You cannot avoid it.
+          - name: Tornado
+            spell: 221131
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              Two tornadoes roam the island from the start, and another joins every second round of arrows. Touching one
+              deals heavy damage and Weakened and throws you into the air. They are slow. Watch where they drift before
+              the lightning comes.
+
+  - key: gelihast
+    name: Gelihast
+    creature: 6243
+    lore: >-
+      The chieftain of the Blindlight murlocs, who hold a flooded cavern off the main path. His tribe comes when he
+      calls, and it comes from every side.
+    overview: >-
+      Gelihast keeps calling his tribe. Kill the Oracle first and interrupt its heal, then clear the small murlocs. He
+      throws a net at one of you, and the whole swarm turns on that player, so break the net fast. When he calls the
+      March, a line of murlocs runs across the cavern. Go through one of its two gaps.
+    heroic_overview: >-
+      Every call brings more murlocs, so fall behind and you drown in them. Kill the Oracles first and interrupt their
+      heals. Lead the Puffer Carrier into the swarm and kill it there. Break nets fast, dodge his spear, and find the
+      gaps in each line of the March.
+    roles:
+      tank: Pick up every wave. When someone is netted, the swarm leaves you for them, so help break the net.
+      healer: Heal the netted player hardest and cure Leech Poison. You can be netted too, and you can still cast.
+      damage: Kill the Oracle, then any net, then the small murlocs, then Gelihast. Interrupt every Mending Tide.
+    heroic_roles:
+      tank: >-
+        Pick up every wave. His hits on you wear you down until he raises his spear for the March, so save your
+        defenses for just before it.
+      damage: >-
+        Kill Oracles, then nets, then the Puffer Carrier next to the swarm, then the small murlocs. Interrupt every
+        Mending Tide.
+    sections:
+      - title: The Tribe
+        abilities:
+          - name: Call the Tribe
+            icon: Interface\Icons\INV_Misc_Head_Murloc_01
+            text: >-
+              Every so often a Tribe Oracle and six Muckdwellers wade in from the edges. Kill the Oracle first, then the
+              Muckdwellers before the next call.
+            heroic_text: >-
+              Every so often Tribe Oracles, a pack of Muckdwellers and a Puffer Carrier wade in from the edges. Each
+              call is larger than the last, with no limit. Kill the Oracles first.
+          - name: Mending Tide
+            spell: 221185
+            tags: [interrupt]
+            text: >-
+              An Oracle casts for three seconds and heals Gelihast. It does so as soon as it arrives and keeps doing it
+              until it dies. Interrupt it.
+            heroic_text: >-
+              An Oracle casts for three seconds and heals Gelihast for a large part of his health. The Oracles take
+              turns, so the next cast is never far away. Interrupt every one.
+          - name: Lightning Bolt
+            spell: 221187
+            text: >-
+              Between heals, an Oracle throws a bolt at a random player for light damage. It cannot be interrupted. Kill
+              the Oracle to stop it.
+          - name: Leech Poison
+            spell: 221188
+            tags: [poison]
+            text: >-
+              Muckdwellers poison whoever they attack. Left alone, it deals moderate damage in all over most of a
+              minute. Cure it.
+          - name: Puffer Carrier
+            spell: 221193
+            heroic_only: true
+            text: >-
+              A murloc with a pufferfish marks a player and walks slowly at them. If it reaches them it bursts for very
+              heavy damage to everyone near. Lead it into the swarm and kill it there: two seconds later the dropped
+              fish bursts and kills every Muckdweller next to it. That burst does not hurt you.
+      - title: Gelihast
+        abilities:
+          - name: Net
+            spell: 221180
+            text: >-
+              He throws a net at a random player, the tank included, who is stuck for up to six seconds or until the net
+              is destroyed. Every Muckdweller turns on them and hits half again as hard. Attack the net. If you are the
+              one in it, you can hit it too.
+            heroic_text: >-
+              He throws nets at two random players, the tank included, who are stuck for up to six seconds or until
+              their net is destroyed. Every Muckdweller turns on them and hits half again as hard. Attack the nets, from
+              inside as well.
+          - name: March of the Murlocs
+            spell: 221189
+            tags: [weakened]
+            text: >-
+              He raises his spear, and three seconds later a line of tiny murlocs runs from one wall to the other. It
+              has two gaps. Getting run over deals heavy damage and Weakened. Line up with a gap and let them pass.
+            heroic_text: >-
+              He raises his spear, and lines of tiny murlocs run across the cavern a few seconds apart, each from a
+              different wall and each with two gaps. Two lines come at first, up to four later. Getting run over deals
+              very heavy damage and Weakened. Find the next gap at once.
+          - name: Hurl Spear
+            spell: 221190
+            heroic_only: true
+            text: >-
+              He marks a player and throws his spear two seconds later at the spot where they stood when he began. It
+              deals very heavy damage to everyone there. Move as soon as you are marked. It cannot be interrupted.
+          - name: Rending Spear
+            spell: 221192
+            heroic_only: true
+            tags: [tank]
+            text: >-
+              Each of his hits on the tank adds a stack that makes Physical attacks hurt them more, with no limit. All
+              stacks fall off when he raises his spear for a March.
+
+  - key: lorgus_jett
+    name: Lorgus Jett
+    creature: 12902
+    lore: >-
+      A shaman of the Twilight's Hammer who guards the way to Kelris. He has wrapped himself in lightning and waits for
+      you to strike first.
+    overview: >-
+      Lorgus hides behind a Lightning Shield. Every hit you land uses up a charge and shocks you, so take turns. Kill
+      his Stormcall Totem first, because it gives the charges back. When the shield is gone he overloads: get out of the
+      circle, then hit him with all you have while he is Grounded.
+    heroic_overview: >-
+      His shield lasts twelve seconds, and whatever is left of it is thrown at you, so break it in time. Kill the
+      Stormcall Totems, share the hits so nobody takes too many shocks, and purge him. When he overloads, get out of the
+      circle, kill the Grounding Totem, then hit him while he is Grounded.
+    roles:
+      tank: Take some of the shocks for the group, then ease off. Step out of the Overload with everyone else.
+      healer: Heal the shocks and the Lightning Bolts. Remove the shield from him if you can dispel an enemy.
+      damage: >-
+        Kill the totem first. Take turns on the shield and stop when Static builds. Interrupt his bolts and the new
+        shield.
+    heroic_roles:
+      damage: >-
+        Kill the totems first. Share the hits so the shield falls in time and nobody takes them all. Interrupt his bolts
+        and the new shield.
+    sections:
+      - title: Shielded
+        abilities:
+          - name: Lightning Shield
+            spell: 221240
+            tags: [magic]
+            text: >-
+              He starts with six charges. Each direct hit uses one up and shocks the attacker, at most once every second
+              and a half for each of you. Your pet's hits shock you. Damage over time is safe. Purging or dispelling the
+              shield removes every charge.
+            heroic_text: >-
+              He starts with eight charges, and each new shield has two more than the last. Each direct hit uses one up
+              and shocks the attacker, at most once every second and a half for each of you. Your pet's hits shock you.
+              Damage over time is safe. Purging or dispelling the shield removes half of what is left.
+          - name: Static
+            spell: 221241
+            text: >-
+              The shock deals light damage and leaves Static on you for ten seconds. Each stack makes the next shock
+              hurt more. At 3 stacks a shock is heavy damage. Stop hitting him for a while and let someone else go.
+            heroic_text: >-
+              Every shock deals moderate damage and does not grow. The danger is the count: six in a row leave you
+              almost dead. Share the hits.
+          - name: Lightning Bolt
+            spell: 221243
+            tags: [interrupt]
+            text: >-
+              While the shield is up he casts this over and over at random players, the tank included. Each takes three
+              seconds and deals moderate damage. Interrupt it.
+            heroic_text: >-
+              While the shield is up he casts this every ten seconds at a random player, the tank included. It takes
+              three seconds and deals heavy damage. Interrupt it.
+          - name: Stormcall Totem
+            spell: 221250
+            text: >-
+              He plants one with every shield. While it stands, it gives a charge back every four seconds. Kill it
+              first. Hitting it does not shock you.
+            heroic_text: >-
+              He plants one with his first shield and one more with each shield after that. Each gives a charge back
+              every four seconds. Kill them first. Hitting them does not shock you.
+          - name: Thrown Charges
+            spell: 221249
+            heroic_only: true
+            tags: [deadly]
+            text: >-
+              After twelve seconds he throws every charge he has left, spread over the group, the tank included. Each
+              deals heavy damage. With more than five left, someone is hit twice and dies from full health.
+      - title: Shield Down
+        abilities:
+          - name: Overload
+            spell: 221245
+            tags: [weakened]
+            text: >-
+              When the shield ends, a circle appears around him, and two seconds later it bursts. It deals heavy damage
+              and Weakened, to the tank as well. Step out.
+            heroic_text: >-
+              When the shield ends, a circle appears around him, and two seconds later it bursts. It deals very heavy
+              damage and Weakened, to the tank as well. Step out.
+          - name: Grounded
+            spell: 221247
+            text: >-
+              After the Overload he takes half again as much damage for eight seconds and casts nothing. Save your best
+              attacks for this.
+            heroic_text: >-
+              After the Overload he casts nothing for eight seconds and takes half again as much damage, but only once
+              the Grounding Totem is dead. Save your best attacks for this.
+          - name: Grounding Totem
+            icon: Interface\Icons\Spell_Nature_GroundingTotem
+            heroic_only: true
+            text: >-
+              He plants it with every Overload. While it stands he takes no extra damage. Kill it before you turn on
+              him.
+          - name: New Shield
+            spell: 221248
+            tags: [interrupt]
+            text: >-
+              When Grounded ends he casts for three seconds to raise a new shield. Each interrupt keeps him Grounded for
+              four more seconds, and then he tries again.
+
+  - key: twilight_lord_kelris
+    name: Twilight Lord Kelris
+    creature: 4832
+    lore: >-
+      The Twilight's Hammer leader in the Deeps. He kneels among the four Fires of Aku'mai and dreams of the thing
+      behind the portal. He can pull you into that dream with him.
+    overview: >-
+      Kelris puts a player to sleep, and they are gone from the fight. In the dream, walk to the waking light and keep
+      clear of the Nightmares on the way. Everyone else keeps fighting, interrupts Mind Blast, and kills any Nightmare
+      that gets out before it reaches the healer.
+    heroic_overview: >-
+      Kelris puts two players to sleep at once, and they cannot see the way out. The waking lights burn in his hall
+      instead. If you are awake, stand on one, and it lights up in the dream for the player it names. Dreamers walk to
+      it past the Nightmares. Interrupt every Mind Blast.
+    roles:
+      tank: You never dream. Hold him, and pull any Waking Nightmare off the healer.
+      healer: Keep the tank up through Mind Blast. Waking Nightmares come for you. You can be put to sleep too.
+      damage: Interrupt Mind Blast. Kill Waking Nightmares first. In the dream, take the clean way to the light.
+    heroic_roles:
+      damage: >-
+        Interrupt Mind Blast and kill Waking Nightmares. When someone sleeps, one of you stands on their light, ranged
+        first.
+    sections:
+      - title: The Dream
+        abilities:
+          - name: The Dream
+            spell: 221300
+            text: >-
+              Every twenty seconds he puts a random player to sleep, never the tank. The cast cannot be interrupted. The
+              dreamer leaves the fight for up to twelve seconds and can move freely. Reach the waking light to wake up.
+            heroic_text: >-
+              Every twenty seconds he puts two random players to sleep, never the tank. The cast cannot be interrupted.
+              Dreamers leave the fight for up to twelve seconds. They see no way out until someone awake stands on their
+              light.
+          - name: Waking Light
+            spell: 221305
+            text: >-
+              It shines a short run away from the dreamer. Reaching it wakes you with Lucid: for ten seconds you deal
+              much more damage and healing.
+            heroic_text: >-
+              It burns in the hall and says the dreamer's name. While an awake player stands on it, it shines in the
+              dream too. Stay on it until they are out. Reaching it wakes the dreamer with Lucid: for ten seconds they
+              deal much more damage and healing.
+          - name: Nightmares
+            icon: Interface\Icons\Spell_Shadow_ShadowFiend
+            text: >-
+              Four Nightmares drift back and forth across the way to the light. Touching one does not hurt you, but it
+              steps out into the hall as a Waking Nightmare. Wait for a gap.
+            heroic_text: >-
+              Six Nightmares drift back and forth across the way to each light, and every new Dream has two more, with
+              no limit. Touching one does not hurt you, but it steps out into the hall as a Waking Nightmare. Wait for
+              a gap.
+          - name: Rude Awakening
+            spell: 221301
+            tags: [weakened]
+            text: >-
+              If you are still asleep after twelve seconds, you wake with heavy damage and Weakened.
+            heroic_text: >-
+              If you are still asleep after twelve seconds, you wake with very heavy damage and Weakened.
+      - title: The Hall
+        abilities:
+          - name: Waking Nightmare
+            icon: Interface\Icons\Spell_Shadow_SummonVoidWalker
+            text: >-
+              A Nightmare that a dreamer touched. It goes straight for the healer. Kill it before you go back to Kelris.
+          - name: Mind Blast
+            spell: 221303
+            tags: [interrupt, tank]
+            text: >-
+              A two-second cast at the tank for heavy damage, every few seconds. Interrupt it.
+            heroic_text: >-
+              A two-second cast at the tank every ten seconds. It deals heavy damage, more than on Normal. Interrupt
+              it.
+
+  - key: old_serrakis
+    name: Old Serra'kis
+    creature: 4830
+    kind: optional
+    lore: >-
+      A giant old thresher that hunts along the floor of the Forgotten Pool, far below the walkway. He knows the dark
+      water, and he can smell blood in it.
+    overview: >-
+      Dive from the walkway to fight him on the pool floor. While he lives you can breathe down there. He leaves the
+      tank, circles the group in the dark, then rushes at players in a line. Swim sideways out of his path.
+      When he comes back he thrashes, so stay at his head or stay away.
+    heroic_overview: >-
+      Dive from the walkway to fight him on the pool floor, where you can breathe while he lives. His rushes and his
+      bite leave you bleeding, and he hunts whoever bleeds. Bleeding players lead his path away from the group. Kill the
+      Frenzied Threshfins that the blood draws, and dodge more rushes each time.
+    roles:
+      tank: >-
+        Hold him on the pool floor. When he returns from the dark, stay right at his head through the Thrash.
+      healer: Heal the tank and anyone he rushes through. Everyone takes light damage each time he rushes past.
+      damage: >-
+        Dodge his rushes sideways. Melee get clear of the Thrash. Ranged can keep hitting him the whole time.
+    heroic_roles:
+      tank: >-
+        You bleed most of the fight, so many rushes aim at you. Stay apart from the group while he circles, and at his
+        head when he thrashes.
+      healer: Heal the bleeding players. The tank bleeds most of the fight, and every rush hurts everyone.
+      damage: Kill the Frenzied Threshfins first. If you bleed, keep away from the others. Dodge every rush sideways.
+    sections:
+      - title: In the Dark
+        abilities:
+          - name: Into the Murk
+            icon: Interface\Icons\Ability_Stealth
+            text: >-
+              Every so often he breaks away from the tank and circles the group for four seconds. You can still attack
+              him if you can reach him. Get ready to dodge.
+          - name: Thresher's Rush
+            spell: 221362
+            tags: [weakened]
+            text: >-
+              He aims at a random player, the tank included, and three seconds later rushes through them in a long line.
+              It deals heavy damage and Weakened and knocks you aside. Swim sideways: going up or down does not help. He
+              rushes twice, the second time from where he stopped.
+            heroic_text: >-
+              He aims at a bleeding player first, the tank included, and three seconds later rushes through them in a
+              long line. It deals very heavy damage and Weakened and leaves you Bleeding. Swim sideways: going up or
+              down does not help. He rushes three times at first, and once more each time he circles.
+          - name: Wake
+            spell: 221365
+            tags: [healer]
+            text: >-
+              Each rush also deals light damage to everyone in the pool. You cannot avoid it.
+          - name: Breath of the Deep
+            spell: 221360
+            text: >-
+              You can breathe in the pool while he lives and for one minute after he dies. After his death, a current
+              near the spot where you dive in throws you back up onto the walkway.
+      - title: On the Tank
+        abilities:
+          - name: Thrash
+            spell: 221367
+            heroic_tags: [deadly]
+            text: >-
+              Back from his rushes, he casts for two seconds and then thrashes for six. Everyone near him takes light
+              damage every second, very heavy if you stay for all of it. Only the water right in front of his head is
+              safe. The tank stays there, and everyone else swims away.
+            heroic_text: >-
+              Back from his rushes, he casts for two seconds and then thrashes for six. Everyone near him takes moderate
+              damage every second, and staying in kills you. Only the water right in front of his head is safe. The tank
+              stays there, and everyone else swims away.
+          - name: Rending Bite
+            spell: 221369
+            heroic_only: true
+            tags: [tank]
+            text: >-
+              Every twenty seconds he bites the tank and leaves them Bleeding. You cannot avoid it.
+          - name: Bleeding
+            spell: 221370
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              Very heavy damage in all over fifteen seconds. It cannot be dispelled. He aims his rushes at bleeding
+              players first, so move away from the group while you bleed.
+          - name: Frenzied Threshfins
+            icon: Interface\Icons\INV_Misc_Fish_35
+            heroic_only: true
+            text: >-
+              Every bleed draws two of them out of the dark. They chase the bleeding player, and the tank cannot pull
+              them off. Kill them first.
+
+  - key: akumai
+    name: Aku'mai
+    creature: 4829
+    lore: >-
+      A many-headed horror that served the Old Gods and never left. The Twilight's Hammer brings her offerings, and her
+      acid has fouled the water of her cavern.
+    overview: >-
+      Everything Aku'mai does covers you in Corrosion, which burns until you wash it off. Stand in a Cleansing Pool to
+      get clean, but every stack you wash off rises as a Corrosive Globule. Wash a few stacks at a time, kill the
+      globules, and get out of the way of her breath and her spit.
+    heroic_overview: >-
+      The Cleansing Pools run dry. Each can wash off 8 stacks of Corrosion before it goes dark, so dodge everything that
+      adds more. Kill every globule before it bursts and covers the whole group again. She breathes at two players at
+      once and leaves puddles everywhere.
+    roles:
+      tank: Her bite stacks Corrosion on you, so your stacks climb fastest. Drag her to a pool when you need to wash.
+      healer: Corrosion ticks on everyone until it is washed off. Watch the stacks and tell people when to wash.
+      damage: Kill globules as they rise. Wash at about 3 stacks, and not while she is taking aim.
+    heroic_roles:
+      tank: >-
+        Her bite stacks Corrosion on you, so your stacks climb fastest. Drag her to the pool with the most water left
+        and wash several at once.
+      damage: Kill globules first, the oldest first, before they burst. Wash at about 4 stacks, never at a dark pool.
+    sections:
+      - title: Corrosion
+        abilities:
+          - name: Corrosion
+            spell: 221423
+            tags: [healer]
+            text: >-
+              Each stack deals light damage every second and never fades. It cannot be dispelled. Only a Cleansing Pool
+              takes it off.
+            heroic_text: >-
+              Each stack deals light damage every second, more than on Normal, and never fades. It cannot be dispelled.
+              Only a Cleansing Pool takes it off, and the pools run out.
+          - name: Cleansing Pools
+            icon: Interface\Icons\INV_Elemental_Primal_Water
+            text: >-
+              Four pools glow in her cavern. Stand in one for two seconds to wash off every stack. Each stack rises
+              beside the pool as a Corrosive Globule.
+            heroic_text: >-
+              Four pools glow in her cavern. Stand in one for two seconds to wash off your stacks. Each pool can take
+              8 stacks in the whole fight. Its glow shrinks as it empties, then it goes dark.
+          - name: Corrosive Globule
+            spell: 221432
+            text: >-
+              A small, slow add that goes for the player who washed. Kill them as they come. Many stacks washed at once
+              means many globules at once.
+            heroic_text: >-
+              A slow add that goes for the player who washed. After ten seconds it bursts: moderate damage and a stack
+              of Corrosion on everyone. It swells shortly before that. Kill the oldest first.
+          - name: Corrosive Bite
+            spell: 221425
+            tags: [tank]
+            text: >-
+              Every ten seconds she bites the tank and adds a stack of Corrosion.
+            heroic_text: >-
+              Every eight seconds she bites the tank and adds a stack of Corrosion.
+          - name: Corrosive Cloud
+            spell: 221426
+            text: >-
+              Every thirty seconds she breathes out a cloud that adds a stack of Corrosion to everyone. You cannot avoid
+              it or interrupt it.
+      - title: Acid
+        abilities:
+          - name: Corrosive Blast
+            spell: 221420
+            tags: [weakened]
+            heroic_tags: [deadly]
+            text: >-
+              She takes aim at a random player, the tank included. Three seconds later she breathes a wide cone at the
+              spot where they stood. The full breath is heavy damage. You also get Weakened and a stack of Corrosion for
+              each second you stand in it. Step out to the side.
+            heroic_text: >-
+              She takes aim at two random players, the tank included. Three seconds later she breathes a wide cone at
+              each spot where they stood. A full breath is very heavy damage, and each second in it adds a stack of
+              Corrosion. Where the cones overlap, both hit you, and the full breath kills you.
+          - name: Corrosive Spit
+            spell: 221429
+            tags: [weakened]
+            heroic_tags: []
+            text: >-
+              Between Blasts she spits a glob at everyone's feet, the tank included. It lands two seconds later with a
+              splash that deals moderate damage and gives Weakened and a stack of Corrosion. Move as soon as she spits.
+            heroic_text: >-
+              Between Blasts she spits a glob at everyone's feet, the tank included. It lands two seconds later with a
+              splash that deals heavy damage and adds a stack of Corrosion. Move as soon as she spits.
+          - name: Corrosive Puddle
+            spell: 221430
+            heroic_only: true
+            text: >-
+              Each glob leaves a puddle for twenty seconds that deals light damage every second. A glob that lands close
+              to a pool leaves none. Stand away from the tank when she spits, and keep moving to clean ground.

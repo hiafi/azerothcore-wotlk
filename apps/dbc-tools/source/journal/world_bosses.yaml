@@ -1,0 +1,288 @@
+# Dungeon Journal: the open-world raid bosses, Azuregos and Lord Kazzak (stage J4). Player-facing text for the journal
+# window; write_journal.py turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked
+# against the built scripts in modules/mod-dungeon-bosses/src/WorldBosses/ (2026-12-28: boss_azuregos_rework.cpp,
+# AzuregosLogic.h, boss_lord_kazzak_rework.cpp, KazzakLogic.h, WorldBossKit.* and WorldBossesRework.h) and the spells
+# in source/npcs/world_bosses_t1/: the code wins over docs/dungeons/world-bosses-t1-rework.md. `map: 0` is only a
+# placeholder: Azuregos stands on Kalimdor (map 1), Lord Kazzak on the Eastern Kingdoms (map 0), and neither has an
+# instance. One difficulty, so no heroic keys. Writing rules: the write_journal.py docstring. Magnitudes (share of max
+# health of the reference row, write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%, very heavy
+# 51-80%, extreme 81%+. Azuregos's are read with Ascendant Magic (+5% a Vacuum): every scripted hit of his lands after
+# at least one Vacuum, so his 50% answers are very heavy from the first one on.
+instance: world_bosses
+name: World Bosses
+map: 0
+band: Raids
+levels: "60"
+story: >-
+  Two raid bosses walk the open world, with no portal and no lockout. Azuregos, a blue dragon, patrols the hills of
+  southern Azshara. Lord Kazzak, a doomguard lord, patrols the Tainted Scar in the southwestern Blasted Lands. Anybody
+  can attack them, so bring a raid before somebody else does. Both are tuned for ten players or more. Each grows
+  tougher and picks more targets as players join the fight, and never eases off when they leave. You fight where you
+  pull. Drag either boss too far from that spot and he gives up, runs home and heals to full. If you die and release,
+  he marks you, and coming back to the same fight has a price, so wait for a resurrection where you fell. A slain boss
+  returns after three days.
+
+bosses:
+  - key: azuregos
+    name: Azuregos
+    creature: 6109
+    lore: >-
+      A blue dragon who guards the magical relics of the Highborne in the ruins of Azshara. He holds that all magic
+      belongs to him: your spells, your mana and you. He does not attack first. Talk to him and tell him you want a
+      fight, or simply strike him.
+    overview: >-
+      Every thirty seconds Azuregos pulls the whole raid to his feet, then casts one of three spells: run from his
+      front, run away from him, or stay close. That spell also decides what he does until the next pull: Chills to
+      dispel, bombs to carry out, or Arcane Blasts to interrupt. Stay out of his storms, which feed him mana for a
+      Backlash. Each pull also makes him hit harder, so the fight cannot last forever.
+    roles:
+      tank: >-
+        Two tanks swap on Brittle: whoever does not have it taunts during the next Frost Breath, from beside the other
+        tank, so the cone barely moves. Walk him off the storms. Run from Flame Nova too.
+      healer: >-
+        Dispel Chill fast. Heal the raid through Backlash, the bomb carriers after each burst, and the tank through
+        every Arcane Blast that lands.
+      damage: >-
+        Set an interrupt order for Arcane Blast before the pull. Carry Living Bombs away from the raid. Cast no spells
+        at him while Reflection is up.
+    sections:
+      - title: Arcane Vacuum
+        abilities:
+          - name: Arcane Vacuum
+            spell: 215220
+            text: >-
+              Every thirty seconds he yells, and a short cast bar runs. Then everyone fighting near him is teleported to
+              a spot right around him. It deals no damage and the tank keeps his attention. One of the next three spells
+              follows at once, never the same one twice in a row. None of them can be interrupted, so read the cast bar
+              and move.
+          - name: Frost Breath
+            spell: 215222
+            text: >-
+              He glows blue and breathes in a wide cone toward the tank. The cone follows the tank and swings to anyone
+              who taunts him, so get behind him, away from both tanks. Anyone caught, and always the tank, takes very
+              heavy Frost damage and is slowed for a few seconds.
+          - name: Brittle
+            spell: 215224
+            tags: [tank]
+            text: >-
+              Frost Breath leaves Brittle on the tank for a minute and a half: the next breath hits them harder, near
+              the top of very heavy. When he starts to cast it, a second tank without Brittle taunts. The cone swings to
+              that tank, and the first one steps out of it.
+          - name: Flame Nova
+            spell: 215225
+            text: >-
+              He burns red, and a circle shows around him. Everyone, the tank too, runs out before the cast ends, or
+              takes very heavy Fire damage. He stands still while he casts. Storms from before the Vacuum can still be
+              up near him, so run between them.
+          - name: Arcane Implosion
+            spell: 215226
+            text: >-
+              He glows violet, and a small safe circle shows at his feet. The Vacuum already put you inside it, so stay
+              there. Everyone outside it, far out into the field, takes very heavy Arcane damage.
+      - title: After Frost Breath
+        abilities:
+          - name: Chill
+            spell: 215236
+            tags: [magic, healer]
+            text: >-
+              He chills several players, the tanks included, and more of them in a bigger raid. The slow grows every
+              second. Dispel it within ten seconds, or it freezes the player solid for a moment and deals heavy Frost
+              damage.
+      - title: After Flame Nova
+        abilities:
+          - name: Living Bomb
+            spell: 215238
+            tags: [weakened, deadly]
+            text: >-
+              Twice before the next Vacuum he turns random players into bombs, more in a bigger raid, never the tank he
+              is fighting. Within six seconds, carry it away from everyone, other bombs too. The burst deals heavy Fire
+              damage to you. Others in the circle take heavy damage and Weakened, and overlapping bursts can kill. It
+              cannot be dispelled.
+      - title: After Arcane Implosion
+        abilities:
+          - name: Arcane Blast
+            spell: 215240
+            tags: [interrupt, tank]
+            text: >-
+              He casts it on the tank again and again until the next Vacuum, for heavy Arcane damage. An interrupt only
+              stops one cast, and the next starts a second later. One player cannot keep up, so take turns in a set
+              order.
+          - name: Arcane Charge
+            spell: 215241
+            tags: [tank, deadly]
+            text: >-
+              Every Arcane Blast that lands gives him a charge, and each charge makes the next Blast hit harder, until
+              one kills the tank. They fall off a minute after the last one landed, so they can carry into his next set
+              of Blasts. The tank keeps a defensive for a Blast nobody stopped.
+      - title: Throughout
+        abilities:
+          - name: Manastorm
+            spell: 215231
+            text: >-
+              Twice after each Vacuum, storms form where random players stand, the tank included, and more of them in a
+              bigger raid. The second set always lands away from him. You have two seconds to step out. A storm lasts
+              twenty seconds, and each second inside deals moderate Frost damage and burns some of your mana.
+          - name: Stolen Mana
+            spell: 215232
+            text: >-
+              The stacks on him show how much mana he has stolen. Every storm feeds him slowly, and every player
+              standing in one feeds him much faster. When he has enough, he casts Backlash. You cannot stop it, but
+              staying out of the storms delays it.
+          - name: Backlash
+            spell: 215233
+            tags: [healer]
+            text: >-
+              A short cast that cannot be interrupted. Then everyone in the fight takes heavy Arcane damage, wherever
+              they stand. Healers top up the raid while he casts. His Stolen Mana is spent, and Reflection follows.
+          - name: Reflection
+            spell: 215235
+            text: >-
+              For ten seconds after Backlash he reflects every spell cast at him. Casters stop and wait, or their own
+              spells hit them. It cannot be purged. Weapon attacks are safe.
+          - name: Ascendant Magic
+            spell: 215242
+            text: >-
+              Every Vacuum raises all his damage a little for the rest of the fight, with no cap. The longer you take,
+              the harder every mistake hits.
+          - name: Cleave
+            spell: 19983
+            tags: [tank]
+            text: >-
+              Every few seconds he cleaves the tank and anyone near them in front of him. Melee go back behind him
+              after each Vacuum.
+          - name: Mark of Frost
+            spell: 215244
+            text: >-
+              If you die and release your spirit, you are marked. Come back near him during the same fight and you are
+              frozen for thirty seconds, then the mark is gone. A resurrection where you fell avoids it.
+
+  - key: lord_kazzak
+    name: Lord Kazzak
+    creature: 12397
+    lore: >-
+      A doomguard who commands what is left of the Burning Legion's army in the Tainted Scar. He eats souls, and every
+      death around him makes him stronger.
+    overview: >-
+      You have four minutes to kill Lord Kazzak, shown as a buff on him, and your mistakes make it less. Kill the souls
+      that walk toward him, because each one heals him and shortens the clock. Every twenty seconds he marks two sets of
+      players: carry Mark of Kazzak away from everyone, and gather on Brand of the Legion to share it. Each minute he
+      goes into a frenzy and calls down infernals.
+    roles:
+      tank: >-
+        Swap after every Void Bolt, so nobody takes one while Voidbound. The tank not on him picks up the infernals and
+        holds them away from the raid.
+      healer: >-
+        Dispel Twisted Reflection before the next volley. Heal the groups that share a Brand, and save your big heals
+        for each Frenzy.
+      damage: >-
+        Kill souls first, then infernals, then him. Agree before the pull which group goes to which Brand, and carry
+        Mark of Kazzak out.
+    sections:
+      - title: The Clock
+        abilities:
+          - name: Supreme Mode
+            spell: 215290
+            text: >-
+              A four-minute countdown from the pull. Each soul that reaches him takes ten seconds off, and each failed
+              Mark or Brand takes five. Nothing gives time back. At zero, everyone takes heavy Shadow damage every
+              second until the raid is dead.
+          - name: Capture Soul
+            spell: 215306
+            text: >-
+              A soul that reaches him heals him and takes ten seconds off the clock. A player who dies, even at spell
+              range, heals him at once for half as much and leaves a soul where they fell. Kill that one too, before it
+              walks to him. Effects that reduce healing on him weaken both heals.
+          - name: Soul Harvest
+            spell: 215305
+            text: >-
+              Three times, first after thirty seconds and then a minute apart, he tears souls out of random players,
+              tanks included, more in a bigger raid. It does not hurt you. The souls appear at a distance and walk to
+              him in about twelve seconds. Kill them on the way. Stuns, roots and slows work on them.
+      - title: The Two Marks
+        abilities:
+          - name: Mark of Kazzak
+            spell: 215295
+            tags: [curse, deadly]
+            text: >-
+              Marks several players, never a tank, and drains their mana. Carry it away from everyone, other carriers
+              too. After eight seconds it bursts: moderate Shadow damage to you, heavy to anyone else in the circle. Two
+              bursts on one player kill. A burst that hits anyone else costs five seconds of the clock. Removing the
+              curse in time cancels it.
+          - name: Brand of the Legion
+            spell: 215297
+            tags: [deadly]
+            text: >-
+              Marks fewer players at the same moment, tanks included. Stand still and let a group come into your circle.
+              After eight seconds the hit is split among everyone inside. With four it is heavy for each, with more it
+              is smaller. With three it is very heavy, and with two or alone it kills. Fewer than four also costs five
+              seconds of the clock.
+          - name: Legion's Scar
+            spell: 215299
+            tags: [deadly]
+            text: >-
+              A bigger raid gets several Brands, which burst right after each other. Each burst leaves a Scar for one
+              second on everyone who shared it, and a second Brand in that time kills them. Stand in one Brand only,
+              keep the groups well apart, and if you carry a Brand, stay out of the others.
+      - title: Throughout
+        abilities:
+          - name: Shadow Bolt Volley
+            spell: 215292
+            tags: [healer]
+            text: >-
+              Every eight seconds everyone in the fight takes moderate Shadow damage. It cannot be avoided or
+              interrupted.
+          - name: Twisted Reflection
+            spell: 215293
+            tags: [magic, healer]
+            text: >-
+              Every second volley leaves it on several players, never a tank. Each time a player with it takes damage,
+              Kazzak is healed, and the next volley hits everyone. Dispel it before then, at once during a Frenzy. Until
+              it is gone, keep out of the Brand groups. A shield that absorbs the whole hit stops the heal.
+          - name: Void Bolt
+            spell: 215302
+            tags: [tank]
+            text: >-
+              A short cast on the tank for very heavy Shadow damage, about every sixteen seconds. It cannot be
+              interrupted. Use a defensive if you are not at full health.
+          - name: Voidbound
+            spell: 215303
+            tags: [tank]
+            text: >-
+              Each Void Bolt leaves the tank taking half again as much Shadow damage for twenty seconds, from volleys
+              and Brands too. That is longer than the wait for the next bolt, so the other tank taunts him before it
+              comes. It cannot be dispelled.
+          - name: Thunderclap
+            spell: 215304
+            text: >-
+              Every ten seconds or so, everyone near him takes moderate Nature damage and attacks more slowly for ten
+              seconds. Ranged and healers can stand far enough away to miss it. It cannot be dispelled.
+          - name: Cleave
+            spell: 31779
+            tags: [tank]
+            text: He cleaves the tank and up to two others near them in front of him. Melee stand behind him.
+          - name: Siphoned Soul
+            spell: 215313
+            text: >-
+              If you die and release your spirit, you are marked. Come back near him during the same fight and your
+              damage is halved for thirty seconds, then the mark is gone. A resurrection where you fell avoids it.
+      - title: Frenzy
+        abilities:
+          - name: Frenzy
+            spell: 215300
+            tags: [healer]
+            text: >-
+              After one, two and three minutes he deals more damage for ten seconds and casts a volley every two
+              seconds. Each volley is moderate, but all of them together are extreme, so use raid defensives and big
+              heals here.
+          - name: Infernal Landing
+            spell: 215310
+            text: >-
+              As each Frenzy starts, fel rifts open around him, more in a bigger raid. Step out of their circles. After
+              five seconds an infernal lands in each one for heavy Fire damage and joins the fight.
+          - name: Infernal Immolation
+            spell: 215312
+            tags: [tank]
+            text: >-
+              An infernal burns everyone near it for light Fire damage every couple of seconds until it dies. It goes
+              for the tank who is not on Kazzak. Hold it away from the raid. Ranged and healers stay out of its circle,
+              and melee step in only to kill it.

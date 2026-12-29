@@ -1,0 +1,378 @@
+# Dungeon Journal: Scarlet Monastery, the Cathedral (stage J4). Player-facing text for the journal window;
+# write_journal.py turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the
+# built scripts in modules/mod-dungeon-bosses/src/ScarletMonastery/ (2026-12-28: the boss .cpp files of
+# the Gardener, Mograine and Whitemane,
+# and their *Logic.h) and the spells in source/npcs/scarlet_monastery/: the code wins over
+# docs/dungeons/scarlet-monastery-4-cathedral.md. Hard mode is left out. Writing rules: the write_journal.py
+# docstring. Magnitudes (share of max health of the reference row, write_journal.MAGNITUDES): light 1-10%, moderate
+# 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: scarlet_monastery_cathedral
+name: "Scarlet Monastery: Cathedral"
+map: 189
+world_source: scarlet_monastery
+floors: [4]
+lfg_ids: [164, 317]
+zone_names: [Scarlet Monastery]
+band: Mid
+levels: "37-40"
+heroic_level: 60
+story: >-
+  This is the seat of the Scarlet Crusade in Tirisfal. Most of the Crusade has sailed for Northrend, and the ones who
+  stayed have gathered here. A gardener who takes every stranger for a weed keeps the cloister. Behind the Chapel Door,
+  Scarlet Commander Mograine holds the nave with everyone he has left. High Inquisitor Sally Whitemane prays in the
+  chamber behind the altar. She loves him, and she has never once let him stay dead. On Normal, a torch near the altar
+  opens a hidden room, where High Inquisitor Fairbanks is.
+
+bosses:
+  - key: brother_aldous_thorne
+    name: Brother Aldous Thorne
+    creature: 300946
+    lore: >-
+      Keeper of the Blessed Grain. The plague came to Lordaeron in its bread, so he trusts nothing grown outside these
+      walls. Every seed in his garden is blessed. Anything else that walks in is a weed.
+    overview: >-
+      Thorne sows seeds on you, and only his own scythe can cut them down. If you carry one, plant it in the circle he
+      marks in front of him, then get out before he sweeps. A seed he misses blooms into thorns that stay for the fight.
+      The tank keeps him facing the seeds.
+    heroic_overview: >-
+      Thorne sows seeds on you, and only his own scythe can cut them down. Plant yours in the circle in front of him and
+      get out before he sweeps. He gets one sweep at each seed. One he misses grows into a Blessed Bramble that hurts
+      everyone until you kill it. Interrupt Bless the Harvest, or every seed blooms at once.
+    roles:
+      tank: >-
+        Keep him still and facing the marked circle, away from the group. If a seed lands elsewhere, turn him toward it.
+        Step out of Holy Water, then come back.
+      healer: Heal anyone caught by the scythe or slowed in the thorns. He can give you a seed too.
+      damage: >-
+        Stay out of his front. If you carry a seed, plant it in the marked circle and leave. Step out of Holy Water.
+    heroic_roles:
+      tank: >-
+        Keep him still and facing the marked circle, away from the group. After Holy Water, drag him off the blessed
+        ground, then turn him back.
+      healer: >-
+        A bramble hurts everyone more with every pulse, so heal the group until it is dead. He can give you a seed too.
+      damage: >-
+        Interrupt Bless the Harvest every time. Plant your seed in the marked circle and leave. Switch to any bramble at
+        once.
+    sections:
+      - title: Sow and Prune
+        abilities:
+          - name: Sow
+            spell: 213060
+            text: >-
+              He gives a seed to two random players, never the tank, and marks a circle on the ground in front of him.
+              Five seconds later each seed is planted where its bearer stands. Stand in the circle for that, then step
+              out of his front.
+            heroic_text: >-
+              He gives a seed to three random players, never the tank, and marks a circle on the ground in front of him.
+              Five seconds later each seed is planted where its bearer stands. Stand in the circle for that, then step
+              out of his front.
+          - name: Prune
+            spell: 213062
+            tags: [tank, weakened]
+            text: >-
+              Every ten seconds he draws back his scythe for two seconds and sweeps in front of him. The tank takes
+              moderate damage. Anyone else takes heavy damage and Weakened. Every seedling the sweep touches is cut
+              down.
+          - name: Bloom
+            spell: 213065
+            tags: [weakened]
+            text: >-
+              A seedling nobody cut blooms fifteen seconds after it was planted. A circle shows, then thorns burst for
+              moderate damage and Weakened. He gets two sweeps at it first, so the tank turns him toward any seed he
+              missed.
+            heroic_text: >-
+              A seedling nobody cut blooms ten seconds after it was planted. A circle shows, then thorns burst for heavy
+              damage and Weakened, and a Blessed Bramble grows there. He gets only one sweep at it first.
+          - name: Briar
+            spell: 213067
+            normal_only: true
+            text: >-
+              A bloom leaves a patch of thorns for the rest of the fight. It deals light damage every second and halves
+              your speed. No more than six stand at once. Walk around them.
+          - name: Blessed Bramble
+            spell: 213071
+            heroic_only: true
+            text: >-
+              Every two seconds it hurts everyone, wherever they stand. It starts light and gets worse with each pulse,
+              up to moderate. The thorns around it slow you and deal moderate damage every second. Kill it at once, from
+              outside the thorns if you can.
+          - name: Bless the Harvest
+            spell: 213077
+            heroic_only: true
+            tags: [interrupt]
+            text: >-
+              He casts it right after he sows. If it finishes, every seedling blooms at once, often with you still next
+              to it, and a bramble grows from each. Interrupt it every time.
+      - title: Throughout
+        abilities:
+          - name: Holy Water
+            spell: 213073
+            tags: [weakened]
+            text: >-
+              He stands still for a cast you cannot interrupt, with a circle around him. Then he splashes everyone in it
+              for heavy damage and Weakened. The tank and melee step out, then come back.
+            heroic_text: >-
+              He stands still for a cast you cannot interrupt, with a wider circle around him than on Normal. Then he
+              splashes everyone in it for heavy damage and Weakened. The tank and melee step out, then come back.
+          - name: Blessed Ground
+            spell: 213075
+            heroic_only: true
+            tags: [tank]
+            text: >-
+              Holy Water leaves the ground under him blessed for eight seconds. It does nothing to you, but he heals
+              every second he stands in it. The tank drags him off.
+
+  - key: the_last_stand
+    name: The Last Stand
+    creature: 3976
+    chest: {normal: 301330, heroic: 301331}
+    lore: >-
+      Scarlet Commander Renault Mograine, son of the first Ashbringer, leads what is left of the Crusade in Lordaeron.
+      He has drawn up his last three companies in the nave, and he means to hold it.
+    overview: >-
+      It starts when the Chapel Door opens. Mograine waits at the altar and sends three companies, one after another,
+      whether you are ready or not. Kill the healers and the Captain first. When the third company falls he comes down
+      and fights you himself. You can attack him early, but the companies still come.
+    heroic_overview: >-
+      It starts when the Chapel Door opens. Mograine waits at the altar and sends three companies, one after another,
+      larger and faster than on Normal. Interrupt every Greater Heal. When the third company falls he comes down
+      himself, and at 50% health he calls one company more. He does not fall while any of them still stands.
+    roles:
+      tank: >-
+        Pick up each company as it arrives from the side of the nave. Drag the Monks off their Consecration. Then hold
+        Mograine.
+      healer: Fireballs and fires hurt the whole group. Finish each company with mana left for Mograine.
+      damage: >-
+        Kill the healers first, then the Captain, the Wizards, the Monks and the Champions. Interrupt their casts. Step
+        out of Mograine's storm.
+    heroic_roles:
+      damage: >-
+        Interrupt every Greater Heal, then Purifying Flame and Fireball. Kill the healers, then the Captain, then the
+        Wizards. Do the same again when the Last Reserve comes.
+    sections:
+      - title: The Companies
+        abilities:
+          - name: Three Companies
+            icon: Interface\Icons\INV_BannerPVP_01
+            text: >-
+              First the Chapel Guard: two Champions, a Captain and a Chaplain. Then the Pyre Brethren: two Monks and two
+              Wizards. Last the Clergy: a Champion, a Chaplain and two Abbots. The next one comes when the last has
+              fallen, or after about thirty seconds.
+            heroic_text: >-
+              First the Chapel Guard: three Champions, a Captain and a Chaplain. Then the Pyre Brethren: two Monks and
+              three Wizards. Last the Clergy: two Champions, a Chaplain and two Abbots. The next one comes when the last
+              has fallen, or sooner than on Normal.
+          - name: Greater Heal
+            spell: 213117
+            tags: [interrupt]
+            text: >-
+              The Chapel Guard's Chaplain and the Clergy's Abbots heal their most wounded comrade every ten seconds.
+              Interrupt it.
+            heroic_text: >-
+              The Chapel Guard's Chaplain and the Clergy's Abbots cast this every ten seconds. If it finishes, everyone
+              in their company gets half their health back. Interrupt every one.
+          - name: Devotion Aura
+            spell: 213107
+            text: >-
+              While the Captain of the Guard lives, he and every comrade close to him take much less damage. Kill him
+              right after the Chaplain.
+          - name: Charge
+            spell: 213120
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              As the Chapel Guard arrives, each Champion charges at a random player. A line shows for two seconds, then
+              it deals heavy damage and Weakened. Step out of the line.
+          - name: Consecration
+            spell: 213109
+            tags: [tank]
+            text: >-
+              Each Monk blesses the ground under itself every twelve seconds, for eight seconds. It deals light damage
+              every second. The tank drags the Monks off it.
+            heroic_text: >-
+              Each Monk blesses the ground under itself every twelve seconds, for eight seconds. It deals moderate
+              damage every second. The tank drags the Monks off it.
+          - name: Purifying Flame
+            spell: 213112
+            tags: [interrupt, weakened]
+            text: >-
+              A Wizard marks a circle at a random player's spot while it casts. Interrupt it and nothing happens. If it
+              finishes, the circle deals heavy damage and Weakened and burns for six seconds, light damage every second.
+              Step out.
+            heroic_text: >-
+              A Wizard marks a circle at a random player's spot while it casts. Interrupt it and nothing happens. If it
+              finishes, the circle deals heavy damage and Weakened and burns for ten seconds, moderate damage every
+              second. Step out.
+          - name: Fireball
+            spell: 213111
+            tags: [interrupt]
+            text: >-
+              Each Wizard throws one at a random player every eight seconds for moderate damage. You cannot dodge it,
+              but you can interrupt it.
+      - title: Scarlet Commander Mograine
+        abilities:
+          - name: Hammer of Justice
+            spell: 213100
+            tags: [magic, weakened]
+            text: >-
+              He throws his hammer at a random player, the tank included. A circle shows for two seconds, then everyone
+              in it takes moderate damage and is stunned for two seconds, and others beside the target get Weakened.
+              Spread out. The stun can be dispelled.
+            heroic_text: >-
+              He throws hammers at two random players, the tank included. Circles show for two seconds, then everyone in
+              them takes heavy damage and is stunned for two seconds, and others beside a target get Weakened. Spread
+              out. The stun can be dispelled.
+          - name: Divine Storm
+            spell: 213104
+            tags: [tank, weakened]
+            text: >-
+              Every fifteen seconds he winds up for two seconds, then whirls around himself. The tank takes moderate
+              damage. Anyone else in the circle takes heavy damage and Weakened. Melee step out, then come back.
+            heroic_text: >-
+              Every fifteen seconds he winds up for two seconds, then whirls around himself, wider than on Normal. The
+              tank takes moderate damage. Anyone else in the circle takes heavy damage and Weakened. Melee step out,
+              then come back.
+          - name: Crusader Strike
+            spell: 14518
+            tags: [tank, magic]
+            text: >-
+              Every ten seconds he strikes the tank with his weapon, and the tank takes more Holy damage for a while.
+          - name: The Last Reserve
+            icon: Interface\Icons\INV_BannerPVP_01
+            heroic_only: true
+            text: >-
+              At 50% health he calls one more Chapel Guard: three Champions, a Captain and a Chaplain, from both sides
+              of the nave. Their Champions charge too. Kill them in the same order as before. He cannot die until they
+              are dead.
+
+  - key: high_inquisitor_whitemane
+    name: High Inquisitor Whitemane
+    creature: 3977
+    lore: >-
+      Sally Whitemane is the monastery's spiritual heart, and Mograine is hers. When he falls in the nave, she comes out
+      of her chamber and kneels over him. She does not fight until you attack her.
+    overview: >-
+      She fights alone at first, then puts you to sleep and raises Mograine. From then on each brings the other back
+      when one falls, and both must die close together. Lower them evenly, drop one, then finish the other before the
+      prayer is over.
+    heroic_overview: >-
+      She raises Mograine early on, and from then on each brings the other back, as often as it takes. Lower them
+      evenly, drop one, then finish the other before the prayer is over. Interrupt every Heal. She also hands a player
+      the Vigil Flame, which kills its bearer unless another player close by shares it.
+    roles:
+      tank: >-
+        Take Mograine when he rises. Hold him away from her, so his storm does not hit her attackers. After each charge
+        to her side, drag him off again.
+      healer: Heal the players marked by Penance and the tank. Spread out when you are marked.
+      damage: >-
+        Keep their health even. Interrupt Heal. When one kneels over the other, put everything into the one who kneels.
+    heroic_roles:
+      tank: >-
+        Take Mograine and hold him away from her. Drag him off after each charge. Share the Vigil Flame only if nobody
+        else can.
+      healer: The Vigil Flame hits two players very hard every ten seconds. Heal them first. You take your turn with it.
+      damage: >-
+        Interrupt every Heal. Keep their health even, then burst the one who kneels. Take your turn with the Vigil
+        Flame, and keep away from it while you are Seared.
+    sections:
+      - title: Till Death
+        abilities:
+          - name: Deep Sleep
+            spell: 213150
+            text: >-
+              Fifteen seconds into the fight she puts all of you to sleep for three seconds. Any damage wakes you. She
+              runs to Mograine and raises him at full health. It happens only once.
+          - name: Scarlet Resurrection
+            spell: 213151
+            text: >-
+              When Mograine falls, she kneels over him and prays for ten seconds. You cannot interrupt it, but you can
+              kill her, and then both stay dead. If she finishes, he gets up with half his health. She can do it twice.
+            heroic_text: >-
+              When Mograine falls, she kneels over him and prays for eight seconds. You cannot interrupt it, but you can
+              kill her, and then both stay dead. If she finishes, he gets up with half his health. She can do it as
+              often as she needs to.
+          - name: Lay on Hands
+            spell: 213154
+            text: >-
+              When she falls, he kneels over her and prays for six seconds. You cannot interrupt it, but you can kill
+              him, and then both stay dead. If he finishes, she gets up with half her health. He can do it twice.
+            heroic_text: >-
+              When she falls, he kneels over her and prays for five seconds. You cannot interrupt it, but you can kill
+              him, and then both stay dead. If he finishes, she gets up with half her health. He can do it as often as
+              he needs to.
+      - title: High Inquisitor Whitemane
+        abilities:
+          - name: Heal
+            spell: 213164
+            tags: [interrupt]
+            text: Every fifteen seconds she heals Mograine a little. Interrupt it.
+            heroic_text: >-
+              Every fifteen seconds she heals Mograine for a large part of his health. Interrupt every one.
+          - name: Holy Smite
+            spell: 213166
+            tags: [interrupt]
+            text: >-
+              She casts it at her target whenever she has nothing better to do, for light damage. An interrupt stops it.
+            heroic_text: >-
+              She casts it at her target whenever she has nothing better to do, for moderate damage. You can interrupt
+              it, but keep an interrupt ready for Heal.
+          - name: Penance
+            spell: 213159
+            tags: [weakened]
+            text: >-
+              She marks two random players, never the tank. Three seconds later a pillar of light strikes each of them:
+              moderate damage to them, heavy damage and Weakened to anyone near. Move away from everyone.
+            heroic_text: >-
+              She marks three random players, never the tank. Three seconds later a pillar of light strikes each of
+              them: heavy damage to them, heavy damage and Weakened to anyone near. Move away from everyone. She never
+              marks the one who carries the Vigil Flame.
+          - name: "Power Word: Shield"
+            spell: 213165
+            tags: [magic]
+            text: >-
+              Every twenty seconds she shields Mograine against a little damage. An effect that strips magic from
+              enemies removes it.
+          - name: Vigil Flame
+            spell: 213167
+            heroic_only: true
+            tags: [healer, deadly]
+            text: >-
+              A random player carries it, not the tank. Every ten seconds it flares, and its damage is split between the
+              bearer and the closest player inside the circle around them, very heavy for each. If nobody stands in the
+              circle, the bearer dies. The flame then passes to the partner, so the next one steps up.
+          - name: Seared
+            spell: 213169
+            heroic_only: true
+            tags: [deadly]
+            text: >-
+              Whoever passes the flame on is Seared for nineteen seconds. A Seared player takes double from a flare, and
+              that kills. Keep away from the bearer until it wears off, so everyone takes a turn in order.
+      - title: Scarlet Commander Mograine
+        abilities:
+          - name: To Her Side
+            spell: 213156
+            tags: [tank, weakened]
+            text: >-
+              Every so often he leaves the tank and charges to her. A lane shows for two seconds, then it deals heavy
+              damage and Weakened to anyone in it, the tank included. Step out of the lane. The tank picks him up beside
+              her and drags him away.
+            heroic_text: >-
+              Every so often he leaves the tank and charges to her. A lane shows for two seconds, then it deals heavy
+              damage and Weakened to anyone in it, the tank included, so step out. For six seconds after he arrives,
+              half the damage she takes goes to him, so watch that he does not fall too early.
+          - name: Divine Storm
+            spell: 213104
+            tags: [tank, weakened]
+            text: >-
+              Every fifteen seconds he winds up for two seconds, then whirls around himself. The tank takes moderate
+              damage. Anyone else in the circle takes heavy damage and Weakened. Melee step out, then come back.
+            heroic_text: >-
+              Every fifteen seconds he winds up for two seconds, then whirls around himself, wider than on Normal. The
+              tank takes moderate damage. Anyone else in the circle takes heavy damage and Weakened. Melee step out,
+              then come back.
+          - name: Crusader Strike
+            spell: 14518
+            tags: [tank, magic]
+            text: >-
+              Every ten seconds he strikes the tank with his weapon, and the tank takes more Holy damage for a while.

@@ -1,0 +1,832 @@
+# Dungeon Journal: Lower Blackrock Spire (stage J4, one of the two pages on map 229). Player-facing text for the
+# journal window; write_journal.py turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua.
+# Checked against the built scripts in modules/mod-dungeon-bosses/src/BlackrockSpire/ (2026-12-28: the boss .cpp files,
+# their *Logic.h, the kit and the instance script) and the spells in source/npcs/blackrock_spire/: the code wins over
+# docs/dungeons/blackrock-spire-rework.md. Hard mode is left out. Writing rules: the write_journal.py docstring.
+# Magnitudes (share of max health of the reference row, write_journal.MAGNITUDES): light 1-10%, moderate 11-25%,
+# heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: lower_blackrock_spire
+name: Lower Blackrock Spire
+map: 229
+world_source: blackrock_spire
+lfg_ids: [32, 306]
+subzones:
+  - "Chamber of Battle"
+  - "Halycon's Lair"
+  - "Hordemar City"
+  - "Mok'Doom"
+  - "Skitterweb Tunnels"
+  - "Tazz'Alaor"
+  - "The Storehouse"
+zone_names: [Blackrock Spire]
+band: Level 60
+levels: "57-58"
+heroic_level: 60
+story: >-
+  Blackrock Spire is the mountain fortress of Rend Blackhand, who calls himself Warchief of the true Horde and serves
+  the black dragonflight. Its lower halls hold his army. Three tribes camp here: the Spirestone ogres, the Smolderthorn
+  trolls and the orcs of the Bloodaxe Legion, with their worgs and their stores. Spiders nest in the caves between
+  them. Overlord Wyrmthalak commands them all from a ledge at the top. Kill the leaders of the tribes on the way up to
+  him, and the army has nobody left to give it orders. Five to ten players can enter. With six or more in the group,
+  many abilities go after more players at once.
+
+bosses:
+  - key: highlord_omokk
+    name: Highlord Omokk
+    creature: 9196
+    lore: >-
+      The lord of the Spirestone ogres, and as wide as he is strong. His clan are hired fists in Rend's Dark Horde.
+      Ogres follow whoever wins, so Omokk settles everything in a ring, in front of a crowd. The word in the halls is
+      that another ogre's magic keeps him on top.
+    overview: >-
+      Omokk fights in a ring of cheering ogres, and the crowd wants blood. Whenever a player is punched or shoved, he
+      hits harder for the rest of the fight. Stay near the middle, step off the line before his punch lands, and keep
+      moving under the bottles. If the crowd sees nobody hit for a while, it boos him, and he takes more damage.
+    heroic_overview: >-
+      The crowd wants blood. Whenever a player is punched or shoved, Omokk hits harder for the rest of the fight. Stay
+      near the middle, and dodge the punches, which come in pairs. Interrupt or kill the mystics who step out for him.
+      At 25% health the crowd carries everyone up to the bridge, where he tries to throw you off the sides.
+    roles:
+      tank: >-
+        Hold him in the middle of the ring. The crowd shoves you too, and the bottles can fall on you, so step out of
+        the circles.
+      healer: Heal whoever was punched or shoved. A player who is thrown into the crowd gets hit twice.
+      damage: Step off the line sideways, not back along it. Every hit you avoid keeps him from getting stronger.
+    heroic_roles:
+      tank: >-
+        Hold him in the middle of the ring. On the bridge, stand so that his Belly Slam throws you along it, not over
+        the side.
+      healer: >-
+        Heal whoever was punched or shoved. On the bridge, get ready for the big hit on anyone who falls. Slow Fall or
+        Levitate halves it.
+      damage: >-
+        Go to the mystic at once, and interrupt or kill him. Dodge both punches. On the bridge, keep off the sides.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: The Crowd's Roar
+            spell: 210032
+            text: >-
+              Every player who is punched, shoved or caught by the crowd feeds it. Each time, Omokk hits harder and
+              faster for the rest of the fight, up to 5 stacks.
+          - name: Booed
+            spell: 210033
+            text: >-
+              Every half minute the crowd judges the fight. If nobody was punched or shoved in that time, it boos: he
+              loses a stack of the Crowd's Roar and takes more damage for the rest of the fight, up to 3 stacks.
+          - name: Crowd Shove
+            spell: 210020
+            tags: [weakened]
+            text: >-
+              Ogres stand all around the ring: at the rock pile, the alcoves and the way out. Touch the edge, and they
+              throw you back to the middle for moderate damage and Weakened. The tank included.
+            heroic_text: >-
+              Ogres stand all around the ring: at the rock pile, the alcoves and the way out. Touch the edge, and they
+              throw you back to the middle for heavy damage and Weakened. The tank included.
+          - name: Haymaker
+            spell: 210022
+            text: >-
+              He winds up toward a random player who is not the tank, or two with six or more players, and a line
+              shows. Everyone on it takes heavy damage and is thrown down the line, maybe into the crowd. Step off it
+              sideways. The cast cannot be interrupted.
+            heroic_text: >-
+              He winds up toward a random player who is not the tank, or two with six or more players, and a line shows.
+              Everyone on it takes heavy damage and is thrown down the line, maybe into the crowd. A second punch
+              follows at once, toward the spot that player moved to. Keep moving after the first. The casts cannot be
+              interrupted.
+          - name: Pelting
+            spell: 210025
+            tags: [weakened]
+            text: >-
+              The crowd throws bottles. Circles appear under two random players, the tank included, or four with six or
+              more players, and under everyone who has Weakened. Step out before the bottles land, or take moderate
+              damage and Weakened.
+            heroic_text: >-
+              The crowd throws bottles. Circles appear under three random players, the tank included, or six with six or
+              more players, and under everyone who has Weakened. Step out before the bottles land, or take heavy damage
+              and Weakened.
+          - name: Ogre Mojo
+            spell: 210035
+            heroic_only: true
+            tags: [interrupt]
+            text: >-
+              A Spirestone Mojo Mystic steps out of the crowd and chants, or two with six or more players. If the chant
+              ends, Omokk hits far harder and faster for a while and gains 2 stacks of the Crowd's Roar. Interrupt it,
+              stun the mystic, or kill him before he finishes.
+      - title: At 25% health, on the bridge
+        heroic_only: true
+        abilities:
+          - name: The Showdown
+            spell: 210045
+            text: >-
+              The crowd picks everyone up and carries the fight to the bridge. Haymaker and Pelting stop. The mystics
+              keep coming, and the crowd now blocks both doors and shoves anyone who comes near.
+          - name: Belly Slam
+            spell: 210038
+            tags: [weakened]
+            text: >-
+              A circle shows around him, and then he drops on his belly. Everyone in it, the tank included, takes
+              moderate damage and Weakened and is thrown far away from him. Step out, or stand so that the throw sends
+              you along the bridge.
+          - name: Bull Rush
+            spell: 210040
+            tags: [weakened]
+            text: >-
+              An ogre charges out of one of the doors, through the spot of a random player who is not the tank, or two
+              with six or more players. The lane shows first. Leave it, or take moderate damage and Weakened and be
+              thrown sideways off the bridge.
+          - name: Pit Drop
+            spell: 210042
+            text: >-
+              Falling off the bridge does very heavy damage, or half of that with Slow Fall or Levitate. Omokk's ogres
+              haul you back up, and the crowd counts it as a hit.
+
+  - key: shadow_hunter_voshgajin
+    name: Shadow Hunter Vosh'gajin
+    creature: 9236
+    lore: >-
+      A shadow huntress of the Smolderthorn trolls, as lovely as she is deranged. A blacksmith in Everlook still
+      carries the scar she gave him, which she called a love tap. Shadow hunters work with hexes, curses, spirits and
+      dolls, and she has made a doll for each of you.
+    overview: >-
+      Vosh'gajin ties a player to the voodoo doll on her dais, then does three things to the doll, in a random order.
+      Nothing is drawn on the floor. The doll itself shows what comes next, so watch it. When it burns, get away from
+      the tied player. When a spike rises, get off the string. When a shadow shell closes on it, stand right next to
+      them.
+    heroic_overview: >-
+      Vosh'gajin ties a player to the voodoo doll on her dais and torments it three times. Nothing is drawn on the
+      floor, so watch the doll. Fire means get away from the tied player, a spike means get off the string, a shadow
+      shell means stand next to them. Once she is below 50% health, the first sign shows two at once. Dispel Hex of
+      Agony quickly.
+    roles:
+      tank: >-
+        She only swings at you, but the doll's torments hit you like anyone else. Hold her off the string, and watch
+        the doll.
+      healer: Remove Bound from the tied player, or heal the pins through. The torments come either way.
+      damage: >-
+        If you are tied, stand away from the others, with your string clear of them. If you are not, do what the doll
+        shows.
+    heroic_roles:
+      healer: Dispel Hex of Agony first, because it bursts when it runs out. Then remove Bound from the tied player.
+    sections:
+      - title: The Voodoo Doll
+        abilities:
+          - name: Bound
+            spell: 210061
+            tags: [curse, healer]
+            text: >-
+              She ties strings from the doll to a random player who is not the tank, or to two with six or more
+              players. Pins stick them every two seconds, heavy damage in all. Removing the curse stops the pins, but
+              the strings stay until the three torments are done.
+          - name: Voodoo Flames
+            spell: 210063
+            tags: [weakened]
+            text: >-
+              The doll catches fire. Moments later fire bursts around the tied player. They take light damage, but
+              anyone near them takes heavy damage and Weakened. It leaves a patch of fire that does light damage every
+              second. If you are tied, walk away from the group.
+          - name: Needle
+            spell: 210064
+            text: >-
+              A crystal spike rises at the doll. Moments later a needle flies down the string. The tied player takes
+              light damage, but anyone else on the line between them and the doll takes heavy damage. Never stand on
+              the string.
+          - name: Squeeze
+            spell: 210065
+            tags: [weakened]
+            text: >-
+              A shadow shell closes around the doll. Moments later everyone in a wide ring around the tied player takes
+              moderate damage and Weakened and is turned into a frog for a moment. The only safe spot nearby is right
+              next to the tied player. If two are tied, they stand together, or each is in the other's ring.
+            heroic_text: >-
+              A shadow shell closes around the doll. Moments later everyone in a wide ring around the tied player takes
+              heavy damage and Weakened and is turned into a frog for a moment. The only safe spot nearby is right next
+              to the tied player. If two are tied, they stand together, or each is in the other's ring.
+      - title: Throughout
+        heroic_only: true
+        abilities:
+          - name: Hex of Agony
+            spell: 210071
+            tags: [magic, healer]
+            text: >-
+              A hex on a random player who is not the tank, or on two with six or more players: heavy damage in all
+              over a few seconds. If it runs out, it bursts for heavy damage on everyone near the carrier and turns
+              them into frogs. Dispel it, or walk the carrier away from the group.
+      - title: Below 50% health
+        heroic_only: true
+        abilities:
+          - name: Twin Torments
+            spell: 210062
+            text: >-
+              The first sign now shows two torments at once: the spike together with either the fire or the shell. With
+              fire, get away from both the player and the string. With the shell, stand next to the player, but off the
+              string. The third torment follows alone.
+
+  - key: war_master_voone
+    name: War Master Voone
+    creature: 9237
+    lore: >-
+      The Smolderthorn troll who plans the wars of the Dark Horde, and a cruel one. His battle plans hold the Blackrock
+      armies together, which is why both factions want him dead. He fights in the three styles he teaches his trolls,
+      and he never throws an axe he does not mean to get back.
+    overview: >-
+      Voone changes his fighting style every half minute, and every axe he throws stays stuck in the floor. At each
+      change he calls them all home: every axe flies back to him in a straight line. Those lines all meet at him, so
+      look where the axes are and stand clear, or stand right beside him. The spot where the tank holds him decides
+      where the lines run.
+    heroic_overview: >-
+      Voone keeps a chain on every axe he throws, and the chains hurt anyone who touches them. They swing with him, so
+      the tank holds him still. At each change of style he calls all the axes home in straight lines. Stand clear of
+      the lines or right beside him, and interrupt War Cry, or the axes come back early.
+    roles:
+      tank: >-
+        Hold him in the open hall, not in his quarters. Turn him away from the group in his Thrasher style, because he
+        cleaves. Stay at his side when the axes fly home.
+      healer: Heal the tank, who takes extra swings and Mortal Strikes. Stay out of the lines yourself.
+      damage: >-
+        Watch where the axes stick. When he calls them, step between the lines, or into melee range if you are close.
+    heroic_roles:
+      tank: >-
+        Hold him still in the open hall, because every step sweeps the chains across the group. Face him away from the
+        group in his Thrasher style.
+      damage: Interrupt War Cry every time. Walk through the gaps between the chains, and do not stand on one.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Out of His Quarters
+            icon: Interface\Icons\Ability_Warrior_Charge
+            text: >-
+              When the fight starts, he leaps out of his small room into the hall and waits for you there. Go to him.
+              If you shoot at him before anyone is close, he answers you with an axe every two seconds for moderate
+              damage.
+          - name: Recall
+            spell: 210093
+            icon: Interface\Icons\INV_ThrowingAxe_03
+            tags: [weakened, deadly]
+            text: >-
+              At every change of style, a cast bar runs and every stuck axe shows a lane to him. Then all of them fly
+              home. Each axe does heavy damage and Weakened, and where lanes cross, several hit you at once. Stand
+              between the lanes or right beside him. The cast cannot be interrupted.
+          - name: Too Many Axes
+            spell: 210096
+            icon: Interface\Icons\INV_Axe_08
+            tags: [weakened]
+            text: >-
+              Only so many axes stay on the floor. When one more lands, the oldest flies back to him on its own. Its
+              lane shows first, and it hits like any other: heavy damage and Weakened.
+          - name: Chained Axes
+            spell: 210094
+            icon: Interface\Icons\Spell_Frost_ChainsOfIce
+            heroic_only: true
+            tags: [tank, weakened]
+            text: >-
+              Every stuck axe is chained to him. A chain does light damage and gives Weakened every two seconds to
+              anyone standing on it, close to him too. When he moves, the chains sweep the floor, so the tank keeps him
+              still.
+          - name: War Cry
+            spell: 210098
+            icon: Interface\Icons\Ability_Warrior_WarCry
+            heroic_only: true
+            tags: [interrupt]
+            text: >-
+              If the cast ends, he yanks every chain at once: a Recall with half the warning. He also attacks faster
+              for a while.
+      - title: Brawler style, first
+        abilities:
+          - name: Axe Throw
+            spell: 210090
+            icon: Interface\Icons\INV_ThrowingAxe_03
+            tags: [weakened]
+            text: >-
+              He throws an axe down a long lane at a random player who is not the tank, or at two with six or more
+              players. Step off the lane, or take heavy damage and Weakened. The axe sticks at the far end.
+          - name: Thrash
+            spell: 3391
+            tags: [tank]
+            text: He strikes the tank with extra swings.
+      - title: Thrasher style, second
+        abilities:
+          - name: Axe Fan
+            spell: 210091
+            icon: Interface\Icons\Ability_Rogue_FanofKnives
+            tags: [weakened]
+            text: >-
+              He throws three axes at once, spread out like a fan, toward a random player who is not the tank, or
+              toward two with six or more players. Stand between the lanes, or take heavy damage and Weakened.
+          - name: Cleave
+            spell: 15284
+            tags: [tank]
+            text: >-
+              He swings at everyone in front of him. The cone shows first. Everyone but the tank stays out of his
+              front.
+          - name: Mortal Strike
+            spell: 16856
+            tags: [tank, healer]
+            text: A hard hit on the tank that halves the healing they get for a while.
+      - title: War Master style, third
+        abilities:
+          - name: Axe Rain
+            spell: 210092
+            icon: Interface\Icons\INV_ThrowingAxe_03
+            tags: [weakened]
+            text: >-
+              Axes fall on two random players, the tank included, or on four with six or more players. A circle marks
+              each one. Step out, or take heavy damage and Weakened.
+          - name: Berserking
+            spell: 210099
+            icon: Interface\Icons\Racial_Troll_Berserk
+            tags: [tank, healer]
+            text: He attacks faster for as long as this style lasts.
+
+  - key: mother_smolderweb
+    name: Mother Smolderweb
+    creature: 10596
+    lore: >-
+      The mother of every spider in the Spire, deep in the Skitterweb cave. Her venom is called Mother's Milk, and
+      people pay well for one of the strongest poisons in the world. Others want her eggs, to raise as pets. Few of
+      their collectors have come back.
+    overview: >-
+      The floor of the cave is covered with eggs, and she keeps laying more, one where each marked player stands. They
+      never go away on their own. Step on one, and it bursts and lets out three Broodlings. Drop new eggs in the same
+      corner, keep out of her front, and kill her before the floor is full. Curing Venom helps, because the Broodlings
+      hunt whoever has the most.
+    heroic_overview: >-
+      The cave fills with eggs, one where each marked player stands. Every so often she calls, and all eggs near her
+      hatch at once. Carry your egg far away from her before it drops, and the tank keeps her clear of the old ones.
+      Stay out of her front, and cure Venom, which stacks higher.
+    roles:
+      tank: Face her away from the group, and walk her along clean floor. You burst eggs too if you step on them.
+      healer: Cure Venom, starting with whoever has the most stacks. The Broodlings follow that player.
+      damage: >-
+        When you are marked for an egg, walk it to the edge, beside the others. Kill Broodlings together with abilities
+        that hit many.
+    heroic_roles:
+      tank: >-
+        Keep her well away from every egg, because Brood Call hatches those close to her. Face her away from the group.
+      damage: >-
+        When you are marked for an egg, run it far away from her, to where the others lie. Kill Broodlings together
+        with abilities that hit many.
+    sections:
+      - title: The Clutch
+        abilities:
+          - name: Smolderweb Eggs
+            spell: 210123
+            tags: [weakened]
+            text: >-
+              The fight starts with eggs all around her. Anyone who steps on one, the tank included, takes moderate
+              damage and Weakened, and three Broodlings jump on them. Eggs cannot be attacked, and pets do not set them
+              off.
+          - name: Laying
+            icon: Interface\Icons\INV_Egg_03
+            text: >-
+              She marks two random players who are not the tank, or four with six or more players. A moment later each
+              leaves an egg where they stand. Walk to the edge or to a pile of old eggs before it drops, then step off
+              it at once.
+            heroic_text: >-
+              She marks two random players who are not the tank, or four with six or more players. A few seconds later
+              each leaves an egg where they stand. Carry it far away from her before it drops, or Brood Call hatches
+              it, then step off it at once.
+          - name: Broodlings
+            icon: Interface\Icons\Ability_Hunter_Pet_Spider
+            text: >-
+              Small spiders with a weak bite. They go for the player with the most stacks of Venom, or for the one who
+              hatched them if nobody has any. Area damage clears them.
+          - name: Brood Call
+            spell: 210129
+            heroic_only: true
+            text: >-
+              She rears back and calls to her brood. When the cast ends, every egg near her hatches, and the Broodlings
+              rush the nearest player. It cannot be interrupted, so the tank pulls her away from the eggs.
+      - title: Throughout
+        abilities:
+          - name: Mother's Milk
+            spell: 210124
+            tags: [weakened]
+            text: >-
+              She spits at the spot of a random player who is not the tank, or of two with six or more players. A
+              circle shows. Step out, or take moderate damage, Weakened and a stack of Venom.
+          - name: Venom
+            spell: 210126
+            tags: [poison, healer]
+            text: >-
+              Light damage every second for each stack, up to 5 stacks. A new stack starts it over, and one cure
+              removes all of it. Left alone, a single stack is heavy damage in all.
+            heroic_text: >-
+              Light damage every second for each stack, up to 8 stacks. A new stack starts it over, and one cure
+              removes all of it. Left alone, a single stack is heavy damage in all.
+          - name: Crystal Spray
+            spell: 210120
+            tags: [weakened]
+            text: >-
+              She rears up, then sprays a cone in front of her. The tank is safe. Anyone else takes moderate damage and
+              Weakened and is locked in crystal for a moment. The cast cannot be interrupted.
+            heroic_text: >-
+              She rears up, then sprays a cone in front of her. The tank is safe. Anyone else takes heavy damage and
+              Weakened and is locked in crystal for a moment. The cast cannot be interrupted.
+          - name: Widow's Bite
+            spell: 210128
+            tags: [poison, tank, healer]
+            text: >-
+              Only in a group of ten. Her bite stacks a poison on the tank that does light damage every second for each
+              stack, with no cap. A cure takes off one stack. The tanks trade her at 3 stacks.
+          - name: Last Milk
+            spell: 16468
+            text: >-
+              When she dies, she spits one last dose across the cave. Everyone on Ragged John's quest for Mother's Milk
+              gets the poison he wants. Carry it back to him.
+
+  - key: urok_doomhowl
+    name: Urok Doomhowl
+    creature: 10584
+    kind: optional
+    lore: >-
+      The true master of the Spirestone ogres. He keeps Omokk in power with a spell, and he keeps the skulls of
+      everyone who stood against him in a pile. One of them was Warosh, a great ogre mage, whose magic Urok stole. Urok
+      only comes when he is challenged.
+    overview: >-
+      Urok appears only if you challenge him. Once Omokk is dead, use the pile of skulls above his hall. Three pairs of
+      ogres come first, then Urok. He throws stolen magic around, and each blast leaves a shard on the floor. Touch the
+      shards: they make you stronger. If you leave them, they crawl to Urok and make him stronger.
+    heroic_overview: >-
+      Once Omokk is dead, use the pile of skulls above his hall to challenge Urok. His blasts leave shards of stolen
+      magic. Take them before they crawl back to him, because at 5 stacks he blasts the whole group. But every shard
+      you take makes you burst a few seconds later. Run away from the others first.
+    roles:
+      tank: >-
+        Pick up the ogres in pairs, then hold Urok near the shards so that melee can reach them. You are safe from his
+        howl.
+      healer: Heal the tank through Rend, and anyone the blasts catch. Shards help your healing too.
+      damage: Kill each Magus and take its shard. Fight Urok between shards, and step back before he howls.
+    heroic_roles:
+      healer: >-
+        Heal players who burst, more so if they took several shards. Shards help your healing too, so take your share.
+      damage: Take shards in turns. Take one, run away from the group until it bursts, then come back.
+    sections:
+      - title: The Challenge
+        abilities:
+          - name: Urok's Tribute
+            icon: Interface\Icons\INV_Misc_Bone_OrcSkull_01
+            text: >-
+              Use the pile of skulls after Omokk's death. Three rounds come ten seconds apart, each with an Urok
+              Enforcer and an Urok Ogre Magus. Urok follows soon after the last ogre dies, and he does not wait long if
+              you are slow. If you wipe, you can use the pile again.
+          - name: Arcane Bolt
+            spell: 15979
+            tags: [interrupt]
+            text: >-
+              The Ogre Magus casts it again and again, and it hits everyone near him, not just the tank. Interrupt it.
+              Each Magus drops a shard of stolen magic when he dies.
+          - name: Slow
+            spell: 13747
+            tags: [magic]
+            text: >-
+              The Ogre Magus slows everyone near him: movement, attacks and spells. Dispel it.
+          - name: Bloodlust
+            spell: 6742
+            tags: [magic]
+            text: Once below 30% health, the Ogre Magus makes himself attack faster. Purge it.
+      - title: Urok
+        abilities:
+          - name: Stolen Magic
+            spell: 210150
+            text: >-
+              Touch a shard to take it. You do more damage and healing for a while, up to 3 stacks. After ten seconds a
+              shard starts to crawl to Urok. Each one that reaches him makes him hit harder for the rest of the fight,
+              up to 8 stacks. Shards you leave during the Challenge count too.
+            heroic_text: >-
+              Touch a shard to take it. You do more damage and healing for a while, up to 3 stacks, but you become
+              Unstable. After seven seconds a shard starts to crawl to Urok. Each one that reaches him makes him hit
+              harder. Shards you leave during the Challenge count too.
+          - name: Unstable
+            spell: 210163
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              A few seconds after your first shard, you burst. You take light damage, or up to heavy with 3 stacks.
+              Everyone near you takes heavy damage and Weakened, and more stacks reach further. Get away from the group
+              before it goes off.
+          - name: Overcharge
+            spell: 210160
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              When he has 5 stacks of Stolen Power, he lets it all out. Everyone takes heavy damage, wherever they
+              stand, and he starts over from none. It cannot be interrupted. Take the shards to prevent it.
+          - name: Wild Bolt
+            spell: 210153
+            tags: [weakened]
+            text: >-
+              He throws magic near a random player who is not the tank, or near two with six or more players. A circle
+              shows where it really lands. Stay out, or take moderate damage and Weakened. It leaves a shard in the
+              middle.
+            heroic_text: >-
+              He throws magic near a random player who is not the tank, or near two with six or more players. A circle
+              shows where it really lands. Stay out, or take heavy damage and Weakened. It leaves a shard in the
+              middle.
+          - name: Doomhowl
+            spell: 210156
+            tags: [weakened]
+            text: >-
+              He draws a breath, and a circle shows around him. Then he howls. The tank is safe. Everyone else in it
+              takes moderate damage and Weakened and runs in fear for a moment. Step out. The cast cannot be
+              interrupted.
+            heroic_text: >-
+              He draws a breath, and a circle shows around him. Then he howls. The tank is safe. Everyone else in it
+              takes heavy damage and Weakened and runs in fear for a moment. Step out. The cast cannot be interrupted.
+          - name: Rend and Strike
+            spell: 16509
+            tags: [tank, healer]
+            text: He hits the tank hard and leaves a bleed.
+
+  - key: quartermaster_zigris
+    name: Quartermaster Zigris
+    creature: 9736
+    lore: >-
+      He keeps the stores of the Bloodaxe Legion, the orc army gathering in the Spire. He never wanted to fight on the
+      front line, so he brings the storeroom to the fight: nets, powder and spare parts, all signed for.
+    overview: >-
+      Zigris does not chase anyone. He shoots, throws traps, and every so often leaps away to one of his three supply
+      crates. Two of the crates give him another weapon for the rest of the fight. Follow him, but watch the floor: he
+      leaves traps where he stood. Kill him before the ledge is full of them.
+    heroic_overview: >-
+      Zigris shoots, throws traps, and leaps away to the next of his three supply crates. Each new crate gives him
+      another weapon for the rest of the fight: first a powder keg, then a mortar, then Explosive Sheep. Follow him
+      around the traps, and lead the sheep away from the group, or into the traps.
+    roles:
+      tank: >-
+        Run after him each time he leaps, but around the two traps he leaves behind. He shoots you until you get there.
+      healer: >-
+        The mortar goes for the players who stand farthest from him, and that is often you. Keep moving, and watch for
+        traps.
+      damage: >-
+        Look at the floor before you run after him. Ranged players can stand closer to him to stay out of the mortar's
+        aim.
+    heroic_roles:
+      damage: >-
+        Kill or slow the Explosive Sheep. If one hunts you, you can outrun it. Lead it over a trap, and it blows up
+        there.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Shoot
+            spell: 16496
+            tags: [tank]
+            text: He shoots his target every two seconds while they are out of his reach.
+          - name: Net Traps
+            spell: 210180
+            icon: Interface\Icons\INV_Misc_Net_01
+            tags: [weakened]
+            text: >-
+              He throws traps at the spots of two random players who are not the tank, or four with six or more
+              players. They arm a moment later and lie there for a minute. Step on one, and you take moderate damage
+              and Weakened and are stuck for a moment.
+          - name: Fall Back
+            spell: 210189
+            icon: Interface\Icons\INV_Crate_03
+            text: >-
+              He drops a smoke bomb and leaps to the next of his three crates, leaving two Net Traps where he stood.
+              The first crate gives him the Powder Keg, the second the Mortar. Follow him around the traps.
+            heroic_text: >-
+              He drops a smoke bomb and leaps to the next of his three crates, leaving two Net Traps where he stood.
+              The first crate gives him the Powder Keg, the second the Mortar, the third Explosive Sheep. Follow him
+              around the traps.
+      - title: After the first crate
+        abilities:
+          - name: Powder Keg
+            spell: 210182
+            icon: Interface\Icons\INV_Misc_Bomb_05
+            tags: [weakened]
+            text: >-
+              He rolls a lit keg to the spot of a random player who is not the tank. The circle is wide, and the fuse
+              burns for four seconds. Run out, around the traps, or take heavy damage and Weakened and be stunned for a
+              moment.
+      - title: After the second crate
+        abilities:
+          - name: Mortar
+            spell: 210186
+            icon: Interface\Icons\INV_Misc_Bomb_08
+            tags: [weakened]
+            text: >-
+              Three shells fall one after another, or six with six or more players, each on a different player. It
+              picks those farthest from him, never the tank. Leave the circle before the shell lands, or take moderate
+              damage and Weakened.
+            heroic_text: >-
+              Three shells fall one after another, or six with six or more players, each on a different player. It
+              picks those farthest from him, never the tank. Leave the circle before the shell lands, or take heavy
+              damage and Weakened.
+      - title: After the third crate
+        heroic_only: true
+        abilities:
+          - name: Explosive Sheep
+            spell: 210190
+            icon: Interface\Icons\Spell_Nature_Polymorph
+            tags: [weakened]
+            text: >-
+              A clockwork sheep hunts a random player who is not the tank, or two with six or more players. It is
+              slower than you. It blows up when it catches them or after ten seconds: heavy damage and Weakened to
+              everyone near it. Kill it first, and there is no blast.
+
+  - key: halycon_and_gizrul
+    name: Halycon and Gizrul
+    creature: 10220
+    covers: [10268]
+    lore: >-
+      Halycon is the den mother of the Bloodaxe worgs. The orcs breed and sell her litters, and however many you kill,
+      there are always more. Nobody has lived to tell about her mate, Gizrul the Slavener. Attack her, and he comes.
+    overview: >-
+      Halycon howls, and seconds later Gizrul charges in. You fight both at once. He charges whoever stands farthest
+      away, and she pounces on the end of his line, so leave it to the side. Interrupt Halycon's howl. Bring both down
+      together, because the one who is left goes into a rage and takes over the other's moves.
+    heroic_overview: >-
+      Halycon howls, and seconds later Gizrul charges in. His charge leaves a trail of slaver that gives Rabies, and
+      she pounces on the end of every line. Players far away choose where the trails go, so send them along the walls.
+      Always interrupt the howl: each one makes both wolves stronger for good. Bring both down together.
+    roles:
+      tank: >-
+        Hold both wolves, with Gizrul close to Halycon. You are safe from the circles around them, but not from the
+        charge's line if you stand on it.
+      healer: Cure Rabies, which Gizrul's bite keeps putting on the tank. Heal whoever the charge catches.
+      damage: >-
+        Interrupt Call of the Pack. Keep both at the same health. Melee players step away from each wolf when a circle
+        shows around it.
+    heroic_roles:
+      healer: Cure Rabies often. It does more damage, and the trails give it to anyone who walks through them.
+      damage: >-
+        Never miss a howl. Ranged players stand where the charge will run along a wall, and keep the middle free of
+        trails.
+    sections:
+      - title: Gizrul
+        abilities:
+          - name: Savage Charge
+            spell: 210210
+            tags: [weakened, disease]
+            text: >-
+              He turns to the player farthest from him, never the tank, or to the two farthest with six or more
+              players, and paws the ground. A line shows. Then he charges: heavy damage, Weakened and a stack of Rabies
+              to everyone on it. Step off to the side.
+          - name: Rabid Froth
+            spell: 210213
+            tags: [weakened, disease]
+            text: >-
+              He shakes his head, and a circle shows around him. The tank is safe. Everyone else in it takes moderate
+              damage, Weakened and a stack of Rabies. Step out.
+          - name: Rabies
+            spell: 210215
+            tags: [disease, healer]
+            text: >-
+              His bite puts it on the tank, and his charge and froth on anyone they hit. A single stack is light damage
+              in all, but it grows up to 5 stacks. One cure removes all of it.
+            heroic_text: >-
+              His bite puts it on the tank, and his charge, his froth and his trails on anyone they touch. A single
+              stack is moderate damage in all, and it grows up to 5 stacks. One cure removes all of it.
+          - name: Rabid Trail
+            spell: 210214
+            heroic_only: true
+            tags: [disease, weakened]
+            text: >-
+              The line of each charge stays wet with slaver for a while. Standing in it gives Weakened, and another
+              stack of Rabies every two seconds. Walk around it.
+      - title: Halycon
+        abilities:
+          - name: Pack Pounce
+            spell: 210211
+            tags: [weakened]
+            text: >-
+              A circle marks the end of the charge's line. Shortly after Gizrul gets there, she leaps on it: moderate
+              damage and Weakened to everyone inside. With six or more players only the first line has one.
+            heroic_text: >-
+              A circle marks the end of every charge's line. Shortly after Gizrul gets there, she leaps on it: heavy
+              damage and Weakened to everyone inside.
+          - name: Thrash
+            spell: 210212
+            tags: [weakened]
+            text: >-
+              She crouches, and a circle shows around her. Then she whirls. The tank is safe. Everyone else in it takes
+              moderate damage and Weakened. Step out.
+            heroic_text: >-
+              She crouches, and a circle shows around her. Then she whirls. The tank is safe. Everyone else in it takes
+              heavy damage and Weakened. Step out.
+          - name: Call of the Pack
+            spell: 210216
+            tags: [interrupt]
+            text: >-
+              She howls for the pack. If the cast ends, both wolves hit harder for a while, all their moves come
+              faster, and Rabies hurts twice as often.
+            heroic_text: >-
+              She howls for the pack. If the cast ends, both wolves hit harder for a while, all their moves come
+              faster, and Rabies hurts twice as often. They also keep a damage bonus for the rest of the fight, up to 5
+              stacks.
+      - title: Both wolves
+        abilities:
+          - name: Torn Hide
+            spell: 210220
+            tags: [tank]
+            text: >-
+              Only in a group of ten. Every bite makes that wolf's target take more damage from it. The tanks trade
+              wolves at 3 stacks.
+      - title: When one wolf dies
+        abilities:
+          - name: Grief
+            spell: 210219
+            tags: [tank, healer]
+            text: >-
+              The other wolf hits harder until it dies, too. Gizrul alone howls Call of the Pack himself. Halycon alone
+              makes the charge herself, then Thrashes where it ends instead of pouncing.
+
+  - key: overlord_wyrmthalak
+    name: Overlord Wyrmthalak
+    creature: 9568
+    lore: >-
+      The dragonspawn who rules the lower city for General Drakkisath. Spirestone ogres, Smolderthorn trolls and the
+      Bloodaxe Legion all take their orders from him. He carries a letter from his general, and he keeps a ledge high
+      above the halls, where one bellow reaches all three tribes.
+    overview: >-
+      Stay at Wyrmthalak's sides: he breathes fire in front and sweeps his tail behind, off the ledge if you stand
+      badly. Every half minute he bellows an order to one of the three tribes in turn. The first order brings that
+      tribe's champion, and each order brings its attack. Kill a champion, and nobody answers for that tribe any more.
+    heroic_overview: >-
+      Stay at Wyrmthalak's sides: fire in front, his tail behind. His breath leaves the floor burning, so the tank
+      moves him after each one. He bellows orders to the three tribes in turn. Killing a champion silences that tribe,
+      but it makes him stronger for good. Choose which tribes to silence and which attacks to live with.
+    roles:
+      tank: >-
+        Face him away from the group, with his tail away from the open edge. Pick up each champion as it comes up the
+        ramp.
+      healer: Stand at his side. The champions add their own swings on the tank for as long as they live.
+      damage: Stay at his sides, never behind him. Kill each champion as it arrives, so its tribe stops answering.
+    heroic_roles:
+      tank: >-
+        Face him away from the group, and move him after each breath, because the fire burns you too. Pick up the
+        champions on the ramp.
+      healer: Every dead champion makes him hit harder and faster. Keep something back for the end of the fight.
+      damage: Agree on which champions to kill. Each death silences a tribe, but makes him stronger. Stay at his sides.
+    sections:
+      - title: Wyrmthalak
+        abilities:
+          - name: Black Dragonfire
+            spell: 210250
+            tags: [weakened]
+            text: >-
+              He rears back, then breathes fire in a cone in front of him. The tank is safe. Anyone else in it takes
+              heavy damage and Weakened. The cast cannot be interrupted.
+            heroic_text: >-
+              He rears back, then breathes fire in a cone in front of him. The tank is safe. Anyone else in it takes
+              heavy damage and Weakened. After a moment the floor there burns for a while: light damage every second,
+              the tank included. Move him off it.
+          - name: Tail Swipe
+            spell: 210254
+            tags: [weakened]
+            text: >-
+              He sweeps his tail through a wide cone behind him. Everyone in it takes moderate damage and Weakened and
+              is thrown back. At the open edge that means off the ledge and down to the hall below. Never stand behind
+              him.
+          - name: Cleave
+            spell: 20691
+            tags: [tank]
+            text: He swings at everyone in front of him. Only the tank belongs there.
+          - name: Mortal Strike
+            spell: 210264
+            tags: [tank, healer]
+            text: >-
+              Only in a group of ten. A blow that does heavy damage to the tank, and each one lowers the healing they
+              get. The tanks trade him at 3 stacks.
+      - title: Orders
+        abilities:
+          - name: The Overlord's Orders
+            icon: Interface\Icons\Ability_Warrior_BattleShout
+            text: >-
+              He calls the tribes in turn: ogres, trolls, orcs, then around again. The first call brings the tribe's
+              champion up the ramp. While the champion lives, every call brings the tribe's attack. Once it is dead, no
+              one answers.
+          - name: Boulders
+            spell: 210256
+            tags: [weakened]
+            text: >-
+              The Spirestone answer. Boulders fall on three random players, the tank included, or on six with six or
+              more players. Leave the circles, or take moderate damage and Weakened.
+            heroic_text: >-
+              The Spirestone answer. Boulders fall on three random players, the tank included, or on six with six or
+              more players. Leave the circles, or take heavy damage and Weakened.
+          - name: Axe Volley
+            spell: 210258
+            tags: [weakened]
+            text: >-
+              The Smolderthorn answer. Spinning axes mark two random players who are not the tank, or four with six or
+              more players. When they land, everyone near a marked player takes moderate damage and Weakened. Your own
+              axe does not hurt you, but another marked player's does. If marked, walk away from everyone.
+            heroic_text: >-
+              The Smolderthorn answer. Spinning axes mark two random players who are not the tank, or four with six or
+              more players. When they land, everyone near a marked player takes heavy damage and Weakened. Your own axe
+              does not hurt you, but another marked player's does. If marked, walk away from everyone.
+          - name: Worg Riders
+            spell: 210261
+            tags: [weakened]
+            text: >-
+              The Bloodaxe answer. Two riders, or four with six or more players, line up at the top of the ramp. Each
+              charges through the spot of a random player, the tank included. Leave the lanes, or take heavy damage and
+              Weakened and be knocked aside.
+          - name: Overlord's Fury
+            spell: 210263
+            heroic_only: true
+            tags: [tank, healer]
+            text: Each champion that dies makes him hit harder and faster for the rest of the fight, up to 3 stacks.

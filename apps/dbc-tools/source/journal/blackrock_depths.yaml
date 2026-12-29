@@ -1,0 +1,1685 @@
+# Dungeon Journal: Blackrock Depths (stage J4, wave 4). Player-facing text for the journal window; write_journal.py
+# turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. One page for the whole dungeon, all
+# four Dungeon Finder sections, bosses in kill order. Checked against the built scripts in
+# modules/mod-dungeon-bosses/src/BlackrockDepths/ (2026-12-28: the boss .cpp files, npc_fineous_darkvire_rework,
+# npc_phalanx_rework, npc_grimstone_rework, npc_ring_beast_rework, their *Logic.h and BlackrockDepthsRework.h) and the
+# spells in source/npcs/blackrock_depths/: the code wins over docs/dungeons/blackrock-depths-*.md. Hard mode is left
+# out. Ribbly Screwspigot and Plugger Spazzring have no rework and no page. Writing rules: the write_journal.py
+# docstring. Magnitudes (share of max health of the reference row, write_journal.MAGNITUDES): light 1-10%, moderate
+# 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: blackrock_depths
+name: Blackrock Depths
+map: 230
+lfg_ids: [30, 276, 308, 309, 310, 311, 312, 313]
+band: Late
+levels: "49-56"
+heroic_level: 60
+story: >-
+  The Dark Iron dwarves built their city under Blackrock Mountain, and they serve Ragnaros the Firelord. The Dungeon
+  Finder splits it into four parts. The Detention Block holds the prison and ends in the arena, the Ring of Law. The
+  arena's far gate leads into Shadowforge City, with its shrine, its vault and the Black Anvil above the lava. Behind
+  the Shadowforge Lock lies the Manufactory, home of the army and the golems. The Imperial Seat begins in a tavern,
+  the Grim Guzzler. Beyond its door wait an ambassador of fire, the Tomb of the Seven, the Lyceum, the Iron Hall and
+  at last the throne of Emperor Dagran Thaurissan.
+
+bosses:
+  - key: gerstahn
+    name: High Interrogator Gerstahn
+    creature: 9018
+    lore: >-
+      The Twilight's Hammer lent her to the Dark Irons to run the Detention Block. She breaks prisoners one doubt at a
+      time, and she believes everyone talks eventually.
+    overview: >-
+      Almost everything Gerstahn does gives you Doubt. At 5 stacks you break, and she hits harder for the rest of the
+      fight. Two things clear a player's Doubt: interrupting Mind Flay while it is on them, or dispelling Shadow Word:
+      Pain from them. Step out of the circle she casts around herself.
+    heroic_overview: >-
+      On Heroic, Shadow Word: Pain breaks you by itself if it stays, and her Knowledge has no cap. Interrupt Mind Flay
+      and dispel Shadow Word: Pain to clear Doubt, then step off the pool each dispel leaves. Get out of the circle
+      she casts around herself.
+    roles:
+      tank: >-
+        Step out of the Interrogation Circle with everyone else. Shadow Word: Pain and Mind Flay can pick you too.
+      healer: >-
+        Dispel Shadow Word: Pain from whoever has the most Doubt. Heal players who break through the damage that
+        follows.
+      damage: Interrupt Mind Flay. Melee step out of the Interrogation Circle. Take Mind Sear away from the group.
+    heroic_roles:
+      healer: >-
+        Dispel Shadow Word: Pain every time, the player with the most Doubt first. It breaks them if it runs out. Step
+        off the pool if it was on you.
+      damage: Interrupt every Mind Flay. Keep off the pools the dispels leave. Take Mind Sear away from the group.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Doubt
+            spell: 210720
+            text: >-
+              A stacking debuff that never runs out and cannot be dispelled itself. A dark swirl shows over your head
+              at 4 stacks. At 5 stacks you break, and it starts over.
+          - name: Breaking Point
+            spell: 210723
+            tags: [healer]
+            text: >-
+              At 5 stacks of Doubt you run in fear for a moment, then take heavy Shadow damage over several seconds.
+              Gerstahn gains Knowledge.
+          - name: Knowledge
+            spell: 210724
+            text: >-
+              Every break gives her a stack: more damage on everything she does until the fight ends, up to 5 stacks.
+            heroic_text: >-
+              Every break gives her a stack: more damage on everything she does until the fight ends. Knowledge has no
+              cap on Heroic.
+          - name: "Shadow Word: Pain"
+            spell: 210725
+            tags: [magic, healer]
+            text: >-
+              Every few seconds a random player, the tank included, takes moderate Shadow damage over time that adds
+              Doubt as it ticks. Dispelling it clears all of that player's Doubt.
+            heroic_text: >-
+              Every few seconds a random player, the tank included, takes moderate Shadow damage over time. Every tick
+              adds Doubt, so left alone it breaks you by itself. Dispelling it clears all of that player's Doubt.
+          - name: Lingering Doubt
+            spell: 210733
+            heroic_only: true
+            text: >-
+              Dispelling Shadow Word: Pain leaves a pool where that player stood. A second later it starts adding
+              Doubt every second to anyone inside. Step off it. It fades after a few seconds.
+          - name: Mind Flay
+            spell: 210726
+            tags: [interrupt]
+            text: >-
+              She channels on the player with the most Doubt, the tank included: moderate Shadow damage in all, and a
+              stack of Doubt every second. Interrupt it, and all of the target's Doubt is gone.
+          - name: Interrogation Circle
+            spell: 210728
+            text: >-
+              A cast bar runs that cannot be interrupted, and a circle shows around her. Everyone, the tank too, steps
+              out before it ends, or takes moderate Shadow damage and 3 stacks of Doubt.
+          - name: Mind Sear
+            spell: 210729
+            text: >-
+              She sears the mind of a random player, never the tank. For a few seconds, everyone else near them takes
+              light Shadow damage and a stack of Doubt every second. The target takes nothing, so if it is you, walk
+              away from the group.
+          - name: Shadow Shield
+            spell: 210731
+            tags: [magic]
+            text: >-
+              She shields herself: it absorbs damage and hurts melee attackers a little. A purge removes it.
+
+  - key: roccor
+    name: Lord Roccor
+    creature: 9025
+    lore: >-
+      An elemental of earth and fire that serves the Dark Irons. He is not in a room. He walks the lower road under
+      the Ring of Law, back and forth, and he does not stop for you.
+    overview: >-
+      Roccor keeps walking his road while you fight him, so the whole group walks along. He crushes the Dark Irons he
+      passes, but you can be pulled into fights with those further off. Get out of the lane before he Rampages down
+      the road, and pick up the elementals he shakes loose.
+    heroic_overview: >-
+      Roccor keeps walking his road while you fight him, so the whole group walks along. Boulders rain close around
+      him, his Rampage comes more often, and it heals him for every Loosed Earth it catches. Keep the elementals out
+      of his path and kill them quickly.
+    roles:
+      tank: >-
+        Walk beside him and stay within reach, or he throws stones at you. Pick up each Loosed Earth. Step out of the
+        Rampage lane, then catch up.
+      healer: Keep walking with the group. The damage comes in bursts, from the elementals and any Dark Irons you pull.
+      damage: Keep pace with him, step sideways out of the Rampage lane, and kill each Loosed Earth together.
+    heroic_roles:
+      tank: >-
+        Walk beside him, dodge the boulders, and drag each Loosed Earth to his side, never in front of him, before a
+        Rampage.
+      damage: Kill each Loosed Earth before the next Rampage. Melee dodge the boulders around him as they walk.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Restless March
+            icon: Interface\Icons\Ability_Rogue_Sprint
+            tags: [tank]
+            text: >-
+              He walks his road slowly, out and back, and never chases anyone. He stops only for Rampage and Ground
+              Tremor. Fall too far behind and you are out of the fight, so keep moving with him.
+          - name: Hurl Stone
+            spell: 210763
+            tags: [tank]
+            text: >-
+              If the player he is attacking stays out of his reach for a few seconds, he hurls stone after stone at
+              them for moderate damage. Close the gap.
+          - name: Underfoot
+            spell: 210757
+            text: >-
+              Dark Iron guards, Fireguards and Bloodhounds near his feet are crushed, and die within seconds. Keep
+              such enemies beside him, and he does the killing.
+          - name: Rampage
+            spell: 210750
+            text: >-
+              He rears up, and a lane shows ahead of him along the road. Then he charges down it. Anyone in the lane,
+              the tank too, takes heavy damage. Step to either side, then catch up with him. Dark Irons in the lane
+              die.
+            heroic_text: >-
+              He rears up, and a lane shows ahead of him along the road. Then he charges down it. Anyone in the lane,
+              the tank too, takes very heavy damage, and Dark Irons in it die. Step to either side. Any Loosed Earth in
+              the lane merges back into him and heals him, so pull them aside.
+          - name: Loosed Earth
+            spell: 210753
+            tags: [tank]
+            text: >-
+              After a short Ground Tremor, two small elementals rise at his feet and go after random players, not the
+              tank. The tank picks them up, and everyone kills them. They crumble by themselves after a while.
+            heroic_text: >-
+              After a short Ground Tremor, three small elementals rise at his feet and go after random players, not
+              the tank. Pick them up, kill them quickly, and never leave one in the path of a Rampage.
+          - name: Flung Boulders
+            spell: 210759
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              Every few seconds, three small circles mark the floor close around him. Boulders land in them: moderate
+              damage and Weakened, the tank included. Keep stepping while you follow him.
+          - name: Flame Shock
+            spell: 210761
+            tags: [magic, tank]
+            text: Fire damage on the tank, then more over time, moderate in all. A dispel stops the rest.
+          - name: Earth Shock
+            spell: 210762
+            text: >-
+              A random player close to him, the tank included, takes light damage. It also stops the spell they are
+              casting and locks its school for a moment.
+            heroic_text: >-
+              A random player close to him, the tank included, takes moderate damage. It also stops the spell they are
+              casting and locks its school for a moment.
+
+  - key: grebmar
+    name: Houndmaster Grebmar
+    creature: 9319
+    lore: >-
+      The kennel master of the Detention Block. His hounds are bred to sniff out escaped prisoners, and his cells have
+      two doors that open when he blows his horn.
+    overview: >-
+      Grebmar fights with a pack of hounds and whistles commands to them. An interrupt cancels the command. Without
+      one, the hounds leap at a player, run off with a weapon, or heal at his feet. His horn brings more hounds, so
+      keep killing them. At 30% health he releases everything he has.
+    roles:
+      tank: >-
+        Pick up new hounds after every horn, and gather the pack on Grebmar. He can mark you or steal your weapon too.
+      healer: Heal the bleeds from the hounds. Stay out of arm's reach of Grebmar, or he Pummels your casts.
+      damage: Interrupt his whistles. Kill the runner first, then the pack, then him. Ranged stay out of his reach.
+    heroic_roles:
+      damage: >-
+        Interrupt every whistle, and share them out below 30% health, when they come in pairs. Kill the runner first,
+        then the pack.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: The Pack
+            icon: Interface\Icons\Ability_Mount_BlackDireWolf
+            tags: [tank]
+            text: >-
+              Four Kennel Hounds fight at his side. Their bites leave a light bleed. Kill them as they come, because
+              every hound left alive makes his commands worse.
+          - name: Kennel Horn
+            spell: 210792
+            tags: [tank]
+            text: >-
+              Every so often he blows his horn, and two more hounds run in from the kennels, up to six at a time. Each
+              goes for a random player until the tank picks it up. It cannot be interrupted.
+            heroic_text: >-
+              Every so often he blows his horn, and three more hounds run in from the kennels, up to eight at a time.
+              Each goes for a random player until the tank picks it up. It cannot be interrupted.
+          - name: Sic 'em!
+            spell: 210780
+            tags: [interrupt, weakened, deadly]
+            text: >-
+              He whistles and marks a player, the tank included. When the whistle ends, that spot locks, and every free
+              hound leaps to it along a line. Get out of the circle, which hits for heavy damage, and off the lines,
+              which hit for moderate damage. Both give Weakened. The hits add up, and a full pack kills you on the spot.
+            heroic_text: >-
+              He whistles and marks a player, the tank included. When the whistle ends, that spot locks, and every
+              free hound leaps to it along a line. The circle hits for heavy damage, each line for moderate damage and
+              a bleed, all with Weakened. The hits add up, and standing on the spot kills you.
+          - name: Fetch!
+            spell: 210781
+            tags: [interrupt]
+            text: >-
+              A hound snatches a random player's weapon, the tank included, and runs for the exit. Your damage and
+              healing drop while it is gone. Kill the marked runner before it gets away, and you have your weapon back
+              at once.
+          - name: Heel!
+            spell: 210782
+            tags: [interrupt]
+            text: >-
+              He calls the hounds to his feet, and each one starts to lick its wounds. Interrupt his whistle and none
+              of them come.
+          - name: Lick Wounds
+            spell: 210789
+            tags: [interrupt]
+            text: >-
+              Each hound at his feet channels a heal on itself for a few seconds. It takes more damage meanwhile, so
+              hit them all. A kick, a stun or a knockback stops one. A hound that finishes goes into a Frenzy and
+              attacks faster for a while. Tranquilizing Shot ends that.
+          - name: Pummel
+            spell: 210796
+            text: >-
+              He punches a player who is casting right next to him: light damage, and the spell is locked for a few
+              seconds. Cast from further away.
+            heroic_text: >-
+              He punches a player who is casting right next to him: moderate damage, and the spell is locked for a few
+              seconds. Cast from further away.
+      - title: Below 30% health
+        abilities:
+          - name: Release the Hounds
+            spell: 210794
+            tags: [magic]
+            text: >-
+              He blows the horn once more and gains Bloodlust, which makes him attack faster for half a minute. It can
+              be purged.
+            heroic_text: >-
+              He blows the horn once more and gains Bloodlust, which makes him attack faster for half a minute. It can
+              be purged. From now on he whistles two commands, one right after the other. Save an interrupt for each.
+
+  - key: ring_of_law
+    name: Ring of Law
+    creature: 9027
+    covers: [9028, 9029, 9030, 9031, 9032]
+    lore: >-
+      High Justice Grimstone holds court in an arena, and his verdict is always the same. The crowd in the gallery
+      came for blood, and it does not much care whose.
+    overview: >-
+      Grimstone locks you in and names a Sentence. A wave of beasts comes first, then two of his six champions, one
+      after the other. Which ones you face is random, but it stays the same if you wipe and try again. The crowd
+      watches: dodge well and it helps you, get hit and it throws things.
+    roles:
+      tank: Pick up the beasts, then each champion. Most of their big moves hit you too, so step out with the group.
+      healer: Dispel poisons, curses and magic. Being hit costs the crowd's favor, so dodge before you heal.
+      damage: >-
+        Kill the opening beasts quickly for extra favor. Interrupt, and dodge everything: clean play earns more
+        damage.
+    heroic_roles:
+      damage: >-
+        Kill the opening beasts quickly for extra favor. Interrupt every Shadow Bolt Volley, and dodge everything:
+        clean play earns more damage.
+    sections:
+      - title: The Trial
+        abilities:
+          - name: Crowd Favor
+            spell: 210810
+            text: >-
+              A meter on every player, from none up to 10 stacks. It starts half full. It rises when an attack hits
+              nobody and when the first wave dies quickly. It falls for every player hit, and further for every death.
+          - name: Crowd Gift
+            spell: 210811
+            text: >-
+              From 8 stacks of Crowd Favor, someone in the gallery tosses roses to a random player every so often: a
+              small heal and more damage for a few seconds. At 10 stacks the whole group deals more damage.
+            heroic_text: >-
+              From 8 stacks of Crowd Favor, someone in the gallery tosses roses to a random player every so often: a
+              small heal and more damage for a few seconds. At 10 stacks the whole group deals more damage, and the
+              crowd throws a banner into the arena, once per run. It does nothing by itself, and you do not need it to
+              win.
+          - name: Jeers
+            spell: 210814
+            tags: [weakened]
+            text: >-
+              At 2 stacks of Crowd Favor or less, the crowd throws bottles and rotten fruit at three players at once.
+              Step out of the small circles, or take light damage and Weakened.
+            heroic_text: >-
+              At 2 stacks of Crowd Favor or less, the crowd throws bottles and rotten fruit at three players at once.
+              Step out of the small circles, or take moderate damage and Weakened.
+          - name: Title Holder
+            spell: 210870
+            text: >-
+              The second champion holds the title and deals more damage. They enter a few seconds after the first one
+              falls, so be ready.
+      - title: The Sentence (one of three)
+        abilities:
+          - name: Trial by Fire
+            spell: 210818
+            tags: [weakened]
+            text: >-
+              During the champion fights, a quarter of the arena erupts every so often, after a few seconds of
+              warning: heavy Fire damage and Weakened. Each time it is the next quarter clockwise, so you can move
+              ahead of it.
+          - name: Trial by Beasts
+            icon: Interface\Icons\Ability_Hunter_BeastCall
+            tags: [tank]
+            text: >-
+              During the champion fights, another beast like the ones from the first wave comes through the gate every
+              so often, up to three at a time. Kill them before they pile up.
+          - name: Trial by the Crowd
+            spell: 210816
+            text: Every loss of Crowd Favor is doubled, and the crowd jeers for the whole fight, whatever your favor.
+      - title: The Beasts (one of six)
+        abilities:
+          - name: Beast Ailments
+            spell: 14535
+            tags: [magic, poison, curse, disease]
+            text: >-
+              The first beast to enter puts an ailment on the whole group: weaker stats, slower attacks or casting, or
+              more damage taken, by kind of beast. Remove it, or kill the wave and it ends.
+          - name: Dredge Worm
+            spell: 210821
+            tags: [interrupt, poison, weakened]
+            text: >-
+              One worm at a time burrows and bursts up under a random player's spot. Leave the circle, or take
+              moderate damage and Weakened. They also poison players and cast Venom Spit, which you can interrupt.
+            heroic_text: >-
+              One worm at a time burrows and bursts up under a random player's spot. Leave the circle, or take heavy
+              damage and Weakened. They also poison players and cast Venom Spit, which you can interrupt.
+          - name: Deep Stinger
+            spell: 210825
+            tags: [poison, weakened]
+            text: >-
+              One stinger at a time turns to a random player close by, the tank included, and strikes in a cone:
+              moderate damage, a light poison and Weakened. Step out to the side.
+            heroic_text: >-
+              One stinger at a time turns to a random player close by, the tank included, and strikes in a cone: heavy
+              damage, a light poison and Weakened. Step out to the side.
+          - name: Dark Screecher
+            spell: 210827
+            tags: [interrupt]
+            text: >-
+              Each bat casts Screech now and then. Interrupt it, or everyone near the bat takes light damage and is
+              silenced for a moment.
+            heroic_text: >-
+              Each bat casts Screech now and then. Interrupt it, or everyone near the bat takes moderate damage and is
+              silenced for a moment.
+          - name: Burrowing Thundersnout
+            spell: 210829
+            tags: [interrupt, weakened]
+            text: >-
+              Each lizard winds up a Thunderclap. Everyone, the tank too, leaves the circle around it, or takes
+              moderate damage, a slow and Weakened. Its Lizard Bolt can be interrupted.
+            heroic_text: >-
+              Each lizard winds up a Thunderclap. Everyone, the tank too, leaves the circle around it, or takes heavy
+              damage, a slow and Weakened. Its Lizard Bolt can be interrupted.
+          - name: Cave Creeper
+            spell: 210831
+            text: >-
+              One spider at a time spits a pool at a random player's spot. It stays for a while and deals light Nature
+              damage every second. Step out.
+          - name: Borer Beetle
+            spell: 210833
+            tags: [weakened]
+            text: >-
+              A dying beetle swells up, then bursts in a small circle: moderate damage and Weakened. Leave the body as
+              soon as it falls.
+      - title: Gorosh the Dervish
+        abilities:
+          - name: Dervish Dance
+            spell: 210874
+            tags: [weakened]
+            text: >-
+              A line shows to a random player, the tank included. Then he whirls down it: moderate damage along the
+              line and again in a wide spin where it ends, each with Weakened. Step sideways, and well away from the
+              end.
+            heroic_text: >-
+              A line shows to a random player, the tank included. Then he whirls down it: heavy damage along the line
+              and again in a wide spin where it ends, each with Weakened. Step sideways, and well away from the end.
+          - name: Returning Axe
+            spell: 210878
+            tags: [tank, weakened]
+            text: >-
+              He throws an axe at a random player's spot for moderate damage and Weakened. It sticks for a few
+              seconds, then flies back to him along a line and hits everyone in between. Stay off the line. The tank
+              moves him so that it misses the group.
+            heroic_text: >-
+              He throws an axe at a random player's spot for moderate damage and Weakened. It sticks for a few
+              seconds, then flies back to him along a line for heavy damage. Stay off the line. The tank moves him so
+              that it misses the group.
+          - name: Mortal Strike
+            spell: 15708
+            tags: [tank]
+            text: A big hit on the tank that halves the healing they take for a few seconds.
+          - name: Bloodlust
+            spell: 21049
+            tags: [magic]
+            text: He attacks faster for half a minute. A purge removes it.
+      - title: Grizzle
+        abilities:
+          - name: Bull Rush
+            spell: 210883
+            text: >-
+              A line shows from him through a random player, the tank included, to the wall. Step out, or take heavy
+              damage and be knocked aside. When he hits the wall he is dazed for a few seconds and takes more damage.
+              Burst him then.
+          - name: Earthshaker Stomp
+            spell: 210888
+            icon: Interface\Icons\Ability_WarStomp
+            tags: [weakened]
+            text: >-
+              He winds up a stomp with a wide circle around him. Everyone, the tank too, gets out, or takes moderate
+              damage, a short stun and Weakened.
+            heroic_text: >-
+              He winds up a stomp with a wide circle around him. Everyone, the tank too, gets out, or takes heavy
+              damage, a short stun and Weakened.
+          - name: Killing Frenzy
+            spell: 210890
+            tags: [tank]
+            text: >-
+              Every so often he gains a stack: faster and harder attacks, up to 5 stacks. Running into the wall clears
+              it. So does Tranquilizing Shot.
+            heroic_text: >-
+              Every so often he gains a stack: faster and harder attacks, with no cap. Running into the wall clears
+              it. So does Tranquilizing Shot.
+      - title: Eviscerator
+        abilities:
+          - name: Spell Eater
+            spell: 210892
+            tags: [magic]
+            text: >-
+              For a few seconds a shell eats every magic hit on him. Stop casting at him, or purge the shell at once.
+              When it runs out, it releases what it ate: Shadow damage to everyone, heavy if it is full.
+          - name: Open Wounds
+            spell: 210896
+            tags: [healer]
+            text: >-
+              A random player, not the tank, bleeds for light damage in all. Every few seconds the bleed jumps to
+              anyone close to a bleeder, so bleeding players keep their distance. It cannot be dispelled.
+          - name: Shadow Bolt Volley
+            spell: 210898
+            tags: [interrupt]
+            text: A long cast that hits everyone near him for light Shadow damage. Interrupt it.
+            heroic_text: >-
+              A long cast that hits everyone near him for moderate Shadow damage, and he casts it more often.
+              Interrupt it.
+      - title: Ok'thor the Breaker
+        abilities:
+          - name: Arcane Rupture
+            spell: 210900
+            tags: [weakened]
+            text: >-
+              A cast bar runs that cannot be interrupted, and then the whole arena erupts except a small circle around
+              him. Run in to him, or take heavy Arcane damage and Weakened.
+            heroic_text: >-
+              A cast bar runs that cannot be interrupted, and then the whole arena erupts except a tiny circle around
+              him. Run in close to him, or take heavy Arcane damage and Weakened.
+          - name: Sheep Bolt
+            spell: 210901
+            tags: [weakened]
+            text: >-
+              A while after each Rupture, a circle marks a random player's spot. Step out, or take moderate damage and
+              Weakened and be a sheep for a moment.
+            heroic_text: >-
+              A while after each Rupture, circles mark two random players' spots. Step out, or take moderate damage
+              and Weakened and be a sheep for a moment.
+          - name: Slow
+            spell: 210903
+            tags: [magic]
+            text: >-
+              A random player moves, attacks and casts much more slowly for a few seconds. Dispel it before the next
+              Rupture.
+          - name: Arcane Bolt
+            spell: 13748
+            tags: [interrupt]
+            text: He throws bolts at random players between his other casts. Interrupt one when you can.
+      - title: Anub'shiah
+        abilities:
+          - name: Raise Dead
+            spell: 210904
+            tags: [tank]
+            text: He raises one of the beasts from the first wave where it died. Pick it up and kill it.
+            heroic_text: >-
+              He raises two of the beasts from the first wave where they died, and they still use their special
+              attack. Pick them up and kill them.
+          - name: Risen Champion
+            spell: 210872
+            heroic_only: true
+            tags: [tank]
+            text: >-
+              If he is the second champion, he raises the first one below 50% health. It has only its weapon, but it
+              hits the tank hard and has a lot of health.
+          - name: Web Spit
+            spell: 210906
+            tags: [weakened]
+            text: >-
+              A circle marks a random player's spot. Step out, or take moderate damage, a short root and Weakened. The
+              web stays for a while and slows anyone in it.
+          - name: Curses
+            spell: 210911
+            tags: [curse]
+            text: >-
+              Curse of Tongues slows a random player's casting. Curse of Weakness lowers a random player's physical
+              damage. Remove both.
+          - name: Shadow Bolt
+            spell: 15472
+            tags: [interrupt, tank]
+            text: He casts Shadow Bolts at the tank. Interrupt them when you can.
+      - title: Hedrum the Creeper
+        abilities:
+          - name: Web Strands
+            spell: 210915
+            tags: [weakened]
+            text: >-
+              Three lines run from him to the walls, one of them at a random player. Step off, or take moderate
+              damage, a short root and Weakened. The strands stay for a while and slow you, so cross them quickly.
+            heroic_text: >-
+              Three lines run from him to the walls, one of them at a random player. Step off, or take heavy damage, a
+              short root and Weakened. The strands stay long enough that two sets lie on the floor at once.
+          - name: Reel In
+            spell: 210919
+            text: >-
+              He pulls the player who is farthest away to his feet. Baneful Burst follows a few seconds later, so run
+              straight back out.
+            heroic_text: >-
+              He pulls the two players who are farthest away to his feet. Baneful Burst follows a few seconds later,
+              so run straight back out.
+          - name: Baneful Burst
+            spell: 210920
+            tags: [poison, weakened]
+            text: >-
+              A wide circle around him bursts. Everyone, the tank too, gets out, or takes heavy Nature damage,
+              Weakened and a poison for moderate damage over several seconds. Cure the poison.
+
+  - key: loregrain
+    name: Pyromancer Loregrain
+    creature: 9024
+    lore: >-
+      A pyromancer of Ragnaros who holds the shrine of Franclorn Forgewright. Franclorn drew the plans for half the
+      Dark Iron city, and his ghost still watches over his statue.
+    overview: >-
+      Loregrain floods the corridor with fire, and the only shelter is the ward of Franclorn's Spirit. Run into it for
+      every Fire Tide. Loregrain cannot enter it, but he plants totems inside that shrink it. His Fury meter makes
+      each tide hit harder: totems and Molten Blasts fill it, interrupts and dead totems drain it.
+    roles:
+      tank: >-
+        Hold him in the corridor near the ward, and step into the ward for each tide. He throws bolts at you while you
+        are inside.
+      healer: Be in the ward before every tide. Dispel Flame Shock, and heal up anyone who did not make it.
+      damage: >-
+        Interrupt Molten Blast, kill the totems first, and break or purge his Fire Ward. Then get into the ward for
+        the tide.
+    heroic_roles:
+      damage: >-
+        Interrupt every Molten Blast, kill the totems first, and break or purge his Fire Ward. A full Fury meter costs
+        you part of the ward for good.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Fire Tide
+            spell: 211020
+            tags: [weakened]
+            text: >-
+              A cast bar runs that cannot be interrupted, then fire fills the corridor. Everyone outside the ward, the
+              tank too, takes heavy Fire damage and Weakened. The more Fury he has, the harder it hits.
+            heroic_text: >-
+              A cast bar runs that cannot be interrupted, then fire fills the corridor. Everyone outside the ward, the
+              tank too, takes heavy Fire damage and Weakened, and very heavy damage once he has some Fury.
+          - name: Franclorn's Ward
+            spell: 211025
+            text: >-
+              Franclorn's Spirit appears with the first tide and holds up a round ward. For each later tide he moves a
+              short way along the corridor, so follow him. Fire Tide does not hurt you inside. Loregrain is thrown out
+              if he enters.
+            heroic_text: >-
+              Franclorn's Spirit appears with the first tide and holds up a round ward, smaller than on Normal. For each
+              later tide he moves a short way along the corridor, so follow him. Fire Tide does not hurt you inside.
+              Loregrain is thrown out if he enters.
+          - name: Defiling Totem
+            spell: 211026
+            text: >-
+              He plants totems inside the ward, up to three at a time. Each one makes the ward smaller and fills his
+              Fury. Kill them at once. A dead totem also takes Fury away.
+          - name: Fury of Ragnaros
+            spell: 211031
+            text: >-
+              A meter on him that counts up to one hundred. Molten Blasts that land, living totems and his Fire Ward
+              fill it. Interrupts, dead totems and breaking his Fire Ward drain it. The fuller it is, the harder the
+              tides.
+          - name: Wrath of Ragnaros
+            spell: 211024
+            tags: [weakened]
+            text: >-
+              When the Fury meter is full, he sends an extra tide with the ward where it is: very heavy Fire damage
+              and Weakened outside the ward. After it, the meter drops back.
+            heroic_text: >-
+              When the Fury meter is full, he sends an extra tide with only a short warning: very heavy Fire damage and
+              Weakened outside the ward. After it, the meter drops back. It also cracks the ward, which stays smaller
+              for the rest of the fight.
+          - name: Molten Splash
+            spell: 211028
+            tags: [weakened]
+            text: >-
+              Circles mark two random players' spots, the tank included. Step out, or take moderate Fire damage and
+              Weakened. A patch of fire stays: light damage every second. The next tide washes it away, but not inside
+              the ward, so keep splashes out of it.
+            heroic_text: >-
+              Circles mark three random players' spots, the tank included. Step out, or take heavy Fire damage and
+              Weakened. A patch of fire stays: light damage every second. The next tide washes it away, but not inside
+              the ward, so keep splashes out of it.
+          - name: Molten Blast
+            spell: 211033
+            tags: [interrupt]
+            text: >-
+              A cast on a random player for moderate Fire damage. Interrupt it: if it lands, his Fury rises, and if
+              you stop it, his Fury falls.
+          - name: Fire Ward
+            spell: 211032
+            tags: [magic]
+            text: >-
+              A shield that absorbs damage of any kind. His Fury rises while it holds. Break it with damage or purge
+              it, and his Fury falls.
+          - name: Flame Shock
+            spell: 211034
+            tags: [magic, healer]
+            text: >-
+              A random player, the tank included, takes Fire damage at once and more over time, moderate in all.
+              Dispel it.
+            heroic_text: >-
+              A random player, the tank included, takes Fire damage at once and more over time, heavy in all. Dispel
+              it.
+          - name: Searing Bolt
+            spell: 211035
+            tags: [tank]
+            text: >-
+              While the tank stands in the ward, out of his reach, he throws bolts at them for light Fire damage every
+              couple of seconds. Go back to him once the tide is over.
+            heroic_text: >-
+              While the tank stands in the ward, out of his reach, he throws bolts at them for moderate Fire damage
+              every couple of seconds. Go back to him once the tide is over.
+
+  - key: stilgiss_verek
+    name: Warder Stilgiss and Verek
+    creature: 9041
+    covers: [9042]
+    lore: >-
+      Stilgiss is the antiquarian of the Black Vault. He knows every treasure in its coffers and is glad to show you
+      what they do. Verek is his guard dog.
+    overview: >-
+      Stilgiss never fights hand to hand. He walks along the walls from coffer to coffer and draws an artifact from
+      each, then uses it on you over and over. He keeps his last two. Verek goes for the tank. Chase Stilgiss and kill
+      him first, then finish the dog.
+    heroic_overview: >-
+      Stilgiss never fights hand to hand. He walks along the walls from coffer to coffer, more often than on Normal,
+      and draws an artifact from each. He keeps his last three, so the longer he lives, the more is going on at once.
+      Chase him and kill him first, then finish Verek.
+    roles:
+      tank: Hold Verek, and keep him out of the dark pools, which heal him. Stilgiss cannot be tanked.
+      healer: Remove Verek's curse from the tank. Heal the chained pair until they stand together.
+      damage: >-
+        Chase Stilgiss first and interrupt his Frostbolts. Not too many of you next to him at once, or he freezes you.
+    sections:
+      - title: Warder Stilgiss
+        abilities:
+          - name: Open Coffer
+            spell: 211050
+            text: >-
+              He walks to a coffer, opens it and draws a random artifact, never one he has already drawn until all
+              five are out. He keeps the last two and drops older ones. It cannot be interrupted.
+            heroic_text: >-
+              He walks to a coffer more often, opens it and draws a random artifact, never one he has already drawn
+              until all five are out. He keeps the last three and drops older ones. It cannot be interrupted.
+          - name: Frostbolt
+            spell: 211063
+            tags: [interrupt]
+            text: A steady cast at random players for light Frost damage and a slow. Interrupt what you can.
+          - name: Frost Nova
+            spell: 211061
+            text: >-
+              If two or more players stand near him, he winds up a nova: light Frost damage, and you are frozen in
+              place for a moment. Step back when the circle shows.
+            heroic_text: >-
+              If two or more players stand near him, he winds up a nova: moderate Frost damage, and you are frozen in
+              place for a moment. Step back when the circle shows.
+      - title: The Artifacts
+        abilities:
+          - name: Eye of Kajal
+            spell: 211051
+            tags: [weakened]
+            text: >-
+              A line shows from him through a random player, the tank included, to the wall. Step out, or take
+              moderate Shadow damage and Weakened.
+            heroic_text: >-
+              A line shows from him through a random player, the tank included, to the wall. Step out, or take heavy
+              Shadow damage and Weakened.
+          - name: Black Steel Bindings
+            spell: 211052
+            tags: [healer]
+            text: >-
+              Two random players, the tank included, are chained together for several seconds. While they are apart,
+              both take light damage every second, heavy if it runs its full time. Run to each other and stay
+              together.
+          - name: Magma Forged Band
+            spell: 211056
+            tags: [weakened]
+            text: >-
+              A cast bar runs, and a ring shows around him. Stand right against him or well away. Anyone in the ring
+              takes heavy Fire damage and Weakened.
+          - name: Wand of Eternal Light
+            spell: 211057
+            tags: [weakened]
+            text: >-
+              Three crossing lines cut through the hall. Stand between them, or take moderate Holy damage and Weakened
+              for each line you are on.
+            heroic_text: >-
+              Three crossing lines cut through the hall. Stand between them, or take heavy Holy damage and Weakened
+              for each line you are on.
+          - name: Black Blood of the Tormented
+            spell: 211058
+            tags: [tank]
+            text: >-
+              A dark pool forms where a random player stood and stays for half a minute: light Shadow damage every
+              second. Verek heals while he stands in one, so step out and keep him away.
+      - title: Verek
+        abilities:
+          - name: Curse of Blood
+            spell: 211064
+            tags: [curse, tank]
+            text: The tank takes more physical damage for half a minute. Remove it.
+          - name: Enrage
+            spell: 8599
+            tags: [tank]
+            text: Below 30% health he attacks faster and harder for a while. Tranquilizing Shot ends it.
+
+  - key: doomgrip
+    name: Watchman Doomgrip
+    creature: 9476
+    kind: optional
+    lore: >-
+      The watchman of the Black Vault. He guards the Secret Safe, with four stone constructs for company, and he has
+      waited a long time for thieves.
+    overview: >-
+      An optional fight. With Stilgiss and Verek dead, open the Dark Coffer with a Dark Keeper Key. The alarm sounds,
+      the room is sealed, and the constructs wake one by one. Every one awake shields Doomgrip, so kill them first. Be
+      quick: the Secret Safe locks away part of its treasure as time runs out.
+    roles:
+      tank: Hold Doomgrip outside the security fields, facing away from the group. You must leave his sweep too.
+      healer: His sunder makes the tank take more damage as the fight goes on. Keep out of the fields yourself.
+      damage: Kill each Vault Sentinel as soon as it wakes, then return to Doomgrip. Purge his Draught.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Vault Sentinels
+            spell: 211091
+            text: >-
+              Four stone constructs wake one after another, sooner if nothing awake is left. They never move or
+              attack. Each has a security field around it and a beam to Doomgrip. Kill one, and both are gone.
+          - name: Security Field
+            spell: 211096
+            text: >-
+              A circle around each woken sentinel deals light Arcane damage every second to everyone in it. Hit the
+              sentinel from outside if you can.
+            heroic_text: >-
+              A circle around each woken sentinel deals light Arcane damage every second to everyone in it, and it
+              keeps growing for half a minute. Kill the sentinel before it takes up the room.
+          - name: Security Link
+            spell: 211098
+            text: >-
+              Each woken sentinel makes Doomgrip take much less damage, up to 3 stacks. Do not waste your best attacks
+              on him until they are down.
+          - name: Intruder Sweep
+            spell: 211100
+            tags: [weakened]
+            text: >-
+              A cast bar runs that cannot be interrupted, then he sweeps in a wide cone in front of him: moderate
+              damage and Weakened. Everyone steps out of it, the tank too. He does not turn during the cast.
+            heroic_text: >-
+              A cast bar runs that cannot be interrupted, then he sweeps in a wide cone in front of him: heavy damage
+              and Weakened. Everyone steps out of it, the tank too. He does not turn during the cast.
+          - name: Sunder Armor
+            spell: 211101
+            tags: [tank]
+            text: His blows lower the tank's armor, up to 5 stacks.
+          - name: Watchman's Draught
+            spell: 211102
+            tags: [magic]
+            text: >-
+              At 60% health and again at 30% health he drinks: he heals a little and hits harder for a while. Purge
+              it.
+          - name: The Loot Clock
+            spell: 211090
+            text: >-
+              The Secret Safe opens when Doomgrip and all four sentinels are dead. While you fight, it seals first a
+              treasure bag, then a piece of gear, then the last bag. Even when all three are sealed, the safe still
+              holds a Cinder of the Firelord. Doomgrip's own drop is not affected.
+
+  - key: fineous
+    name: Fineous Darkvire
+    creature: 9056
+    lore: >-
+      The Emperor's chief architect, who stole the hammer Ironfel and calls himself a master builder. Franclorn
+      Forgewright, whose hammer it was, would not call him that.
+    overview: >-
+      Fineous walks a narrow ramp high above the lava. He drives badly made pillars into the ground at your feet, and
+      they fall down soon after. Move away from them. Interrupt his Holy Light, which he casts only twice. Watch the
+      drop at the edge of the ramp.
+    roles:
+      tank: Hold him on a wide part of the ramp, and step away from a pillar at your feet.
+      healer: Do not cast right next to him, or he kicks you. Heal anyone caught by a pillar.
+      damage: Interrupt both Holy Lights, at 60% and 40% health. Step away from the pillars.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Shoddy Construction
+            spell: 211120
+            tags: [weakened]
+            text: >-
+              A pillar goes up at a random player's spot, the tank included. A few seconds later it falls: moderate
+              damage and Weakened to everyone in the circle. Walk away from it.
+            heroic_text: >-
+              A pillar goes up at a random player's spot, the tank included. A few seconds later it falls: heavy damage
+              and Weakened to everyone in the circle. Walk away from it. They come more often than on Normal.
+          - name: Holy Light
+            spell: 211121
+            tags: [interrupt]
+            text: >-
+              He heals himself once at 60% health and once at 40% health. Interrupt it, and that heal is gone for
+              good.
+          - name: Kick
+            spell: 11978
+            text: >-
+              He kicks a player who is casting right next to him and locks that school for several seconds. Cast from
+              further away.
+          - name: Holy Strike
+            spell: 13953
+            tags: [tank]
+            text: A harder blow on the tank every few seconds.
+          - name: Seal of Reckoning
+            spell: 15346
+            tags: [magic]
+            text: At 20% health he seals himself, and his blows heal him a little. A purge removes it.
+          - name: Guzzler Rope
+            icon: Interface\Icons\INV_Misc_Beer_01
+            text: >-
+              He always drops a rope, one for each of you. Use it on the ledge behind Lord Incendius, and it hangs there
+              for the rest of the dungeon. Click it to climb up past the Bar Door, straight into the Grim Guzzler.
+
+  - key: incendius
+    name: Lord Incendius
+    creature: 9017
+    lore: >-
+      A lord of flame who guards the Black Anvil on a causeway above a lake of lava. He was forged there, and the
+      anvil can forge him again.
+    overview: >-
+      Falling off the causeway kills you, so fight near the middle. When he dies, he shatters into Embers that roll to
+      the Black Anvil. Kill them before they arrive, because each one makes him come back stronger. He comes back
+      once, and the causeway shrinks when he does. He is immune to Fire damage.
+    heroic_overview: >-
+      Falling off the causeway kills you, so fight near the middle. He comes back from the dead twice, each time from
+      five Embers rolling to the Black Anvil, and each time the causeway loses more of its edges. Kill the Embers
+      before they arrive. He is immune to Fire damage.
+    roles:
+      tank: Keep him in the middle, near the anvil, and never stand with your back to an edge.
+      healer: Remove his curse. Stay in the middle, and keep everyone healthy when he comes back.
+      damage: Interrupt Fiery Burst. When he shatters, split up and kill the Embers. Stay away from the edges.
+    heroic_roles:
+      damage: >-
+        Interrupt every Fiery Burst. When he shatters, split up and kill the Embers. Stay away from the edges, which
+        come closer each time.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Magma Fist
+            spell: 211145
+            tags: [weakened, deadly]
+            text: >-
+              A line shows from him through a random player, the tank included. Step out. The fist deals moderate Fire
+              damage and Weakened and throws you along the line. If that takes you over the edge, you die in the lava.
+            heroic_text: >-
+              A line shows from him through a random player, the tank included. Step out. The fist deals heavy Fire
+              damage and Weakened and throws you along the line. If that takes you over the edge, you die in the lava.
+          - name: Lava Surge
+            spell: 211148
+            tags: [weakened]
+            text: >-
+              Lava washes over one long edge of the causeway, the one where more of you stand. Move to the middle when
+              the strip shows, or take heavy Fire damage and Weakened.
+          - name: Fire Storm
+            spell: 211142
+            text: >-
+              A circle marks a random player's spot, the tank included, and becomes a patch of fire for half a minute:
+              light Fire damage every second and a slow. Drop it away from the middle, but not by stepping to the
+              edge.
+          - name: Fiery Burst
+            spell: 211141
+            tags: [interrupt, tank]
+            text: >-
+              A short cast on the tank that deals moderate Fire damage to everyone near them. Interrupt it, or keep
+              your distance from the tank.
+          - name: Curse of the Elemental Lord
+            spell: 211140
+            tags: [curse, healer]
+            text: >-
+              Everyone takes more Fire damage for a minute. He casts it again and again, so remove it from the tank
+              first.
+      - title: Reborn at the Anvil
+        abilities:
+          - name: Shatter
+            spell: 211150
+            text: >-
+              The first time he dies, he breaks into four Embers at the edges, and they roll to the Black Anvil. Kill
+              them on the way. You have about ten seconds.
+            heroic_text: >-
+              The first two times he dies, he breaks into five Embers at the edges, and they roll to the Black Anvil.
+              Kill them on the way. You have about ten seconds.
+          - name: Reborn
+            spell: 211151
+            text: >-
+              He rises again by the anvil with less than half his health, and more for every Ember that reached it.
+              After that, his next death is his last.
+            heroic_text: >-
+              He rises again by the anvil with less than half his health, and more for every Ember that reached it.
+              This happens twice. His third death is his last.
+          - name: The Island Crumbles
+            spell: 211153
+            tags: [deadly]
+            text: >-
+              While he is gone, the edges light up. A few seconds later both ends of the causeway and a strip along
+              each long side break away for the rest of the fight. Anyone standing there falls into the lava and dies.
+              Stand in the middle.
+            heroic_text: >-
+              While he is gone, the edges light up. A few seconds later they break away for the rest of the fight:
+              both ends of the causeway the first time, and a strip along each long side every time. Anyone there
+              falls into the lava and dies. Stand in the middle.
+
+  - key: baelgar
+    name: Bael'Gar
+    creature: 9016
+    lore: >-
+      A fire giant in a cavern at the end of Shadowforge City. When he stamps, the floor splits, and when he roars,
+      the ceiling comes down.
+    overview: >-
+      Bael'Gar brings the ceiling down, and the biggest boulders stay on the floor. You need them: when he breathes
+      his Molten Furnace, only a boulder between you and him saves you. The boulders melt after each Furnace, and lava
+      cracks slowly take over the floor. He is immune to Fire damage.
+    roles:
+      tank: Hold him in the middle of the cavern. You must hide from Molten Furnace too.
+      healer: Heal the burn on the tank, and hide behind a boulder yourself when the Furnace starts.
+      damage: >-
+        If the big boulder follows you, take it to open floor near him, away from the cracks. Know where the nearest
+        boulder is.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Rockfall
+            spell: 211231
+            tags: [weakened]
+            text: >-
+              Five small circles mark the floor, three of them under players. Step out before the rocks land, or take
+              moderate damage and Weakened.
+            heroic_text: >-
+              Five small circles mark the floor, four of them under players. Step out before the rocks land, or take
+              moderate damage and Weakened.
+          - name: Falling Boulder
+            spell: 211232
+            text: >-
+              With each Rockfall, a big circle follows a random player, the tank included, for a few seconds, then a
+              boulder lands. It never hits the player it follows, but anyone else inside takes heavy damage. The
+              boulder stays as cover, unless it falls on a crack and is lost.
+            heroic_text: >-
+              With each Rockfall, a big circle follows a random player, the tank included, for a few seconds, then a
+              boulder lands. It never hits the player it follows, but anyone else inside takes very heavy damage. The
+              boulder stays as cover, unless it falls on a crack.
+          - name: Molten Furnace
+            spell: 211234
+            text: >-
+              He takes a long breath, and a cast bar runs that cannot be interrupted. Everyone, the tank too, hides
+              behind a boulder, out of his sight. Anyone he can see when it ends takes very heavy Fire damage. Then
+              every boulder melts.
+            heroic_text: >-
+              He takes a long breath, and a cast bar runs that cannot be interrupted. Everyone, the tank too, hides
+              behind a boulder, out of his sight. Anyone he can see when it ends takes extreme Fire damage and is left
+              almost dead. Then every boulder melts.
+          - name: Fissure
+            spell: 211236
+            tags: [weakened]
+            text: >-
+              He stomps, and a line shows from him across the floor. Step off, or take moderate Fire damage and
+              Weakened. The crack stays for the rest of the fight: light Fire damage every second to anyone on it.
+            heroic_text: >-
+              He stomps, and a line shows from him across the floor. Step off, or take heavy Fire damage and Weakened.
+              The crack stays for the rest of the fight: light Fire damage every second to anyone on it.
+          - name: Magma Splash
+            spell: 211230
+            tags: [tank, healer]
+            text: >-
+              He splashes the tank with magma: Fire damage at once and more over half a minute, moderate in all, and
+              less armor meanwhile. It cannot be dispelled.
+            heroic_text: >-
+              He splashes the tank with magma: Fire damage at once and more over half a minute, heavy in all, and less
+              armor meanwhile. It cannot be dispelled.
+
+  - key: angerforge
+    name: General Angerforge
+    creature: 9033
+    lore: >-
+      The commander of the Dark Iron army. He does not need to walk to the front, because his soldiers come to him by
+      drill, straight through the floor.
+    overview: >-
+      Angerforge calls squads that drill up through the floor. Each has an Officer who shields every other soldier
+      around him, so kill the Officer first. Then interrupt or kill the Medic, who heals the general. Players marked
+      with a grenade run away from everyone else.
+    roles:
+      tank: Turn him away from the group. Four Reservists start the fight with him. Gather every squad as it arrives.
+      healer: Heal the marked players after a grenade. If you are marked, move away from the others.
+      damage: >-
+        Kill the Officer, then the Medic, then the Reservists. Melee stay behind Angerforge. Run out with a grenade.
+    heroic_roles:
+      damage: >-
+        Kill the Officer fast, then interrupt every Heal and kill the Medic. Melee stay behind Angerforge. Run out
+        with a grenade.
+    sections:
+      - title: General Angerforge
+        abilities:
+          - name: Fireburst Grenade
+            spell: 211306
+            tags: [weakened]
+            text: >-
+              He marks two players, never the tank. A few seconds later they explode: moderate Fire damage to the
+              marked player, and moderate damage and Weakened to everyone near them. Run away from the group and from
+              the other marked player.
+            heroic_text: >-
+              He marks three players, never the tank. A few seconds later they explode: moderate Fire damage to the
+              marked player, and heavy damage and Weakened to everyone near them. Each explosion hits on its own. Run
+              away from the group and from the other marked players.
+          - name: Mighty Blow
+            spell: 211300
+            tags: [tank]
+            text: A blow for moderate damage that knocks the tank back.
+            heroic_text: A blow for heavy damage that knocks the tank back.
+          - name: Cleave
+            spell: 211301
+            tags: [tank]
+            text: He cleaves everyone in front of him for moderate damage. Only the tank stands there.
+      - title: The Squads
+        abilities:
+          - name: Deploy Mole Machine
+            spell: 211310
+            tags: [tank]
+            text: >-
+              The floor rumbles at the edge of the hall, and a drill brings an Officer and two Reservists. In every
+              other squad a Medic replaces one of the Reservists. No new squad comes while two Officers are alive.
+            heroic_text: >-
+              The floor rumbles at the edge of the hall, and a drill brings an Officer, two Reservists and a Medic.
+              They come more often than on Normal. No new squad comes while two Officers are alive.
+          - name: Commanding Aura
+            spell: 211302
+            text: >-
+              Every other soldier in the ring around an Officer takes half damage, and their casts cannot be
+              interrupted. Angerforge himself gets nothing from it. Kill the Officer first, and the shield is gone.
+          - name: Heal
+            spell: 211305
+            tags: [interrupt]
+            text: >-
+              The Medic heals Angerforge a little with a long cast, again and again. Interrupt it. You cannot while an
+              Officer shields the Medic.
+
+  - key: argelmach
+    name: Golem Lord Argelmach
+    creature: 8983
+    lore: >-
+      The Dark Irons' golem maker. Three of his finest stand on pedestals around his chamber, and they are only
+      statues until he needs them.
+    overview: >-
+      Argelmach wakes a golem at 90%, 65% and 40% health: Toxitron, Electron, then Arcanoton. They stand still and
+      never swing, but each brings its own trouble. Kill each golem before the next one wakes, and interrupt Chain
+      Lightning meanwhile.
+    heroic_overview: >-
+      Argelmach wakes a golem at 90%, 65% and 40% health: Toxitron, Electron, then Arcanoton. A fourth statue,
+      Magmatron, stands in the chamber too, but you do not have to fight it. On Heroic each golem has a second attack.
+      Kill each golem before the next one wakes, interrupt every Chain Lightning, dispel Livewire only when its carrier
+      stands alone, and send one player into each Arcane Overcharge.
+    roles:
+      tank: Hold Argelmach only. The golems never need a tank. Their marks can land on you too.
+      healer: Shock keeps the tank under steady pressure. Dispel with care on Heroic.
+      damage: Switch to each golem as it wakes. Interrupt Chain Lightning. Walk into the Arcane Orbs.
+    heroic_roles:
+      healer: Cure Poison Mist. Dispel Livewire only when nobody stands near the carrier.
+      damage: >-
+        Switch to each golem as it wakes. Interrupt every Chain Lightning. Walk into the Arcane Orbs, and one of you
+        catches each Overcharge.
+    sections:
+      - title: Golem Lord Argelmach
+        abilities:
+          - name: Chain Lightning
+            spell: 211330
+            tags: [interrupt]
+            text: >-
+              A long cast on the tank that jumps to up to five players for moderate Nature damage each. Interrupt it.
+          - name: Shock
+            spell: 211331
+            tags: [tank]
+            text: Moderate Nature damage to the tank every few seconds. It cannot be avoided.
+          - name: Lightning Shield
+            spell: 211332
+            tags: [magic]
+            text: A shield that strikes back at attackers for light damage. A purge removes it.
+      - title: Toxitron (at 90% health)
+        abilities:
+          - name: Chemical Bomb
+            spell: 211334
+            text: >-
+              Two players, the tank included, are marked for a few seconds. Then a poison cloud drops where each one
+              stands and stays for half a minute: light Nature damage every second and a slow. Carry it to the edge of
+              the chamber.
+          - name: Poison Mist
+            spell: 211337
+            heroic_only: true
+            tags: [poison, healer]
+            text: >-
+              A cast that cannot be interrupted. Everyone takes moderate Nature damage and a light poison over several
+              seconds. Cure it.
+      - title: Electron (at 65% health)
+        abilities:
+          - name: Lethal Attraction
+            spell: 211338
+            text: >-
+              Two players, the tank included, are tied together for several seconds. If they are not right next to
+              each other when it ends, both take heavy Nature damage. Run to each other.
+            heroic_text: >-
+              Two players, the tank included, are tied together for several seconds. If they are not right next to
+              each other when it ends, both take very heavy Nature damage. Run to each other.
+          - name: Livewire
+            spell: 211340
+            heroic_only: true
+            tags: [magic, healer]
+            text: >-
+              A player, not the tank, is charged for several seconds: light Nature damage every couple of seconds to
+              them and everyone near them. Dispelling it bursts for heavy damage on everyone else nearby. If you have
+              it, walk away. Dispel it once nobody is near.
+      - title: Arcanoton (at 40% health)
+        abilities:
+          - name: Power Generator
+            spell: 211343
+            text: >-
+              An Arcane Orb drifts slowly from Arcanoton to Argelmach. Walk into it: you take light damage and deal
+              more damage for half a minute, up to 3 stacks. If it reaches him, he deals more damage instead, up to 5
+              stacks.
+            heroic_text: >-
+              An Arcane Orb drifts slowly from Arcanoton to Argelmach. Walk into it: you take moderate damage and deal
+              more damage for half a minute, up to 3 stacks. If it reaches him, he deals more damage instead, up to 5
+              stacks.
+          - name: Arcane Overcharge
+            spell: 211347
+            heroic_only: true
+            text: >-
+              A small circle marks the floor. One healthy player stands in it and takes heavy Arcane damage. If nobody
+              does, the whole group takes heavy Arcane damage.
+
+  - key: hurley
+    name: Hurley Blackbreath
+    creature: 9537
+    kind: optional
+    lore: >-
+      He stole the recipe for Thunderbrew Lager and brews it in the cellar of the Grim Guzzler. He is also his own
+      best customer.
+    overview: >-
+      An optional fight. Tap the three Thunderbrew Lager Kegs in the Grim Guzzler, and Hurley comes with three Cronies
+      to see who is wasting his beer. Every so often he walks off to drink from a keg. Smash that keg first, or he
+      heals and stays stronger for the rest of the fight.
+    roles:
+      tank: Turn him away from the group. Follow him when he walks to a keg, and pick him up again after.
+      healer: Mortal Strike halves the healing on the tank for a few seconds. Heal ahead of it.
+      damage: Kill the marked keg first, wherever it is, then the Cronies, then Hurley. Never stand in front of him.
+    heroic_roles:
+      tank: Turn him away from the group and from every puddle, or his breath sets them on fire. Follow him to the kegs.
+      damage: >-
+        Kill the marked keg first, wherever it is, then the Cronies, then Hurley. Leave a puddle before his breath
+        reaches it.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Keg Run
+            spell: 211438
+            text: >-
+              He marks one of six kegs and walks to it without fighting. Smash it before he has finished drinking, and
+              he turns back with nothing. One keg is used up each time.
+            heroic_text: >-
+              He marks one of six kegs and walks to it without fighting, more often than on Normal. Smash it before he
+              has finished drinking, and he turns back with nothing. One keg is used up each time.
+          - name: Liquid Courage
+            spell: 211436
+            tags: [tank]
+            text: >-
+              If he finishes his drink, he heals and gains a stack for the rest of the fight: more damage and faster
+              attacks, up to 6 stacks.
+          - name: Lager Puddle
+            spell: 211441
+            text: A smashed keg leaves a puddle for half a minute. Standing in it, you deal more damage but walk slowly.
+            heroic_text: >-
+              A smashed keg leaves a puddle for half a minute. Standing in it, you deal more damage but walk slowly.
+              His breath sets it on fire, so keep him turned away from it.
+          - name: Flame Breath
+            spell: 211432
+            tags: [tank, weakened]
+            text: >-
+              A cast bar runs that cannot be interrupted, then he breathes fire in a cone in front of him: light
+              damage to the tank, heavy damage and Weakened to anyone else.
+            heroic_text: >-
+              A cast bar runs that cannot be interrupted, then he breathes fire in a cone in front of him: moderate
+              damage to the tank, heavy damage and Weakened to anyone else. After a drink, his next breath is twice as
+              wide.
+          - name: Burning Lager
+            spell: 211442
+            heroic_only: true
+            text: >-
+              Any puddle his breath touches burns for a while: light Fire damage every second to everyone in it. Get
+              out at once.
+          - name: Mortal Strike
+            spell: 211430
+            tags: [tank, healer]
+            text: Moderate damage to the tank, and healing on them is halved for a few seconds.
+      - title: Blackbreath Cronies
+        abilities:
+          - name: Blackbreath Cronies
+            spell: 15581
+            tags: [tank]
+            text: Three rogues who fight beside him. Kill them once the marked keg is dealt with.
+          - name: Rupture
+            spell: 15583
+            heroic_only: true
+            tags: [healer]
+            text: The Cronies make their target bleed. It cannot be dispelled.
+          - name: Bottle Toss
+            spell: 211444
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              Each Crony throws a bottle at a random player's spot, the tank included. Step out of the small circle,
+              or take moderate damage and Weakened.
+
+  - key: phalanx
+    name: Phalanx
+    creature: 9502
+    kind: optional
+    lore: >-
+      The bouncer of the Grim Guzzler, a golem with a simple idea of customer service. He stands in his corner until
+      someone gives him a reason.
+    overview: >-
+      An optional fight. Talk to Phalanx to start it, or cause enough trouble in the bar that he wakes by himself. His
+      death opens the Bar Door. He throws the player who hurts him most across the room, and he rings Last Call to
+      clear the floor around him.
+    roles:
+      tank: Hold him in the open space by the door. Get out of Last Call with everyone else.
+      healer: >-
+        Dispel Thunderclap, so that people can get out of Last Call. Below 50% health the whole group takes damage.
+      damage: Expect to be thrown if you deal the most damage. Keep out of the landing circle, and run from Last Call.
+    heroic_roles:
+      tank: >-
+        Hold him in the open space by the door, with no table behind you. Get out of Last Call. Pick up the Rowdy
+        Patrons.
+      damage: >-
+        Keep clear of the tables when he rings Last Call. Kill the Rowdy Patrons first. Expect to be thrown if you
+        deal the most damage.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Throw Out
+            spell: 211465
+            tags: [weakened]
+            text: >-
+              He grabs whoever dealt the most damage lately, not the tank and never the same player twice in a row,
+              and throws them across the bar for moderate damage. A circle shows where they land. Anyone else in it
+              takes heavy damage and Weakened.
+          - name: Last Call
+            spell: 211469
+            tags: [weakened]
+            text: >-
+              He stands still, rings a bell, and a cast bar runs that cannot be interrupted. Everyone, the tank too,
+              runs out of the circle around him, or takes moderate damage and Weakened and is knocked back.
+            heroic_text: >-
+              He stands still, rings a bell, and a cast bar runs that cannot be interrupted. Everyone, the tank too,
+              runs out of the wide circle around him, or takes heavy damage and Weakened and is knocked back, perhaps
+              into a table.
+          - name: Property Damage
+            spell: 211471
+            heroic_only: true
+            tags: [weakened, tank]
+            text: >-
+              A player knocked into a table by Last Call or Mighty Blow smashes it. They take moderate damage and
+              Weakened, two Rowdy Patrons join the fight, and he gains Outrage: more damage, up to 5 stacks. Never
+              stand with a table behind you.
+          - name: Thunderclap
+            spell: 211461
+            tags: [magic]
+            text: >-
+              Everyone near him, the tank too, takes light damage and moves and attacks more slowly. Dispel it,
+              because the slow makes Last Call hard to escape.
+            heroic_text: >-
+              Everyone near him, the tank too, takes moderate damage and moves and attacks more slowly. Dispel it,
+              because the slow makes Last Call hard to escape.
+          - name: Mighty Blow
+            spell: 211460
+            tags: [tank]
+            text: A blow for moderate damage that knocks the tank back.
+            heroic_text: A blow for heavy damage that knocks the tank back. Keep your back clear of the tables.
+          - name: Fireball Volley
+            spell: 211462
+            tags: [healer]
+            text: >-
+              Below 50% health he hits everyone around him with light Fire damage every so often. It cannot be
+              interrupted.
+            heroic_text: >-
+              Below 50% health he hits everyone around him with moderate Fire damage every so often. It cannot be
+              interrupted.
+
+  - key: flamelash
+    name: Ambassador Flamelash
+    creature: 9156
+    lore: >-
+      The Firelord's envoy at the Emperor's court. Seven runes ring his chamber, and each one opens a door to the
+      Firelands.
+    overview: >-
+      Portals open at the runes around the room, and Burning Spirits march out to him. Each one that reaches him makes
+      him stronger. Destroy the portal, and stop the spirits on their way. When he channels Kindling on you, run away
+      from everyone else.
+    roles:
+      tank: Hold him in the middle of the room, so that the spirits have the longest walk from every side.
+      healer: Heal the player he Kindles and anyone who stands too close. Fire Blast hits the tank steadily.
+      damage: Destroy the portal first, then kill or slow the spirits. Run out with Kindling.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Firelands Portal
+            spell: 211490
+            text: >-
+              One of the runes opens, and Burning Spirits come out every few seconds until you destroy the anchor. The
+              next portal opens before long, so be quick.
+            heroic_text: >-
+              One of the runes opens, more often than on Normal, and Burning Spirits pour out until you destroy the
+              anchor.
+          - name: Burning Spirits
+            spell: 211491
+            text: >-
+              They walk to him and ignore you. Each one that arrives gives him a stack: more damage on everything, up
+              to 10 stacks. The stacks fade if none arrives for half a minute. Kill them on the way. Slows, roots and
+              stuns hold them back.
+          - name: Kindling
+            spell: 211494
+            tags: [healer]
+            heroic_tags: [healer, deadly]
+            text: >-
+              He channels fire into a random player, never the tank, for several seconds. It cannot be interrupted.
+              Everyone else near them takes light Fire damage every second, very heavy if they stay for all of it. The
+              target takes less. If it is you, run away from the group.
+            heroic_text: >-
+              He channels fire into a random player, never the tank, for several seconds. It cannot be interrupted.
+              Everyone else near them takes moderate Fire damage every second. Staying for all of it kills you if he has
+              even one stack. The target takes less. If it is you, run away from the group.
+          - name: Burning Trail
+            spell: 211499
+            heroic_only: true
+            text: >-
+              The player he Kindles leaves patches of fire behind them: light Fire damage every second. Keep moving,
+              and run where nobody needs to stand.
+          - name: Fire Blast
+            spell: 211493
+            tags: [tank]
+            text: Moderate Fire damage to the tank every few seconds. It cannot be interrupted.
+
+  - key: the_seven
+    name: The Seven
+    creature: 9039
+    covers: [9034, 9035, 9036, 9037, 9038, 9040]
+    chest: {normal: 12260, heroic: 12260}
+    lore: >-
+      Seven dwarven ghosts who share one tomb and one doom. Each has a foul mood of his own, and they have had a long
+      time to practice.
+    overview: >-
+      Talk to Doom'rel to begin. All seven rise at once and share one health pool, but only two at a time are solid,
+      and they take turns. Fight the solid ones, because the others hardly take damage. A solid ghost casts Gather
+      Doom, and after three casts it unleashes its mood on you. Interrupt Gather Doom.
+    roles:
+      tank: Pick up each ghost as it turns solid. One rises and another fades every so often.
+      healer: Expect group damage from the moods. Gloom halves your healing, so top everyone up before it.
+      damage: Attack the solid ghosts. Keep your interrupts for Gather Doom and Vile Communion.
+    heroic_roles:
+      damage: Attack the solid ghosts. Take turns to interrupt every Gather Doom, and never let Vile Communion run.
+    sections:
+      - title: The Rotation
+        abilities:
+          - name: Incorporeal
+            spell: 211520
+            text: >-
+              A faded ghost stands at its post and takes almost no damage. The first ghost starts alone, and after
+              that two are solid at a time, each for less than a minute. Always switch to a solid one.
+          - name: Gather Doom
+            spell: 211522
+            tags: [interrupt]
+            text: >-
+              Each solid ghost casts this again and again. Three finished casts, and it unleashes its mood, which
+              cannot be interrupted. Every interrupt puts that off, and a ghost that fades first never gets there.
+            heroic_text: >-
+              Each solid ghost casts this again and again, faster than on Normal. Three finished casts, and it
+              unleashes its mood, which cannot be interrupted. Every interrupt puts that off, and a ghost that fades
+              first never gets there.
+          - name: Ghostly Attacks
+            spell: 211550
+            tags: [magic, healer]
+            text: >-
+              Each ghost keeps its own attacks. Seeth'rel freezes and slows, and Doom'rel sets a player on fire:
+              dispel these. Dope'rel knocks a player out for a moment. Most of their casts can be kicked, but save
+              your interrupts for Gather Doom.
+      - title: The Moods
+        abilities:
+          - name: "Anger'rel: Furious Charge"
+            spell: 211527
+            tags: [weakened]
+            text: >-
+              Three times in a row he charges the farthest player, unless everyone is near him. Anyone in the line
+              takes heavy damage and Weakened. Crowd in close to him, and he only stamps his feet.
+          - name: "Seeth'rel: Seething Cold"
+            spell: 211530
+            heroic_tags: [deadly]
+            text: >-
+              For ten seconds, anyone without two other players close by takes light Frost damage every second and is
+              slowed, very heavy damage in all. Stand together in one group, but only for this mood: Hatred needs the
+              opposite.
+            heroic_text: >-
+              For ten seconds, anyone without two other players close by takes light Frost damage every second and is
+              slowed. Alone for all of it, you die. Stand together in one group, but only for this mood: Hatred needs
+              the opposite.
+          - name: "Dope'rel: Dopey Haze"
+            spell: 211533
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              For a few seconds, stand still. Every second in which you move, you stumble: moderate damage and
+              Weakened. You can still cast and attack.
+            heroic_text: >-
+              For a few seconds, stand still. Every second in which you move, you stumble: moderate damage and
+              Weakened. Keep running, and it kills you. You can still cast and attack.
+          - name: "Gloom'rel: Gloom"
+            spell: 211535
+            tags: [healer, tank]
+            text: >-
+              For several seconds, all healing you receive is halved, and Gloom'rel hits much harder. Use defensives.
+          - name: "Vile'rel: Vile Communion"
+            spell: 211538
+            tags: [interrupt]
+            text: A channel that heals all seven ghosts at once. Interrupt it.
+          - name: "Hate'rel: Hatred"
+            spell: 211542
+            text: >-
+              For eight seconds, anyone close to another player takes light Shadow damage every second, heavy damage in
+              all. Spread out at once, the opposite of Seething Cold.
+            heroic_text: >-
+              For eight seconds, anyone close to another player takes light Shadow damage every second, very heavy
+              damage in all. Spread out at once, the opposite of Seething Cold.
+          - name: "Doom'rel: Doom"
+            spell: 211546
+            tags: [weakened]
+            text: >-
+              A random player, the tank included, is marked with a skull. A few seconds later they explode: moderate
+              Shadow damage to them, heavy damage and Weakened to everyone near them. If it is you, run away from the
+              group.
+            heroic_text: >-
+              Two random players, the tank included, are marked with a skull. A few seconds later they explode: heavy
+              Shadow damage to them, and heavy damage and Weakened to everyone near them. If it is you, run away from
+              the group and from the other marked player.
+
+  - key: magmus
+    name: Magmus
+    creature: 9938
+    lore: >-
+      A fire giant and the last guard before the throne. He holds the Iron Hall, where two rows of stone guardians
+      breathe fire on his order.
+    overview: >-
+      Light both braziers in the Lyceum to open the Iron Hall. The six statues along its walls are weapons. When
+      Magmus raises his fist, a lane of fire is about to cross the hall right where he stands, so the tank walks him
+      out of it. When a whole row of statues glows, leave that side of the hall.
+    roles:
+      tank: >-
+        When he raises his fist, walk him up or down the hall, out of the lane. Everything near him is stunned by his
+        stomp.
+      healer: The stomp hurts and stuns everyone close to him. Stand further back, on the side without glowing statues.
+      damage: Interrupt Fiery Burst. Follow him out of each lane. Ranged spread out a little and watch the statues.
+    heroic_roles:
+      tank: >-
+        Walk him out of each lane, but only as far as you must, because he drips lava as he goes. Plan where the next
+        step leads.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Crossfire
+            spell: 211584
+            tags: [tank, weakened]
+            heroic_tags: [tank, weakened, deadly]
+            text: >-
+              He raises a fist, and the two nearest statues glow. A few seconds later a lane from wall to wall, where
+              he stood, bursts into flame: heavy Fire damage and Weakened. It burns on for a few seconds with light
+              damage every second. Walk him out, and do not walk back in.
+            heroic_text: >-
+              He raises a fist, and the two nearest statues glow. A few seconds later a lane from wall to wall, where
+              he stood, bursts into flame: heavy Fire damage and Weakened. Then it burns on for moderate damage every
+              second, and staying in it kills you. Walk him out.
+          - name: Flame Wall
+            spell: 211586
+            heroic_tags: [deadly]
+            text: >-
+              One whole row of statues glows, then breathes along the hall. That side burns for several seconds: light
+              Fire damage every second, very heavy if you stay. Go to the other side. It is never the side he stands
+              on.
+            heroic_text: >-
+              One whole row of statues glows, then breathes along the hall. That side burns for several seconds:
+              moderate Fire damage every second, and staying in it kills you. Go to the other side. It is never the
+              side he stands on.
+          - name: Fiery Burst
+            spell: 211582
+            tags: [interrupt, weakened]
+            text: >-
+              A cast on a random player's spot, the tank included. Interrupt it and nothing happens. Otherwise leave
+              the circle, or take moderate Fire damage and Weakened.
+            heroic_text: >-
+              A cast on a random player's spot, the tank included. Interrupt it and nothing happens. Otherwise leave
+              the circle, or take heavy Fire damage and Weakened.
+          - name: War Stomp
+            spell: 211580
+            tags: [tank]
+            text: >-
+              Everyone right next to him takes moderate damage and is stunned for a moment. He never stomps while a
+              Crossfire is about to burn.
+          - name: Dripping Magma
+            spell: 211587
+            heroic_only: true
+            tags: [tank]
+            text: >-
+              As he walks, he leaves pools of lava behind him that last half a minute: light Fire damage every second.
+              Walk him no further than you need, and always toward clean floor.
+
+  - key: emperor
+    name: Emperor Dagran Thaurissan
+    creature: 9019
+    covers: [8929, 10076]
+    lore: >-
+      The ruler of the Dark Iron dwarves calls himself the most powerful servant of Ragnaros. Beside the throne stands
+      Princess Moira Bronzebeard, daughter of the King of Ironforge, who was taken from her home and became his wife.
+    overview: >-
+      You fight the Emperor and Moira together. She stands by the throne and channels a beam that heals them both,
+      unless a player stands in it. Guards arrive in pairs. Killing Moira first ends the healing. Once she is dead, the
+      Emperor becomes an Avatar of Flame: he hits harder, and fire rains on the room. If a quest asks you to free her,
+      do not kill her: you cannot turn it in on this run. Kill the Emperor instead, and she lives.
+    heroic_overview: >-
+      You fight the Emperor and Moira together. Block her healing beam, dispel Necrosis, and kill each Twilight's Hammer
+      Ambassador that comes with the guards. Below 40% health, fire strikes under everyone's feet. Killing Moira first
+      ends the healing and makes the Emperor an Avatar of Flame, and fire rains on the room. If he falls while she
+      lives, he does not die: he rises again on his throne, much stronger, and you must beat him once more. If a quest
+      asks you to free her, that is the only way, because you cannot turn it in if she dies.
+    roles:
+      tank: >-
+        Hold the Emperor a short way from Moira and pick up the guards. Once Moira is dead, face him away from the
+        group.
+      healer: Heal whoever blocks the beam. Watch for his stun, which can hit the tank or you.
+      damage: >-
+        Kill the guards, then Moira, since her death ends the healing. Stand in the beam when she channels, and take
+        turns. Interrupt her Mind Blast.
+    heroic_roles:
+      healer: Dispel Necrosis at once. Heal whoever blocks the beams. His stun can hit the tank or you.
+      damage: >-
+        Kill the Ambassador, then the guards, then Moira, since her death ends the healing. Take turns in the beam when
+        she channels. Interrupt Mind Blast.
+    sections:
+      - title: The Royal Couple
+        abilities:
+          - name: "Shadow Word: Nemesis"
+            spell: 211611
+            tags: [healer]
+            text: >-
+              Moira channels a golden beam into the Emperor for several seconds. It cannot be interrupted, and it
+              heals them both. Stand in the beam between them, and it heals nobody. You take light Holy damage every
+              second, so take turns.
+          - name: Imperial Guard
+            icon: Interface\Icons\INV_Shield_05
+            tags: [tank]
+            text: Two guards run in from the sides every so often, up to four at a time. Pick them up and kill them.
+          - name: Hand of Thaurissan
+            spell: 211610
+            tags: [healer]
+            text: >-
+              A random player, the tank included, takes moderate Fire damage and is stunned for a moment. He keeps
+              doing this after Moira is dead.
+          - name: Mind Blast
+            spell: 211614
+            tags: [interrupt]
+            text: Moira casts this at her target for light Shadow damage. Interrupt it.
+            heroic_text: Moira casts this at her target for moderate Shadow damage. Interrupt it.
+          - name: "Shadow Word: Necrosis"
+            spell: 211615
+            heroic_only: true
+            tags: [magic, healer]
+            text: >-
+              Moira strikes a random player, the tank included, with light Shadow damage every second, very heavy if
+              it runs its full time. Dispel it at once.
+          - name: Twilight Tether
+            spell: 211616
+            heroic_only: true
+            text: >-
+              Once the Emperor is below 70% health, each pair of guards brings a Twilight's Hammer Ambassador, who
+              channels a healing beam into him. Kill the Ambassador first. Until then, a player in the beam stops the
+              heal and takes light Shadow damage every second.
+          - name: Flamestrike
+            spell: 211619
+            heroic_only: true
+            tags: [weakened, deadly]
+            text: >-
+              Once the Emperor is below 40% health, circles show under every player, the tank too, and on the floor
+              nearby. Each hits on its own for heavy Fire damage and Weakened, and the ground burns for a few seconds
+              more. Two at once kill you, so stand apart and step out. This goes on after Moira is dead.
+      - title: After Moira's death
+        abilities:
+          - name: Avatar of Flame
+            spell: 211623
+            tags: [tank]
+            text: >-
+              The Emperor grows and deals more damage for the rest of the fight, and each of his blows burns the tank
+              for light Fire damage. No more guards come.
+          - name: Firestorm
+            spell: 211625
+            tags: [weakened]
+            text: >-
+              Circles mark three random players' spots, the tank included. Step out, or take moderate Fire damage and
+              Weakened.
+            heroic_text: >-
+              Circles mark four random players' spots, the tank included. Each hits on its own, so stand apart. Step
+              out, or take heavy Fire damage and Weakened.
+          - name: Hammer Slam
+            spell: 211628
+            tags: [tank]
+            text: >-
+              He lifts his hammer, then slams it down in a cone in front of him. The tank takes nothing from it.
+              Anyone else in front takes heavy damage.
+            heroic_text: >-
+              He lifts his hammer, then slams it down in a cone in front of him. The tank takes nothing from it.
+              Anyone else in front takes very heavy damage.

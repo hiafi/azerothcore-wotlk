@@ -10,6 +10,7 @@ held_reason: >-
   floor) are built, then rewritten against that build. Checked by the tests, not shipped.
 name: The Deadmines
 map: 36
+lfg_ids: [6, 301]
 band: Early
 levels: "17-20"
 heroic_level: 60

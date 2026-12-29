@@ -1,0 +1,1232 @@
+# Dungeon Journal: Molten Core (stage J4). Player-facing text for the journal window; write_journal.py turns it into
+# client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the built scripts in
+# modules/mod-dungeon-bosses/src/MoltenCore/ (2026-12-28: the ten boss_*_rework.cpp files, their *Logic.h,
+# MoltenCoreKit.cpp, MoltenCoreRework.h and instance_molten_core_rework.cpp) and the spell data in
+# source/npcs/molten_core/: the code wins over docs/dungeons/molten-core-rework.md and the ten per-boss docs. What
+# is out of scope there is left out here. Writing rules: the write_journal.py docstring. Magnitudes (share of max
+# health of the reference row, write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%, very heavy
+# 51-80%, extreme 81%+.
+instance: molten_core
+name: Molten Core
+map: 409
+band: Raids
+levels: "60"
+heroic_level: 60
+story: >-
+  Deep under Blackrock Mountain lies the burning hall of Ragnaros the Firelord, an elemental lord whom the Dark Iron
+  dwarves tore into Azeroth. His flamewakers, giants and hounds guard the way to him. Eight of his servants hold the
+  caverns, and you can fight them in more than one order. Majordomo Executus, his steward, shows himself only once
+  all eight are dead, Lucifron included. Beat his guards and he gives up, then waits beside his master's pool. Talk
+  to him there to wake Ragnaros. You can enter with ten to forty players. In a bigger raid the bosses are tougher
+  and most abilities go after more players at once. On Heroic, seven bosses leave a burning rune. Until you click it
+  out, it throws its dead boss's fire into every later fight. The more you leave burning, the more Hydraxian Embers
+  the bosses give, and the more extra loot waits in a chest after Ragnaros.
+
+bosses:
+  - key: lucifron
+    name: Lucifron
+    creature: 12118
+    lore: >-
+      A flamewaker captain who fights with curses. He keeps a party of captive adventurers bound to his will and
+      sends them against anyone who comes for him.
+    overview: >-
+      Every twenty seconds Lucifron curses several players, and each curse needs its own answer. He also
+      sends a bound party of adventurers who heal, burn and leap like players. Beat them down until they
+      kneel, before the next wave gets them up again. Burn him between waves. They are free when he dies.
+    heroic_overview: >-
+      Lucifron adds a fourth curse, and the bound party reads them all. Each captive hunts players who carry a
+      certain curse, so the curses you leave up decide who gets hit. Beat the party down until it kneels before
+      the next wave gets it up again, and burn Lucifron between waves.
+    roles:
+      tank: >-
+        One of you holds Lucifron, another picks up the bound warrior. Trade Lucifron if you carry Curse of
+        Elements and it has not been removed.
+      healer: >-
+        Remove Curse of Doom first, then Curse of Elements from tanks. Everyone takes steady Shadow damage, so
+        keep the raid high.
+      damage: >-
+        Kill order in a wave: priest, mage, warrior. Interrupt the priest's Heal, and leave the ground when a
+        circle appears.
+    heroic_roles:
+      damage: >-
+        Kill order in a wave: priest, rogue, mage, warrior. Interrupt the priest's Heal. Run from the rogue if
+        he hunts you, because no tank can hold him.
+    sections:
+      - title: "Lucifron: Curses"
+        abilities:
+          - name: Curse of Doom
+            spell: 224900
+            tags: [curse, healer, deadly]
+            text: >-
+              Ten seconds after it lands, you take very heavy Shadow damage. Weakness from Curse of
+              Elements makes that enough to kill you. Remove it before it runs out and nothing happens.
+            heroic_text: >-
+              Ten seconds after it lands, you take very heavy Shadow damage. Curse of Recklessness, or
+              Weakness from Curse of Elements, makes that enough to kill you. Remove it before it runs
+              out and nothing happens.
+          - name: Curse of Elements
+            spell: 224902
+            tags: [curse, tank]
+            text: >-
+              For half a minute, every hit you take leaves you with Weakness: you take more damage, up
+              to 5 stacks. Removing the curse removes the Weakness too. On a tank, remove it first or
+              trade the boss, since every swing adds a stack.
+          - name: Curse of Exhaustion
+            spell: 224905
+            tags: [curse]
+            text: >-
+              Slows your movement badly for half a minute. Remove it from anyone who has to run out of a
+              circle.
+            heroic_text: >-
+              Slows your movement badly for half a minute, and the bound warrior leaps at whoever
+              carries it. Remove it from anyone standing in a crowd.
+          - name: Curse of Recklessness
+            spell: 224906
+            tags: [curse]
+            heroic_only: true
+            text: >-
+              For half a minute you deal more damage but also take more. The bound rogue hunts whoever
+              carries it. Removing the curse calls him off.
+          - name: Shadow Shock
+            spell: 224908
+            tags: [healer]
+            text: >-
+              Every five seconds the whole raid takes light Shadow damage. You cannot avoid it, and it
+              adds Weakness to anyone with Curse of Elements.
+      - title: The Bound Party
+        abilities:
+          - name: A New Wave
+            spell: 224911
+            text: >-
+              Every minute Lucifron sends the party at you. Beaten to the edge of death, a captive
+              kneels and is out of the fight until the next wave. Any still standing when that wave
+              comes heals to full and hits harder, so bring all of them down in time.
+          - name: "Priest: Heal"
+            spell: 224921
+            tags: [interrupt]
+            text: >-
+              Heals the most wounded of Lucifron and his party. Interrupt every cast, and kill the
+              priest first.
+            heroic_text: >-
+              Heals the most wounded of Lucifron and his party, for more with every Curse of Doom still
+              ticking on the raid. Interrupt every cast, remove Doom quickly, and kill the priest first.
+          - name: "Priest: Renew"
+            spell: 224923
+            tags: [magic]
+            text: >-
+              Heals the bound warrior over time. Purge it.
+          - name: "Mage: Flamestrike"
+            spell: 224917
+            text: >-
+              A circle appears under a random player, tanks included. After three seconds it hits for
+              heavy damage, and the ground then burns for moderate damage every two seconds. You cannot
+              interrupt the cast, so move.
+            heroic_text: >-
+              A circle appears under a player, first of all one with Curse of Elements. After three
+              seconds it hits for heavy damage, and the ground then burns for moderate damage every two
+              seconds. You cannot interrupt the cast, so move.
+          - name: "Warrior: Heroic Leap"
+            spell: 224912
+            text: >-
+              He picks a random healer or ranged player and leaps into a circle around them three seconds later.
+              Everyone in it takes very heavy damage and is knocked down. Leave the circle.
+            heroic_text: >-
+              He picks a player with Curse of Exhaustion, or else a random healer or ranged player, and leaps into
+              a circle around them three seconds later. Everyone in it takes very heavy damage and is knocked
+              down. Remove the curse and leave the circle.
+          - name: "Warrior: Thunder Clap"
+            spell: 224915
+            tags: [tank]
+            text: >-
+              Hits everyone close to him for moderate damage and slows their attacks. His tank keeps him
+              away from the melee.
+          - name: "Rogue: Ambush"
+            spell: 224925
+            heroic_only: true
+            text: >-
+              He marks a player, first of all one with Curse of Recklessness. Three seconds later he appears
+              behind them, stabs for very heavy damage and chases them, ignoring tanks. He is a little slower than
+              you, so run. If you carry the curse, he stops once it is removed. If you do not, keep running until
+              he goes down.
+
+  - key: magmadar
+    name: Magmadar
+    creature: 11982
+    lore: >-
+      The two-headed core hound at the head of the packs that prowl these tunnels. The heat of the deep rock
+      runs in his blood, and the floor of his cavern melts under his fire.
+    overview: >-
+      Magmadar fills his cavern with lava pools that never cool. Only his own breath gets rid of them, so drop
+      them where the tank can point him, but only a few at a time: each one that bursts hurts the whole raid.
+      Every so often his howl makes everybody run straight away from him. Keep clean floor behind you.
+    heroic_overview: >-
+      Magmadar fills his cavern with lava pools that never cool. A pool that bursts now sets off every pool near
+      it, so one careless cluster can wipe the raid. Drop pools in small groups with wide gaps between them.
+      When his howl sends you running, a pool in your path goes off too.
+    roles:
+      tank: >-
+        Trade him after every Lava Breath, because the breath leaves you taking far more Fire damage. Turn him
+        so that the cone covers a few pools.
+      healer: >-
+        The tank is hit hard by every breath, and each burst pool hurts the whole raid at the same moment. Top
+        everybody up first.
+      damage: >-
+        Drop your pool at the edge, within reach of his breath. Melee step away at 3 stacks of Magma Spit.
+        Hunters remove his Frenzy.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Lava Bomb
+            spell: 225000
+            text: >-
+              Several players are marked, more in a bigger raid, but never the tank he is fighting. Four
+              seconds later a lava pool forms where each stands. It deals moderate damage every second
+              and never goes away by itself. Carry it to where the raid wants it, then step off.
+          - name: Lava Breath
+            spell: 225003
+            tags: [tank, deadly]
+            text: >-
+              After a short cast he breathes a cone at his tank for very heavy damage and leaves them
+              Scorched: they take far more Fire damage for a while. A second breath on a Scorched tank
+              can kill. Everyone else stays out of the cone, and another tank takes over at once.
+          - name: Detonation
+            spell: 225006
+            tags: [healer]
+            text: >-
+              Every pool his breath touches bursts and is gone. Each burst deals light damage to the
+              whole raid, and they add up. Aim the breath at a few pools, never at all of them.
+          - name: Chain Reaction
+            spell: 225006
+            tags: [healer]
+            heroic_only: true
+            text: >-
+              A pool that bursts sets off every pool near it, inside the breath or not, and those set
+              off their own neighbors. Each deals light damage to the whole raid, with no limit. Leave
+              wide gaps between groups of pools.
+          - name: Panic
+            spell: 225009
+            tags: [magic]
+            text: >-
+              After a three-second howl everyone, tanks included, runs straight away from him in fear
+              for three seconds. Stand with no pool behind you. Any damage ends it. Fear Ward, Tremor
+              Totem and Berserker Rage help too.
+            heroic_text: >-
+              After a three-second howl everyone, tanks included, runs straight away from him in fear
+              for four seconds, farther than before. Stand with no pool behind you. Any damage ends it.
+              Fear Ward, Tremor Totem and Berserker Rage help too.
+          - name: Lit Fuse
+            spell: 225011
+            heroic_only: true
+            text: >-
+              If Panic sends you into a lava pool, you take moderate damage and the pool bursts, along
+              with every pool near it.
+          - name: Frenzy
+            spell: 225002
+            tags: [tank]
+            text: >-
+              He attacks much faster for eight seconds. A hunter can end it at once with Tranquilizing
+              Shot.
+          - name: Magma Spit
+            spell: 225012
+            text: >-
+              Hitting him in melee can splash you with burning magma. Each stack deals heavy damage in
+              all over half a minute, up to 3 stacks, and cannot be dispelled. At 3 stacks, step away
+              until it is gone, because every new splash starts the time over.
+      - title: The Rune He Leaves
+        heroic_only: true
+        abilities:
+          - name: Rune of Kress
+            spell: 224820
+            text: >-
+              After his death, until somebody clicks the rune out, every later fight has this too. Marks appear under a
+              few players every so often, more in a bigger raid, and four seconds later each becomes a pool of fire that
+              burns for a minute. A pool deals moderate damage every second. Carry your mark away from the raid, then
+              step out.
+
+  - key: gehennas
+    name: Gehennas
+    creature: 12259
+    lore: >-
+      A flamewaker lord who curses the wounds of his enemies so that they never close. Two Flamewakers stand
+      guard beside him.
+    overview: >-
+      Gehennas lays a curse on the whole raid that weakens healing, a stack at a time, until nothing heals at
+      all. Fire burns it away. His rain and his guards' fists hurt, but standing in them on purpose is how you
+      stay alive. Take turns, and only while the healers can keep up.
+    heroic_overview: >-
+      Gehennas lays a curse on the whole raid that weakens healing until nothing heals at all, and only fire
+      burns it away. Every minute comes a drought: no healing works for twenty seconds. Go in with full health,
+      and burn the curse off in turns as soon as it ends.
+    roles:
+      tank: >-
+        One of you holds Gehennas, the other both Flamewakers. Trade places at 5 stacks of Sunder Armor. Keep
+        the Flamewakers where melee can reach their fire.
+      healer: >-
+        Watch the stacks of the curse. Heal players who have just burned theirs off, and remove it from the
+        tanks first.
+      damage: >-
+        Burn off your own curse when it gets high, a few of you at a time. Ranged use the rain, melee use the
+        fists.
+    heroic_roles:
+      healer: >-
+        Have everyone at full health before the drought. When it ends, heal those who have just stepped
+        through the fire, tanks first.
+    sections:
+      - title: Gehennas
+        abilities:
+          - name: Gehennas' Curse
+            spell: 225080
+            tags: [curse, healer]
+            text: >-
+              Every six seconds everyone gains a stack, and each lowers the healing you receive. At 10
+              stacks nothing heals you. It never runs out. Removing the curse takes three stacks off,
+              and Fire damage burns stacks away.
+          - name: Rain of Fire
+            spell: 225084
+            text: >-
+              A circle appears at a random player, tanks included. After two seconds fire falls in it
+              for about eight seconds, for moderate damage every two seconds. Each hit burns off three
+              stacks of the curse. Take a hit or two if you need it, then leave.
+          - name: Shadow Bolt Volley
+            spell: 225087
+            tags: [healer]
+            text: >-
+              Every five seconds his tank and several other players take moderate Shadow damage, more
+              players in a bigger raid. You cannot avoid it, so do not let your curse climb too high.
+          - name: Withering Drought
+            spell: 225081
+            tags: [healer]
+            heroic_only: true
+            text: >-
+              Every minute the whole raid goes to 10 stacks for twenty seconds. No healing works, and
+              fire burns nothing off. Shadow Bolt Volley stops. Be at full health when it starts, and
+              avoid every hit until it ends.
+          - name: Firestorm
+            spell: 225084
+            heroic_only: true
+            text: >-
+              During the drought Rain of Fire falls every five seconds, on more players in a bigger raid. Keep out
+              of all of it. Once the drought is over you still have 10 stacks, so step into what is left in turns.
+          - name: Gathering Dark
+            spell: 225088
+            tags: [healer]
+            heroic_only: true
+            text: >-
+              In the last ten seconds before a drought, Shadow Bolt Volley hits more players than usual.
+              This is just when everybody should be healed to full.
+      - title: The Two Flamewakers
+        abilities:
+          - name: Fist of Ragnaros
+            spell: 225089
+            text: >-
+              A Flamewaker winds up for three seconds, then hits everyone in the circle around it for
+              moderate Fire damage and stuns them briefly. Each hit burns off three stacks of the curse,
+              so melee can use it on purpose. You cannot interrupt it.
+          - name: Sunder Armor
+            spell: 225093
+            tags: [tank]
+            text: >-
+              Whoever tanks a Flamewaker loses armor every six seconds, up to 5 stacks. Trade with
+              Gehennas' tank at 5 stacks and let it run out.
+          - name: Kill Them or Not
+            spell: 225090
+            text: >-
+              Killing a Flamewaker is up to you, and it does not come back. You take less damage, but
+              the melee lose a fist to burn their curse off.
+      - title: The Rune He Leaves
+        heroic_only: true
+        abilities:
+          - name: Rune of Mohn
+            spell: 224823
+            tags: [curse, healer]
+            text: >-
+              After his death, until somebody clicks the rune out, every later fight has this too. Every so often the
+              whole raid gets two stacks of Gehennas' Curse. Each stack cuts the healing you take by a tenth, up to 5
+              stacks. Any Fire damage burns one off, and removing the curse takes off three. It ends with the fight.
+
+  - key: garr
+    name: Garr
+    creature: 12057
+    lore: >-
+      Garr and Baron Geddon betrayed Thunderaan, the prince of air, to Ragnaros. Their reward was the prince's
+      own prison. Each of them holds one half of the Bindings of the Windseeker.
+    overview: >-
+      Garr fights with eight Firesworn. One after another he calls them, and the called one marches back to him
+      to blow itself up. Kill it when it is close to Garr but has not reached him: the blast cracks his stone
+      skin and he takes far more damage. Leave the other Firesworn alone until they are called.
+    heroic_overview: >-
+      Garr calls his eight Firesworn one after another. Kill each beside him but before it touches him,
+      and he cracks a little further for good. Let one blow itself up and every crack closes. Once the
+      last is called, eight new ones rise, so the fight is a race to keep cracking him.
+    roles:
+      tank: >-
+        One of you holds Garr still. The others hold the Firesworn near him, but far enough away that a called
+        one has some ground to cover.
+      healer: >-
+        The raid takes steady Arcane damage. Dispel Magma Shackles from Garr's tank first. Everyone is hurt
+        when a Firesworn bursts nearby.
+      damage: >-
+        Switch to the called Firesworn at once. Bring it low, kill it close to Garr, step out of its blast,
+        then burn Garr while he is cracked.
+    sections:
+      - title: Garr
+        abilities:
+          - name: Antimagic Pulse
+            spell: 225170
+            tags: [healer]
+            text: >-
+              Every ten seconds everyone takes moderate Arcane damage. You cannot avoid it.
+          - name: Magma Shackles
+            spell: 225165
+            tags: [magic]
+            text: >-
+              Slows several random players, tanks included, for fifteen seconds. Dispel Garr's tank
+              first, then anyone standing near a Firesworn that is about to burst.
+          - name: Frenzy
+            spell: 225162
+            tags: [tank]
+            text: >-
+              Garr attacks faster for every Firesworn that has burst, up to 10 stacks. This is why you
+              should not kill them all at once.
+          - name: Cracked
+            spell: 225163
+            text: >-
+              A called Firesworn that dies close to Garr cracks him: he takes far more damage for
+              fifteen seconds. Save your strongest abilities for it.
+            heroic_text: >-
+              A called Firesworn that dies close to Garr cracks him: he takes more damage for the rest
+              of the fight, and each crack adds to the last. A Massive Eruption takes every crack away.
+      - title: The Firesworn
+        abilities:
+          - name: The Call
+            spell: 225160
+            text: >-
+              Every so often a random Firesworn swells and a beam ties it to Garr. It walks slowly to
+              him, ignores everyone and cannot be banished. Stop attacking if it gets low too soon, and
+              finish it close to Garr before it touches him.
+          - name: Eruption
+            spell: 225167
+            text: >-
+              A Firesworn brought down kneels for three seconds, then bursts in a wide circle. Everyone
+              in it takes heavy Fire damage and is knocked back. Step out as soon as it kneels. Garr's
+              tank stays and is healed.
+          - name: Massive Eruption
+            spell: 225169
+            text: >-
+              If a called Firesworn reaches Garr, or lives too long, it stops for five seconds and then blows up.
+              Everyone in a huge area takes very heavy Fire damage. You can still kill it while it stands there:
+              the blast is smaller, and close to Garr it still cracks him.
+            heroic_text: >-
+              If a called Firesworn reaches Garr, or lives too long, it stops for five seconds and then blows up.
+              Everyone in a huge area takes very heavy Fire damage, and Garr loses every crack. Kill it before the
+              five seconds are over: close to Garr that still cracks him.
+          - name: Separation Anxiety
+            icon: Interface\Icons\Spell_Fire_LavaSpawn
+            tags: [tank]
+            text: >-
+              A Firesworn dragged too far from Garr hits many times harder. Hold them away from the
+              raid, but still in his part of the cavern.
+          - name: Quickening
+            spell: 225161
+            heroic_only: true
+            text: >-
+              A called Firesworn walks faster for every stack of Garr's Frenzy. Late in the fight you
+              have much less time, so switch to it at once.
+          - name: Reforged
+            spell: 224824
+            heroic_only: true
+            tags: [tank]
+            text: >-
+              When the last Firesworn of the pack is called, eight new ones rise where the pack stood. The tanks
+              gather them up before they reach the healers.
+      - title: The Rune He Leaves
+        heroic_only: true
+        abilities:
+          - name: Rune of Blaz
+            spell: 224828
+            text: >-
+              After his death, until somebody clicks the rune out, every later fight has this too. Every so often a
+              Firesworn marches on a random player. If it gets there, it explodes five seconds later for very heavy
+              damage. The marked player walks away and everyone else kills it. It then explodes after three seconds for
+              heavy damage, so clear out.
+
+  - key: shazzrah
+    name: Shazzrah
+    creature: 12264
+    lore: >-
+      The flamewakers' great sorcerer, and the only one here who fights with Arcane magic, not fire. He despises
+      other spellcasters. He curses them, silences them and steps through a gate into the middle of them.
+    overview: >-
+      Four portals stand around Shazzrah, two blue and two gold. Step into one and you come out of the other of
+      the same color, and so do his spells. Every half minute a long cast fills the room, and only the inside of
+      a portal is safe. Take the color he is not firing into. The colors are dealt again afterward.
+    heroic_overview: >-
+      Four portals stand around Shazzrah, two blue and two gold, and each leads to the other of its color. His
+      long cast kills everyone outside a portal, and halfway through he turns his stream on the other color.
+      Wait beside the color he fires into first, and go in once he has turned away.
+    roles:
+      tank: >-
+        Take different portals of the safe color, so that one of you is there wherever he comes out. He
+        attacks the nearest player first.
+      healer: >-
+        Split between the two safe portals, so that both groups have healing. Do not be caught casting when
+        Counterspell ends.
+      damage: >-
+        Learn the colors after every deal. Purge Magic Grounding, and keep away from the partner of a portal
+        he has thrown an orb into.
+    heroic_roles:
+      tank: >-
+        Take different portals of the safe color. If you are cursed and the other tank is not, go with the
+        cursed.
+      healer: >-
+        Remove Shazzrah's Curse before the long cast. If some players are still cursed, they use one portal
+        and everybody else the other, healers too. Do not be caught casting when Counterspell ends.
+      damage: >-
+        Learn the colors after both deals. If you are cursed, use the end the raid has chosen for the cursed,
+        so that you do not burst among clean players.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: The Portals
+            spell: 225249
+            text: >-
+              Click a portal to come out of the other one of its color. The pairs change after each long
+              cast. During the cast a portal holds you safely inside until it is over.
+            heroic_text: >-
+              Click a portal to come out of the other one of its color. The pairs change after each long
+              cast and once more a few seconds later. During the cast a portal holds you inside until it
+              is over.
+          - name: Arcane Explosion
+            spell: 225240
+            tags: [deadly]
+            text: >-
+              Every half minute he casts for eight seconds, then fills the room. Everyone outside a
+              portal takes extreme Arcane damage, and the next Arcane Pulse can finish them. Step into a
+              portal of the safe color before the cast ends.
+            heroic_text: >-
+              Every half minute he casts for eight seconds, then fills the room. Everyone outside a
+              portal dies. Step into the safe color in the second half of the cast, not before.
+          - name: Arcane Torrent
+            spell: 225245
+            tags: [deadly]
+            text: >-
+              For the whole cast he pours a stream of missiles into one portal. Both portals of that
+              color are deadly: anyone who enters either takes extreme damage. Use the other color.
+            heroic_text: >-
+              He pours a stream of missiles into one color, and entering it kills you. Halfway through
+              the cast he switches to the other color and kills everyone waiting inside. Enter the first
+              color right after he switches.
+          - name: Arcane Orb
+            spell: 225247
+            tags: [weakened]
+            text: >-
+              Twice between long casts he throws an orb into a portal. Three seconds later it bursts from the
+              other portal of that color: heavy Arcane damage and Weakened to everyone in the circle, or to anyone
+              who uses the pair meanwhile.
+            heroic_text: >-
+              Twice between long casts he throws an orb into a portal. Three seconds later it bursts from the
+              portal that was its partner at the throw, even if the colors have changed since: heavy Arcane damage
+              and Weakened to everyone in the circle. Use neither of the two until it has burst.
+          - name: Gate of Shazzrah
+            spell: 225250
+            text: >-
+              After the long cast he steps out of a safe portal and attacks the nearest player for five seconds, a
+              tank first if one is close. Two seconds after he appears, a circle around him bursts for moderate
+              damage. Everyone but his target steps out at once.
+          - name: Arcane Pulse
+            spell: 225244
+            tags: [healer]
+            text: >-
+              Every five seconds everyone takes light Arcane damage. You cannot avoid it.
+          - name: Shazzrah's Curse
+            spell: 225253
+            tags: [curse, healer]
+            text: >-
+              Several random players, more in a bigger raid, take double Arcane damage for half a
+              minute. Remove it. While you carry it, stay well away from orbs.
+            heroic_text: >-
+              Several random players take double Arcane damage for half a minute. When a cursed player comes out
+              of a portal, a circle shows there, and two seconds later everyone in it who is not cursed takes
+              heavy damage. Remove the curse, or have the cursed use one end and everybody else the other.
+          - name: Counterspell
+            spell: 225251
+            text: >-
+              He winds up for two seconds. Anyone still casting when it ends is locked out for six
+              seconds. Stop casting before then.
+          - name: Magic Grounding
+            spell: 225255
+            tags: [magic]
+            text: >-
+              He takes less magic damage for ten seconds. Purge it.
+      - title: The Rune He Leaves
+        heroic_only: true
+        abilities:
+          - name: Rune of Mazj
+            spell: 224833
+            text: >-
+              After his death, until somebody clicks the rune out, every later fight has this too. Every so often a pair
+              of portals opens where two random players stand. Three seconds later both burst for heavy Arcane damage in
+              a circle. Move away from both.
+
+  - key: baron_geddon
+    name: Baron Geddon
+    creature: 12056
+    lore: >-
+      A living blaze in the shape of a man. He betrayed Thunderaan together with Garr and holds the other half
+      of the Bindings of the Windseeker.
+    overview: >-
+      Geddon turns players into Living Bombs. A bomb never goes out: when it bursts it jumps to the
+      nearest player who has not just carried one. Keep a small group of carriers apart from the raid and
+      hand it around. Leave his Inferno, and run when he is almost dead. Once Shazzrah is dead, Geddon
+      walks down to Shazzrah's cavern and waits for you there, where there is more room.
+    heroic_overview: >-
+      Anyone a Living Bomb catches becomes a bomb as well, so a carrier standing in a crowd can end the fight.
+      On top of that, lava floods a third of the floor every half minute. Hand the bomb around far from the
+      raid, but never in the part that glows. Run when he is almost dead.
+    roles:
+      tank: >-
+        Trade him at 5 stacks of Seared, since every swing makes the next one hurt more. Run out of Inferno
+        like everybody else.
+      healer: >-
+        Keep the bomb carriers topped up, because the blast hurts them too. Dispel Ignite, tanks and healers
+        first.
+      damage: >-
+        Stand well apart from the bomb carriers unless you are next in line. Melee leave as soon as Inferno
+        starts.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Living Bomb
+            spell: 225320
+            text: >-
+              A random player becomes a bomb, but never the tank he is fighting. After eight seconds it bursts:
+              very heavy damage to everyone near, heavy damage to the carrier and light damage to the whole raid.
+              Another bomb joins every minute or two, or a pair in a big raid, and none ever goes out. Carry it
+              away from everyone except the next carrier.
+          - name: The Jump
+            spell: 225325
+            text: >-
+              After it bursts, the bomb jumps to the nearest player who is not Scorched. With nobody in
+              reach it flies to a random player and bursts much sooner. Decide who is next, and have
+              them wait just outside the blast.
+          - name: Scorched
+            spell: 225326
+            text: >-
+              For twenty seconds after you carried a bomb it cannot jump to you. Four players taking turns can
+              keep one bomb busy all fight. Each new bomb needs carriers of its own.
+          - name: Every Mistake Is a Bomb
+            spell: 225320
+            heroic_only: true
+            text: >-
+              Anyone else caught in a blast becomes a bomb too, even a tank or a Scorched player. It
+              bursts after eight seconds just like the first, then is gone. Run away from everybody at
+              once, or the blasts will chain.
+          - name: Ignite
+            spell: 225327
+            tags: [magic]
+            text: >-
+              Several random players, tanks included, burn for twenty seconds: heavy damage in all, and
+              just as large a share of their mana. Dispel healers and tanks first.
+          - name: Seared
+            spell: 225328
+            tags: [tank]
+            text: >-
+              His melee hits are Fire, and each makes the tank take more Fire damage for fifteen
+              seconds. Trade at 5 stacks.
+          - name: Inferno
+            spell: 225329
+            tags: [deadly]
+            text: >-
+              He stands still for eight seconds and burns everyone in a circle around him every second.
+              The first pulses are light, the last ones heavy, and nobody survives them all. Everyone
+              gets out, the tank too, because he does not swing meanwhile.
+          - name: Lava Wave
+            spell: 225335
+            tags: [deadly]
+            heroic_only: true
+            text: >-
+              Every half minute, just as Inferno starts, a third of the floor glows for five seconds, then floods
+              for twenty. The lava deals heavy damage every second. Run out of Inferno into a part that does not
+              glow. The same part never floods twice in a row.
+      - title: Near Death
+        abilities:
+          - name: Armageddon
+            spell: 225332
+            tags: [deadly]
+            text: >-
+              With no health left he does not fall. He stands still for eight seconds and then explodes
+              in a very wide circle for extreme damage. You cannot stop it, so everyone runs. Bombs
+              already out keep ticking.
+      - title: The Rune He Leaves
+        heroic_only: true
+        abilities:
+          - name: Rune of Zeth
+            spell: 224829
+            text: >-
+              After his death, until somebody clicks the rune out, every later fight has this too. Every so often a
+              random player becomes a Living Bomb. Eight seconds later they explode for very heavy damage to everyone
+              else nearby and heavy damage to themselves. Run away from the raid. It does not jump to anyone.
+
+  - key: sulfuron_harbinger
+    name: Sulfuron Harbinger
+    creature: 12098
+    lore: >-
+      The herald of Ragnaros, named for Sulfuron Keep, the Firelord's seat in the Firelands. Four Flamewaker
+      Priests tend his wounds in shadow.
+    overview: >-
+      Sulfuron throws spears that stay in the floor as burning standards. They burn you and drive his side into
+      a frenzy. Pull them out and they fly into the enemy you have targeted. Use them on the four priests first.
+      When the last priest dies, he turns on his tank.
+    heroic_overview: >-
+      Sulfuron throws three kinds of spear, and none is ever used up. Pull one and it flies into your target,
+      stays there for ten seconds and drops to the floor again. Fire makes the target take more damage, Shadow
+      stops a priest, Force slows its attacks. Pick the right target every time.
+    roles:
+      tank: >-
+        One of you holds Sulfuron, the other all four priests, apart from him. Walk them away from every
+        standard. Once the priests are dead, trade Sulfuron after each Impale.
+      healer: >-
+        Dispel Shadow Word: Pain. Heal whoever pulls a spear, and watch the priests' tank when a standard
+        lands beside them.
+      damage: >-
+        Kill the priests one at a time and interrupt Dark Mending. Pull standards at once, with the priest you
+        are killing as your target.
+    heroic_roles:
+      damage: >-
+        Kill the priests one at a time. Fire Spears go into the priest you are killing, Shadow Spears into one
+        nobody can interrupt, Force Spears into one beside a standard.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Flame Spear
+            spell: 225400
+            tags: [weakened]
+            text: >-
+              He throws a spear at a random player, tanks included, and at more in a big raid. Its circle follows
+              them for two seconds, then everyone in it takes heavy Fire damage, and all but the target get
+              Weakened. If it is you, step away from players and flamewakers. After six minutes he throws far more
+              often.
+          - name: Burning Standard
+            spell: 225401
+            text: >-
+              The spear stays where it lands. Every player close to it takes light Fire damage every two
+              seconds, and every flamewaker close to it becomes Inspired. Step away, and have it pulled.
+          - name: Inspired
+            spell: 225402
+            tags: [tank]
+            text: >-
+              A flamewaker near a standard attacks and casts twice as fast and hits harder, until a few
+              seconds after it leaves. Tanks walk it away at once.
+          - name: Pull the Spear
+            spell: 225403
+            text: >-
+              Click a standard and hold still for two seconds. You take heavy Fire damage and the spear
+              flies into your target, or the nearest priest. A priest loses some health, cannot cast and
+              takes far more damage for ten seconds. Sulfuron only takes a little more damage.
+            heroic_text: >-
+              Click a standard and hold still for two seconds. You take heavy Fire damage and the spear
+              flies into your target, or the nearest priest if you have none. After ten seconds it drops
+              at their feet as a standard, so tanks step off the pile.
+          - name: Fire Spear
+            spell: 225407
+            heroic_only: true
+            text: >-
+              Costs a priest some health and makes it take more damage while the spear is in it. Spears
+              add up with no limit, so put them all in the priest you are killing. They work on Sulfuron
+              too, but less.
+          - name: Shadow Spear
+            spell: 225408
+            heroic_only: true
+            text: >-
+              In the floor it heals flamewakers near it. In a priest it stops all casting and healing.
+              In Sulfuron it halves his next Rallying Shout.
+          - name: Force Spear
+            spell: 225409
+            heroic_only: true
+            text: >-
+              In the floor it throws nearby players back every five seconds, so start your pull right
+              after a throw. In a flamewaker it halves the attack speed and keeps it from being
+              Inspired.
+          - name: Rallying Shout
+            spell: 225410
+            tags: [healer]
+            text: >-
+              Every ten seconds the whole raid takes light Physical damage, more for every standard
+              still in the floor.
+          - name: Hand of Ragnaros
+            spell: 225412
+            text: >-
+              After two seconds he strikes everyone near him, except his tank, for heavy Fire damage and
+              knocks them back. Melee step out, because he may throw you into a standard.
+      - title: The Four Priests
+        abilities:
+          - name: Dark Mending
+            spell: 225415
+            tags: [interrupt]
+            text: >-
+              Heals the most wounded of the others, a priest far more than Sulfuron. Interrupt every
+              cast. An Inspired priest casts it in half the time.
+          - name: "Shadow Word: Pain"
+            spell: 225414
+            tags: [magic, healer]
+            text: >-
+              Several random players, more in a bigger raid, take heavy Shadow damage in all over
+              eighteen seconds. Dispel it. It ends when the last priest dies.
+      - title: After the Last Priest
+        abilities:
+          - name: Impale
+            spell: 225416
+            tags: [tank, deadly]
+            text: >-
+              Every twenty seconds he drives his spear into his tank for very heavy damage and leaves
+              them Impaled: the next one within half a minute hits twice as hard and kills. Another tank
+              takes him after every Impale.
+      - title: The Rune He Leaves
+        heroic_only: true
+        abilities:
+          - name: Rune of Koro
+            spell: 224834
+            text: >-
+              After his death, until somebody clicks the rune out, every later fight has this too. Every so often a
+              spear lands on a random player for heavy damage in a circle. For a minute it burns players near it and
+              makes enemies near it far stronger. Click it to throw it at your target, which then takes more damage.
+              That deals heavy damage to you.
+
+  - key: golemagg
+    name: Golemagg the Incinerator
+    creature: 11988
+    lore: >-
+      The greatest of the Firelord's molten giants and the keeper of his hounds. Two Core Ragers stand beside
+      him, and they will not die while he lives.
+    overview: >-
+      Golemagg changes between two states. While he is Molten, attack him and dodge small fire circles. While he
+      is Crusted he takes half damage and shakes the ground, so turn on his two hounds. They never die, but each
+      time one drops to half health the wound goes to him. Do it to both and his crust breaks early.
+    heroic_overview: >-
+      Breaking Golemagg's crust with his hounds leaves him Overheated: he takes more damage, but he also
+      splashes more fire circles and shakes a wider area, with every crust you break. When the raid cannot
+      keep up, leave the hounds alone for one Crusted, and he cools down.
+    roles:
+      tank: >-
+        One of you stays with Golemagg and takes every Earthquake. The other holds both hounds and keeps their
+        chains away from the raid.
+      healer: >-
+        Golemagg's tank needs you most while he is Crusted. Help the player a hound is hunting, and anyone hit
+        by Pyroblast.
+      damage: >-
+        Attack Golemagg while he is Molten and the hounds while he is Crusted. Bring both hounds to half
+        health, then go back to him.
+    heroic_roles:
+      damage: >-
+        Attack him while he is Molten. While he is Crusted, turn on both hounds or leave them alone, as the
+        raid has decided. If you leave them, melee wait outside the Earthquake.
+    sections:
+      - title: Golemagg
+        abilities:
+          - name: Molten
+            spell: 225480
+            text: >-
+              For half a minute he takes full damage and splashes the floor with magma. Everyone attacks
+              him.
+          - name: Magma Splash
+            spell: 225483
+            tags: [weakened]
+            text: >-
+              While he is Molten, small circles appear every second beside random players, more of them
+              in a bigger raid. Each bursts a moment later for heavy Fire damage and Weakened. Keep
+              stepping out of them.
+          - name: Crusted
+            spell: 225481
+            text: >-
+              For up to twenty seconds he takes half damage. The crust breaks at once when both hounds
+              have been brought to half health during it.
+          - name: Earthquake
+            spell: 225484
+            tags: [tank]
+            text: >-
+              While he is Crusted, he shakes the ground every five seconds for heavy Physical damage in
+              a wide circle around him. Everyone but his tank stays out of it.
+            heroic_text: >-
+              While he is Crusted, he shakes the ground every five seconds for heavy Physical damage in
+              a wide circle around him. The circle is wider with every stack of Overheated. Everyone but
+              his tank stays out of it.
+          - name: Overheated
+            spell: 225482
+            heroic_only: true
+            text: >-
+              Every crust you break adds a stack: he takes more damage, splashes more circles and shakes
+              a wider area. If one Crusted runs its full time, every stack is gone.
+          - name: Pyroblast
+            spell: 20228
+            tags: [healer]
+            text: >-
+              Every few seconds a random player, or several in a bigger raid, takes heavy Fire damage and then
+              burns for a while, very heavy damage in all. You cannot avoid or dispel it.
+      - title: The Core Ragers
+        abilities:
+          - name: Refuses to Die
+            spell: 225487
+            text: >-
+              At 50% health a hound heals to full, and Golemagg loses a small part of his own health for
+              it. This works in both states.
+          - name: Golemagg's Trust
+            spell: 20553
+            tags: [tank]
+            text: >-
+              Near Golemagg the hounds hit harder and attack faster. Farther away they lose this, but
+              their chains catch fire. Never take one across the whole cavern, or the fight starts over.
+          - name: Burning Chain
+            spell: 225486
+            tags: [weakened]
+            text: >-
+              A chain ties each hound to Golemagg. When the hound is far from him, the chain catches
+              fire and two seconds later it burns. Crossing it deals heavy Fire damage and gives
+              Weakened. Walk around, or wait until the hound is back.
+          - name: Sic
+            spell: 225490
+            text: >-
+              Ten seconds into every Molten he sends one hound after a random player who is not a tank.
+              For ten seconds it ignores taunts and drags its chain along. It is a little slower than
+              you. Run away from the raid, not through it.
+          - name: Mangle
+            spell: 19820
+            tags: [tank]
+            text: >-
+              A hound's bite halves movement speed and leaves a bleed, very heavy damage in all over twenty
+              seconds. Its tank gets it again and again, and so does a hunted player it catches.
+      - title: The Rune He Leaves
+        heroic_only: true
+        abilities:
+          - name: Rune of Theri
+            spell: 224841
+            text: >-
+              After his death, until somebody clicks the rune out, every later fight has this too. Every so often a
+              burning chain ties two random players together for ten seconds. Anyone else who crosses it takes heavy
+              damage. The two run to each other, and everybody else stays out from between them.
+
+  - key: majordomo_executus
+    name: Majordomo Executus
+    creature: 12018
+    chest: {normal: 1702018, heroic: 1702028}
+    lore: >-
+      The Firelord's steward, and a coward. He never fights himself. He hides behind his household guard and
+      throws intruders into the coals. When the last guard falls he gives up and takes you to his master.
+    overview: >-
+      You cannot attack Majordomo. Kill his eight guards, who stand in two groups of four. One group's shield
+      returns Physical damage, the other's returns spell damage, and they trade. Attack the group that does not
+      hurt you. Players thrown into the coals can carry one back to burn a guard's shield away.
+    heroic_overview: >-
+      Kill Majordomo's eight guards, sorted by the shield each group wears. When both guards of a kind are dead,
+      all the others take over what that kind could do, so the fight never gets easier. Every death also makes
+      the rest stronger. Choose which kind dies first.
+    roles:
+      tank: >-
+        One group each. Only the Flamewaker Elites walk, so hold each with its own group and well away from
+        the other. Taunting is safe: a guard's shield never burns its target.
+      healer: >-
+        Fireballs hit the raid all the time. Dispel Holy Fire from the tanks, and heal players in the coals
+        and those who carry one.
+      damage: >-
+        Weapons attack the purple shield, spells the white one, and all of you a guard burned by a coal.
+        Interrupt Shadow Bolt Volley, Ward and Holy Fire.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: White Shield
+            spell: 225560
+            text: >-
+              One group wears white shields. Half of the Physical damage you deal to it comes back to
+              you. Spellcasters attack this group.
+          - name: Purple Shield
+            spell: 225561
+            text: >-
+              The other group wears purple shields. Half of the spell damage you deal to it comes back
+              to you. Melee and hunters attack this group. Every half minute the groups trade colors,
+              and after six minutes much more often.
+          - name: Mixed Ranks
+            spell: 225563
+            tags: [tank]
+            text: >-
+              A guard that stands close to one of the other color wears both shields. Never pull the two
+              groups together.
+          - name: Into the Coals
+            spell: 225565
+            text: >-
+              Every half minute he throws a player, or more in a bigger raid, onto the hot coals, but
+              never a tank. The coals deal light damage every second. Run off them at once, and you take
+              a burning coal with you.
+          - name: Burning Coal
+            spell: 225567
+            text: >-
+              You take light damage every second while you carry it, for up to fifteen seconds. Target a
+              guard and run to it. For fifteen seconds it has no shield, no Ward and no Renew, and the
+              whole raid can attack it.
+          - name: Encouragement
+            spell: 225592
+            text: >-
+              Every guard that dies makes the others deal more damage, for the rest of the fight.
+          - name: Separation Anxiety
+            spell: 21095
+            tags: [tank]
+            text: >-
+              A guard dragged far away from Majordomo hits far harder. Keep them near him.
+          - name: Champion
+            spell: 225591
+            normal_only: true
+            text: >-
+              The last guard heals to full and wears no shield, so everyone can attack it. It takes over
+              the main abilities of every kind that is dead: the Charge, Flame Strike, Shadow Step with
+              its Volley, and Ward.
+          - name: No Duty Goes Undone
+            spell: 225591
+            heroic_only: true
+            text: >-
+              When both guards of a kind are dead, the others take turns with that kind's abilities, all
+              but its basic attack. The last guard heals to full, wears no shield and does all of it.
+              Keep interrupting to the end.
+      - title: Flamewaker Elite
+        abilities:
+          - name: Charge
+            spell: 225571
+            text: >-
+              An Elite turns to the player farthest from it, then charges and claps: heavy Physical
+              damage and slowed attacks and casts for everyone near that player. Let one player stand
+              far out alone, away from the others.
+          - name: Whirlwind
+            spell: 225596
+            tags: [deadly]
+            heroic_only: true
+            text: >-
+              After a short warning an Elite spins on the spot for four seconds and deals moderate
+              damage every second to everyone near. Once several guards are dead, a full spin can kill
+              you. Melee and its tank step out.
+      - title: Flamewaker Flame Caster
+        abilities:
+          - name: Flame Strike
+            spell: 225574
+            tags: [weakened]
+            text: >-
+              Circles appear under several players, more in a bigger raid. After two seconds each hits
+              for heavy Fire damage and Weakened, and the floor burns there for half a minute for
+              moderate damage every second. Step out and stay out.
+          - name: Fireball
+            spell: 225584
+            tags: [healer]
+            text: >-
+              Every few seconds a random player takes moderate Fire damage. You cannot interrupt it. It
+              stops when both Flame Casters are dead.
+          - name: Ignite
+            spell: 225593
+            tags: [healer]
+            heroic_only: true
+            text: >-
+              Every half minute the whole raid burns for moderate damage in all over ten seconds. It
+              cannot be dispelled.
+      - title: Flamewaker Shadow Weaver
+        abilities:
+          - name: Shadow Bolt Volley
+            spell: 225579
+            tags: [interrupt]
+            text: >-
+              A Shadow Weaver steps to a random player far away from it, then casts for three seconds.
+              If it finishes, nearly everyone around takes heavy Shadow damage. Whoever is near where it
+              appears interrupts it.
+          - name: Shadow Bolt
+            spell: 225586
+            tags: [tank]
+            text: >-
+              Hits the Weaver's tank for moderate Shadow damage. You cannot interrupt it.
+          - name: Shadow Crash
+            spell: 225594
+            heroic_only: true
+            text: >-
+              A slow orb flies to where a random player stands. Three seconds later everyone in the
+              circle takes heavy Shadow damage. Move out.
+      - title: Flamewaker Healer
+        abilities:
+          - name: Ward
+            spell: 225581
+            tags: [interrupt]
+            text: >-
+              Cast on a guard below 30% health. For ten seconds all damage you deal to that guard comes
+              back to you, unless you are its target. Interrupt the cast. If it lands, stop attacking or
+              burn it off with a coal.
+          - name: Renew
+            spell: 225583
+            tags: [magic]
+            text: >-
+              Heals the most wounded guard over twelve seconds. Purge it.
+          - name: Holy Fire
+            spell: 225588
+            tags: [interrupt, magic, tank]
+            text: >-
+              Hits the Healer's tank and leaves a burn, heavy damage in all. Interrupt the cast, or
+              dispel the burn.
+          - name: Holy Nova
+            spell: 225598
+            heroic_only: true
+            text: >-
+              After a short warning a Healer bursts with light: moderate damage to every player in the
+              circle and healing for every guard in it. Melee step out, and tanks keep the Elites out of
+              it.
+
+  - key: ragnaros
+    name: Ragnaros
+    creature: 11502
+    lore: >-
+      The Firelord, an Elemental Lord torn into Azeroth by the Dark Iron dwarves and bound under Blackrock
+      Mountain. He was sleeping in the lava to gather his strength. Majordomo wakes him too soon and dies for
+      it. In his hand is Sulfuras, the great hammer.
+    overview: >-
+      Ragnaros stands in his pool and only turns. Most of his blows throw you straight away from him, so always
+      know what is behind you: lava, or a trap that hurts the whole raid. Twice he buries his hammer and sinks
+      while his Sons run for it. Each time he comes back with more of the floor on fire.
+    heroic_overview: >-
+      Ragnaros throws you straight away from him, so always know what is behind you. When he comes back from the lava,
+      meteors hunt your raid, and nothing you do can hurt them. Only his own blows can, by throwing them onto a Magma
+      Trap. Keep a few traps, and bring the meteors in front of them. Click out at least one of the seven runes before
+      you wake him. If all seven still burn, he does not die when you beat him, but rises again, stronger.
+    roles:
+      tank: >-
+        Trade him at 4 stacks of Burning Wound, and always leave someone in melee range. The other tank sets
+        off Magma Traps one at a time, at full health.
+      healer: >-
+        Have the raid healthy before the other tank steps on a trap. Watch players who have just been thrown
+        and the tank's Burning Wound.
+      damage: >-
+        Keep clean floor behind you. When the hammer marks you, take it away from the raid. Slow and stun the
+        Sons, and kill the ones closest to the hammer first.
+    heroic_roles:
+      tank: >-
+        Trade him at 4 stacks of Burning Wound, and always leave someone in melee range. The other tank sets
+        off spare Magma Traps, but leaves some to destroy the meteors.
+      damage: >-
+        Keep clean floor behind you. If a meteor hunts you, lead it to his side of a trap. If Wrath marks you,
+        stand beside that meteor so the blow throws it.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Sulfuras Smash
+            spell: 225682
+            text: >-
+              He marks a player, tanks included. The circle follows them for a moment, then stays, and
+              the hammer comes down for very heavy damage. Take it away from the raid, stop where the
+              waves will hit nobody, then get out.
+          - name: Lava Wave
+            spell: 225684
+            text: >-
+              Three waves roll out from where the hammer lands: one straight away from Ragnaros and one
+              to each side. Each deals heavy damage and knocks you along. Stand between their paths, or
+              on his side of the hammer.
+          - name: Hammer in the Floor
+            spell: 225686
+            text: >-
+              For eight seconds after the hammer lands he takes more damage. Save your strongest
+              abilities for it.
+          - name: Magma Trap
+            spell: 225688
+            text: >-
+              A trap forms where a random player stood, and it stays all fight. Whoever touches it is
+              launched into the air, and the whole raid takes moderate damage. Set them off one at a
+              time, when everybody is healthy, before they fill the floor.
+            heroic_text: >-
+              A trap forms where a random player stood, and it stays all fight. Whoever touches it is
+              launched, and the whole raid takes moderate damage. Set some off one at a time when
+              everybody is healthy, but keep a few for the Living Meteors.
+          - name: Wrath of Ragnaros
+            spell: 225692
+            text: >-
+              Several players are marked, more in a bigger raid, but never the tank he is fighting. Two
+              seconds later everyone in their circles takes heavy damage and is thrown straight away
+              from him. Spread out, with no trap or lava behind you.
+          - name: Hand of Ragnaros
+            spell: 225694
+            text: >-
+              Every twenty-five seconds, with only a second of warning, he strikes everyone in a wide area around
+              him, tanks included, for heavy damage and throws them straight away. Landing in lava burns you for
+              moderate damage. Always keep clean floor behind you, and melee run back in.
+          - name: Burning Wound
+            spell: 225697
+            tags: [tank]
+            text: >-
+              Each of his melee hits leaves a burn on his tank, and every stack makes it stronger. It
+              cannot be dispelled. Trade at 4 stacks and let it run out.
+          - name: Magma Blast
+            spell: 225707
+            tags: [tank]
+            text: >-
+              While nobody is in melee range he hurls very heavy damage at his target every four
+              seconds. After every throw someone gets back to him at once.
+          - name: Thrown
+            spell: 225717
+            heroic_only: true
+            text: >-
+              Wrath and Hand throw meteors just as they throw you. A Magma Trap in a thrown meteor's
+              path destroys it, and the trap is gone without hurting the raid. A meteor that rolls over
+              a trap by itself does nothing to it.
+      - title: He Sinks into the Lava
+        abilities:
+          - name: Splitting Blow
+            spell: 225699
+            text: >-
+              Twice in the fight he raises Sulfuras for four seconds and buries it in the floor.
+              Everyone in the circle takes very heavy damage. Then he sinks, and comes back when the
+              Sons are gone or after about half a minute.
+          - name: Sons of Flame
+            spell: 225700
+            text: >-
+              Sons rise at the edge of the room, more in a bigger raid, and run for the hammer. Below 50% health
+              they only walk. Slows, stuns and roots work on them. Split up so that none gets through. Sons still
+              alive when he comes back keep running, so finish them first.
+          - name: Supernova
+            spell: 225701
+            tags: [healer, deadly]
+            text: >-
+              Every Son that reaches the hammer deals heavy damage to the whole raid. Two or three close
+              together can wipe you.
+          - name: Lava Shield
+            spell: 21857
+            tags: [magic]
+            text: >-
+              A Son's shield burns the mana of players close to it. Casters keep their distance, and you
+              can purge the shield.
+      - title: After He Returns
+        abilities:
+          - name: Engulfing Flames
+            spell: 225703
+            text: >-
+              The floor is split into three rings around him: near, middle and far. After a warning one
+              of them burns for very heavy damage. Move to another. After his second return, two burn at
+              once.
+            heroic_text: >-
+              The floor is split into three rings around him: near, middle and far. After a warning two
+              of them burn at once for very heavy damage. Everyone moves to the one that is left.
+          - name: The Whole Floor Burns
+            spell: 225705
+            tags: [deadly]
+            text: >-
+              Two minutes after his second return, all of the floor burns every few seconds for very
+              heavy damage, and there is nowhere to go. Kill him before that.
+          - name: Living Meteor
+            spell: 225715
+            heroic_only: true
+            text: >-
+              Meteors fall in circles each time he returns, more in a bigger raid. Each then rolls after
+              a random player, not his tank, much slower than you run. Its fall and its touch deal very
+              heavy damage to everyone near. After a touch it picks someone else. You cannot damage or
+              stop it.
+          - name: Molten Seed
+            spell: 225709
+            tags: [deadly]
+            heroic_only: true
+            text: >-
+              After his second return a seed falls on every player from time to time. Eight seconds
+              later each bursts for very heavy damage, and you take every one you stand in. Gather to
+              drop them in one pile, then all run out together.
+          - name: Molten Elementals
+            spell: 225712
+            tags: [tank]
+            heroic_only: true
+            text: >-
+              The seeds leave elementals behind, more in a bigger raid. Tanks pick them up, and the raid
+              kills them before the next seeds fall.

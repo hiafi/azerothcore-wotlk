@@ -1,0 +1,432 @@
+# Dungeon Journal: Dire Maul East, the Warpwood Quarter (stage J4). Player-facing text for the journal window;
+# write_journal.py turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the
+# built scripts in modules/mod-dungeon-bosses/src/DireMaul/ (2026-12-28: boss_zevrim_thornhoof, boss_hydrospawn,
+# boss_lethtendris, boss_alzzin *_rework.cpp, their *Logic.h, AlzzinFight.h) and the spell rows in
+# source/npcs/dire_maul/: the code wins over docs/dungeons/dire-maul-rework.md and the wing docs. Hard mode is left out.
+# Writing rules: the write_journal.py docstring. Magnitudes (share of max health of the reference row,
+# write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: dire_maul_east
+name: "Dire Maul: East"
+map: 429
+lfg_ids: [34, 329]
+floors: [5, 6]
+band: Level 60
+levels: "55-58"
+heroic_level: 60
+world_source: dire_maul
+zone_names: [Dire Maul]
+story: >-
+  The Warpwood Quarter was once the garden of Eldre'Thalas, a night elf city. Now satyrs rule it. Their lord, Alzzin the
+  Wildshaper, has twisted the grove and everything that grows in it, and he feeds on what is left. Old Ironbark, an
+  ancient who guarded these halls, stands in chains, held by the blood that Zevrim Thornhoof spills on his altar. Kill
+  Zevrim, and Ironbark will break open the way to Alzzin. Two more dangers live off the main path, and you may leave
+  them alone: a flooded cavern where the water itself has turned on the living, and an exile on the top floor who drinks
+  the ruin's magic.
+
+bosses:
+  - key: zevrim
+    name: Zevrim Thornhoof
+    creature: 11490
+    lore: >-
+      A satyr priest who bleeds his victims on a stone altar. Their pain feeds the magic that keeps Old Ironbark, an
+      ancient protector, in chains. Kill him and Ironbark goes free, and only Ironbark can open the way to Alzzin.
+    overview: >-
+      Zevrim drags players onto his altar and binds them there. Break the bindings before his knife falls. Every
+      sacrifice leaves a pool of blood where he heals, and a coat of bark grows on him that makes him harder to hurt.
+      Roots run out from the altar through two players. Let one pass through him, outside the blood, and it tears the
+      bark off.
+    heroic_overview: >-
+      Free the victim before the knife falls, because it kills. Root lanes stay as burning walls and the blood pools
+      hurt far more, so the room shrinks all fight. His bark has no cap: strip it with the roots at every chance,
+      outside the blood. Dispel both players in Intense Pain at once.
+    roles:
+      tank: Keep him out of the blood. When the roots show, walk him into a lane, then step out of it yourself.
+      healer: Heal the player on the altar, who is being drained. Dispel Intense Pain when you can.
+      damage: >-
+        Break the bindings first, every time. If you are on the altar, you can still attack them yourself. Leave the
+        root lanes.
+    heroic_roles:
+      tank: Keep him out of the blood and the root walls. Line him up with fresh roots every time, then step clear.
+      healer: Dispel Intense Pain on both players at once, because it kills. Heal the player on the altar.
+      damage: >-
+        Switch to the bindings the moment they appear. A slow kill is a dead player. Leave the lanes before the roots
+        burst.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Sacrifice
+            spell: 217250
+            text: >-
+              He leaps to his altar and casts for two seconds. A kick does not stop it. Then he drags a random player,
+              never the tank, onto the stone and roots them in Thorn Bindings. They lose light health every second, and
+              he heals from it. The victim can still act. Destroy the bindings to free them.
+            heroic_text: >-
+              He leaps to his altar twice as often. After a two-second cast that a kick does not stop, he drags a random
+              player, never the tank, onto the stone and roots them in Thorn Bindings. They lose light health every
+              second, and he heals from it. The victim can still act. Destroy the bindings at once.
+          - name: The Knife Falls
+            spell: 217256
+            heroic_tags: [deadly]
+            text: >-
+              If the bindings still hold after eight seconds, the knife falls. The victim takes heavy damage, and Zevrim
+              gains three more stacks of Stolen Bark.
+            heroic_text: >-
+              If the bindings still hold after eight seconds, the knife kills the victim, and Zevrim gains three more
+              stacks of Stolen Bark.
+          - name: Blood on the Stone
+            spell: 217258
+            text: >-
+              Each Sacrifice opens a pool of blood somewhere on the floor. It grows for as long as the victim is bound,
+              and it stays for the whole fight. Standing in it deals light damage every second. Freeing the victim
+              quickly keeps the pools small.
+            heroic_text: >-
+              Each Sacrifice opens a pool of blood somewhere on the floor. It grows for as long as the victim is bound,
+              and it stays for the whole fight. Standing in it deals moderate damage every second. Freeing the victim
+              quickly keeps the pools small.
+          - name: Bloodfed
+            spell: 217259
+            tags: [tank]
+            text: >-
+              While Zevrim stands in any pool, he heals every second and the roots cannot strip his bark. The tank walks
+              him out at once.
+          - name: Ironbark's Roots
+            spell: 217261
+            tags: [deadly]
+            text: >-
+              Roots run from the altar to the wall in two lanes, each through a random player, the tank included. After
+              two seconds they burst: heavy damage, and you are rooted for three seconds. Close to the altar the lanes
+              can overlap, and both together kill you. Step out of the lanes.
+            heroic_text: >-
+              Roots run from the altar to the wall in two lanes, each through a random player, the tank included. After
+              two seconds they burst: very heavy damage, and you are rooted for three seconds. The lane then stays as a
+              wall that burns you while you are held, and together they kill you.
+          - name: Stolen Bark
+            spell: 217263
+            text: >-
+              He gains a stack every eight seconds and three more when the knife falls, up to 10 stacks. Each one lowers
+              the damage he takes. A root lane that hits him outside the blood tears all of it off, so the tank lines
+              him up.
+            heroic_text: >-
+              He gains a stack every eight seconds and three more when the knife falls, with no cap. Each one lowers the
+              damage he takes. A root lane that hits him outside the blood and the older root walls tears all of it off,
+              so the tank lines him up.
+          - name: Intense Pain
+            spell: 217265
+            tags: [magic, healer]
+            heroic_tags: [magic, healer, deadly]
+            text: >-
+              As he starts a Sacrifice, two random players, the tank included, are struck with pain: heavy damage in all
+              over fifteen seconds. Dispel it.
+            heroic_text: >-
+              As he starts every other Sacrifice, two random players, the tank included, are struck with pain. Each tick
+              is worse than the last, and if nobody dispels it, it kills. Dispel both.
+          - name: Bloodroot
+            spell: 217264
+            heroic_only: true
+            text: >-
+              The root lanes never leave. Each one stays as a wall of thorns for the whole fight and deals heavy damage
+              every second to anyone in it. The room fills up, so plan where the next lanes run and keep a path open to
+              the altar.
+
+  - key: hydrospawn
+    name: Hydrospawn
+    creature: 13280
+    kind: optional
+    lore: >-
+      The waters under Eldre'Thalas once ran clean. The satyrs' corruption soaked into them, and the waters rose up
+      angry. You can walk past this one, but it guards its flooded cavern well.
+    overview: >-
+      Clear the imps beside him before you pull. Every so often he floods the whole cavern, and the wave hits everyone
+      standing on the ground. Blue waterspouts rise before it: stand on one, and it lifts you over the wave. Thirsty
+      hydrolings try to drink the spouts dry, so kill them first. Between floods, stay out of his circles.
+    heroic_overview: >-
+      Every flood brings one more wave than the last, and a wave kills anyone on the ground. Each wave has its own five
+      spouts, one player to a spout, so spread out and move to the next set at once. Kill every hydroling before it
+      drinks. The longer it lasts, the worse it gets, so kill him fast.
+    roles:
+      tank: >-
+        Hold him near the middle. Walk out of Riptide too: it hits you as hard as anyone. Take a spout for every flood.
+      healer: Dispel Submersion before the flood, so that player reaches a spout. Top everyone up after each wave.
+      damage: >-
+        Kill the hydroling before it reaches a spout. Move out of the red circles, then find a spout with room on it.
+    heroic_roles:
+      tank: Hold him near the middle and walk out of Riptide. You need a spout of your own for every wave.
+      healer: Dispel Submersion the moment it lands. Keep everyone high, because each spout launch hurts a little too.
+      damage: >-
+        Kill each hydroling before it drinks. Take a spout nobody else is on, then move to the next set after each wave.
+    sections:
+      - title: The Flood
+        abilities:
+          - name: Flash Flood
+            spell: 217310
+            heroic_tags: [deadly]
+            text: >-
+              Every half minute he casts for five seconds, and a kick does not stop it. Then a wave runs over the whole
+              cavern. Everyone on the ground takes very heavy damage and is swept away. Be on a waterspout when it
+              comes.
+            heroic_text: >-
+              He casts for five seconds, and a kick does not stop it. Then waves run over the whole cavern, four seconds
+              apart. Each flood has one more wave than the last, with no cap, and a wave kills anyone on the ground. Be
+              on a fresh waterspout for every one.
+          - name: Waterspout
+            spell: 217314
+            text: >-
+              Three blue spouts rise before each flood, with room for two players each. A full one turns white. Just
+              before the wave, the spout throws its riders up for light damage, and the wave passes under them.
+            heroic_text: >-
+              Five blue spouts rise before each wave, with room for one player each. A full one turns white. Just before
+              the wave, the spout throws its rider up for light damage, and the wave passes underneath. The next set
+              rises close by, so move at once.
+          - name: Thirsty Hydroling
+            spell: 217320
+            text: >-
+              One hydroling comes with the spouts, runs to one of them and drinks it dry. Slow it and kill it before it
+              gets there, or you are short of a place to stand. One that lives stays and fights in melee.
+            heroic_text: >-
+              One hydroling comes with every set of spouts, runs to one and drinks it dry. With one spout for each
+              player, that costs somebody their place. Slow it and kill it. One that lives goes for the next set too.
+          - name: Submersion
+            spell: 217323
+            tags: [magic, healer]
+            text: >-
+              Eight seconds before each flood, a random player, the tank included, is slowed for ten seconds. Dispel it
+              before the spouts rise. If nobody can, that player takes the nearest spout.
+            heroic_text: >-
+              Eight seconds before each flood, a random player, the tank included, is slowed to a crawl for ten seconds.
+              Dispel it before the spouts rise. If nobody can, leave the nearest spout to that player.
+      - title: Throughout
+        abilities:
+          - name: Massive Geyser
+            spell: 217318
+            tags: [deadly]
+            text: >-
+              Red circles appear under two random players, the tank included, even during a flood. Two seconds later
+              water bursts up for heavy damage and throws you into the air. Where the circles overlap, they kill you, so
+              stand apart. It never lands on a spout. Step out.
+            heroic_text: >-
+              Red circles appear under two random players, the tank included, even during a flood. Two seconds later
+              water bursts up for very heavy damage and throws you into the air. Where the circles overlap, they kill
+              you, so stand apart. It never lands on a spout. Step out.
+          - name: Riptide
+            spell: 217321
+            text: >-
+              He draws the water in for two seconds, and a circle shows around him. A kick does not stop it. Then it
+              bursts for heavy damage and knocks you back. The tank walks out too. He never does this during a flood.
+            heroic_text: >-
+              He draws the water in for two seconds, and a circle shows around him. A kick does not stop it. Then it
+              bursts for very heavy damage and knocks you back. The tank walks out too. He never does this during a
+              flood.
+          - name: Water Bolt
+            spell: 217324
+            text: Every few seconds he throws water at a random player for light damage. It cannot be interrupted.
+            heroic_text: >-
+              Every few seconds he throws water at a random player for moderate damage. It cannot be interrupted.
+
+  - key: lethtendris
+    name: Lethtendris
+    creature: 14327
+    covers: [14349]
+    kind: optional
+    lore: >-
+      A blood elf driven out of Dalaran for her hunger for magic. On the top floor of the ruin she has woven a great Web
+      that drains what is left of its power, and her imp, Pimgib, feeds her from it. Nothing makes you climb up to her,
+      but she will not stop on her own.
+    overview: >-
+      Pimgib channels magic from the Web into Lethtendris, and every stack makes her spells stronger. Kill him and she
+      goes into withdrawal: she stops casting and takes far more damage, the more stacks she had the better. Let a few
+      stacks build, kill Pimgib, then hit her with everything. Interrupt her spells the whole time.
+    heroic_overview: >-
+      The fight is the same, but you are on a clock. Three and a half minutes in, her hunger drains the whole group to
+      death. So make every withdrawal count: let a few stacks build, kill Pimgib, and save your strongest attacks for
+      the seconds after.
+    roles:
+      tank: Hold her away from the Web, so nobody hits Pimgib too early. Stay out of his fire. Help with interrupts.
+      healer: Her spells hurt more with each stack. Expect the most damage just before Pimgib dies.
+      damage: >-
+        Interrupt Void Arc first, then Shadow Bolt Volley, then Void Bolt. Kill Pimgib when the group calls it, then
+        turn on her.
+    sections:
+      - title: The Web
+        abilities:
+          - name: Gorged
+            spell: 217378
+            text: >-
+              Pimgib feeds her from the Web. She gains a stack every five seconds, with no cap, and each one makes her
+              spells hit harder. Only killing Pimgib stops it.
+          - name: Withdrawal
+            spell: 217381
+            text: >-
+              When Pimgib dies, her stacks are spent. For twenty seconds she casts no more bolts and takes far more
+              damage, more for each stack she had. Around 4 stacks is a good time to kill him. If she has none, she
+              takes no extra damage.
+          - name: Come Back, Pimgib
+            spell: 217383
+            text: >-
+              When the withdrawal ends, she calls Pimgib back with a three-second cast. It cannot be interrupted. Then
+              it all starts again from zero stacks.
+          - name: Blast Wave
+            spell: 217384
+            text: >-
+              When anyone is near Pimgib, he gathers fire for two seconds, and a circle shows around him. It deals heavy
+              damage and slows you. It cannot be interrupted. Step out, then go back in. It stops when he dies.
+            heroic_text: >-
+              When anyone is near Pimgib, he gathers fire for two seconds, and a circle shows around him. It deals very
+              heavy damage and slows you. It cannot be interrupted. Step out, then go back in. It stops when he dies.
+      - title: Her Spells
+        abilities:
+          - name: Void Arc
+            spell: 217372
+            tags: [interrupt]
+            text: >-
+              A bolt at a random player, the tank included: moderate damage, and it jumps to up to two more players
+              close by. Interrupt it first, and stay spread out. It grows with each stack.
+            heroic_text: >-
+              A bolt at a random player, the tank included: heavy damage, and it jumps to up to two more players close
+              by. Interrupt it first, and stay spread out. It grows with each stack.
+          - name: Shadow Bolt Volley
+            spell: 217376
+            tags: [interrupt]
+            text: A three-second cast that hits everyone for moderate damage, more with each stack. Interrupt it.
+          - name: Void Bolt
+            spell: 217370
+            tags: [interrupt, tank]
+            text: >-
+              A three-second cast at the tank for heavy damage, more with each stack. A kick stops only that one cast,
+              and she starts the next right away. Let this one through before the other two.
+          - name: Arcane Missiles
+            spell: 217382
+            text: >-
+              In withdrawal these are the only spell she has left: one a second at a random player, the tank included,
+              for light damage each.
+            heroic_text: >-
+              In withdrawal these are the only spell she has left: one a second at a random player, the tank included,
+              for moderate damage each.
+          - name: Starved
+            spell: 217388
+            heroic_only: true
+            text: >-
+              Three and a half minutes in, her hunger takes over. Everyone takes heavy damage every second until the
+              group is dead. Kill her before then.
+
+  - key: alzzin
+    name: Alzzin the Wildshaper
+    creature: 11492
+    lore: >-
+      A satyr lord who changes shape at will. He feeds on the grove through the Corrupted Crystal Vine, and every satyr
+      in the quarter answers to him. While he lives, nothing here will grow straight again.
+    overview: >-
+      Alzzin changes form every twenty seconds, always in the same order: satyr, wolf, tree. All the while his Vine
+      grows tendrils toward you. Each has a Node at its tip. Cut the Nodes, because every form uses the tendrils: the
+      satyr sends decay along them, the wolf runs down them, and the tree heals from one. At 50% health a wall breaks
+      and his minions pour in to plant more.
+    heroic_overview: >-
+      Every living tendril hurts the whole group with each pulse, forks at every change of form, and grows back a minute
+      after you cut it. You cannot clear them all for good, so keep cutting to hold the number down. Never stand on one:
+      the satyr's decay and the wolf's run each kill you outright.
+    roles:
+      tank: >-
+        When he runs the Vine, you cannot hold him. Pick him up again after, and expect a bleed. In tree form, follow
+        him to the Node.
+      healer: Cure Wither. Be ready for the tank after the wolf's run. If you use mana, expect Enervate.
+      damage: >-
+        Cut Nodes whenever one stands, and in tree form cut the one he rooted at first. Below 50% health, kill the
+        minions before they plant.
+    heroic_roles:
+      healer: >-
+        Cure Wither fast. The Felvine Pulse hits everyone, and harder with every tendril alive, so heal the group as
+        well as the tank.
+      damage: >-
+        Never stop cutting Nodes. In tree form he can heal from three of them. Below 50% health, kill the minions before
+        they plant.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Creeping Felvine
+            spell: 217434
+            text: >-
+              At the pull and at each change of form, a tendril grows from the Vine toward a random player, the tank
+              included. You have two seconds to step aside. It stays, and standing on it deals light damage every
+              second. Kill the Node at its tip and it dies.
+            heroic_text: >-
+              At the pull and at each change of form, a tendril grows toward a random player, the tank included, and
+              every living one forks. You have two seconds to step aside. Standing on one deals moderate damage every
+              second. Kill the Node at its tip and it dies, but it grows back after a minute.
+          - name: Felvine Shard
+            spell: 217443
+            text: >-
+              A dead Node drops a shard. The first player to touch it deals more damage and heals for more for twenty
+              seconds. It fades after half a minute, so pick it up.
+          - name: Felvine Pulse
+            spell: 217445
+            heroic_only: true
+            text: >-
+              Every few seconds the Vine pulses through the whole room. Everyone takes light damage for each living
+              tendril, with no cap. Many tendrils kill the group, so keep cutting.
+      - title: Satyr Form
+        abilities:
+          - name: Wither along the Vine
+            spell: 217435
+            tags: [disease]
+            heroic_tags: [disease, deadly]
+            text: >-
+              Twice in this form, he sends decay along the Vine with a two-second cast that cannot be interrupted. Every
+              tendril pulses for heavy damage and leaves Wither on you: heavy damage in all over twenty-one seconds.
+              Step away from the tendrils.
+            heroic_text: >-
+              Twice in this form, he sends decay along the Vine with a two-second cast that cannot be interrupted. Every
+              tendril pulses for very heavy damage and leaves Wither on you: very heavy damage more over twenty-one
+              seconds. Together they kill you. Step away from the tendrils.
+          - name: Enervate
+            spell: 217438
+            tags: [interrupt]
+            text: >-
+              Once in this form, a two-second cast at a random player who uses mana. It drains their mana for ten
+              seconds, and once it lands nothing removes it. Interrupt it.
+      - title: Wolf Form
+        abilities:
+          - name: Run the Vine
+            spell: 217439
+            tags: [deadly]
+            text: >-
+              He leaves the tank and dashes along every living tendril in turn, oldest first. Each is marked just before
+              he runs it. A hit deals very heavy damage and leaves you bleeding, and the two together kill you. Stay off
+              the tendrils. The fewer there are, the shorter the run.
+            heroic_text: >-
+              He leaves the tank and dashes along every living tendril in turn, oldest first, and on past its tip. Each
+              is marked just before he runs it. A hit deals very heavy damage and leaves you bleeding, and the two
+              together kill you. Stay off the tendrils, and do not stand behind a Node.
+          - name: Mangle
+            spell: 217440
+            tags: [tank, healer]
+            text: >-
+              After the run he goes back to the tank and mangles them: slowed, and heavy damage in all from a bleed over
+              twenty seconds. In this form he also attacks faster and bites hard every few seconds.
+            heroic_text: >-
+              After the run he goes back to the tank and mangles them: slowed, and very heavy damage in all from a bleed
+              over twenty seconds. In this form he also attacks faster and bites hard every few seconds.
+      - title: Tree Form
+        abilities:
+          - name: Take Root
+            spell: 217441
+            text: >-
+              Three seconds into this form he walks to the nearest Node and roots there, with much more armor. If there
+              is no tendril, he cannot root.
+          - name: Wild Regeneration
+            spell: 217442
+            text: >-
+              While he is rooted and that Node lives, he heals every second. Kill that Node first, before you hit him.
+            heroic_text: >-
+              While he is rooted, he heals every second from up to three of the nearest tendrils, and each one adds
+              more. Kill those Nodes first, before you hit him. A tendril that grew as he changed form does not count.
+      - title: Below 50% Health
+        abilities:
+          - name: The Breach
+            spell: 217446
+            text: >-
+              The wall falls. Six of Alzzin's Minions rush in, then two more every fifteen seconds. Each runs to a spot
+              and plants for six seconds, and a planted seed becomes a new tendril with its own Node. Kill them first. A
+              stun stops the planting, and slows work too. Everything else goes on.
+            heroic_text: >-
+              The wall falls. Six of Alzzin's Minions rush in, then three more every fifteen seconds. Each runs to a
+              spot and plants for five seconds, and a planted seed becomes a new tendril with its own Node. Kill them
+              first. A stun stops the planting, and slows work too. Everything else goes on.

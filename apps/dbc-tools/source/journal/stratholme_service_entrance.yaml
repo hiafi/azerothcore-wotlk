@@ -1,0 +1,523 @@
+# Dungeon Journal: Stratholme, the Service Entrance (stage J4). Player-facing text for the journal window;
+# write_journal.py turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the
+# built scripts in modules/mod-dungeon-bosses/src/Stratholme/ (2026-12-28: the boss .cpp files of Barthilas, Anastari,
+# Nerub'enkan, Maleki, Ramstein and Rivendare, their *Logic.h, BaronFight.h and instance_stratholme_rework.cpp) and the
+# spells in source/npcs/stratholme/: the code wins over docs/dungeons/stratholme-rework.md. Hard mode is left out.
+# Writing rules: the write_journal.py docstring. Magnitudes (share of max health of the reference row,
+# write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: stratholme_service_entrance
+name: "Stratholme: Service Entrance"
+map: 329
+world_source: stratholme
+floors: [2]
+lfg_ids: [274, 305]
+zone_names: [Stratholme]
+band: Level 60
+levels: "60"
+heroic_level: 60
+story: >-
+  The back gate of Stratholme opens on the half of the city the Scourge rules. Baron Rivendare holds it from the
+  Slaughterhouse, and three ziggurats feed the power that keeps its gates shut. Kill the master of each ziggurat, in any
+  order, then the cultists around the crystal inside. When all three crystals are broken, the Slaughterhouse opens. Its
+  abominations come first, then Ramstein, then the Baron's own guards. Only then does the Baron's door open. The Baron
+  also holds a prisoner, Ysida Harmon, in a cage beside him. Open the Gauntlet Gate on your way in, and he gives you
+  forty-five minutes before he has her killed.
+
+bosses:
+  - key: magistrate_barthilas
+    name: Magistrate Barthilas
+    creature: 10435
+    lore: >-
+      He was Stratholme's magistrate when the plagued grain came. He feared that he was falling ill, and he was right.
+      He rose in Rivendare's service and keeps the city's gates for him, still wearing his living face.
+    overview: >-
+      Barthilas spreads a plague that ends in a violent cough. If you are sick, walk away from everyone until it is over
+      or a healer cures you. When he calls a Quarantine, two circles show: the sick go to green and the healthy to
+      yellow. Everyone who catches the plague from another player or is hit by a cough makes him stronger, so keep
+      apart.
+    heroic_overview: >-
+      Barthilas infects two players at a time, and every cough leaves a puddle that makes others sick. Walk away from
+      everyone when you are sick, or get cured. For the Quarantine, the sick go to green and the healthy to yellow.
+      Interrupt Bedlam, or the whole group falls ill at once.
+    roles:
+      tank: You can catch the plague too. If nobody cures you, step away from the melee before the cough.
+      healer: Cure Infection as soon as you can, because a cured player never coughs. Watch the tank as his Fever grows.
+      damage: Keep space between you and others. If you are sick, walk away and keep fighting from there.
+    heroic_roles:
+      damage: Interrupt Bedlam every time. Keep space between you and others, and cough where nobody needs to stand.
+    sections:
+      - title: The Plague
+        abilities:
+          - name: Infection
+            spell: 206605
+            tags: [disease, healer]
+            text: >-
+              He infects a random player, the tank included, for moderate damage over ten seconds. A healthy player who
+              stays close to a sick one for a second catches it too. Cure it, and there is no cough at the end.
+            heroic_text: >-
+              He infects two random players, the tank included, for moderate damage over ten seconds. A healthy player
+              who comes close to a sick one catches it almost at once. Cure it, and there is no cough at the end.
+          - name: Cough
+            spell: 206606
+            tags: [weakened]
+            text: >-
+              If the Infection runs out, the sick player coughs. Everyone else in the circle around them takes heavy
+              damage and Weakened. The sick player takes nothing and cannot catch the plague again for a while.
+            heroic_text: >-
+              If the Infection runs out, the sick player coughs. Everyone else in the circle around them takes heavy
+              damage and Weakened. A puddle stays there for a while and infects anyone who stands in it, so cough at an
+              edge.
+          - name: Plagued Grain
+            spell: 206610
+            tags: [weakened]
+            text: >-
+              He throws a sack at the spot where a random player stands. Leave the circle, or take heavy damage and
+              Weakened. The grain lies there for half a minute and infects anyone who stands in it.
+            heroic_text: >-
+              He throws a sack at the spot where a random player stands. Leave the circle, or take heavy damage and
+              Weakened. The grain infects anyone who stands in it. It lies there longer than on Normal, with up to three
+              piles at once.
+          - name: Quarantine
+            spell: 206612
+            text: >-
+              A green circle and a yellow one appear on either side of him. The sick stand in green and are cured. The
+              healthy stand in yellow, the tank too. Outside both you take heavy damage. A healthy player in green falls
+              ill, and so does everyone who shares yellow with a sick player.
+            heroic_text: >-
+              A green circle and a yellow one appear on either side of him, smaller than on Normal, and you have less
+              time. The sick stand in green and are cured. The healthy stand in yellow, the tank too. Outside both you
+              take heavy damage. The healthy in green fall ill, and so do those who share yellow with the sick.
+          - name: Bedlam
+            spell: 206614
+            heroic_only: true
+            tags: [interrupt]
+            text: >-
+              A long cast. If it finishes, everyone who is not sick falls ill at once, and he gains 5 stacks of Fever.
+              Interrupt it every time.
+      - title: Throughout
+        abilities:
+          - name: Fever
+            spell: 206613
+            text: >-
+              His plague makes him stronger. He gains a stack every so often, one each time a player catches the plague,
+              and one for each player hit by a cough. Each stack makes him hit harder and faster, with no cap. Fewer
+              sick players mean a safer tank.
+          - name: Mighty Blow
+            spell: 14099
+            tags: [tank]
+            text: A hard blow that knocks the tank back. Stand so that it does not throw you into a pile of grain.
+          - name: Draining Blow
+            spell: 16793
+            tags: [tank]
+            text: He strikes the tank for light damage and heals himself.
+
+  - key: baroness_anastari
+    name: Baroness Anastari
+    creature: 10436
+    lore: >-
+      The ghost of a noblewoman of Stratholme, now a banshee who guards one of the ziggurats for Rivendare. In the old
+      tales a banshee keens for someone who is about to die. She does the same.
+    overview: >-
+      The Baroness keens for whoever stands most alone, and the blow that follows can only be survived by sharing it.
+      Those who shared it should not share the next one, so take turns. Run away from her when she wails, and out of the
+      cone when she shows her face.
+    heroic_overview: >-
+      The Baroness keens for whoever stands most alone, and a Death Knell taken alone kills. Share it in turns. Her Wail
+      has an echo: run out, then straight back in to her. She shows her face to two players at once. Interrupt the
+      Lament, or everyone takes far more from the next Knell.
+    roles:
+      tank: She can keen for you too, so keep an ally close. Run out of her Wail like everyone else.
+      healer: Heal the players who shared the Knell. Stay near someone, or she keens for you.
+      damage: Stand with the doomed player if you did not share the last Knell. Leave the Wail and the cone.
+    heroic_roles:
+      damage: Interrupt every Lament for the Living. Stand with the doomed player if you did not share the last Knell.
+    sections:
+      - title: The Keening
+        abilities:
+          - name: The Keening
+            spell: 206625
+            text: >-
+              She picks the player with the fewest allies nearby, the tank included, and a skull hangs over them for a
+              few seconds. Others move right next to them before it ends.
+          - name: Death Knell
+            spell: 206626
+            tags: [deadly]
+            text: >-
+              When the keening ends, extreme Shadow damage is split evenly between the doomed player and
+              everyone close to them. Three players take heavy damage each. Alone, it takes nearly all
+              your health, and it kills you if you still have Death's Echo.
+            heroic_text: >-
+              When the keening ends, extreme Shadow damage is split evenly between the doomed player and everyone close
+              to them. Three players take heavy damage each. Alone, it kills.
+          - name: Death's Echo
+            spell: 206627
+            text: >-
+              Everyone hit by the Knell gains a stack for most of a minute, and it cannot be dispelled. Each stack adds
+              the full damage of a share to what you take from the next Knell. Split into two groups and take turns.
+          - name: Lament for the Living
+            spell: 206635
+            heroic_only: true
+            tags: [interrupt]
+            text: >-
+              If this cast finishes, every player gains a stack of Death's Echo, and the next Knell hits
+              each of you twice as hard. Interrupt it. If it gets through, share the next Knell with the
+              whole group, because two or three players are too few.
+      - title: Throughout
+        abilities:
+          - name: Wail of the Banshee
+            spell: 206628
+            text: >-
+              A long cast that cannot be interrupted, with a large circle around her. Everyone, the tank too, runs out
+              of it, or takes heavy Shadow damage and flees in fear for a moment.
+          - name: Wail's Echo
+            spell: 206631
+            heroic_only: true
+            text: >-
+              Two seconds after the Wail its echo hits everyone who is not close to her: heavy Shadow damage and a short
+              fear. Run back in as soon as the Wail is over, the tank too.
+          - name: Horrifying Visage
+            spell: 206632
+            tags: [weakened]
+            text: >-
+              She turns to a random player, never the tank, and a cone shows. It does not follow you, so step out to the
+              side. Anyone inside, the tank too, takes heavy Shadow damage and Weakened and flees in fear for a moment.
+            heroic_text: >-
+              She shows her face to two random players, never the tank, and two cones show for less time than on Normal.
+              They do not follow you, so step out of both. Anyone inside, the tank too, takes heavy Shadow damage and
+              Weakened and flees in fear for a moment.
+          - name: Banshee Wail
+            spell: 16565
+            tags: [interrupt, tank]
+            heroic_tags: [tank]
+            text: >-
+              She screams at the tank for light Shadow damage every few seconds. You can interrupt it, but it comes back
+              fast.
+            heroic_text: >-
+              She screams at the tank for light Shadow damage every few seconds. Do not spend an interrupt on it, or you
+              may lack one for the Lament.
+
+  - key: nerubenkan
+    name: Nerub'enkan
+    creature: 10437
+    lore: >-
+      A nerubian of Azjol-Nerub, the spider kingdom the Lich King broke and raised as his own. He guards one of the
+      ziggurats and spins the plaza before it full of webs.
+    overview: >-
+      Nerub'enkan covers the plaza in webs that stay for the whole fight, and he leaps onto them. If Web Spray follows
+      you, carry it away from the group and onto an old web, so no new one appears. Break players out of their cocoons
+      before scarabs hatch.
+    heroic_overview: >-
+      Nerub'enkan covers the plaza in large webs, and later scarabs hatch from every one of them. If Web Spray follows
+      you, carry it away from the group and onto the middle of an old web, so no new one appears. Break cocoons fast and
+      kill the scarabs, because nothing limits their number.
+    roles:
+      tank: Keep him on clean floor. When he leaps, wait for him, because he comes back to you.
+      healer: Heal the tank through Pierce Armor. Web Spray can pick you, so know where the old webs are.
+      damage: Break the cocoon first, then the scarabs, then go back to him.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Web Spray
+            spell: 206645
+            tags: [weakened]
+            text: >-
+              A circle follows a random player, never the tank, for three seconds. Then a glob lands on them: moderate
+              damage to them, moderate damage and Weakened to anyone else inside. Move away from the others and drop it
+              where a web already lies.
+            heroic_text: >-
+              A circle follows a random player, never the tank, for three seconds. Then a glob lands on them: moderate
+              damage to them, heavy damage and Weakened to anyone else inside. Move away from the others and drop it
+              where a web already lies.
+          - name: Web
+            spell: 206651
+            tags: [weakened]
+            text: >-
+              Each glob leaves a web until the fight ends, unless it lands near the middle of an old one. A web first
+              slows you. After two seconds in it you are stuck for a moment and gain Weakened. Walk around webs.
+            heroic_text: >-
+              Each glob leaves a web, larger than on Normal, until the fight ends, unless it lands near the middle of an
+              old one. A web first slows you. After two seconds in it you are stuck for a moment and gain Weakened.
+          - name: Cocoon
+            spell: 206653
+            text: >-
+              He wraps a random player, never the tank. It cannot be interrupted. They cannot act, but they take no
+              damage. Attack the cocoon. If it still stands after eight seconds, it splits open and three scarabs crawl
+              out.
+            heroic_text: >-
+              He wraps a random player, never the tank. It cannot be interrupted. They cannot act, but they take no
+              damage. The cocoon is tougher than on Normal, and after only six seconds it splits open and three scarabs
+              crawl out.
+          - name: Skitter
+            spell: 206656
+            tags: [weakened]
+            text: >-
+              He leaps onto a web far from him. A circle shows there for two seconds. Anyone in it when he lands takes
+              heavy damage and Weakened. Then he runs back to the tank.
+          - name: Brood Call
+            spell: 206658
+            heroic_only: true
+            text: >-
+              Two scarabs hatch from every web on the floor. It cannot be interrupted, and nothing limits how many
+              scarabs there are, so few webs mean few scarabs. Kill them with area attacks.
+          - name: Undead Scarabs
+            spell: 13298
+            tags: [poison]
+            text: >-
+              They crawl out of cocoons that nobody broke and go for the nearest player. Their bites can
+              poison you for light Nature damage over half a minute. Remove the poison, and kill them
+              after the cocoon.
+            heroic_text: >-
+              They come out of cocoons that nobody broke and out of every web at a Brood Call, and go for
+              the nearest player. They are tougher than on Normal. Their bites can poison you for light
+              Nature damage over half a minute. Remove the poison, and kill them after the cocoon.
+          - name: Pierce Armor
+            spell: 6016
+            tags: [tank]
+            text: He cuts the tank's armor in half for a while. It cannot be dispelled, so plan a defensive for it.
+
+  - key: maleki_the_pallid
+    name: Maleki the Pallid
+    creature: 10438
+    lore: >-
+      A living man among the dead. Maleki serves the Cult of the Damned, which was promised eternal life for its help.
+      He is a frost mage who feeds on the warmth of others, and he is master of one of the ziggurats.
+    overview: >-
+      Maleki freezes players a little at a time, then drinks the frost to heal himself. Dispel Icy Death early, while
+      the player stands apart, because it bursts. Interrupt the Siphon or have its target run away. When the blizzard
+      comes, get inside the calm circle.
+    heroic_overview: >-
+      Icy Death grows faster on Heroic, and when it bursts it spreads to everyone it hits. Dispel it early, while the
+      player stands apart. Interrupt the Siphon. When the blizzard comes, the calm circle is small and drifts, so walk
+      with it.
+    roles:
+      tank: Icy Death never picks you. The blizzard does hit you, so get into the calm circle with the rest.
+      healer: Dispel Icy Death at one or two stacks, once the player stands apart. Never dispel inside the calm circle.
+      damage: Interrupt the Siphon, not Frostbolt. Break Ice Tombs at once. With Icy Death, keep away from the others.
+    sections:
+      - title: Icy Death
+        abilities:
+          - name: Icy Death
+            spell: 206665
+            tags: [magic, healer]
+            text: >-
+              He chills a random player, never the tank. It deals light Frost damage every couple of seconds and slows
+              you, and it gains a stack every six seconds. At 5 stacks you are locked in an Ice Tomb. A dispel removes
+              it, but it Shatters.
+            heroic_text: >-
+              He chills a random player, never the tank. It deals light Frost damage every couple of seconds and slows
+              you, and it gains a stack every four seconds. At 5 stacks you are locked in an Ice Tomb. A dispel removes
+              it, but it Shatters.
+          - name: Shatter
+            spell: 206667
+            text: >-
+              When Icy Death is dispelled, it bursts. The player who had it is not hurt, but everyone close to them is
+              rooted for a moment and takes Frost damage: light for one stack, heavy for 4 stacks. Stand apart when you
+              have it.
+            heroic_text: >-
+              When Icy Death is dispelled, it bursts. The player who had it is not hurt, but everyone close to them is
+              rooted for a moment and takes Frost damage: light for one stack, heavy for 4 stacks. Everyone hit but the
+              tank also gains Icy Death.
+          - name: The Siphon
+            spell: 206669
+            tags: [interrupt]
+            text: >-
+              He drains the player with the most stacks. Each second eats one stack, deals light damage and heals him.
+              Four stacks are moderate damage in all. Interrupt the cast or the drain. The target can also run away
+              until it snaps, but the stacks left then Shatter around them.
+            heroic_text: >-
+              He drains the player with the most stacks. Each second eats one stack, deals light damage and heals him
+              more than on Normal. Four stacks are heavy damage in all. Interrupt the cast or the drain. The target can
+              also run away until it snaps, but the stacks left then Shatter around them.
+          - name: Ice Tomb
+            spell: 206673
+            text: >-
+              At 5 stacks of Icy Death you are locked in ice for up to eight seconds. The full time deals moderate
+              damage and heals him. The others break the tomb to free you.
+            heroic_text: >-
+              At 5 stacks of Icy Death you are locked in ice for up to eight seconds. The full time deals heavy damage
+              and heals him. The tomb is tougher than on Normal. The others break it to free you.
+      - title: Throughout
+        abilities:
+          - name: Eye of the Blizzard
+            spell: 206676
+            tags: [weakened]
+            text: >-
+              He marks a calm circle a short way from him, and three seconds later a blizzard fills the plaza for six
+              seconds. Outside the circle you take light Frost damage every second, very heavy in all, and Weakened. The
+              tank must be inside too.
+            heroic_text: >-
+              He marks a calm circle, smaller than on Normal, and three seconds later a blizzard fills the plaza for six
+              seconds. The circle drifts, so walk with it. Outside you take moderate Frost damage every second, extreme
+              in all, and Weakened. The tank must be inside too.
+          - name: Frostbolt
+            spell: 17503
+            tags: [magic, tank]
+            text: >-
+              He throws frost at the tank for light damage and slows them. It can be interrupted, but save your
+              interrupts for the Siphon. The slow can be dispelled.
+
+  - key: ramstein_the_gorger
+    name: Ramstein the Gorger
+    creature: 10439
+    lore: >-
+      The prize of the Slaughterhouse, an abomination of huge size and hunger. Nathanos Blightcaller fell to him while
+      he defended Lordaeron, and woke as one of the Scourge.
+    overview: >-
+      Mindless undead walk from the gate to Ramstein so he can eat them. Each one he eats heals him and makes him bigger
+      and stronger. Kill them on the way. Every so often he bursts and spills what he ate: that is your moment to hurt
+      him. Step away from him when he rears up.
+    heroic_overview: >-
+      Mindless undead walk to Ramstein without end so he can eat them, and he even eats those that die close to him.
+      Kill them far out. When he bursts, hurt him, but kill the corpses he spills before he eats them again. Step away
+      from him when he rears up.
+    roles:
+      tank: >-
+        Hold him far from the gate, so the undead have a long way to walk. Trample only strikes you like a normal blow,
+        so stay in. Move him out of Gut Puddles.
+      healer: Expect more damage on the tank with each stack. Step away from him before Trample.
+      damage: Kill the walking undead before they reach him. Go all in on him while he is Exposed.
+    sections:
+      - title: The Meat
+        abilities:
+          - name: Mindless Undead
+            spell: 206685
+            text: >-
+              Every so often four of them come out of the gate and walk to him. They never attack. Kill them on the way.
+              Stuns, slows, roots and knockbacks all buy you time. Their number is limited, and after enough groups no
+              more come.
+            heroic_text: >-
+              Every so often five of them, tougher than on Normal, come out of the gate and walk to him. They never
+              attack. Kill them on the way. Stuns, slows, roots and knockbacks all buy you time. They never stop coming.
+          - name: Gorge
+            spell: 206686
+            text: >-
+              He eats every undead that reaches him. It heals him a little and adds a stack of Gorged.
+          - name: Gorged
+            spell: 206687
+            tags: [tank]
+            text: >-
+              Each stack makes him bigger and raises his damage, up to 8 stacks. His Trample reaches farther too. He
+              keeps the stacks until he bursts.
+            heroic_text: >-
+              Each stack makes him bigger and raises his damage, up to 10 stacks. His Trample reaches farther too. He
+              keeps the stacks until he bursts.
+          - name: Cannibalize
+            spell: 206686
+            heroic_only: true
+            text: >-
+              Undead that die close to him are eaten anyway, for half the heal and a full stack. Kill them farther out.
+      - title: Throughout
+        abilities:
+          - name: Bursting at the Seams
+            spell: 206688
+            text: >-
+              Every half minute he bursts and loses all his Gorged stacks. One Half-Digested Corpse spills out, and one
+              more for each stack he had. They attack random players close by. Kill them.
+            heroic_text: >-
+              Every half minute he bursts and loses all his Gorged stacks. One Half-Digested Corpse spills out, and one
+              more for each stack he had. They attack random players close by. Any still alive after fifteen seconds
+              walks back to him, and he eats it for a stack.
+          - name: Exposed
+            spell: 206689
+            text: >-
+              After he bursts, he takes much more damage for several seconds. Save your strongest attacks for this.
+          - name: Gut Puddle
+            spell: 206690
+            tags: [weakened]
+            text: >-
+              The burst leaves a puddle under him for a while. It deals light damage every second and gives Weakened.
+              The tank moves him off it, so melee can use the time he is Exposed.
+          - name: Trample
+            spell: 206692
+            tags: [weakened]
+            text: >-
+              He rears up, and a circle shows around him. Everyone but the tank steps out, or takes moderate damage and
+              Weakened. With stacks of Gorged the circle is wider and the damage becomes heavy.
+            heroic_text: >-
+              He rears up, and a circle shows around him. Everyone but the tank steps out, or takes heavy damage and
+              Weakened. With many stacks of Gorged the circle is much wider and the damage becomes very heavy.
+          - name: Knockout
+            spell: 206695
+            tags: [tank]
+            text: He hits the tank hard and knocks them back. Keep your back to a wall and away from Gut Puddles.
+
+  - key: baron_rivendare
+    name: Baron Rivendare
+    creature: 10440
+    lore: >-
+      A noble of Stratholme who joined the Cult of the Damned before the plague. The Scourge raised him as a death
+      knight and gave him the dead city, which he rules from the Slaughterhouse.
+    overview: >-
+      Baron Rivendare hurts the whole group all the time, and more with every skeleton that stands. Kill each group of
+      skeletons quickly. If Death and Decay follows you, carry it to the edge of the room, because it rots the floor
+      where it stops.
+    heroic_overview: >-
+      Baron Rivendare hurts the whole group all the time, and more with every skeleton that stands. Dead skeletons leave
+      bones, and Death and Decay raises them again. Kill skeletons together in one place, and carry Death and Decay to
+      an edge far from any bones.
+    roles:
+      tank: >-
+        Pick up the skeletons as they run at you, and keep him in the middle. Expect less healing after Mortal Strike.
+      healer: The whole group takes steady damage. Have the tank full, because Mortal Strike halves your healing.
+      damage: Kill the skeletons first. If Death and Decay follows you, run to an edge.
+    heroic_roles:
+      tank: Pick up the skeletons and kill them in one place. Then walk him away from their bones.
+    sections:
+      - title: Before the Fight
+        abilities:
+          - name: The Baron's Ultimatum
+            spell: 27861
+            text: >-
+              A clock of forty-five minutes starts when you open the Gauntlet Gate, and everyone sees it as a debuff.
+              When it runs out, the Baron has Ysida Harmon killed. If you are already fighting him, he waits until the
+              fight is over. Kill him first and she is freed and opens the way out. The fight itself is the same either
+              way.
+      - title: The Dead
+        abilities:
+          - name: Raise Dead
+            spell: 206707
+            text: >-
+              Three skeletons rise at one wall and run at the tank, and the next three come from the other wall. They
+              hit lightly, but each one makes Unholy Aura stronger. Stuns, roots, Shackle Undead and Turn Evil work on
+              them. Up to six can stand at once.
+            heroic_text: >-
+              Three skeletons, tougher than on Normal, rise at one wall and run at the tank, and the next three come
+              from the other wall. They hit lightly, but each one makes Unholy Aura stronger. Stuns, roots, Shackle
+              Undead and Turn Evil work on them. Nothing limits their number.
+          - name: Bone Pile
+            icon: Interface\Icons\INV_Misc_Bone_01
+            heroic_only: true
+            text: >-
+              Each skeleton leaves a pile of bones where it dies. The bones do nothing until Death and Decay touches
+              them. Then the skeleton rises again.
+          - name: Unholy Aura
+            spell: 206706
+            tags: [healer]
+            text: >-
+              Everyone in the room takes light Shadow damage every couple of seconds. Each living skeleton makes it
+              worse. You cannot avoid it.
+      - title: Throughout
+        abilities:
+          - name: Death and Decay
+            spell: 206708
+            tags: [weakened]
+            text: >-
+              A circle follows a random player, never the tank, for three seconds. Then the ground there rots for ten
+              seconds: light Shadow damage every second, and Weakened. Carry it to an edge, away from the group, then
+              step out.
+            heroic_text: >-
+              A circle follows a random player, never the tank, for three seconds. Then the ground there rots for
+              fifteen seconds: light Shadow damage every second, and Weakened. Every bone pile inside rises, and so does
+              any skeleton that dies there. Carry it to an edge, far from bones.
+          - name: Shadow Bolt
+            spell: 17393
+            tags: [tank]
+            text: He throws Shadow at the tank for light damage. It cannot be interrupted.
+          - name: Mortal Strike
+            spell: 15708
+            tags: [tank]
+            text: A hard hit that halves the healing the tank receives for five seconds.
+          - name: Cleave
+            spell: 15284
+            tags: [tank]
+            text: He swings at the tank and anyone right next to them. Others stay behind him.

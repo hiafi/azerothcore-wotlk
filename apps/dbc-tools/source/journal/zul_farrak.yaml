@@ -1,0 +1,885 @@
+# Dungeon Journal: Zul'Farrak (stage J4). Player-facing text for the journal window; write_journal.py turns it into
+# client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the built scripts in
+# modules/mod-dungeon-bosses/src/ZulFarrak/ (2026-12-28: the boss .cpp files, their *Logic.h, PyramidFight.h,
+# pyramid_stair_rework.cpp, bly_crew_fight_rework.cpp, CrewFightLogic.h, PoolFight.h) and the spells in
+# source/npcs/zul_farrak/: the code wins over docs/dungeons/zul-farrak-rework.md. Hard mode is left out. The Pyramid
+# is one encounter on two pages: its loot is on Sezz'ziz, who ends it.
+# Writing rules: the write_journal.py docstring. Magnitudes (share of max health of the reference row,
+# write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: zul_farrak
+name: Zul'Farrak
+map: 209
+lfg_ids: [24, 319]
+band: Late
+levels: "43-46"
+heroic_level: 60
+story: >-
+  The Sandfury trolls sealed themselves inside Zul'Farrak, a city in the desert of Tanaris. They raise their own dead to
+  guard it, and they worship a hydra, Gahz'rilla, who sleeps in their sacred pool. Outsiders are fed to him, or end up
+  in the cages on top of the great pyramid. Sergeant Bly's band of treasure hunters is waiting there for the
+  executioner. Open their cages, and the whole city climbs the stair to stop you. Bly's explosives man is your way
+  through the End Door, to the chief of the Sandfury on his mesa.
+
+bosses:
+  - key: theka
+    name: Theka the Martyr
+    creature: 7272
+    lore: >-
+      A long-dead troll who still guards his own tomb. His persecutors were cursed into scarabs, and they have scuttled
+      about his shrine ever since. They still hate him.
+    overview: >-
+      Swarms of scarabs crawl at Theka and bite him. Stay off their path, and get away from him when they arrive. At 30%
+      health he rises again, and every swarm that reached him comes back to hunt you. The faster he gets there, the
+      easier the rest is. Interrupt Fevered Plague all fight long.
+    heroic_overview: >-
+      Swarms crawl at Theka two at a time. Stay off their paths, and get away from him when they arrive. At 30% health
+      he rises again: every swarm that reached him comes back to hunt you and adds to a pulse that hurts the whole
+      group. Interrupt Fevered Plague, because it spreads to anyone near the sick player.
+    roles:
+      tank: >-
+        Walk Theka away from the swarms, so they arrive later. When the circle shows, run and keep running: he brings it
+        along.
+      healer: Heal anyone with Fevered Plague, or cure the Disease. Keep off the swarms' paths.
+      damage: Interrupt Fevered Plague. Rush him down until 30% health, so fewer swarms reach him.
+    heroic_roles:
+      healer: >-
+        Cure Fevered Plague at once, or it spreads. Below 30% health the whole group takes damage every few seconds.
+      damage: >-
+        Interrupt every Fevered Plague. Rush him down until 30% health, because each swarm that reaches him makes the
+        rest harder.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Fevered Plague
+            spell: 213863
+            tags: [interrupt, disease]
+            text: >-
+              He casts it at a random player, the tank included. Interrupt it. If it lands, that player takes moderate
+              damage in all over several seconds. It is a Disease and can be cured.
+            heroic_text: >-
+              A short cast at a random player, the tank included. If it lands, that player takes very heavy damage in
+              all over several seconds, and passes a weaker copy to anyone close. If you have it, stand apart until it
+              is cured or gone. The copies do not spread.
+      - title: "Phase One: Until 30% health"
+        abilities:
+          - name: Persecutors' Swarm
+            spell: 213860
+            tags: [weakened]
+            text: >-
+              A swarm rises from the sand at the edge of the courtyard and crawls along a marked line to Theka. It bites
+              anyone in its way, the tank too, for heavy damage and Weakened. You cannot kill it, so step off the line.
+              If Theka has moved, it turns and follows him along a new line.
+            heroic_text: >-
+              Two swarms rise at once in different places and crawl along marked lines to Theka, faster than on Normal.
+              They bite anyone in their way, the tank too, for heavy damage and Weakened. You cannot kill them, so step
+              off both lines. If Theka has moved, they turn and follow him.
+          - name: Devouring Swarm
+            spell: 213861
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              When a swarm is almost on him, a circle shows around Theka and moves with him. Get out and
+              stay out until it lands: everyone inside takes heavy damage and Weakened. He still follows
+              the tank, so the tank runs at once and keeps running. Only after it lands is he held in
+              place for a moment.
+            heroic_text: >-
+              When a swarm is almost on him, a circle shows around Theka and moves with him. Get out and
+              stay out: everyone inside takes very heavy damage and Weakened. When both swarms land
+              together, it kills. He still follows the tank, so the tank runs at once and keeps running.
+              Only after that is he held in place for a moment.
+          - name: Hallowed Suffering
+            spell: 213862
+            text: >-
+              Each swarm that reaches him gives him a stack, up to 5 stacks. They do nothing yet, but each one becomes a
+              swarm that hunts you below 30% health. Hurry, and keep him away from the swarms to delay them.
+            heroic_text: >-
+              Each swarm that reaches him gives him a stack, with no limit. They do nothing yet, but below 30% health
+              each one becomes a swarm that hunts you and makes Martyr's Lament stronger. Hurry, and keep him away from
+              the swarms to delay them.
+      - title: "Phase Two: Below 30% health"
+        abilities:
+          - name: Martyr's Rising
+            spell: 213867
+            text: >-
+              At 30% health he rises again, larger than before. The swarms still crawling sink back into the sand, and
+              no more come for him.
+          - name: Penitent Hunt
+            spell: 213868
+            tags: [weakened]
+            text: >-
+              One swarm for each stack he gained chases a player, the tank included. Keep running, you are faster. When
+              it stops, a circle shows there. Get out, or take heavy damage and Weakened. Each swarm soon starts another
+              hunt.
+          - name: Martyr's Lament
+            spell: 213869
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              Every few seconds the whole group takes damage that cannot be avoided. It is light after a few swarms, and
+              every swarm that reached him makes it worse. Finish him quickly.
+
+  - key: antusul
+    name: Antu'sul
+    creature: 8127
+    lore: >-
+      The Sandfury's basilisk master. He keeps his brood at the bottom of a sunken den and feeds intruders to it. He
+      calls the basilisks his beautiful children.
+    overview: >-
+      Everything here turns you to stone. A few stacks of Calcify are good, because they protect you from Earthen
+      Shockwave. Six petrify you, and your stone always breaks over whoever stands close. Kill the basilisks he calls,
+      keep apart when you carry stacks, and interrupt Healing Wave.
+    heroic_overview: >-
+      Everything here turns you to stone, and stone that breaks near others now puts more stone on them. A few stacks of
+      Calcify protect you from Earthen Shockwave. Kill the basilisks, keep apart, and interrupt Healing Wave. His own
+      Stoneflesh only breaks when a petrified player cracks right beside him: let the tank do it.
+    roles:
+      tank: Pull him away from the back wall, so melee have room to step out. Your own stacks make you tougher.
+      healer: Dispel Calcify only from a player who stands alone. Best right after Earthen Shockwave.
+      damage: Kill every Servant as it rises. Interrupt Healing Wave, and keep apart when you carry stacks.
+    heroic_roles:
+      tank: >-
+        Pull him off the back wall. Let your stacks build until you petrify: the crack beside him strips his Stoneflesh.
+        Do it three times.
+      healer: >-
+        Dispel Calcify only from a player who stands alone. Let the tank petrify until Stoneflesh is gone, then be ready
+        for the crack.
+    sections:
+      - title: Turned to Stone
+        abilities:
+          - name: Calcify
+            spell: 213890
+            tags: [magic]
+            text: >-
+              Each stack makes you slower, but you also take less damage. At 6 stacks you are petrified. It can be
+              dispelled, which removes every stack and shatters them at once on anyone close, with no warning. Dispel a
+              player only when they stand alone.
+          - name: Petrified
+            spell: 213892
+            text: >-
+              At 6 stacks you turn to stone for two seconds, the tank too, and a circle shows around you. Then the stone
+              cracks: you take moderate damage, and everyone else in the circle takes heavy damage. Get away from a
+              petrified player.
+            heroic_text: >-
+              At 6 stacks you turn to stone for two seconds, the tank too, and a circle shows around you. Then the stone
+              cracks: you take heavy damage, and everyone else in the circle takes very heavy damage and gains 2 stacks
+              of Calcify. Get away from a petrified player.
+          - name: Shatter
+            spell: 213897
+            tags: [weakened]
+            text: >-
+              When a bolt or a dispel breaks someone's stacks, the pieces hit everyone else close to them, and you gain
+              Weakened. One stack is light damage, 5 stacks are heavy. Your own stone softens it.
+            heroic_text: >-
+              When a bolt or a dispel breaks someone's stacks, the pieces hit everyone else close to them, and you gain
+              Weakened. One stack is light damage, 5 stacks are heavy. The dust also puts 2 stacks of Calcify on
+              everyone hit, so a tight group petrifies itself.
+      - title: Antu'sul
+        abilities:
+          - name: Servants of Antu'sul
+            spell: 213891
+            text: >-
+              He calls a basilisk at the start and another every half minute or so, up to three at a time. It never
+              moves. It stares at one player after another, the tank too, and each stare gives three stacks of Calcify.
+              Kill it. A stun, a fear or a polymorph also stops the stare.
+            heroic_text: >-
+              He calls a basilisk at the start and another every twenty seconds, up to three at a time. It never moves.
+              It stares at one player after another, the tank too, and each stare gives four stacks of Calcify. Kill it.
+              A stun, a fear or a polymorph also stops the stare.
+          - name: Shatterbolt
+            spell: 213893
+            text: >-
+              He aims at a random player with Calcify, the tank included, and a circle shows around them. It cannot be
+              interrupted. The target takes moderate damage, then their stacks shatter on everyone else in the circle.
+              The target stays put, the others step out.
+          - name: Earthen Shockwave
+            spell: 213899
+            tags: [healer]
+            text: >-
+              After a cast that cannot be interrupted, the whole group takes heavy damage. Each stack of Calcify you
+              carry takes a tenth off, so hold a few stacks when he casts it, and get rid of them afterward.
+            heroic_text: >-
+              After a cast that cannot be interrupted, the whole group takes very heavy damage. Each stack of Calcify
+              you carry takes a tenth off, so hold a few stacks when he casts it, and get rid of them afterward.
+          - name: Healing Wave
+            spell: 213902
+            tags: [interrupt]
+            text: >-
+              He heals himself for a small part of his health. Interrupt it.
+            heroic_text: >-
+              He heals himself. The cast is shorter and heals twice as much as on Normal. Interrupt it.
+          - name: Earth Shock
+            spell: 15501
+            tags: [tank]
+            text: >-
+              He shocks the tank every ten seconds or so, and each shock adds a stack of Calcify. That alone can petrify
+              the tank, so watch the count.
+          - name: Stoneflesh
+            spell: 213904
+            heroic_only: true
+            tags: [tank]
+            text: >-
+              He starts with 3 stacks, and each one makes him take less damage. The only thing that breaks a stack is a
+              petrified player cracking right beside him. They never come back. The tank does this best. Everyone else
+              must be clear of the tank by then.
+
+  - key: zumrah
+    name: Witch Doctor Zum'rah
+    creature: 7271
+    lore: >-
+      He keeps the city's graveyard and walks between the living and the dead. He lets you be until you come too close
+      to his cauldron. The dead he calls do not rest until someone frees them.
+    overview: >-
+      Zum'rah tears one of you after another out of your body, the tank and the healer too. As a spirit, catch the souls
+      that drift to his cauldron. Those who stay behind guard the body and interrupt Shadow Bolt Volley. Every soul that
+      gets through makes him harder to hurt.
+    heroic_overview: >-
+      Zum'rah tears one of you after another out of your body. As a spirit, catch the many souls that drift to his
+      cauldron, and dodge the angry dead. Each soul you catch hurts you and drops a circle on the living. Those who stay
+      behind guard the body, dodge, and interrupt Shadow Bolt Volley.
+    roles:
+      tank: Pull the Skeletons off a spirit's empty body. When you are the spirit, gather souls like anyone else.
+      healer: Damage to the empty body hurts its owner, so heal them. You can keep healing while you are the spirit.
+      damage: Interrupt Shadow Bolt Volley. Kill the ward first, then the Skeletons on the empty body.
+    sections:
+      - title: The Living
+        abilities:
+          - name: Shadow Bolt Volley
+            spell: 213930
+            tags: [interrupt]
+            text: >-
+              A long cast that deals moderate Shadow damage to the whole group, except a spirit. Interrupt it.
+            heroic_text: >-
+              A short cast that deals heavy Shadow damage to the whole group, except a spirit. Interrupt it.
+          - name: Ward of Zum'rah
+            spell: 11086
+            text: >-
+              A ward that raises a Skeleton every few seconds, four in all. Kill the ward to stop it early. The
+              Skeletons stay until you kill them. Their hits are light, but they go for an empty body first.
+            heroic_text: >-
+              A ward that raises a Skeleton every few seconds, four in all. It comes back more often than on Normal.
+              Kill the ward to stop it early. The Skeletons stay until you kill them. Their hits are light, but they go
+              for an empty body first.
+          - name: Empty Vessel
+            spell: 213922
+            tags: [tank, healer]
+            text: >-
+              The spirit's body stays where it stood, and its owner takes all damage done to it. Skeletons that rise now
+              attack it. Taunt or kill them. The healer keeps the owner alive.
+          - name: Soul Echo
+            spell: 213936
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              Each soul the spirit gathers crashes down on the living: a circle shows under a random player, the tank
+              included. Step out, or take heavy Shadow damage and Weakened. A fast spirit means many circles.
+          - name: Shadow Bolt
+            spell: 213933
+            tags: [tank]
+            text: >-
+              His steady attack on the tank, light Shadow damage each time. While the tank is the spirit, it goes to a
+              random player instead. Save your interrupts for Shadow Bolt Volley.
+      - title: The Spirit World
+        abilities:
+          - name: Spirit Rend
+            spell: 213920
+            text: >-
+              He tears a player's spirit out of their body for fifteen seconds. Everyone gets a turn, the tank and the
+              healer too, and it cannot be interrupted. As a spirit you are faster, nothing among the living can hurt
+              you, and you can still use your spells. Then you snap back into your body.
+          - name: Lost Souls
+            spell: 213928
+            text: >-
+              Souls rise from the graves and drift to his cauldron. Only the spirit sees them. Touch one to gather it.
+              Go for those closest to the cauldron first. A soul that arrives becomes one of the Bound Dead.
+            heroic_text: >-
+              Souls rise from the graves often and drift to his cauldron fast. Only the spirit sees them. Touch one to
+              gather it, those closest to the cauldron first. A soul that arrives becomes one of the Bound Dead. You
+              want about four in each turn.
+          - name: Bound Dead
+            spell: 213929
+            text: >-
+              Each Bound Dead beside him makes him take less damage, up to four of them. Bring two gathered souls to one
+              to free it. Do it before your turn ends, because souls you still carry are lost.
+            heroic_text: >-
+              Each Bound Dead beside him makes him take less damage, more than on Normal, and there is no limit to how
+              many stand there. Bring two gathered souls to one to free it. Do it before your turn ends, because souls
+              you still carry are lost.
+          - name: Soul Burn
+            spell: 213935
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              Each soul you gather burns you for light Shadow damage. It adds up over a turn, so the healer should watch
+              the spirit.
+          - name: Restless Wail
+            spell: 213937
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              The Bound Dead near you scream, one after another, and each scream puts a circle under you. Keep moving,
+              or take heavy damage and Weakened. You have a moment at the start of your turn to get away from them.
+          - name: Grasping Graves
+            spell: 213938
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              Every few seconds two graves near you erupt, and a circle shows on each. Run around them. Anyone caught
+              takes heavy damage and Weakened. Only the spirit is in danger.
+
+  - key: sandfury_executioner
+    name: Sandfury Executioner
+    creature: 7274
+    lore: >-
+      He swings the axe on top of the great pyramid and carries the key to the cages. Sergeant Bly and his treasure
+      hunters are next on his list.
+    overview: >-
+      The first part of the Pyramid. Every so often he drags a prisoner to the block. One of you must stand beside them
+      and take the axe instead. The prisoners you save fight beside you on the stair. When he dies, open any cage to
+      free them all. If you wipe later, you do not have to beat him again.
+    heroic_overview: >-
+      The first part of the Pyramid. He drags prisoners to the block faster and faster, so he has to die soon. One
+      player takes each axe and is left with a wound that only healing closes. Take turns: a second axe on a wounded
+      player kills. When he dies, open any cage to free the prisoners.
+    roles:
+      tank: Face him away from the group. You can take the axe too.
+      healer: Heal whoever took the axe before the next one falls. You can take one yourself.
+      damage: Take turns at the block, and be at full health when you step in.
+    heroic_roles:
+      healer: Heal whoever took the axe above 95% health at once. Only that closes the wound.
+      damage: Take turns at the block. Never step in while you still have Grievous Wound. Kill him quickly.
+    sections:
+      - title: The Pyramid Top
+        abilities:
+          - name: The Block
+            spell: 213961
+            text: >-
+              He chains a prisoner behind him and raises his axe. The cast cannot be interrupted. One player must stand
+              right next to the prisoner. That player takes heavy damage, and the prisoner goes free. If nobody is
+              there, the prisoner dies.
+            heroic_tags: [deadly]
+            heroic_text: >-
+              He chains a prisoner behind him and raises his axe, sooner each time. One player must stand right next to
+              the prisoner and take very heavy damage, or the prisoner dies. A player who still has Grievous Wound takes
+              extreme damage and dies. Send someone else.
+          - name: Offerings
+            spell: 213965
+            normal_only: true
+            text: >-
+              Each prisoner who dies on the block makes every Sandfury hit harder for the rest of the Pyramid, up to 4
+              stacks. You also lose their help on the stair.
+          - name: Grievous Wound
+            spell: 213963
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              The axe opens a wound: light damage every second, and it does not stop until healing brings you above 95%
+              health. It cannot be dispelled.
+          - name: Blood Price
+            spell: 213966
+            heroic_only: true
+            text: >-
+              While any player has Grievous Wound, every Sandfury hits a little harder with each second. A prisoner who
+              dies on the block adds a lot at once. It has no limit and lasts for the rest of the Pyramid, so close
+              every wound fast.
+          - name: Cleave
+            spell: 15496
+            tags: [tank]
+            text: >-
+              He strikes everyone in front of him. The tank faces him away from the group. The prisoner is chained
+              behind him, so the block is safe from it.
+
+  - key: sezzziz
+    name: Shadowpriest Sezz'ziz
+    creature: 7275
+    covers: [7796]
+    lore: >-
+      When the prisoners go free, the whole city climbs the pyramid. Behind the crowd come its leaders: Sezz'ziz, who
+      feeds on the blood of prisoners, and Nekrum Gutchewer, an undead troll who feeds on everyone else.
+    overview: >-
+      The rest of the Pyramid. Hold the landing at the top of the stair through two waves of trolls. Barrels roll down
+      the stair, so never fight on it. Then go down to the plaza and fight Sezz'ziz and Nekrum together. Interrupt Blood
+      Offering, or a prisoner dies and Sezz'ziz heals and grows stronger. You win when both are dead.
+    heroic_overview: >-
+      The rest of the Pyramid. Hold the landing through two waves of trolls, and never fight on the stair, where the
+      barrels roll. Then fight Sezz'ziz and Nekrum on the plaza. Interrupt every Blood Offering: its strength is
+      permanent. Close every Grievous Wound at once, or all of them hit harder.
+    roles:
+      tank: Hold the trolls on the landing, never on the stair. On the plaza take Nekrum and the trolls.
+      healer: Heal the bleeding from the Berserkers' charges. Step out of the circle for Psychic Scream.
+      damage: Witch Doctors die first. On the plaza interrupt Blood Offering and kill Sezz'ziz before Nekrum.
+    heroic_roles:
+      healer: Heal every Grievous Wound above 95% health at once, the tank's too. Step out of Psychic Scream.
+    sections:
+      - title: The Stair
+        abilities:
+          - name: Weegli's Barrel
+            spell: 213990
+            tags: [weakened]
+            text: >-
+              Weegli yells, the whole stair is marked, and a barrel rolls down it. It throws the trolls back and costs
+              them half their health. Players on the stair take heavy damage and Weakened and are knocked down for two
+              seconds. The landing is safe.
+          - name: Sandfury Witch Doctor
+            spell: 17843
+            tags: [interrupt]
+            text: >-
+              They cast Flash Heal on hurt trolls and set down Healing Wards. Kill them first, interrupt the heal, and
+              kill the wards.
+            heroic_text: >-
+              They cast Flash Heal on hurt trolls, set down Healing Wards, and drop a totem that spouts lava. Kill them
+              first, interrupt the heal, and kill the wards.
+          - name: Lava Spout Totem
+            spell: 214001
+            heroic_only: true
+            text: >-
+              A Witch Doctor's totem fills a circle with fire: light damage every few seconds while you stand in it.
+              Step out, or kill the totem.
+          - name: "Sandfury Berserker: Rend"
+            spell: 213994
+            normal_only: true
+            tags: [healer]
+            text: >-
+              They charge a random distant player, the tank included, and leave them bleeding for moderate damage in
+              all. It cannot be dispelled. The tank picks them up where they land.
+          - name: "Sandfury Berserker: Trampling Charge"
+            spell: 213996
+            heroic_only: true
+            tags: [healer, weakened]
+            text: >-
+              A line shows to a random distant player, the tank included. Anyone else on it takes heavy damage and
+              Weakened. The target gets Grievous Wound, but only if they are still where the line ends. If it points at
+              you, step away. The tank picks the Berserker up.
+          - name: Curse of Blood
+            spell: 213997
+            normal_only: true
+            tags: [curse]
+            text: >-
+              A Hexmaster curses a random player, the tank included, who then takes more Physical damage for half a
+              minute. Remove it, from the tank first.
+          - name: Sandfury Hex
+            spell: 213998
+            heroic_only: true
+            tags: [magic, curse]
+            text: >-
+              A Hexmaster curses a random player, the tank included, and it gains a stack every few seconds. At 5 stacks
+              you turn into a frog for two seconds. Remove the curse before that. The frog itself is Magic and can be
+              dispelled.
+          - name: Offerings
+            spell: 213965
+            normal_only: true
+            text: >-
+              For each prisoner lost on the block, all the trolls here hit harder, Sezz'ziz and Nekrum too.
+          - name: Blood Price
+            spell: 213966
+            heroic_only: true
+            text: >-
+              It carries over from the block. Each second that anyone has Grievous Wound makes all the trolls hit a
+              little harder, Sezz'ziz and Nekrum too. It never fades during the Pyramid.
+      - title: The Plaza
+        abilities:
+          - name: Blood Offering
+            spell: 214010
+            tags: [interrupt]
+            text: >-
+              He offers a freed prisoner, who dies if the cast finishes. With none left he takes a random player, the
+              tank included, for moderate Shadow damage. Each time he heals himself and hits much harder for a while.
+              Interrupt every one.
+            heroic_text: >-
+              A short cast. He offers a freed prisoner, who dies if it finishes. With none left he takes a random
+              player, the tank included, for moderate Shadow damage. Each time he heals a quarter of his health and hits
+              much harder for good, with no limit. Interrupt every one.
+          - name: Psychic Scream
+            spell: 214015
+            tags: [magic]
+            text: >-
+              A circle shows around Sezz'ziz, and the cast cannot be interrupted. Step out. Anyone inside runs in fear
+              for two seconds, which can be dispelled.
+          - name: Call of the Sandfury
+            spell: 15537
+            text: >-
+              Sezz'ziz keeps calling more trolls, never more than four at once. They do not stop, so kill him before you
+              clear them all. He also throws Shadow Bolts at the tank. Save your interrupts for Blood Offering.
+          - name: "Nekrum: Hamstring"
+            spell: 26141
+            tags: [tank]
+            text: >-
+              Nekrum charges in at the start, then cuts his target's legs from time to time, which slows them a lot. The
+              tank holds him near Sezz'ziz.
+          - name: "Nekrum: Gutchew"
+            spell: 213963
+            heroic_only: true
+            tags: [tank, healer]
+            text: >-
+              His bite leaves Grievous Wound on his target. It feeds Blood Price until the tank is healed above 95%
+              health, so heal it at once.
+
+  - key: bly_crew
+    name: Sergeant Bly's Crew
+    creature: 7604
+    covers: [7605, 7606, 7608]
+    chest: {normal: 301360, heroic: 301361}
+    lore: >-
+      Bly "borrowed" a rod that finds water and led a band of ill-reputed treasure hunters into the desert with it. You
+      saved them from the axe, and they thanked you by fighting at your side. That lasts until you talk to him again.
+    overview: >-
+      Talk to Bly on the plaza to start. All four fight, even those lost on the pyramid: Bly the warrior, Raven the
+      rogue, Oro the warlock and Murta the priest. They fight like a group of players, so answer like one. Run together
+      on Gang Up, spread out again, and switch away from whoever Bly guards.
+    heroic_overview: >-
+      Talk to Bly on the plaza to start. With his whole crew alive he offers two fights: one to the death, or a test in
+      which each of them yields at 30% health and lives. The loot is the same. Gang Up grows with every call, each one
+      who falls or yields makes the others stronger, and Murta brings them back. Kill Murta and Oro close together, then
+      Raven, then Bly. In a fight to the death all four take part, even those lost on the pyramid.
+    roles:
+      tank: Hold Bly. Taunt him when he guards someone, and the guard ends. Run to the mark on Gang Up.
+      healer: Run to the mark on Gang Up and heal everyone who shares it. Heal anyone Raven hits.
+      damage: Kill Murta, Oro, Raven, then Bly. Interrupt Greater Heal. Raven, Oro and Murta can be crowd controlled.
+    heroic_roles:
+      healer: Dispel Seed of Corruption within a few seconds. Run to the mark on every Gang Up.
+      damage: >-
+        Kill Murta and Oro together, then Raven, then Bly. Interrupt Resurrection first, then Greater Heal.
+    sections:
+      - title: Sergeant Bly
+        abilities:
+          - name: Gang Up
+            spell: 214031
+            text: >-
+              Bly marks a random player, the tank included, and the others turn on them. A few seconds later they strike
+              together. The damage is split among everyone in the circle around the mark. All five of you make it
+              moderate. Alone it is very heavy.
+            heroic_tags: [deadly]
+            heroic_text: >-
+              Bly marks a player, and a strike follows that is split among everyone in the circle around them. It grows
+              with every call, with no limit. Alone it is extreme, and from the second call on it kills. If you stay
+              outside the circle, the next mark is on someone who did.
+          - name: Bodyguard
+            spell: 214032
+            tags: [tank]
+            text: >-
+              Every so often Bly runs to the most wounded of the others and guards them for eight seconds. While he
+              stands close, they take far less damage, and he takes a part of it. Switch to another target. A taunt on
+              Bly ends the guard.
+            heroic_text: >-
+              Every so often Bly runs to the most wounded of the others and guards them for eight seconds. They take far
+              less damage while he is close, and their shield reflects one spell back at its caster. Switch to another
+              target. A taunt on Bly ends the guard.
+      - title: Raven
+        abilities:
+          - name: Ambush
+            spell: 214036
+            tags: [weakened]
+            text: >-
+              Raven vanishes, and a small circle shows under a random player, the tank included. Step out at once.
+              Anyone still inside takes heavy damage and Weakened. She then stays on the player she went for.
+          - name: Set Up
+            spell: 214038
+            heroic_only: true
+            tags: [poison]
+            text: >-
+              Anyone hit by Ambush is stunned for two seconds and poisoned, which halves the healing they take. Bly
+              calls Gang Up on them at once, and it lands two seconds later. Run to them right away, and cure the
+              poison.
+          - name: Gouge
+            spell: 214037
+            text: >-
+              She stops a random player near her for two seconds. Any damage frees them.
+      - title: Oro Eyegouge
+        abilities:
+          - name: Rain of Fire
+            spell: 214041
+            text: >-
+              A circle shows under a random player, the tank included, and burns for several seconds. Leave it: standing
+              in it deals light damage every few seconds.
+          - name: Seed of Corruption
+            spell: 214042
+            heroic_only: true
+            tags: [magic, healer]
+            text: >-
+              He plants a seed in a random player, the tank included. Dispel it, and nothing happens. After six seconds
+              it bursts: heavy Shadow damage to them and to everyone in a wide area. If it is not dispelled, run away
+              from the group.
+          - name: Immolate and Curse of Weakness
+            spell: 11962
+            tags: [magic, curse]
+            text: >-
+              He burns his target with Immolate, which is Magic, and weakens their attacks with a Curse. Both can be
+              removed.
+          - name: Soulstone
+            spell: 214047
+            heroic_only: true
+            text: >-
+              Oro keeps a soulstone on Murta. If she falls, she stands up again ten seconds later, unless Oro is down by
+              then. Bring both low, then kill them close together.
+      - title: Murta Grimgut
+        abilities:
+          - name: Greater Heal
+            spell: 214044
+            tags: [interrupt]
+            text: >-
+              When one of them is below 50% health, Murta heals them for a quarter of their health. Interrupt it.
+            heroic_text: >-
+              When one of them is below 50% health, Murta heals them for half of their health with a short cast.
+              Interrupt it.
+          - name: Resurrection
+            spell: 214046
+            heroic_only: true
+            tags: [interrupt]
+            text: >-
+              A long cast that brings a fallen friend back at half health. Interrupt it, or kill Murta before the
+              others.
+          - name: Renew and Power Word Shield
+            spell: 11974
+            tags: [magic]
+            text: >-
+              She heals and shields her friends when they are hurt. Both are Magic and can be purged.
+          - name: Avenge
+            spell: 214048
+            heroic_only: true
+            text: >-
+              Each time one of them falls, the rest hit harder and act faster until the end of the fight, with no limit.
+              Someone who is brought back and falls again counts again, so never kill anyone twice.
+
+  - key: ukorz
+    name: Chief Ukorz Sandscalp
+    creature: 7267
+    covers: [7797]
+    lore: >-
+      The chief of the Sandfury rules the city from a walled mesa above it, with his executioner Ruuzlu at his side. He
+      carries Jang'thraze the Protector, one half of a legendary twin blade.
+    overview: >-
+      Ukorz and Ruuzlu fight together. Hurting one fills the other with Fury, and a full meter means a Bladestorm.
+      Switch between them so neither fills up, and kill them close together. Ukorz also opens the sand under you. If
+      someone sinks, stand on them to pull them out before Ruuzlu executes them.
+    heroic_overview: >-
+      Hurting one of them fills the other with Fury, so switch often. Each stops taking damage at 30% health until the
+      other gets there. Then Ruuzlu throws Ukorz his blade and falls, and Ukorz fights on alone with Sul'thraze while
+      the sand closes in from the walls. Rescue everyone who sinks, and finish him before the floor is gone.
+    roles:
+      tank: Hold both together, faced away from the group. Step out of Bladestorm like everyone else.
+      healer: Heal through Bladestorm and Execute. Step on a sunken player if nobody else is close.
+      damage: Switch targets by their Fury. Interrupt Battle Roar. Pull sunken players out, and take care with splash.
+    heroic_roles:
+      damage: >-
+        Switch targets by their Fury and interrupt Battle Roar. Pull sunken players out. When Ukorz is alone, keep apart
+        from the others.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Sinking Sands
+            spell: 214078
+            text: >-
+              Ukorz stamps, and a circle shows under a random player, the tank included. Step out. Anyone inside sinks
+              and cannot move for several seconds, but can still fight. The quicksand stays for half a minute and slows
+              you.
+            heroic_text: >-
+              Ukorz stamps, and circles show under two random players, the tank included. Step out, you have less time
+              than on Normal. Anyone inside sinks and cannot move for several seconds, but can still fight. The
+              quicksand stays for half a minute and slows you.
+          - name: Execute
+            spell: 214084
+            text: >-
+              Ruuzlu leaves the tank and walks to a sunken player to execute them. Another player must stand on them for
+              two seconds to pull them out. If nobody does, they take heavy damage, more the higher his Fury is. If
+              Ruuzlu is dead, Ukorz does it.
+            heroic_tags: [deadly]
+            heroic_text: >-
+              While both live, either of them walks to a sunken player to execute them. Later Ukorz does it himself.
+              Another player must stand on the victim for two seconds to pull them out. The hit is very heavy, and with
+              Fury almost full it kills.
+          - name: Bladestorm
+            spell: 214077
+            text: >-
+              After a short warning he spins for six seconds and walks at random players, the tank included. Everyone
+              must get away, the tank too. It deals moderate damage every second. A full spin is very heavy.
+            heroic_tags: [deadly]
+            heroic_text: >-
+              After a short warning he spins for eight seconds and walks at random players, the tank included. Everyone
+              must get away, the tank too. It deals moderate damage every second, and a full spin kills. He leaves a
+              trail of quicksand that slows you.
+          - name: Cleave
+            spell: 15496
+            tags: [tank]
+            text: >-
+              Both strike everyone in front of them. The tank faces them away from the group.
+      - title: Ukorz and Ruuzlu
+        abilities:
+          - name: Fury of the Sands
+            spell: 214070
+            text: >-
+              Damage to one of them gives the other Fury, up to 10 stacks, and each stack makes him hit harder. Damage
+              that splashes on both feeds both. At 10 stacks he uses Bladestorm and starts again. It fades while his
+              partner is left alone, so switch targets.
+          - name: Battle Roar
+            spell: 214073
+            tags: [interrupt]
+            text: >-
+              At 5 stacks of Fury he roars. If the cast finishes, his Fury is full, and Bladestorm follows at once.
+              Interrupt it.
+            heroic_text: >-
+              At 5 stacks of Fury he roars, with a short cast. If it finishes, his Fury is full, and a longer Bladestorm
+              follows at once. Interrupt it.
+          - name: Vengeance
+            spell: 214093
+            normal_only: true
+            text: >-
+              When one of them dies, the other's Fury stops fading and fills by itself, so Bladestorm keeps coming. Kill
+              them close together.
+          - name: Frenzy
+            spell: 8269
+            normal_only: true
+            tags: [tank]
+            text: >-
+              At 30% health Ukorz attacks much faster and harder, and the quicksand no longer closes. The floor fills up
+              from then on, so finish him.
+          - name: Not Yet
+            spell: 214092
+            heroic_only: true
+            text: >-
+              At 30% health each of them stops taking damage until the other gets there too. Damage to the second still
+              feeds the first with Fury, so bring them down together.
+      - title: Sul'thraze the Lasher
+        heroic_only: true
+        abilities:
+          - name: Call of Sul'thraze
+            spell: 214086
+            text: >-
+              When both are at 30% health, Ruuzlu throws his blade to Ukorz and falls, and Ukorz takes the health he had
+              left. A circle shows under every player at once, so move, or you all sink together. Then hurt him freely
+              while he joins the two blades.
+          - name: Creeping Sands
+            spell: 214091
+            text: >-
+              Dark quicksand covers the floor along the walls: light Shadow damage every second, and it slows you. Stay
+              in the middle. It closes in a little further again and again, and after two minutes no safe floor is left.
+              Finish him before that.
+          - name: Lash of Sul'thraze
+            spell: 214089
+            text: >-
+              He marks a random player, the tank included. The lash deals moderate Shadow damage and jumps to anyone
+              close, then on from there. Everyone it hits loses some of all their stats for a while. Keep apart from
+              each other.
+          - name: Frenzy
+            spell: 8269
+            tags: [tank]
+            text: >-
+              With the blade whole, Ukorz attacks much faster and harder until he dies. Fury is over. Bladestorm now
+              comes at a steady pace, and there is nothing left to interrupt.
+
+  - key: gahzrilla
+    name: Gahz'rilla
+    creature: 7273
+    covers: [7795]
+    kind: optional
+    lore: >-
+      The Sandfury worship this hydra as a god. He is so fierce that even his scales crackle with energy. Hydromancer
+      Velratha keeps his sacred pool, and she knows the secret of calling him.
+    overview: >-
+      Velratha floods the shore with puddles. At 30% health she strikes the gong and Gahz'rilla rises. When he
+      discharges, everyone standing in water is hurt and stunned. Only his frost turns water into safe ice. If Icicle
+      targets you, stand in a puddle so it freezes. Interrupt Call the Waters.
+    heroic_overview: >-
+      Velratha floods the shore, then calls Gahz'rilla. His Static Discharge hits everyone, sooner each time, and every
+      second you spend in water makes it hurt you more for the rest of the fight. Frost that freezes no water makes more
+      of it. If Icicle targets you, stand in a puddle. Interrupt Call the Waters.
+    roles:
+      tank: Keep Gahz'rilla on dry ground or ice. Carry your puddle to the edge like everyone else.
+      healer: Be ready for Static Discharge and stay dry yourself. A stunned healer cannot help.
+      damage: Interrupt Healing Wave and Call the Waters. Carry puddles away, and freeze them with Icicle.
+    heroic_roles:
+      healer: Heal the group through every Static Discharge, and dispel Conductive at once. Stay dry.
+    sections:
+      - title: Hydromancer Velratha
+        abilities:
+          - name: Spill the Pool
+            spell: 214110
+            text: >-
+              She marks a random player, the tank included. When the cast ends, a puddle forms where that player stands,
+              and it stays. Carry it to the edge of the shore, away from the fight: water is what makes Gahz'rilla
+              dangerous.
+          - name: Healing Wave
+            spell: 214123
+            tags: [interrupt]
+            text: >-
+              She heals herself for a tenth of her health. Interrupt it.
+            heroic_text: >-
+              She heals herself for a fifth of her health with a short cast. Interrupt it.
+          - name: Frostbolt
+            spell: 10180
+            tags: [magic]
+            text: >-
+              Her steady attack, mostly on the tank. It slows the target, and the slow can be dispelled. Save your
+              interrupts for Healing Wave.
+          - name: The Gong
+            spell: 214129
+            text: >-
+              At 30% health she runs to the gong and strikes it. Gahz'rilla rises and comes ashore while she fights on.
+              Finish her before he arrives, or she keeps adding puddles.
+      - title: Gahz'rilla
+        abilities:
+          - name: Static Discharge
+            spell: 214114
+            tags: [healer]
+            text: >-
+              His scales charge up for half a minute, then he casts for three seconds. Get out of the puddles and the
+              pool. Anyone in water when it lands takes heavy Nature damage and is stunned for two seconds. Dry ground
+              and ice are safe. Then every puddle grows.
+            heroic_tags: [healer, deadly]
+            heroic_text: >-
+              It hits everyone for heavy Nature damage, wherever they stand, and comes sooner and sooner. Each stack of
+              Charged makes it worse for you: around 15 stacks it kills. Anyone in water is also stunned and gets
+              Conductive. Then every puddle grows a lot.
+          - name: Charged
+            spell: 214126
+            heroic_only: true
+            text: >-
+              Every second you stand in water adds a stack, with no limit, and stacks stay for the whole fight. Each one
+              makes Static Discharge hurt you more. Ice is safe, and so is the water while Icicle is being cast on you.
+          - name: Conductive
+            spell: 214127
+            heroic_only: true
+            tags: [magic, healer, deadly]
+            text: >-
+              Anyone in water when Static Discharge lands carries it for ten seconds. Every two seconds
+              each carrier deals moderate Nature damage to players close by, and to everyone in the same
+              puddle, themselves included. Several in one puddle kill each other. Dispel it. If you have
+              it, get out of the water and away from the others.
+          - name: Call the Waters
+            spell: 214117
+            tags: [interrupt]
+            text: >-
+              He puts new puddles under two random players. Interrupt it.
+            heroic_text: >-
+              A short cast that puts new puddles under three random players and makes every other puddle grow. Interrupt
+              it.
+          - name: Icicle
+            spell: 214119
+            text: >-
+              He aims at a random player, the tank included, for moderate Frost damage and a slow. It cannot be
+              interrupted. If it is on you, step into a puddle: the whole puddle freezes. Ice is safe and does not grow,
+              but it thaws after a while.
+            heroic_text: >-
+              He aims at a random player, the tank included, for moderate Frost damage and a slow. If it is on you, step
+              into a puddle: the whole puddle freezes, and ice is safe until it thaws half a minute later. If it freezes
+              nothing, it leaves a new puddle under you.
+          - name: Freeze Solid
+            spell: 214120
+            tags: [magic]
+            text: >-
+              He stuns a random player for two seconds, the tank included, for light Frost damage. It freezes every
+              puddle near them, so stand between puddles. The stun can be dispelled.
+            heroic_text: >-
+              He stuns a random player for two seconds, the tank included, for light Frost damage. It freezes every
+              puddle near them, so stand between puddles. If it freezes nothing, it leaves a new one. The stun can be
+              dispelled.
+          - name: Gahz'rilla Slam
+            spell: 214122
+            tags: [healer]
+            text: >-
+              From time to time he slams the ground and hits everyone near him. Stay well back if you can fight from
+              range.
+          - name: Acid Spit
+            spell: 214125
+            tags: [tank]
+            text: >-
+              If his target is out of his reach, he spits acid that hits harder than his bite, and armor does not help.
+              The tank stays close to him.

@@ -8,6 +8,7 @@
 instance: ragefire_chasm
 name: Ragefire Chasm
 map: 389
+lfg_ids: [4, 318]
 band: Early
 levels: "15-16"
 heroic_level: 60

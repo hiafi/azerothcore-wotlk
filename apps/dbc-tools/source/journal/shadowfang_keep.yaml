@@ -1,0 +1,696 @@
+# Dungeon Journal: Shadowfang Keep (stage J4, wave 1). Player-facing text for the journal window; write_journal.py
+# turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the built scripts in
+# modules/mod-dungeon-bosses/src/ShadowfangKeep/ (2026-12-28: the boss .cpp files, their *Logic.h, SoulDrain.h,
+# MeatHook.*, HuntLogic.h, ShadowfangKeepRework.h and the instance script) and the spells in
+# source/npcs/shadowfang_keep/: the code wins over docs/dungeons/shadowfang-keep-rework.md. Hard mode is left out.
+# Writing rules: the write_journal.py docstring. Magnitudes (share of max health of the reference row,
+# write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: shadowfang_keep
+name: Shadowfang Keep
+map: 33
+lfg_ids: [8, 302]
+band: Early
+levels: "18-21"
+heroic_level: 60
+story: >-
+  Baron Silverlaine's keep stands above Pyrewood Village in Silverpine Forest. The archmage Arugal called the worgen
+  into the world, and they overran the keep and slaughtered the baron's household. Some of the dead still walk its
+  halls. Arugal rules from the highest tower and calls the worgen his children. Two prisoners are locked in the cells
+  below, Sorcerer Ashcrombe and Deathstalker Adamant. Kill their jailer and free one of them: they open the courtyard
+  door, and they will meet you again at Arugal's lair.
+
+bosses:
+  - key: rethilgore
+    name: Rethilgore
+    creature: 3914
+    lore: >-
+      The Cell Keeper, the worgen who guards Arugal's prisoners. He feeds on the souls of those he locks away.
+    overview: >-
+      Rethilgore throws players into his cells and drains their souls through the bars. Break the door down from both
+      sides, or open it at once with a key he dropped. Catch the soul fragments in the corridor before they reach him.
+      When he dies, every cell opens. Talk to a prisoner to have the courtyard door opened.
+    roles:
+      tank: Hold him in the corridor near the cells. You are never locked up and cannot take keys or fragments.
+      healer: Heal the prisoner through the drain. If you are locked up, keep healing and hit the door.
+      damage: Switch to the cell door at once. Pick up keys and soul fragments.
+    heroic_roles:
+      damage: Switch to the cell door at once. Pick up keys and soul fragments, but never touch a tainted one.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Lock-Up
+            spell: 205911
+            text: >-
+              After a short cast bar he leaps on a random player, never the tank, throws them into one of the three
+              cells and shuts the door. The throw does no damage, and you can still act inside. He locks up nobody else
+              until that player is out.
+          - name: Cell Door
+            spell: 205911
+            text: >-
+              The locked door can be attacked from both sides. The prisoner hits it from inside while the others hit it
+              from outside. When it breaks, the drain stops.
+          - name: Soul Drain
+            spell: 205913
+            tags: [healer]
+            text: >-
+              He drains the prisoner from wherever he stands: light Shadow damage every couple of seconds until they
+              are free. It cannot be interrupted or dispelled. Only opening the door ends it.
+          - name: Soul Fragment
+            spell: 205915
+            text: >-
+              Each pulse of the drain tears a fragment out into the corridor, where it hovers for a few seconds. Walk
+              over it to heal the prisoner a little. A fragment nobody takes flies to Rethilgore and heals him.
+            heroic_text: >-
+              Each pulse of the drain tears a fragment out into the corridor. Walk over it to heal the prisoner a
+              little, or it flies to Rethilgore and heals him. Look at the color first: one in each Lock-Up is tainted.
+          - name: Tainted Fragment
+            spell: 205919
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              One fragment of each Lock-Up comes out green. Touching it deals moderate Shadow damage and Weakened. It
+              stays in the corridor for a while and never heals him, so walk around it.
+          - name: Cell Key
+            spell: 205918
+            text: >-
+              He drops a key at 66% health and another at 33% health. It lies there until someone picks it up, one to a
+              player. Walk up to the locked cell with a key, and the door opens at once. If you are locked up while
+              carrying one, your own door opens. You can save it for a later Lock-Up.
+
+  - key: razorclaw
+    name: Razorclaw the Butcher
+    creature: 3886
+    lore: >-
+      The worgen who took over the keep's kitchen. He is slow, he hits hard, and he hangs his meat on hooks.
+    overview: >-
+      Razorclaw hooks distant players and drags them in front of him, and every third hit on the tank sets up a huge
+      chop. Step out of the hook's line. If you are dragged in, leave the space in front of him before the chop.
+    heroic_overview: >-
+      Razorclaw throws two hooks at once, the hooked bleed, and every chop leaves the floor covered in blood. Step out
+      of both lines, leave the space in front of him before the chop, and keep the fight on clean floor.
+    roles:
+      tank: Face him away from the group. Use a defensive when you reach 3 stacks and his cast bar runs.
+      healer: Step out of the hook's line. Have the tank topped up at 3 stacks.
+      damage: Never stand in front of him. Melee are never hooked. Ranged step sideways out of the line.
+    heroic_roles:
+      tank: Face him away from the group, use a defensive for each chop, then move him off the blood.
+      healer: Step out of both lines. Heal the bleed on anyone hooked, and top up the tank at 3 stacks.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Meat Hook
+            spell: 205930
+            tags: [weakened]
+            text: >-
+              A line shows from him to a random distant player, never the tank. Step out of it, whoever it points at. A
+              moment later everyone in the line takes heavy damage and Weakened and is dragged in front of him. Anyone
+              right next to him is safe.
+            heroic_text: >-
+              Two lines show, to two different players if two are far enough away. Step out of both. A moment later
+              everyone in a line takes heavy damage and Weakened and is dragged in front of him. Standing in both hits
+              you once.
+          - name: Hung to Bleed
+            spell: 205933
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              The hook also leaves you bleeding: moderate damage in all over several seconds. It cannot be dispelled.
+          - name: Tenderized
+            spell: 205934
+            tags: [tank]
+            text: >-
+              Each of his melee hits on the tank adds a stack, and each stack makes his melee hurt the tank a little
+              more. At 3 stacks he casts Butcher's Cut, which clears them.
+          - name: Butcher's Cut
+            spell: 205935
+            tags: [tank, weakened]
+            text: >-
+              At 3 stacks he raises his cleaver, and a cast bar runs that cannot be interrupted. Then he chops in a
+              cone in front of him. The tank takes the force of more than two swings
+              at once and should use a defensive. Anyone else in front
+              takes heavy damage and Weakened.
+          - name: Offal Slick
+            spell: 205938
+            heroic_only: true
+            text: >-
+              Each Butcher's Cut covers the floor where it landed in blood for half a minute. Standing in it deals
+              light damage every second and slows you. The tank moves him to clean floor after every chop.
+
+  - key: silverlaine
+    name: Baron Silverlaine
+    creature: 3887
+    lore: >-
+      The lord of the keep. The worgen slaughtered his household, and his ghost relives that night over and over, with
+      the beasts that did it still in the hall.
+    overview: >-
+      Silverlaine calls back the worgen who killed his people. An echo of Rethilgore, Razorclaw or Odo appears and uses
+      one move from its own fight. Kill each echo quickly to end its move. In between, interrupt Accursed Veil, or it
+      spreads from player to player.
+    heroic_overview: >-
+      Silverlaine calls back the worgen who killed his people: an echo of Rethilgore, Razorclaw or Odo, over and over.
+      They never fade, so kill each one before the next arrives. Any echo not alive at 10% health comes back at once.
+      Interrupt Accursed Veil, or it spreads from player to player.
+    roles:
+      tank: Hold Silverlaine and keep away from a cursed player.
+      healer: The drained player and the cursed player need the most. Remove the curse if you can.
+      damage: Interrupt Accursed Veil. Switch to every echo as soon as it appears.
+    sections:
+      - title: Silverlaine
+        abilities:
+          - name: Accursed Veil
+            spell: 205945
+            tags: [interrupt, curse]
+            text: >-
+              A short cast that curses a random player, never the tank. Interrupt it. The curse deals moderate Shadow
+              damage in all over several seconds and halves the healing they take. It keeps jumping to anyone close to
+              them, the tank too. If you are cursed, stay away from everyone until it ends or is removed.
+          - name: Echoes of the Massacre
+            spell: 205949
+            text: >-
+              Every so often a ghostly worgen bursts into the hall: Rethilgore, then Razorclaw, then Odo, then around
+              again. Each has little health and fades on its own after several seconds. Killing it ends its move at
+              once.
+            heroic_text: >-
+              Every so often a ghostly worgen bursts into the hall: Rethilgore, then Razorclaw, then Odo, then around
+              again. They stay until you kill them, and several can be up at once. Kill each one before the next comes.
+          - name: The Night Ends
+            spell: 205949
+            heroic_only: true
+            text: >-
+              Once, at 10% health, every echo that is not alive appears at the same time, so you face all three. Save
+              your cooldowns, then kill the echoes or burn him down.
+      - title: The Echoes
+        abilities:
+          - name: "Echo of Rethilgore: Soul Drain"
+            spell: 205913
+            tags: [healer]
+            text: >-
+              It drains a random player, never the tank: light Shadow damage every couple of seconds, heavy in all if it
+              runs its course. It cannot be interrupted. Kill the echo. Each pulse leaves a soul fragment near them that
+              another player, not the tank, can walk over to heal them. A missed one heals Silverlaine.
+          - name: "Echo of Razorclaw: Meat Hook"
+            spell: 205930
+            tags: [weakened]
+            text: >-
+              A line shows from the echo to a distant player, never the tank. Step out of it, or take heavy damage and
+              Weakened and be dragged to the echo. It throws up to three hooks, a few seconds apart.
+            heroic_text: >-
+              A line shows from the echo to a distant player, never the tank. Step out of it, or take heavy damage and
+              Weakened and be dragged to the echo. It throws another every few seconds until you kill it.
+          - name: "Echo of Odo: The Hunt"
+            spell: 205947
+            text: >-
+              It howls and hunts a random player, never the tank, slower than you run. Keep walking away from it. If it
+              catches you, it stuns you for a moment, and you bleed for moderate damage in all.
+
+  - key: springvale
+    name: Commander Springvale
+    creature: 4278
+    lore: >-
+      The commander of the keep's guard, a paladin. He died at his post and has not left it.
+    overview: >-
+      Springvale marks players with a falling hammer, consecrates the floor and heals himself. If you are marked, get
+      away from everyone. Once, at 30% health, he takes an oath that blocks almost all damage while three dead
+      guardsmen rise. Kill all three to break it, then hit him while he is exposed.
+    heroic_overview: >-
+      Springvale marks players with a falling hammer, consecrates the floor and heals himself. If you are marked, get
+      away from everyone and off holy ground. Once, at 30% health, he takes an oath, raises three guardsmen and starts
+      Wrath of God. Kill all three before it ends, or everyone dies.
+    roles:
+      tank: Drag him out of every Consecration. Pick up the guardsmen when they rise.
+      healer: Get clear of everyone when you are marked. Heal anyone the hammer catches.
+      damage: Interrupt Holy Light. Kill the guardsmen at 30% health, then use your cooldowns on him.
+    heroic_roles:
+      healer: >-
+        Every Holy Light that finishes hurts the whole group. When you are marked, get clear of everyone and off the
+        glowing floor.
+      damage: >-
+        Interrupt every Holy Light. At 30% health kill the guardsmen in order: Light, Hammer, Altar. Then use your
+        cooldowns on him.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Hammer of Judgement
+            spell: 205965
+            tags: [weakened]
+            text: >-
+              A circle marks a random player, never the tank, and follows them until the hammer falls. The marked
+              player always takes light Holy damage. Anyone else in the circle takes moderate damage and Weakened and
+              is stunned for a moment. If you are marked, move away from everyone.
+          - name: Ricochet
+            spell: 205968
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              If a hammer lands on a marked player who is standing on consecrated ground, it bounces once to the
+              nearest other player, the tank included. A new circle shows for a moment, then it lands the same way.
+              Carry your hammer off the glowing floor.
+          - name: Consecration
+            spell: 205970
+            text: >-
+              He consecrates a circle of floor under himself. It deals light Holy damage every second for several
+              seconds. The tank drags him out, and everyone stays off it.
+            heroic_text: >-
+              He consecrates a circle of floor under himself. It deals light Holy damage every second, and it is still
+              there when he casts the next one. The tank keeps dragging him to clean floor.
+          - name: Holy Light
+            spell: 205973
+            tags: [interrupt]
+            text: Below 60% health he casts this every so often and heals himself a little. Interrupt it.
+            heroic_text: >-
+              Below 60% health he casts this every so often and heals himself a little. If it finishes, it also
+              triggers Searing Light. Interrupt it.
+          - name: Searing Light
+            spell: 205974
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              Every Holy Light that finishes, his or a guardsman's, deals moderate Holy damage to every player.
+      - title: "The Oath: 30% Health"
+        abilities:
+          - name: Unbreakable Oath
+            spell: 205975
+            text: >-
+              Once, at 30% health, he raises his shield. He takes almost no damage and stops attacking, but his hammers
+              still fall. Three Risen Guardsmen get up and fight. Kill all three to shatter the shield. After about
+              half a minute it drops on its own, and you lose the bonus damage.
+            heroic_text: >-
+              Once, at 30% health, he raises his shield, takes almost no damage and begins Wrath of God. Three Risen
+              Guardsmen get up, each with one of his powers. Only killing all three shatters the shield.
+          - name: Oathbroken
+            spell: 205977
+            text: >-
+              When the third guardsman dies, the shield shatters, and he takes more damage for a few seconds. Save your
+              cooldowns for it.
+          - name: Wrath of God
+            spell: 205978
+            heroic_only: true
+            tags: [deadly]
+            text: >-
+              A cast of about half a minute that cannot be interrupted. If it finishes, every player dies. Killing the
+              third guardsman ends it.
+          - name: Guardsman of the Light
+            spell: 205973
+            heroic_only: true
+            tags: [interrupt]
+            text: >-
+              It casts Holy Light on whichever of Springvale and the guardsmen is hurt the most, and each one that
+              finishes sets off Searing Light. Interrupt it and kill this guardsman first.
+          - name: Guardsman of the Hammer
+            spell: 205965
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              It throws Hammer of Judgement at random players, more often than Springvale does. Move away from everyone
+              and off consecrated ground, or it bounces. Kill it second.
+          - name: Guardsman of the Altar
+            spell: 205970
+            heroic_only: true
+            text: >-
+              It consecrates the floor under itself as it rises, and again every so often. The patches outlast it.
+              Fight on clean floor and kill it last.
+
+  - key: odo
+    name: Odo the Blindwatcher
+    creature: 4279
+    lore: >-
+      A blind worgen who keeps watch on the walkway. He hunts by sound and can hear a heartbeat across the room. The
+      keep's three alarm bells are the only thing louder.
+    overview: >-
+      Odo listens for a heartbeat, leaves the tank and hunts one player. If it is you, keep walking away from him.
+      Someone else rings an alarm bell, and he leaps to the noise instead. Step away from the bell before he lands,
+      then hit him while he is deafened.
+    heroic_overview: >-
+      Odo hunts one player almost as fast as you can run. Each of the three bells works only once in the whole fight,
+      so after three saves the hunted player has to outrun him. Every player he catches makes him stronger until the
+      fight ends.
+    roles:
+      tank: Pick him up again after each hunt. You can click a bell, but standing under one does nothing for you.
+      healer: He can hunt you. Walk away and heal as you go. Anyone he mauls needs you at once.
+      damage: Ring a bell whenever he hunts someone else, then step clear. Burst him while he is deafened.
+    heroic_roles:
+      healer: He can hunt you. Run in a wide path with no sharp turns. Anyone he mauls needs you at once.
+      damage: Ring a bell when he hunts someone else, then step clear. Burst him while he is deafened.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: The Hunt
+            spell: 205990
+            text: >-
+              He howls and names a random player, never the tank. Then he stalks them for several seconds, slower than
+              you run. If he hunts you, keep moving away from him until it ends or a bell rings.
+            heroic_text: >-
+              He howls and names a random player, never the tank. Then he stalks them for several seconds, barely
+              slower than you run. Start moving at the howl and run straight, because every turn lets him close in.
+          - name: Maul
+            spell: 205993
+            tags: [healer]
+            text: >-
+              If he catches the hunted player, he pins them for a few seconds. They are stunned and bleed for heavy
+              damage in all. That ends the hunt.
+          - name: Blood Frenzy
+            spell: 205998
+            heroic_only: true
+            text: >-
+              Each Maul gives him a stack. Each stack makes him deal more damage for the rest of the fight, with no
+              cap.
+          - name: Alarm Bells
+            spell: 205996
+            text: >-
+              Three bells hang around his walkway. During a hunt, any player he is not hunting can click one, or anyone
+              but the tank can stand under it for a moment. He breaks off and leaps to it. A rung bell is cracked for a
+              while, then works again.
+            heroic_text: >-
+              Three bells hang around his walkway. During a hunt, any player he is not hunting can click one, or anyone
+              but the tank can stand under it for a moment. He breaks off and leaps to it. A rung bell stays cracked
+              for the rest of the fight.
+          - name: Bell Landing
+            spell: 205995
+            tags: [weakened]
+            text: >-
+              A circle shows around the rung bell, and he crashes down on it a moment later. Everyone inside takes
+              heavy damage and Weakened. If you rang it, step out right away.
+          - name: Deafened
+            spell: 205997
+            text: The bell shatters his hearing. He takes more damage for a few seconds after he lands.
+          - name: Howling Rage
+            spell: 7481
+            tags: [tank]
+            text: >-
+              Once each at 70%, 50% and 30% health, he howls himself into a rage and his attacks hit harder. An
+              interrupt does not stop it.
+
+  - key: deathsworn_captain
+    name: Deathsworn Captain
+    creature: 3872
+    kind: rare
+    lore: >-
+      An officer of the keep's guard, sworn to serve past his own death. He still walks his rounds along the north hall
+      and the walkway outside Odo's door.
+    overview: >-
+      The Captain is not here in every visit. He charges at distant players along a marked line and sweeps his blade in
+      front of him. Step out of the line, and let only the tank stand in front of him.
+    heroic_overview: >-
+      The Captain is not here in every visit. He charges twice in a row, along two marked lines, and sweeps his blade
+      in front of him. After the first charge, look for the second line at once. Below 30% health he attacks faster.
+    roles:
+      tank: Face him away from the group, and pick him up when he runs back from a charge.
+      healer: Step out of the charge line. Heal the tank through the sweep.
+      damage: Stay behind him, and step out of the charge line whoever it points at.
+    heroic_roles:
+      tank: Face him away from the group. Save a defensive for below 30% health.
+      healer: Step out of both charge lines. Save mana and cooldowns for the tank below 30% health.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Deathsworn Charge
+            spell: 206010
+            tags: [weakened]
+            text: >-
+              A line shows from him to a random player, never the tank, usually one far away. A moment later he charges
+              along it. Everyone in the line takes heavy damage and Weakened. Anyone right next to him when he starts
+              is safe.
+          - name: Chain Charge
+            spell: 206011
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              When a charge lands, a second line shows from there to another player, with less warning. He charges
+              again for the same heavy damage and Weakened. Do not relax after the first one.
+          - name: Sweeping Cleave
+            spell: 206013
+            tags: [tank, weakened]
+            text: >-
+              A cast bar runs that cannot be interrupted. Then he sweeps in a cone in front of him. The tank takes the
+              force of two swings at once. Anyone else in front takes heavy damage and Weakened.
+          - name: Last Stand
+            spell: 206016
+            heroic_only: true
+            tags: [tank, healer]
+            text: Below 30% health he attacks faster for the rest of the fight. Use defensives and finish him.
+
+  - key: fenrus
+    name: Fenrus the Devourer
+    creature: 4274
+    lore: >-
+      Arugal's great black wolf. He guards the Sorcerer's Gate, and his master watches the fight from above.
+    overview: >-
+      Fenrus bites hard, and Arugal helps him from above. Lightning strikes the edge of the room, and a voidwalker
+      steps out each time. Voidwalkers pulse damage on the whole group until they die, so switch to each one. The
+      Sorcerer's Gate opens when Fenrus dies.
+    heroic_overview: >-
+      The first half is as on Normal, but voidwalker pulses grow stronger with each one that lands. When Fenrus falls,
+      Arugal raises him as a shadow. Then he leaps at whoever stands farthest away. Send one player out for each leap,
+      and take turns, so nobody is hit with old scars. Killing him again opens the Sorcerer's Gate.
+    roles:
+      tank: >-
+        Fenrus hits very hard. Hold him in the middle of the room and use defensives. Pick up the voidwalkers.
+      healer: Keep the tank up. The group damage grows with every voidwalker left alive. Cure the poison.
+      damage: Switch to each voidwalker at once and interrupt its pulse.
+    heroic_roles:
+      tank: Use defensives early. After he rises, keep moving out of the lightning, and never be the farthest from him.
+      healer: >-
+        Cure the poison and heal through the pulses. After he rises, stay close to him unless it is your turn to take a
+        leap.
+      damage: >-
+        Kill every voidwalker before he rises. Then stay close to him, and go far out alone when it is your turn to
+        take a leap.
+    sections:
+      - title: Throughout
+        heroic_title: Fenrus
+        abilities:
+          - name: Arugal's Lightning
+            spell: 206020
+            tags: [weakened]
+            text: >-
+              Every so often a small circle marks a spot at the edge of the room. A moment later lightning strikes it
+              for moderate damage and Weakened, and a voidwalker steps out. Stay away from the circle and get ready to
+              switch.
+          - name: Void Pulse
+            spell: 206022
+            tags: [interrupt]
+            text: >-
+              Every few seconds each voidwalker casts a pulse that deals light Shadow damage to every player. Interrupt
+              or stun it, and kill it fast. More keep coming, and they add up.
+            heroic_text: >-
+              Every few seconds each voidwalker casts a pulse that deals light Shadow damage to every player. Each
+              pulse that lands makes that voidwalker's next one stronger. Interrupt or stun it, and kill it fast.
+          - name: Toxic Saliva
+            spell: 7125
+            tags: [interrupt, poison]
+            text: >-
+              A short cast on someone close to him, the tank included. The poison deals Nature damage and drains mana
+              every few seconds for a couple of minutes. Interrupt it or cure it.
+      - title: Shadow Fenrus
+        heroic_only: true
+        abilities:
+          - name: Shadow Fenrus
+            spell: 206023
+            tags: [tank]
+            text: >-
+              The first time he dies, he lies still for a moment, then rises at 40% health. His bites now deal Shadow
+              damage. No new voidwalkers come, but any still alive keep pulsing.
+          - name: Shadow Leap
+            spell: 206025
+            tags: [weakened]
+            text: >-
+              He crouches, then leaps at the player farthest from him. Everyone in the circle where he lands takes
+              moderate Shadow damage and a Shadow Scar. Anyone but his target also gets Weakened. One player goes far
+              out alone, and the rest stay close to him.
+          - name: Shadow Scar
+            spell: 206026
+            tags: [deadly]
+            text: >-
+              Each scar makes every later Shadow Leap hurt you far more for the rest of the fight. With one scar a leap
+              is very heavy damage. With two it kills you. Always send the player with the fewest scars.
+          - name: Shadow Lightning
+            spell: 206027
+            text: >-
+              Every few seconds a small circle shows under a random player, the tank included, and lightning strikes
+              almost at once for moderate damage. Step out as soon as you see it, but do not wander far from him.
+
+  - key: nandos
+    name: Wolf Master Nandos
+    creature: 3927
+    lore: >-
+      Arugal's kennel master, a worgen who guards the door to his master's lair with a pack of four wolves.
+    overview: >-
+      Pulling any of them brings Nandos and all four wolves. He takes less damage while they live, so kill the wolves
+      first: Wolfguard, Slavering, Bleak, then Lupine. When he marks a player, everyone stands with them to share the
+      wolves' lunge. When he dies, the way to Arugal opens.
+    heroic_overview: >-
+      Pulling any of them brings Nandos and all four wolves. He takes less damage while they live, but he takes over
+      the ability of each wolf that dies, stronger than before. Kill Wolfguard, Slavering, Bleak, then Lupine. Share
+      the lunge on the marked player while any wolf lives.
+    roles:
+      tank: Gather all five. Face the Slavering Worg away from the group.
+      healer: Top everyone up before the pack lunges. Dispel Wavering Will.
+      damage: Interrupt Guardian Howl. Kill the wolves in order, and stand on the marked player.
+    heroic_roles:
+      tank: Face the Slavering Worg away, then Nandos once it is dead. His cone reaches much farther.
+      healer: Dispel Wavering Will often. Once Nandos has it, it stacks and hurts the tank.
+      damage: >-
+        Interrupt every Guardian Howl, the wolf's and then his. Kill the wolves in order, and stand on the marked
+        player.
+    sections:
+      - title: Nandos
+        abilities:
+          - name: Pack Bond
+            spell: 206044
+            text: >-
+              Red beams tie the wolves to him. With all four alive he takes much less damage. Each wolf you kill
+              weakens the bond.
+          - name: Mark the Prey
+            spell: 206046
+            text: >-
+              He whistles, and a circle shows around a random player, never the tank. A few seconds later every living
+              wolf lunges, and everyone in the circle splits the damage. Alone, with four wolves, it is very heavy.
+              Shared by five, it is moderate. Stand together. It stops when no wolf is left.
+      - title: The Pack
+        abilities:
+          - name: "Wolfguard Worg: Guardian Howl"
+            spell: 206042
+            tags: [interrupt]
+            text: A cast that heals Nandos and every living wolf a little. Interrupt it, and kill this wolf first.
+            heroic_text: >-
+              A cast that heals Nandos and every living wolf a little and makes them all deal more damage for several
+              seconds. Interrupt it, and kill this wolf first.
+          - name: "Slavering Worg: Acid Slaver"
+            spell: 206040
+            tags: [weakened]
+            text: >-
+              A cast bar runs, then it spits acid in a cone in front of it. Its target is not hurt. Anyone else in
+              front takes heavy Nature damage and Weakened. The tank turns it away, and everyone else stays out of its
+              front.
+          - name: "Bleak Worg: Wavering Will"
+            spell: 7127
+            tags: [magic]
+            text: It slows its target's attacks, casting and movement for a minute. Dispel it.
+          - name: "Lupine Horror: Delusions"
+            spell: 7132
+            text: It summons ghost wolves now and then. They vanish as soon as they are hit.
+      - title: The Alpha's Inheritance
+        heroic_only: true
+        abilities:
+          - name: "From the Wolfguard: Guardian Howl"
+            spell: 206043
+            tags: [interrupt]
+            text: >-
+              Nandos howls himself, healing the pack a little and making them all deal more damage for several seconds.
+              Interrupt it.
+          - name: "From the Slavering: Acid Slaver"
+            spell: 206040
+            tags: [weakened]
+            text: >-
+              The same acid cone, now from Nandos and much longer. The tank is not hurt. Anyone else in front takes
+              heavy Nature damage and Weakened.
+          - name: "From the Bleak: Wavering Will"
+            spell: 206048
+            tags: [magic, tank, healer]
+            text: >-
+              He slows the tank and adds a stack that deals light Shadow damage every couple of seconds, up to 5
+              stacks. One dispel clears all of it.
+          - name: "From the Lupine: Lupine Terror"
+            spell: 206049
+            tags: [magic]
+            text: >-
+              He summons ghost wolves far more often. When one vanishes, a circle marks the spot. Step out of it, or
+              you run in fear for a moment.
+
+  - key: arugal
+    name: Archmage Arugal
+    creature: 4275
+    lore: >-
+      The archmage of Dalaran who called the worgen into the world. He went mad and took them for his children. Now his
+      curse makes new ones.
+    overview: >-
+      Arugal's curse builds on everyone for the whole fight, and at one hundred stacks you turn into a worgen and fight
+      for him. Avoid Thundershock and interrupt Void Bolt to slow it. The prisoner you freed comes to help and places
+      wards: stand in them to lose stacks. He teleports around his room, so follow him.
+    heroic_overview: >-
+      Arugal's curse makes you stronger as it builds, but at one hundred stacks you turn into a worgen and fight for
+      him. Thundershock never stops coming. At 30% health the moon rises, and the curse climbs very fast. Clear your
+      stacks in the wards just before that, then burn him down before you all turn.
+    roles:
+      tank: Step out of Thundershock like everyone else. Go to the ward when your curse is high.
+      healer: Follow him when he teleports, watch your own curse, and stand in the wards with the group.
+      damage: Interrupt Void Bolt. Leave Thundershock, use the wards, and kill any player who turns.
+    heroic_roles:
+      healer: >-
+        A few stacks make your heals stronger, but clear them while he is above 30% health. Once the moon rises, he
+        stops attacking.
+      damage: >-
+        Interrupt Void Bolt. Kill turned players before the moon rises. After it rises, ignore them and burn Arugal.
+    sections:
+      - title: The Worgen's Curse
+        abilities:
+          - name: Worgen's Curse
+            spell: 206060
+            text: >-
+              Every player gains a stack every few seconds. Thundershock adds 15 stacks, Arugal's Curse 10 stacks and a
+              Void Bolt 3 stacks. You glow at 50 stacks and change color at 80 stacks. No dispel removes it. Only the
+              wards do.
+          - name: Turned
+            spell: 206069
+            text: >-
+              At one hundred stacks you become a worgen and attack your own group until they kill you or Arugal dies.
+              If every living player has turned, you all die and the fight is lost.
+          - name: Ashcrombe's Ward
+            spell: 206073
+            text: >-
+              The prisoner who opened the courtyard door places a circle near him every so often: a rune from
+              Ashcrombe, smoke from Adamant. Once someone has stood in it for a few seconds, everyone inside loses 10
+              stacks and it fades. Go in together, the tank too.
+            heroic_text: >-
+              The prisoner who opened the courtyard door places a circle near him every so often. Once someone has stood
+              in it for a few seconds, everyone inside loses 10 stacks and it fades. Go in together, the tank too.
+              Before the fight he offers to stay behind. If you accept, no circles appear, and you cannot change your
+              mind until the dungeon resets.
+          - name: Feral Power
+            spell: 206062
+            heroic_only: true
+            text: >-
+              Every full 10 stacks of the curse raise your damage and healing a little, up to 90 stacks. Holding some
+              is worth it. Holding too many turns you.
+      - title: Arugal
+        abilities:
+          - name: Thundershock
+            spell: 206064
+            text: >-
+              A circle shows around him while he casts, and it cannot be interrupted. Everyone, the tank too, steps
+              out, or takes heavy Nature damage, 15 stacks of the curse and a short stun.
+            heroic_text: >-
+              A circle shows around him while he casts, and it cannot be interrupted. He does it every few seconds.
+              Everyone, the tank too, steps out, or takes heavy Nature damage, 15 stacks of the curse and a short stun.
+          - name: Void Bolt
+            spell: 206066
+            tags: [interrupt]
+            text: >-
+              He casts this at his target again and again between his other spells. It deals moderate Shadow damage and
+              adds 3 stacks of the curse. Interrupt it.
+            heroic_text: >-
+              He casts one at his target between Thundershocks. It hits harder than on Normal, for moderate Shadow
+              damage, and adds 3 stacks of the curse. Interrupt it.
+          - name: Arugal's Curse
+            spell: 206067
+            text: >-
+              Every so often he adds 10 stacks to a random player, never the tank. You cannot avoid it. Use the next
+              ward if it leaves you high.
+          - name: Shadow Port
+            spell: 206068
+            text: >-
+              Every so often he flickers, then appears at another of his three spots, sometimes across the gap. Follow
+              him by the stairs or jump the gap. The wards appear near where he stands.
+      - title: "Moonrise: 30% Health"
+        heroic_only: true
+        abilities:
+          - name: Moonrise
+            spell: 206077
+            text: >-
+              At 30% health he calls down the moon. He stops attacking and casting for the rest of the fight, but
+              everyone gains 2 stacks of the curse every second. Use every cooldown and burn him down.
+          - name: The Last Wards
+            spell: 206073
+            text: >-
+              As he starts the cast, one last full ward appears beside the group. Everyone stands in it. The wards
+              after that are small, with room for one or two. Leave them to the players with the most stacks.

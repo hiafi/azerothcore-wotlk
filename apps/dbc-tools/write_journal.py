@@ -12,6 +12,11 @@ Source schema (one file per instance; every key below is checked by `validate`):
     held_reason: ...               # required with status: held (why, and what unholds it)
     name: The Deadmines
     map: 36                        # Map.dbc id (the window opens on the instance you stand in)
+    lfg_ids: [6, 301]              # the Dungeon Finder entries this page covers, normal and heroic (the tests
+                                   # check coverage and `levels` with them)
+    floors: [1]                    # pages that share a map need this or `subzones`: the page's floors of the client's
+                                   # dungeon map (patch-W DungeonMap.dbc FloorIndex), see "Shared maps"
+    subzones: [The Rookery]        # the other way: the page's room names, where the parts share floors
     band: Early                    # one of BANDS
     levels: "17-20"                # the level range shown on the instance page (text, "N-M")
     heroic_level: 60               # optional: the instance has a Heroic at this level
@@ -26,6 +31,8 @@ Source schema (one file per instance; every key below is checked by `validate`):
         name: Rhahk'Zor
         creature: 644              # the model on the page (creature_template entry)
         covers: [643]              # optional: other boss-script entries this page describes (Sneed in his Shredder)
+        chest: {normal: 301380, heroic: 301381}   # optional: the boss's loot is in a chest ("Loot"): its
+                                   # gameobject_loot_template Entry on each difficulty (heroic goes with heroic_level)
         kind: rare                 # optional: rare | optional
         lore: >-
         overview: >-
@@ -46,6 +53,14 @@ Source schema (one file per instance; every key below is checked by `validate`):
                 normal_only: true            # optional: Normal only (Heroic replaces it; Bazzalan's Fan of Knives)
                 text: ...
                 heroic_text: ...             # optional: replaces text on Heroic
+
+Shared maps (user 2026-12-28): one page per dungeon, however many Finder sections it has (Wailing Caverns lists four
+entries); only the stock split dungeons get a page per part (the Scarlet Monastery wings, Dire Maul, Blackrock Spire,
+Stratholme). Those pages share `map`, name their map's file in `world_source`, carry the client's instance name in
+`zone_names`, and each lists its `floors`: the dungeon maps patch-W ships (build_patch_w.py) give the parts their own
+floors, which the window reads (GetCurrentMapDungeonLevel). Blackrock Spire's halves share floors 4-7, but its rooms
+have names (WMOAreaTable.dbc), so its pages list `subzones` (GetSubZoneText) instead. All pages of a map use the same
+key. No floor, subzone, Finder entry or boss may be on two pages.
 
 Writing rules (PLAN section 3, J1 handoff, the user's rulings on the J1 report 2026-12-27): player voice, no damage or
 healing numbers, health thresholds and stack counts stay as numbers (`number_problems` is the lint). No `|` in any
@@ -72,7 +87,8 @@ Output (the Lua contract J2 reads; every string escaped, the file is determinist
     ENCOUNTER_JOURNAL_TAGS = { "interrupt", ... }      -- TAGS in display order; labels are J2's
     ENCOUNTER_JOURNAL_TAG_TEXT = { interrupt = "...", ... }  -- TAG_TEXT: every tag's tooltip, one line or two
     ENCOUNTER_JOURNAL = {                               -- instances by band, then the first level, then the name
-      { key, name, map, band, levels, heroicLevel?, zoneNames? = { ... }, story,
+      { key, name, map, band, levels, heroicLevel?, zoneNames? = { ... }, lfgIds? = { ... }, floors? = { ... },
+        subzones? = { ... }, story,
         bosses = {                                      -- kill order
           { key, name, creature, covers?, kind?, lore, overview, heroicOverview?,
             roles = { tank, healer, damage }, heroicRoles? = { tank?, healer?, damage? },
@@ -90,10 +106,11 @@ Output (the Lua contract J2 reads; every string escaped, the file is determinist
           },
         } },
     }
-    list = { picks? = N (drops N distinct items, only when above 1), chance? = true (explicit-chance rows),
+    list = { picks? = N (drops N distinct items, only when above 1), per? = N (one item for every N players in the
+             raid, at least one), chance? = true (explicit-chance rows),
              items = { { id, name, quality, ilvl, slot, type, icon, equip, class, subclass, prof?, classes?,
                          token? = true, chance? = percent }, ... } }   -- items sorted by type, then slot
-    ENCOUNTER_JOURNAL_BY_MAP = { [map] = index into ENCOUNTER_JOURNAL }
+    ENCOUNTER_JOURNAL_BY_MAP = { [map] = index into ENCOUNTER_JOURNAL }   -- the first page of a shared map
 
 `icon` is always set: the texture path resolved here (the YAML `icon`, else the spell's SpellIconID through
 SpellIcon.dbc), so the client needs no Spell.dbc lookup. A Normal page hides `heroicOnly` rows and sections; a Heroic
@@ -113,9 +130,9 @@ own gear only: its `boss_loot()` lists (set tokens count as gear) and the equipp
 declared). A group is filed by its `LootMode` (`LOOT_MODES`, exact values, not bits): 1 is the boss's list, 2 is
 hard mode (shown on the Heroic tab as its own group; the ability pages still never mention hard mode); 4 and 8
 (Blackrock Spire's flex second roll of a list already shown, its flex hard mode re-roll, and the Ring of Law's title
-holder token) and 0x8000 (the kit-read raid and world boss links no kill rolls, left for J5) are left out; any other
-value is an error, so a new loot system cannot slip in unlabeled. `LootView` resolves them through the same view
-generate.py builds, offline (about 30 s, the item_template replay and the item expansion; no loot SQL is read):
+holder token) are left out; 0x8000 is a raid or world boss list the kill code draws (below); any other value is an
+error, so a new loot system cannot slip in unlabeled. `LootView` resolves them through the same view generate.py builds,
+offline (about 35 s: the item_template replay, the item expansion and the chests' rows):
 
 - the DSL registry of `source/items` (`load_items_dir`), `item_variants.expand()` for every item's tier entries,
   names, item levels and qualities, and `loot_tables.build()` for the rows of each (lootid, group), the `picks` pool
@@ -131,6 +148,25 @@ generate.py builds, offline (about 30 s, the item_template replay and the item e
 - the icons: the item's `displayid` -> `ItemDisplayInfo.dbc` (`var/extractors/dbc/`, the stock client file; no
   custom display rows exist) InventoryIcon -> `Interface\\Icons\\<name>`, so the client needs no item cache to draw
   a row. Slot and type labels are written ready-made; `equip` / `class` / `subclass` stay for the filter.
+
+Raid and world boss lists (Molten Core, Zul'Gurub, Azuregos, Lord Kazzak): the engine never rolls the 0x8000 row, it
+only links the pool. The boss's OnKill draws from the pool (mod-dungeon-bosses Kit/DungeonKitLoot.cpp AddLoot,
+AddDistinctLoot): max(1, players / 5) different items, of the Normal pool or the Heroic one by the raid's difficulty.
+The hard mode pools (declared at the `heroic_hm` tier: Ragnaros, Hakkar's ladder chest) give max(1, players / 10).
+These lists carry `per` (`KIT_PER`, `KIT_HARD_MODE_PER`) instead of `picks`: one item for every that many players.
+Bonus chests that draw other bosses' lists again (Molten Core's brand chest) are not shown.
+
+Chests (`chest`): a boss whose gear drops from a chest names the chest's loot id (`gameobject_loot_template` Entry: a
+chest template's Data1) for each difficulty. The rows are hand SQL, so they are replayed from the base table and every
+update file in apply order (`replay_loot_rows`, only the Entries asked for); a reference row reads the DSL's pool, else
+the replayed `reference_loot_template`. The creature rules hold: gear and tokens only, LootMode 1 the list and 2 the
+hard mode list. Quest rows and reference rows with a chance (world drop and recipe pools) are left out. Two special
+cases, and an id that is not found, or a chest with no gear, is an error:
+
+- the same id on both difficulties is one chest whose script sets LootMode 2 on Heroic (the Chest of The Seven): rows
+  and pool rows with bit 1 are Normal, with bit 2 Heroic, and it has no hard mode list;
+- a chest the instance code fills from a raid pool names the pools instead, `chest: {normal: 1702018, heroic: 1702028}`
+  (Majordomo's Cache of the Firelord, loot 16719): each must be linked from a chest by a 0x8000 row.
 
 Lists keep their group order; items in a list are sorted by type, then slot (user rule): Cloth, Leather, Mail, Plate,
 other armor, cloaks, jewelry (neck, finger, trinket), weapons (by weapon type), shields, off-hand frills, relics,
@@ -174,6 +210,7 @@ TAGS = ("interrupt", "magic", "poison", "curse", "disease", "tank", "healer", "w
 KINDS = ("rare", "optional")
 ROLES = ("tank", "healer", "damage")
 STATUSES = ("held",)
+ICON_RE = r"Interface\\Icons\\[A-Za-z0-9_\-]+"
 
 # Every tag's tooltip in the window (ruling 4: Weakened is explained here once, not in each overview). Player voice;
 # the number lint applies (the stack cap is allowed).
@@ -312,10 +349,20 @@ def _check_tags(where: str, tags, problems: list[str]) -> None:
         problems.append(f"{where}: duplicate tag")
 
 
+def _check_chest(where: str, chest, has_heroic: bool, problems: list[str]) -> None:
+    if chest is None:
+        return
+    if not _check_keys(f"{where}: chest", chest, ("normal", "heroic") if has_heroic else ("normal",), (), problems):
+        return
+    if not all(is_int(loot_id) and loot_id > 0 for loot_id in chest.values()):
+        problems.append(f"{where}: chest loot ids must be positive integers")
+
+
 INSTANCE_REQUIRED = ("instance", "name", "map", "band", "levels", "story", "bosses")
-INSTANCE_OPTIONAL = ("heroic_level", "world_source", "zone_names", "status", "held_reason")
+INSTANCE_OPTIONAL = ("heroic_level", "world_source", "zone_names", "lfg_ids", "floors", "subzones", "status",
+                     "held_reason")
 BOSS_REQUIRED = ("key", "name", "creature", "lore", "overview", "roles", "sections")
-BOSS_OPTIONAL = ("covers", "kind", "heroic_overview", "heroic_roles")
+BOSS_OPTIONAL = ("covers", "kind", "chest", "heroic_overview", "heroic_roles")
 SECTION_REQUIRED = ("title", "abilities")
 SECTION_OPTIONAL = ("heroic_title", "heroic_only")
 ABILITY_REQUIRED = ("name", "text")
@@ -325,7 +372,7 @@ ABILITY_OPTIONAL = ("spell", "icon", "tags", "heroic_tags", "heroic_only", "norm
 def validate(instances: list[dict]) -> list[str]:
     """Every schema, tag, difficulty, length and number problem of `instances` (an empty list = shippable)."""
     problems: list[str] = []
-    keys, maps = set(), set()
+    keys = set()
     for inst in instances:
         where = inst.get("_file", "?")
         if not _check_keys(where, inst, INSTANCE_REQUIRED, INSTANCE_OPTIONAL, problems):
@@ -338,9 +385,6 @@ def validate(instances: list[dict]) -> list[str]:
         keys.add(key)
         if not is_int(inst.get("map")):
             problems.append(f"{where}: map must be an integer")
-        elif inst["map"] in maps:
-            problems.append(f"{where}: duplicate map {inst['map']}")
-        maps.add(inst.get("map"))
         if inst.get("band") not in BANDS:
             problems.append(f"{where}: band {inst.get('band')!r} is not one of {BANDS}")
         if not re.fullmatch(r"\d{1,2}(-\d{1,2})?", str(inst.get("levels", ""))):
@@ -357,6 +401,16 @@ def validate(instances: list[dict]) -> list[str]:
         if world_source is not None and not (
                 isinstance(world_source, str) and re.fullmatch(r"[a-z0-9_]+", world_source)):
             problems.append(f"{where}: world_source must name a source/world/dungeons/<stem>.py stem")
+        for id_list in ("lfg_ids", "floors"):
+            ids = inst.get(id_list)
+            if ids is not None and not (isinstance(ids, list) and ids and all(is_int(i) and i > 0 for i in ids)
+                                        and len(set(ids)) == len(ids)):
+                problems.append(f"{where}: {id_list} must be a non-empty list of different positive integers")
+        subzones = inst.get("subzones")
+        if subzones is not None and not (isinstance(subzones, list) and subzones
+                                         and all(isinstance(s, str) and s.strip() for s in subzones)
+                                         and len(set(subzones)) == len(subzones)):
+            problems.append(f"{where}: subzones must be a non-empty list of different names")
         _check_text(f"{where}: name", inst.get("name"), "instance_name", problems, numbers=False)
         zone_names = inst.get("zone_names")
         if zone_names is not None:
@@ -391,6 +445,7 @@ def validate(instances: list[dict]) -> list[str]:
                 entries.add(entry)
             if boss.get("kind") is not None and boss["kind"] not in KINDS:
                 problems.append(f"{bwhere}: kind {boss['kind']!r} is not one of {KINDS}")
+            _check_chest(bwhere, boss.get("chest"), heroic_level is not None, problems)
             _check_text(f"{bwhere}: name", boss.get("name"), "boss_name", problems, numbers=False)
             _check_text(f"{bwhere}: lore", boss.get("lore"), "lore", problems)
             _check_text(f"{bwhere}: overview", boss.get("overview"), "overview", problems)
@@ -405,6 +460,48 @@ def validate(instances: list[dict]) -> list[str]:
                     for role, line in roles.items():
                         _check_text(f"{bwhere}: {block}.{role}", line, "role", problems)
             _validate_sections(bwhere, boss.get("sections"), problems, has_heroic=heroic_level is not None)
+    if not problems:   # the page-against-page rules need well-formed pages
+        problems += _shared_map_problems(instances)
+    return problems
+
+
+def _shared_map_problems(instances: list[dict]) -> list[str]:
+    """Pages that share a map each list their floors or each their subzones (and only those pages do); no floor,
+    subzone or boss of a map, and no Finder entry, is on two pages."""
+    problems: list[str] = []
+    by_map: dict[int, list[dict]] = {}
+    lfg_owner: dict[int, str] = {}
+    for inst in instances:
+        by_map.setdefault(inst["map"], []).append(inst)
+        for lfg_id in inst.get("lfg_ids") or []:
+            if lfg_id in lfg_owner:
+                problems.append(f"lfg id {lfg_id} is on two pages: {lfg_owner[lfg_id]} and {inst['instance']}")
+            lfg_owner[lfg_id] = inst["instance"]
+    for map_id, pages in sorted(by_map.items()):
+        if len(pages) == 1:
+            for key in ("floors", "subzones"):
+                if pages[0].get(key):
+                    problems.append(f"{pages[0]['instance']}: {key} on a page that shares its map with no other")
+            continue
+        key = "subzones" if any(page.get("subzones") for page in pages) else "floors"
+        if key == "subzones" and any(page.get("floors") for page in pages):
+            problems.append(f"map {map_id}: some pages have floors, some subzones")
+        place_owner: dict[int | str, str] = {}
+        entry_owner: dict[int, str] = {}
+        for page in pages:
+            if not page.get(key):
+                problems.append(f"{page['instance']}: shares map {map_id}, so it needs {key}")
+            for place in page.get(key) or []:
+                if place in place_owner:
+                    problems.append(f"map {map_id} {key[:-1]} {place} is on two pages: {place_owner[place]} and "
+                                    f"{page['instance']}")
+                place_owner[place] = page["instance"]
+            for boss in page["bosses"]:
+                for entry in [boss["creature"], *(boss.get("covers") or [])]:
+                    if entry in entry_owner:
+                        problems.append(f"map {map_id} creature {entry} is on two pages: {entry_owner[entry]} and "
+                                        f"{page['instance']}")
+                    entry_owner[entry] = page["instance"]
     return problems
 
 
@@ -452,6 +549,9 @@ def _validate_sections(bwhere: str, sections, problems: list[str], has_heroic: b
                 problems.append(f"{awhere}: spell must be an integer")
             if ability.get("spell") is None and not ability.get("icon"):
                 problems.append(f"{awhere}: needs a spell or an icon")
+            icon = ability.get("icon")
+            if icon is not None and not (isinstance(icon, str) and re.fullmatch(ICON_RE, icon)):
+                problems.append(f"{awhere}: icon must read Interface\\Icons\\<name> (a bare name draws nothing)")
             if not heroic_only:
                 normal_rows += 1
             if not ability.get("normal_only"):
@@ -614,6 +714,7 @@ def resolve_icons(instances: list[dict], index: SpellIndex) -> tuple[dict[tuple,
     """(instance, boss, section index, ability index) -> texture path, and the rows whose spell or icon is missing."""
     icons: dict[tuple, str] = {}
     problems: list[str] = []
+    known = {path.lower() for path in index.icons.values()}
     for inst in instances:
         for boss in inst["bosses"]:
             for si, section in enumerate(boss["sections"]):
@@ -622,6 +723,8 @@ def resolve_icons(instances: list[dict], index: SpellIndex) -> tuple[dict[tuple,
                     spell_id = ability.get("spell")
                     if spell_id is not None and spell_id not in index.spells:
                         problems.append(f"{where}: spell {spell_id} is in neither dbc-tools source nor Spell.dbc")
+                    if ability.get("icon") and ability["icon"].lower() not in known:
+                        problems.append(f"{where}: {ability['icon']} is no SpellIcon.dbc texture")
                     icon = ability.get("icon") or (index.icon_for(spell_id) if spell_id is not None else None)
                     if not icon:
                         problems.append(f"{where}: spell {spell_id} has no icon")
@@ -635,7 +738,8 @@ def resolve_icons(instances: list[dict], index: SpellIndex) -> tuple[dict[tuple,
 # A boss page's Loot tab: the boss's own gear lists (`boss_loot()`, tokens included) and its explicit-chance gear rows
 # (`loot_chance()`, equippable items and tokens only), per difficulty, resolved through the same view generate.py
 # builds: the DSL registry of source/items (`load_items_dir`), `item_variants.expand()` for every item's tiers and
-# entries, and `loot_tables.build()` for the rows. Nothing parses loot SQL. See the module docstring, "Loot".
+# entries, and `loot_tables.build()` for the rows. Only a boss's chest (`chest`) reads loot SQL. See the module
+# docstring, "Loot".
 
 # Item.dbc / item_template InventoryType -> slot label (the client's own words).
 SLOT_LABELS = {
@@ -679,8 +783,14 @@ SKIPPED_LOOT_MODES = {
     0x4: "a second roll the boss script adds: Blackrock Spire's flex list (a copy of a list already shown) and the "
          "Ring of Law title holder's token (Blackrock Depths, decided with its pages)",
     0x8: "Blackrock Spire's flex hard mode re-roll (a copy of the hard mode list)",
-    0x8000: "a kit-read link no kill sets (Molten Core, Zul'Gurub, the world bosses: the code draws from the pool; J5)",
 }
+# A row at this LootMode never rolls: it links the pool the kill code draws from (Molten Core, Zul'Gurub, the world
+# bosses). One item for every this many players, at least one: max(1, held / 5) of a list, max(1, held / 10) of a hard
+# mode list (Ragnaros; Hakkar's ladder at its first hard mode rung, 3 aspects).
+KIT_LINK_MODE = 0x8000
+KIT_PER = 5
+KIT_HARD_MODE_PER = 10
+HARD_MODE_TIER = "heroic_hm"   # the item tier of every hard mode list
 
 
 @dataclass(frozen=True)
@@ -781,6 +891,7 @@ class LootList:
     items: list[LootItem]
     picks: int = 1
     chances: dict[int, float] | None = None  # entry -> percent, for an explicit-chance group
+    per: int = 0  # a raid list: one item for every this many players (0: `picks` items)
 
 
 @dataclass
@@ -814,6 +925,40 @@ def _item_display_icons(path: Path | None) -> dict[int, str]:
     return out
 
 
+def is_gear(item: LootItem) -> bool:
+    return item.token or item.inventory_type not in NOT_GEAR_SLOTS
+
+
+def replay_loot_rows(table: str, entries: set[int], references: set[int] = frozenset()) -> tuple[list[dict], list[str]]:
+    """The rows of `table` whose Entry is in `entries` (or whose Reference is in `references`) as the server has them:
+    the base table, then every update and module file in apply order. Also the statements on those ids the replay could
+    not apply. The other rows are dropped file by file, and only the table's own statements are read, for speed."""
+    from lib import loot_tables, sql_dump, sqlcorpus, trainer_state  # noqa: PLC0415
+
+    if not entries and not references:
+        return [], []
+    base = trainer_state.BASE_SQL_DIR / f"{table}.sql"
+    defaults = sql_dump.parse_create_table_defaults(base, table)
+    int_columns = sql_dump.parse_create_table_int_columns(base, table)
+    ids_re = re.compile(rf"\b(?:{'|'.join(str(i) for i in sorted(entries | references))})\b")
+    rows: dict[tuple, dict] = {}
+    problems: list[str] = []
+    for path in [base, *trainer_state._migration_files_mentioning(table, loose=True)]:
+        text = sqlcorpus.read_text(path)
+        if path != base:
+            text = ";\n".join(s for s in text.split(";\n") if table in s or "SET @" in s) + ";\n"
+        skipped: list[str] = []
+        sql_dump.apply_composite_key_statements(
+            rows, loot_tables.COLUMNS, loot_tables.KEY_COLUMNS, table, text, skipped.append, defaults=defaults,
+            source=path.name, int_columns=int_columns,
+        )
+        problems += [f"{path.name}: a {table} statement the replay cannot apply: {' '.join(s.split())[:100]}"
+                     for s in skipped if ids_re.search(s)]
+        rows = {key: row for key, row in rows.items()
+                if int(row["Entry"]) in entries or int(row.get("Reference") or 0) in references}
+    return [{c: row.get(c, defaults.get(c)) for c in loot_tables.COLUMNS} for row in rows.values()], problems
+
+
 @dataclass
 class LootView:
     """The loot side of the journal: the resolved loot plan and everything needed to turn a row into a LootItem."""
@@ -825,6 +970,10 @@ class LootView:
     declarations: list = field(default_factory=list)  # every lib/dsl/loot.py LootDecl of source/items
     heroic_lootids: dict[int, int] = field(default_factory=dict)  # journal creature -> its heroic body's lootid
     normal_lootids: dict[int, int] = field(default_factory=dict)  # journal creature -> its normal lootid
+    hard_mode_pools: set[int] = field(default_factory=set)  # the declared pools at the hard mode tier
+    chests: dict[int, list[dict]] = field(default_factory=dict)  # chest loot id -> its gameobject_loot_template rows
+    chest_pools: dict[int, list[dict]] = field(default_factory=dict)  # hand SQL pool of a chest -> its rows
+    kit_chest_pools: set[int] = field(default_factory=set)  # the pools a chest's KIT_LINK_MODE row links
 
     @classmethod
     def load(cls, instances: list[dict], registries: list) -> LootView:
@@ -860,6 +1009,8 @@ class LootView:
         view.plan = plan
         view.problems += view.heroic_lootid_problems()
         view.declarations = [entry["_decl"] for entry in merged["loot_declarations"]]
+        view.hard_mode_pools = {d.reference for d in view.declarations if d.reference and d.tier == HARD_MODE_TIER}
+        view.load_chests(instances)
         icons = _item_display_icons(_var("var", "extractors", "dbc", "ItemDisplayInfo.dbc"))
         if not icons:
             view.problems.append("no var/extractors/dbc/ItemDisplayInfo.dbc (here or in the shared checkout): the loot "
@@ -867,6 +1018,25 @@ class LootView:
             return view
         view._index_items(expansion, tokens, live_items, icons)
         return view
+
+    def load_chests(self, instances: list[dict]) -> None:
+        """The rows of every `chest` id, and of the hand SQL pools they roll (the DSL's pools are in the plan)."""
+        ids = {loot_id for inst in instances for boss in inst.get("bosses") or []
+               for loot_id in (boss.get("chest") or {}).values()}
+        rows, problems = replay_loot_rows("gameobject_loot_template", ids, ids)
+        self.kit_chest_pools = {int(r["Reference"]) for r in rows if int(r["LootMode"]) == KIT_LINK_MODE}
+        self.chests = {}
+        for row in rows:
+            if int(row["Entry"]) in ids:
+                self.chests.setdefault(int(row["Entry"]), []).append(row)
+        pools = {int(row["Reference"]) for found in self.chests.values() for row in found
+                 if int(row["Reference"] or 0) and not float(row["Chance"] or 0)
+                 and int(row["LootMode"]) != KIT_LINK_MODE} - set(self.plan.references)
+        rows, more = replay_loot_rows("reference_loot_template", pools)
+        self.chest_pools = {}
+        for row in rows:
+            self.chest_pools.setdefault(int(row["Entry"]), []).append(row)
+        self.problems += [f"chests: {p}" for p in problems + more]
 
     def _resolve_lootids(self, instances: list[dict], registries: list) -> None:
         """Normal: the lootid a source/npcs declaration gives the creature, else its entry (every stock boss's
@@ -988,25 +1158,28 @@ class LootView:
                 mode = int(row["LootMode"])
                 if mode in SKIPPED_LOOT_MODES:
                     continue
-                if mode not in LOOT_MODES:
-                    problems.append(f"lootid {lootid} group {group}: LootMode {mode:#x} is not one the journal knows "
-                                    f"(LOOT_MODES, SKIPPED_LOOT_MODES)")
-                    continue
-                hard_mode = LOOT_MODES[mode]
                 ref = int(row["Reference"] or 0)
+                kit = mode == KIT_LINK_MODE and ref
+                if mode not in LOOT_MODES and not kit:
+                    problems.append(f"lootid {lootid} group {group}: LootMode {mode:#x} is not one the journal knows "
+                                    f"(LOOT_MODES, SKIPPED_LOOT_MODES, KIT_LINK_MODE)")
+                    continue
+                hard_mode = ref in self.hard_mode_pools if kit else LOOT_MODES[mode]
                 members = plan.references.get(ref, []) if ref else [row]
                 if ref and not members:
                     problems.append(f"lootid {lootid} group {group}: reference {ref} has no rows")
                     continue
                 target = by_mode.setdefault(hard_mode, LootList(items=[], chances={} if chance_group else None))
-                if ref and not chance_group:
+                if kit:
+                    target.per = KIT_HARD_MODE_PER if hard_mode else KIT_PER
+                elif ref and not chance_group:
                     target.picks = int(row["MaxCount"])
                 for member in members:
                     item = self.item(int(member["Item"]))
                     if item is None:
                         problems.append(f"lootid {lootid} group {group}: item {member['Item']} resolves to nothing")
                         continue
-                    if chance_group and not (item.token or item.inventory_type not in NOT_GEAR_SLOTS):
+                    if (chance_group or kit) and not is_gear(item):
                         continue  # a key, a mount, a novelty, a bag or a quest item: not gear
                     if not item.icon:
                         problems.append(f"lootid {lootid} group {group}: item {item.entry} ({item.name}) has no icon")
@@ -1019,26 +1192,92 @@ class LootView:
                     (hard if hard_mode else default).append(found)
         return default, hard, problems
 
+    def chest_lists(self, loot_id: int, bit: int | None = None) -> tuple[list[LootList], list[LootList], list[str]]:
+        """`lists` for a chest (docstring, "Chests"). `bit`: the LootMode bit of the difficulty, for one chest that
+        serves both; None for a chest of its own, where the LootMode tells the hard mode list."""
+        problems: list[str] = []
+        where = f"chest {loot_id}"
+        if loot_id in self.kit_chest_pools:   # the instance code draws the raid's items from the pool
+            pool = [self.item(int(row["Item"])) for row in self.plan.references.get(loot_id, [])]
+            found = LootList(sorted((i for i in pool if i and is_gear(i)), key=lambda i: i.sort_key), per=KIT_PER)
+            if None in pool or not found.items:
+                problems.append(f"{where}: the pool has no gear or an item that resolves to nothing")
+            return [found] if found.items else [], [], problems
+        if loot_id not in self.chests:
+            return [], [], [f"{where}: no gameobject_loot_template rows, and no chest links it as a raid pool"]
+        lists: dict[tuple[bool, int, bool], LootList] = {}   # (hard mode, group, explicit chances)
+        for row in sorted(self.chests[loot_id], key=lambda r: (int(r["GroupId"]), int(r["Item"]))):
+            mode, group, chance = int(row["LootMode"]), int(row["GroupId"]), float(row["Chance"] or 0)
+            ref = int(row["Reference"] or 0)
+            if mode in SKIPPED_LOOT_MODES or mode == KIT_LINK_MODE:
+                continue
+            if int(row["QuestRequired"] or 0) or (ref and chance):   # a quest item, a world drop or recipe pool
+                continue
+            if mode not in ((1, 2, 3) if bit else LOOT_MODES):
+                problems.append(f"{where} group {group}: LootMode {mode:#x} is not one the journal knows")
+                continue
+            if bit and not mode & bit:
+                continue
+            members = (self.plan.references.get(ref) or self.chest_pools.get(ref, [])) if ref else [row]
+            if not members:
+                problems.append(f"{where} group {group}: reference {ref} has no rows")
+            key = (bit is None and LOOT_MODES[mode], group, chance > 0)
+            target = lists.setdefault(key, LootList(items=[], chances={} if chance else None))
+            if ref:
+                target.picks = int(row["MaxCount"])
+            for member in members:
+                if bit and not int(member["LootMode"]) & bit:
+                    continue
+                item = self.item(int(member["Item"]))
+                if item is None or (ref and int(member["Reference"] or 0)):
+                    problems.append(f"{where} group {group}: item {member['Item']} resolves to nothing")
+                    continue
+                if not is_gear(item):
+                    continue
+                if not item.icon:
+                    problems.append(f"{where} group {group}: item {item.entry} ({item.name}) has no icon")
+                target.items.append(item)
+                if chance:
+                    target.chances[item.entry] = chance
+        default: list[LootList] = []
+        hard: list[LootList] = []
+        for (hard_mode, _group, _chance), found in sorted(lists.items()):
+            if found.items:
+                found.items.sort(key=lambda i: i.sort_key)
+                (hard if hard_mode else default).append(found)
+        if not default:
+            problems.append(f"{where}: no gear")
+        return default, hard, problems
+
     def boss_loot(self, inst: dict, boss: dict) -> tuple[BossLoot, list[str]]:
-        """The page's loot: the lists of its creature and every `covers` entry, per difficulty."""
+        """The page's loot, per difficulty: the lists of its creature and every `covers` entry, then its chest's."""
         out = BossLoot()
         problems: list[str] = []
         where = f"{inst.get('instance')}: {boss.get('key')}"
         seen: set[tuple[str, int]] = set()
+
+        def add(difficulty: str, lootid: int, resolved: tuple) -> None:
+            default, hard, found = resolved
+            problems.extend(f"{where}: {p}" for p in found)
+            getattr(out, difficulty).extend(default)
+            if hard and difficulty == "normal":
+                problems.append(f"{where}: lootid {lootid} has a hard mode group on Normal (the journal shows "
+                                "hard mode loot on the Heroic tab only)")
+            elif hard:
+                out.hardMode.extend(hard)
+
         for entry in [boss.get("creature"), *(boss.get("covers") or [])]:
             for difficulty, lootid in (("normal", self.normal_lootids.get(entry)),
                                        ("heroic", self.heroic_lootids.get(entry))):
                 if lootid is None or (difficulty, lootid) in seen:
                     continue
                 seen.add((difficulty, lootid))
-                default, hard, found = self.lists(lootid)
-                problems += [f"{where}: {p}" for p in found]
-                getattr(out, difficulty).extend(default)
-                if hard and difficulty == "normal":
-                    problems.append(f"{where}: lootid {lootid} has a hard mode group on Normal (the journal shows "
-                                    "hard mode loot on the Heroic tab only)")
-                elif hard:
-                    out.hardMode.extend(hard)
+                add(difficulty, lootid, self.lists(lootid))
+        chest = boss.get("chest") or {}
+        shared = chest.get("normal") == chest.get("heroic")
+        for difficulty, bit in (("normal", 1), ("heroic", 2)):
+            if difficulty in chest:
+                add(difficulty, chest[difficulty], self.chest_lists(chest[difficulty], bit if shared else None))
         return out, problems
 
 
@@ -1106,16 +1345,19 @@ def instance_order(instances: list[dict]) -> list[dict]:
 
 HEADER = (
     "-- Generated by apps/dbc-tools/write_journal.py from apps/dbc-tools/source/journal/*.yaml. Do not edit.\n"
-    "-- ENCOUNTER_JOURNAL = { { key, name, map, band, levels, heroicLevel, zoneNames, story, bosses = { { key, name,\n"
-    "-- creature, covers, kind, lore, overview, heroicOverview, roles = { tank, healer, damage }, heroicRoles,\n"
-    "-- sections = { { title, heroicTitle, heroicOnly, abilities = { { name, spell, icon, tags, heroicTags,\n"
-    "-- heroicOnly, normalOnly, text, heroicText } } } } } } } }, instances by band then level, bosses in kill order.\n"
+    "-- ENCOUNTER_JOURNAL = { { key, name, map, band, levels, heroicLevel, zoneNames, lfgIds, floors,\n"
+    "-- subzones, story, bosses = { { key, name, creature, covers, kind, lore, overview, heroicOverview,\n"
+    "-- roles = { tank, healer, damage }, heroicRoles, sections = { { title, heroicTitle, heroicOnly,\n"
+    "-- abilities = { { name, spell, icon, tags, heroicTags, heroicOnly, normalOnly, text,\n"
+    "-- heroicText } } } } } } } }, instances by band then level, bosses in kill order.\n"
     "-- A Normal page hides heroicOnly rows and sections; a Heroic page hides normalOnly rows and uses\n"
     "-- heroicOverview, heroicText, heroicTags, heroicTitle and heroicRoles where set. icon is the resolved texture\n"
     "-- path; tags are in ENCOUNTER_JOURNAL_TAGS order. zoneNames are other names the current-instance jump matches.\n"
-    "-- A boss's loot = { normal, heroic, hardMode } holds lists of { picks, chance, items = { { id, name, quality,\n"
-    "-- ilvl, slot, type, icon, equip, class, subclass, prof, classes, token, chance } } }, items by type then slot;\n"
-    "-- hardMode shows on the Heroic tab. ENCOUNTER_JOURNAL_TAG_TEXT[tag] is each tag's tooltip\n"
+    "-- lfgIds are the page's Dungeon Finder entries. Pages that share a map have floors (the client's dungeon map\n"
+    "-- levels) or subzones (its room names).\n"
+    "-- A boss's loot = { normal, heroic, hardMode } holds lists of { picks, per, chance, items = { { id, name,\n"
+    "-- quality, ilvl, slot, type, icon, equip, class, subclass, prof, classes, token, chance } } }, items by\n"
+    "-- type then slot; hardMode shows on the Heroic tab. ENCOUNTER_JOURNAL_TAG_TEXT[tag] is each tag's tooltip\n"
     "-- (.agents/plans/dungeon-journal/dungeon-journal.PLAN.md, section 3).\n"
 )
 
@@ -1137,6 +1379,9 @@ def render_lua(instances: list[dict], icons: dict[tuple, str], loot: dict | None
         lines.append(head)
         if inst.get("zone_names"):
             lines.append(f"    zoneNames = {_lua_list(inst['zone_names'])},")
+        for key, lua_key in (("lfg_ids", "lfgIds"), ("floors", "floors"), ("subzones", "subzones")):
+            if inst.get(key):
+                lines.append(f"    {lua_key} = {_lua_list(inst[key])},")
         lines.append(f"    story = {lua_string(inst['story'])},")
         lines.append("    bosses = {")
         for boss in inst["bosses"]:
@@ -1144,7 +1389,10 @@ def render_lua(instances: list[dict], icons: dict[tuple, str], loot: dict | None
         lines += ["    },", "  },"]
     lines.append("}")
     lines.append("ENCOUNTER_JOURNAL_BY_MAP = {")
-    lines += [f"  [{inst['map']}] = {n}," for n, inst in enumerate(ordered, 1)]
+    first_page: dict[int, int] = {}
+    for n, inst in enumerate(ordered, 1):
+        first_page.setdefault(inst["map"], n)
+    lines += [f"  [{map_id}] = {n}," for map_id, n in first_page.items()]
     lines.append("}")
     return "\n".join(lines) + "\n"
 
@@ -1185,6 +1433,8 @@ def _loot_lines(loot: BossLoot) -> list[str]:
             head = "            {"
             if found.picks > 1:
                 head += f" picks = {found.picks},"
+            if found.per:
+                head += f" per = {found.per},"
             if found.chances is not None:
                 head += " chance = true,"
             lines += [head + " items = {"]

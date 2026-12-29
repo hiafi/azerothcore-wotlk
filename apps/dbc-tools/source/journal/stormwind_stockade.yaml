@@ -1,0 +1,562 @@
+# Dungeon Journal: Stormwind Stockade (stage J4, wave 1). Player-facing text for the journal window; write_journal.py
+# turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the built scripts in
+# modules/mod-dungeon-bosses/src/Stockade/ (2026-12-28: the boss .cpp files, their *Logic.h, the HostageTrick*.cpp
+# files, StockadeRework.h and instance_the_stockade_rework.cpp) and the spells in source/npcs/stormwind_stockade/: the
+# code wins over docs/dungeons/stormwind-stockade-rework.md. Hard mode (bazil_hard_mode.cpp, BazilHardModeLogic.h) is
+# left out. Writing rules: the write_journal.py docstring. Magnitudes (share of max health of the reference row,
+# write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: stormwind_stockade
+name: Stormwind Stockade
+map: 34
+lfg_ids: [12, 328]
+band: Early
+levels: "22-25"
+heroic_level: 60
+zone_names: [The Stockade]
+story: >-
+  The prisoners have taken the Stockade. Bazil Thredd, a lieutenant of Edwin VanCleef, has declared the prison his,
+  and every cell block has its own monster: a headsman, a grave robber, a Dark Iron bomber, an ogre. They hold the
+  guards hostage. A guard still alive when his captor dies is rescued. If you wipe, the guards you lost are back for
+  the next try. Rescued guards wait at Bazil's door and hold back part of his riot, so save as many as you can. Bazil
+  shows himself only once Hamhock is dead.
+
+bosses:
+  - key: targorr
+    name: Targorr the Dread
+    creature: 1696
+    lore: >-
+      Once the supreme Executioner of the Blackrock orcs in Redridge, where he tortured Lakeshire's captured defenders
+      on a whim. Stormwind sentenced him to die, and a noble put the execution on hold. The riot is his reprieve.
+    overview: >-
+      Three guards kneel in chains at the back of the room, and Targorr leaves the tank to execute them one by one.
+      Follow him, break his shield, then interrupt the Execution. In between, step off the lane of his Chop. At 30%
+      health he goes into a frenzy, and every guard still alive breaks free and fights for you.
+    heroic_overview: >-
+      The Executions never end. A saved guard goes back in the row, the shield grows every time, and Chops fall while
+      you break it. When no chained guard is left, he drags a player to the block instead. Follow him, dodge, break
+      the shield, then interrupt. At 30% health he goes into a frenzy, and every guard still alive breaks free.
+    roles:
+      tank: >-
+        Hold him near the back wall, so his run to a guard is short. Step off the lane when the Chop is aimed at you.
+      healer: Heal the tank and anyone the Chop catches. Each guard lost makes him hit harder.
+      damage: Follow him to the guard, break the shield fast, and save your interrupt for when it is down.
+    heroic_roles:
+      healer: >-
+        Every broken shield hurts the whole group, with Chops falling around it. Be ready to heal through both.
+      damage: >-
+        Follow him to the block, step off the Chops while you break the shield, and save your interrupt for when it is
+        down.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Executioner's Chop
+            spell: 216580
+            tags: [weakened]
+            text: >-
+              He turns to a random player, the tank included, and raises both axes. A long lane shows from him through
+              where that player stands. Everyone steps off it before the cast ends, or takes heavy damage and
+              Weakened.
+            heroic_text: >-
+              He turns to a random player, the tank included, and raises both axes. A long lane shows from him through
+              where that player stands. Everyone steps off it before the cast ends, or takes very heavy damage and
+              Weakened.
+          - name: Headsman's Guard
+            spell: 216582
+            text: >-
+              A shield he raises as he starts an Execution. While it holds, the Execution cannot be interrupted.
+              Everyone breaks it together.
+            heroic_text: >-
+              A shield he raises as he starts an Execution. While it holds, the Execution cannot be interrupted. It
+              starts bigger than the last one every time, with no cap. When it breaks, everyone takes moderate damage.
+          - name: Execution
+            spell: 216584
+            tags: [interrupt]
+            text: >-
+              Every so often he runs to a chained guard, raises his shield and channels for five seconds. Break the
+              shield, then interrupt: the guard lives and Targorr staggers for a moment. If the channel ends, the
+              guard dies. Each guard is tried once.
+            heroic_text: >-
+              Every so often he runs to a chained guard, raises his shield and channels for five seconds. Break the
+              shield, then interrupt: the guard lives and Targorr staggers for a moment. If the channel ends, the
+              guard dies. A saved guard goes back in the row and can be picked again.
+          - name: Chops on the Block
+            spell: 216581
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              While he channels, three more Chops fall one after another, each through a different player. Watch the
+              lanes while you break the shield. Each hits for very heavy damage and Weakened.
+          - name: Dragged to the Block
+            spell: 216590
+            heroic_only: true
+            tags: [interrupt, deadly]
+            text: >-
+              With no chained guard left, he drags a random player to the block, the tank included, and stuns them for
+              a moment. The same shield and channel follow. Running away does not save them. Break the shield and
+              interrupt, or that player dies.
+          - name: Blood on the Axe
+            spell: 216588
+            text: >-
+              Every finished Execution makes his swings hit harder for the rest of the fight, up to 3 stacks.
+            heroic_text: >-
+              Every finished Execution, of a guard or a player, makes his swings hit harder for the rest of the fight.
+              There is no cap.
+      - title: At 30% health
+        abilities:
+          - name: Frenzy
+            spell: 8599
+            text: >-
+              He hits harder and faster, and the Chop comes more often. Every guard still alive breaks free and
+              attacks him, and the Executions stop.
+            heroic_text: >-
+              He hits harder and faster, and the Chop comes more often. Every guard still alive breaks free and
+              attacks him, so from now on every Execution is on a player.
+
+  - key: bruegal
+    name: Bruegal Ironknuckle
+    creature: 1720
+    kind: rare
+    lore: >-
+      A dwarf brawler who ruled the cell block with his fists long before the riot. He picked his own cuffs, and he
+      has kept them for you. He is not in his cell on every visit.
+    overview: >-
+      Bruegal cuffs two players to each other, then lunges at them with a big swing. If you are cuffed, stay close to
+      your partner, and leave the circle in the same direction. Stretch the chain too far and it drags you both back
+      together. At 50% health he pulls a shank, and the tank bleeds.
+    heroic_overview: >-
+      The cuffs never come off. Bruegal keeps adding players until the whole group is on one chain, and after that the
+      chain gets shorter and shorter. Haymakers come in pairs. Move as one group, always in the same direction: one
+      stretched link drags everyone.
+    roles:
+      tank: You can be cuffed too. Stay near your partner while you hold him, and step out of the Haymaker.
+      healer: Heal the players the chain or the Haymaker catches, and the tank's bleed below half health.
+      damage: Walk to your partner as soon as you are cuffed, and dodge the Haymaker toward them.
+    heroic_roles:
+      tank: You bleed from the pull. Hold him close to the group, and move with your neighbors on the chain.
+      healer: Every new link hurts the whole chain, and the tank bleeds from the pull. Move with the group.
+      damage: Stay beside your neighbors on the chain, and leave both Haymakers together, in the same direction.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Cuffed Together
+            spell: 216640
+            text: >-
+              After a short cast, two random players, the tank included, are chained to each other for a while. A
+              whisper names your partner. You have a few seconds to close the gap. Then stay near each other until the
+              cuffs come off.
+            heroic_text: >-
+              After a short cast he chains two random players, the tank included. Every cuffing after that adds one
+              more player to the end of the chain, and the cuffs never come off. A whisper names your neighbors. You
+              have a few seconds to close a new link.
+          - name: Snapped Taut
+            spell: 216643
+            tags: [weakened]
+            text: >-
+              If you and your partner get too far apart, the chain snaps tight. It drags you both to the middle, and
+              each of you takes heavy damage and Weakened. It can snap again a few seconds later, so close the gap.
+            heroic_text: >-
+              If any two neighbors get too far apart, the chain snaps tight. It drags every chained player to the
+              middle, and each takes heavy damage and Weakened. It can snap again a few seconds later.
+          - name: Shorter Chain
+            spell: 216642
+            heroic_only: true
+            text: >-
+              Once everyone is chained, every new cuffing makes each link shorter. In the end you have to move as one.
+              This is the fight's clock, so do not let it drag on.
+          - name: Rattle the Chain
+            spell: 216648
+            heroic_only: true
+            tags: [healer]
+            text: Every cuffing jolts the chain. Each chained player takes light damage. You cannot avoid it.
+          - name: Haymaker
+            spell: 216646
+            tags: [weakened]
+            text: >-
+              He winds up at a random player, a cuffed one if he can, the tank included. A circle marks where they
+              stand, and he lunges there. Leave the circle, toward your partner, or take heavy damage and Weakened.
+            heroic_text: >-
+              Two in a row, on two different chained players, the tank included. A circle marks where the first
+              stands, and the second circle appears as the first one lands. Leave both together, or take very heavy
+              damage and Weakened from each.
+          - name: Prison Shank
+            spell: 216650
+            tags: [tank, healer]
+            text: >-
+              At 50% health he pulls a shank. From then on every swing that lands keeps the tank bleeding for light
+              damage every second. It does not stack.
+            heroic_text: >-
+              He has the shank out from the pull. Every swing that lands keeps the tank bleeding for light damage
+              every second. It does not stack.
+
+  - key: dextren
+    name: Dextren Ward
+    creature: 1663
+    lore: >-
+      A grave robber, caught selling bodies from the Raven Hill cemetery to the necromancer Morbent Fel. Morbent paid
+      him in draughts that raise the dead, and the riot has left him a hall full of dead inmates.
+    overview: >-
+      Dextren raises dead inmates in the hall, and the Risen walk to the three guards bound in the corner to eat them.
+      Kill each one before it finishes. Every guard you lose makes each raise bigger, and with all the guards dead the
+      Risen come for you. Step out of the cone when he breathes Grave Dust.
+    heroic_overview: >-
+      Nothing stays dead. Every draught raises every Risen you have killed, every dead guard and one new body. A slain
+      Risen leaves a cloud of Grave Dust where it falls, and gets up again right there. Kill them together, on their
+      way and well short of the guards, and burn Dextren down before the hall is full.
+    roles:
+      tank: Hold him near the guards' corner, so melee can reach the Risen. You cannot taunt the Risen.
+      healer: Everyone takes damage at each raise. Curing Devouring Plague helps.
+      damage: Kill each Risen as soon as it stands up. Interrupt or stun one that is eating a guard.
+    heroic_roles:
+      tank: Hold him near the guards, out of the dust clouds. You cannot taunt the Risen.
+      healer: Everyone takes damage at each raise. Cure Devouring Plague, and stay out of the dust clouds.
+      damage: >-
+        Slow the Risen and kill them in one pile, away from the guards. Interrupt or stun every one that starts to
+        eat.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Morbent's Draught
+            spell: 216690
+            text: >-
+              Every so often he throws a draught at a dead inmate in the hall, and it gets up as a Risen. For every
+              guard already dead, one more rises, up to four at once. Kill them on the way. Slows, roots and stuns
+              work on them, taunts do not.
+            heroic_text: >-
+              Every so often he throws draughts at every Risen you have killed, every dead guard, every dead player
+              and one new body, and all of them get up. A risen guard is far tougher than an inmate. Slows, roots and
+              stuns work on them, taunts do not.
+          - name: Gnaw
+            spell: 216693
+            tags: [interrupt]
+            text: >-
+              A Risen that reaches a guard eats him for eight seconds, and then the guard is dead. An interrupt or a
+              stun makes it start over. Kill it before it finishes.
+          - name: Morbent's Fumes
+            spell: 216694
+            tags: [healer]
+            text: Every draught fills the rooms with fumes. Everyone takes light Shadow damage. You cannot avoid it.
+            heroic_text: >-
+              Every draught fills the rooms with fumes. Everyone takes moderate Shadow damage. You cannot avoid it.
+          - name: Devouring Plague
+            spell: 216695
+            tags: [disease]
+            text: >-
+              Every draught also puts this disease on everyone: moderate Shadow damage in all over several seconds.
+              Worth curing.
+            heroic_text: >-
+              Every draught also puts this disease on everyone: heavy Shadow damage in all over several seconds. Cure
+              it.
+          - name: Grave Dust
+            spell: 216697
+            tags: [magic, weakened]
+            text: >-
+              He turns to a random player, the tank included, and draws a breath. A cone shows in front of him. Step
+              out of it, or take moderate Shadow damage and Weakened and run in fear for two seconds. The fear can be
+              dispelled.
+            heroic_text: >-
+              He turns to a random player, the tank included, and draws a breath. A cone shows in front of him. Step
+              out of it, or take heavy Shadow damage and Weakened and run in fear for two seconds. The fear can be
+              dispelled.
+          - name: Dust to Dust
+            spell: 216702
+            heroic_only: true
+            tags: [magic]
+            text: >-
+              A slain Risen leaves a circle of dust that lasts until that body rises again or the dust settles.
+              Inside, you take moderate Shadow damage every two seconds and run in fear. The fear can be dispelled.
+              Kill the Risen where you do not need the floor.
+          - name: Strike
+            spell: 11976
+            tags: [tank]
+            text: Every few seconds he strikes the tank for extra damage.
+      - title: With every guard dead
+        abilities:
+          - name: Hungry for the Living
+            spell: 216700
+            text: >-
+              Every Risen now fixes on a random player, the tank included, and ignores taunts. A mark shows who is
+              hunted. Its bite is light damage every two seconds. They are slow, so walk away from yours while the
+              others kill it.
+            heroic_text: >-
+              Every Risen now fixes on a random player, the tank included, and ignores taunts. A mark shows who is
+              hunted. Its bite is moderate damage every two seconds. They are slow, so walk away from yours, around
+              the clouds.
+
+  - key: kam
+    name: Kam Deepfury
+    creature: 1666
+    lore: >-
+      A Dark Iron dwarf who plotted the attack that brought down the Thandol Span. Stormwind holds him for political
+      reasons. Now a man who breaks bridges is loose inside a stone prison, with powder.
+    overview: >-
+      Three guards are chained to powder kegs, with a fuse on the floor running to each. When Kam lights a fuse, one
+      player steps on the spark before it reaches the keg. He also throws bombs at you, and a bomb that lands on a
+      fuse lights it, so never stand on one. When he raises his shield, get behind him.
+    heroic_overview: >-
+      Every match lights every fuse at once, so each spark needs its own player, and the sparks get faster every
+      round. Stamping leaves you Singed, and the next stamp hurts far more, so take turns. Bombs come in twos or more
+      and leave fire behind. Keep off the fuses, and get behind him when he raises his shield.
+    roles:
+      tank: Turn him so the group has his back. Hold him off the fuses, and step out of bombs aimed at you.
+      healer: Heal whoever stamps a spark, and the tank after each Shield Slam. Keep off the fuses.
+      damage: Stamp the sparks. Stand clear of the fuses the rest of the time, and behind him when his shield is up.
+    heroic_roles:
+      healer: >-
+        Every match hurts everyone, and then up to three players stamp. Have a Singed stamper at full health before
+        they step in.
+      damage: >-
+        Agree who stamps which fuse, and swap so the same player is not Singed twice. Keep moving out of bombs and
+        fire.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Light the Trail
+            spell: 216750
+            text: >-
+              After a short cast he throws a match on the start of one fuse, and a spark runs along it to the keg. One
+              player steps on the spark to put it out, and takes moderate Fire damage.
+            heroic_text: >-
+              After a short cast he lights every fuse that still has a living guard, and everyone takes moderate Fire
+              damage. One player steps on each spark to put it out, and takes moderate Fire damage. The sparks run
+              faster every round.
+          - name: Singed
+            spell: 216754
+            heroic_only: true
+            text: >-
+              Stamping a spark leaves you Singed for thirty seconds. Stamp another while Singed, and it deals very
+              heavy Fire damage instead. It cannot be dispelled. Take turns.
+          - name: Keg Blast
+            spell: 216756
+            tags: [weakened]
+            text: >-
+              If a spark reaches the keg, the guard dies and everyone takes light Fire damage. Anyone near the keg
+              takes heavy Fire damage on top, and Weakened. From then on he throws one more bomb each time.
+            heroic_text: >-
+              If a spark reaches the keg, the guard dies and everyone takes moderate Fire damage. Anyone near the keg
+              takes very heavy Fire damage on top, and Weakened. From then on he throws one more bomb each time.
+          - name: Burning Powder
+            spell: 216759
+            text: >-
+              The floor around a blown keg burns for the rest of the fight. Standing in it deals light Fire damage
+              every two seconds.
+            heroic_text: >-
+              The floor around a blown keg burns for the rest of the fight. Standing in it deals moderate Fire damage
+              every two seconds.
+          - name: Dark Iron Bombs
+            spell: 216761
+            text: >-
+              Every few seconds he throws a bomb at a random player, the tank included. A small circle marks where it
+              lands. Step out, or take heavy Fire damage. A bomb that lands on a fuse lights it there, and that spark
+              has less far to run.
+            heroic_text: >-
+              He throws bombs all the time, two or more at once, each at a different player, the tank included. Step
+              out of the small circles, or take heavy Fire damage. A bomb that lands on a fuse lights it there, and
+              that spark has less far to run.
+          - name: Burning Bomb
+            spell: 216763
+            heroic_only: true
+            text: >-
+              Every bomb leaves fire where it lands for a few seconds. Standing in it deals moderate Fire damage every
+              two seconds.
+          - name: Shield Up
+            spell: 216765
+            text: >-
+              Every so often he raises his shield for six seconds. Nothing that hits him from the front does any
+              damage. Everyone but the tank gets behind him.
+          - name: Shield Slam
+            spell: 216767
+            tags: [tank]
+            text: He slams the tank for moderate damage and stuns them for two seconds.
+
+  - key: hamhock
+    name: Hamhock
+    creature: 1717
+    lore: >-
+      The one ogre in a prison of men. He is kept in the biggest hall of the Stockade because he fits nowhere else,
+      and he has found out that guards fly.
+    overview: >-
+      Hamhock throws bound guards across the hall. One player runs to the gold circle and catches each guard, and
+      nobody else goes near. His Chain Lightning jumps between players who stand too close, so keep apart the whole
+      fight. The tank and melee step out when he yells and raises his fists.
+    heroic_overview: >-
+      He throws two guards at a time, then dead inmates with them, one more every throw. Catch in the gold circles and
+      dodge the red ones. Every Chain Lightning leaves Static on you, which makes it jump farther, and only catching a
+      guard clears it. A catcher is winded for a while, so take turns.
+    roles:
+      tank: Step out of the Crush. Expect more damage while he has Bloodlust, and while he charges off, let him go.
+      healer: Heal the lightning's target and whoever catches a guard. Keep your distance from everyone too.
+      damage: Spread out around him. The closest player catches the guard, alone. Purge Bloodlust if you can.
+    heroic_roles:
+      tank: Keep walking out of the Crush, since it follows you at first. Catch a guard if one lands close to you.
+      healer: Heal the lightning's target and both catchers. Catch one yourself when your Static gets high.
+      damage: >-
+        Rotate who catches: the players with the most Static who are not Winded go first. Dodge the red circles. Purge
+        Bloodlust.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Guard Toss
+            spell: 216810
+            text: >-
+              He charges to a living guard and hurls him, and a gold circle marks the landing. One player stands in it
+              and catches him for moderate damage. A caught guard stays where he landed and can be thrown again.
+            heroic_text: >-
+              He charges to two living guards, one after the other, and hurls each at a gold circle. One player stands
+              in each and catches for moderate damage. A caught guard stays where he landed and can be thrown again.
+          - name: Winded
+            spell: 216816
+            heroic_only: true
+            text: >-
+              Catching a guard leaves you Winded for twenty seconds, and you cannot catch another until it ends. It
+              cannot be dispelled. Someone else takes the next one.
+          - name: Dropped Guard
+            spell: 216812
+            text: >-
+              If nobody catches a guard, he dies, everyone takes moderate damage, and Hamhock attacks faster for the
+              rest of the fight, up to 3 stacks.
+            heroic_text: >-
+              If nobody catches a guard, he dies, everyone takes heavy damage, and Hamhock attacks faster for the rest
+              of the fight, up to 3 stacks. There is also one guard fewer to clear your Static.
+          - name: Thrown Body
+            spell: 216817
+            normal_only: true
+            tags: [weakened]
+            text: >-
+              With no living guard left, he throws a dead one at a random player instead. The circle is wide and red.
+              Get out of it, or take heavy damage and Weakened.
+          - name: Thrown Inmates
+            spell: 216817
+            heroic_only: true
+            text: >-
+              From the second throw on, dead inmates fly too, one more each time, with no cap. They fall on players
+              first, then near the gold circles. Get out of the red circles, or take very heavy damage. Red never
+              covers gold.
+          - name: Chain Lightning
+            spell: 216819
+            tags: [weakened]
+            text: >-
+              A cast on a random player, the tank included, that cannot be interrupted. The target takes moderate
+              Nature damage. It jumps to anyone too close to a player it struck, for heavy Nature damage and Weakened.
+            heroic_text: >-
+              A cast on a random player, the tank included, that cannot be interrupted. The target takes heavy Nature
+              damage. It jumps to anyone too close to a player it struck, for more heavy Nature damage and Weakened.
+          - name: Static
+            spell: 216823
+            heroic_only: true
+            text: >-
+              Every Chain Lightning leaves a stack on everyone. Each stack lets the lightning jump farther to and from
+              you, with no cap. It cannot be dispelled. Catching a guard clears all of yours.
+          - name: Crush
+            spell: 216824
+            tags: [tank, weakened]
+            text: >-
+              He yells "I'll crush you!" and raises both fists. A circle marks where the tank stands. The tank and
+              anyone in melee step out, or take heavy damage and Weakened.
+            heroic_text: >-
+              He yells "I'll crush you!" and raises both fists. A circle follows the tank for a moment, then stops.
+              The tank and anyone in melee step out, or take very heavy damage and Weakened.
+          - name: Bloodlust
+            spell: 216826
+            tags: [magic, tank]
+            text: >-
+              Every so often he attacks faster for twenty seconds, and Chain Lightning comes more often while it
+              lasts. It is a Magic buff, so purge it if you can.
+
+  - key: bazil
+    name: Bazil Thredd
+    creature: 1716
+    lore: >-
+      A stonemason who rebuilt Stormwind with Edwin VanCleef and was never paid for it. He was VanCleef's lieutenant
+      in the riot that followed, and was caught and locked up here. Now the prison is his, and he wants the Warden to
+      know it.
+    overview: >-
+      Bazil charges out of his cell and fights in Hamhock's hall. His Rally brings rioters through the door behind
+      him, and they hit harder each time he shouts again. He drops smoke where he stands: you choke in it, and he
+      barely takes damage. Walk him out. Leave the circle when he marks someone. Below 50% health, keep out of his
+      front.
+    heroic_overview: >-
+      The smoke never fades. Only his Flurry blows it away, so the tank aims him through the clouds to win back the
+      floor. Rioters that reach smoke vanish and strike from behind, so kill each wave at the door. The waves grow,
+      and so do the marks: one more player every time, until everyone is marked.
+    roles:
+      tank: Walk him out of every cloud, pick up the rioters, and turn him away from the group for the Flurry.
+      healer: Everyone takes damage from each bomb. Below half health, be ready for the Flurry on the tank.
+      damage: Kill the rioters first, before the next Rally. Follow him out of the smoke, and never stand in it.
+    heroic_roles:
+      tank: >-
+        Walk him out of the smoke, then point each Flurry through a cloud and away from the group. Use a defensive for
+        it. Pick up the rioters.
+      healer: Heal the group after every bomb, and the tank through every Flurry. A full one is close to a kill.
+      damage: >-
+        Kill the rioters at the door, before they reach any smoke. Keep out of his front, and step out of every marked
+        circle.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Rally
+            spell: 216870
+            text: >-
+              Every so often he shouts, and six rioters come through the door behind him. Every three guards you
+              rescued hold one back. Kill them before the next shout. At 50% health he calls one extra wave at once.
+            heroic_text: >-
+              Every so often he shouts, and rioters come through the door behind him: six at first, then one more each
+              time, with no cap. Every three guards you rescued hold one back. Kill them before the next shout. At 50%
+              health he calls one extra wave at once.
+          - name: Riled
+            spell: 216871
+            text: >-
+              Every rioter still alive when he rallies hits harder until it dies, up to 3 stacks. It cannot be purged.
+            heroic_text: >-
+              Every rioter still alive when he rallies hits harder until it dies, a stack each time, with no cap. It
+              cannot be purged.
+          - name: Smoke Bomb
+            spell: 216872
+            tags: [healer]
+            text: >-
+              He drops a bomb at his feet. Everyone takes light Nature damage, which you cannot avoid, and a cloud of
+              smoke stays on the floor for a while.
+            heroic_text: >-
+              He drops a bomb at his feet. Everyone takes moderate Nature damage, which you cannot avoid, and a cloud
+              of smoke stays until a Flurry blows it away.
+          - name: Choking Smoke
+            spell: 216875
+            text: >-
+              In the smoke you take light Nature damage every two seconds, and half your attacks and spells miss.
+              Bazil takes far less damage while he stands in it. The tank walks him out, and everyone stays out.
+            heroic_text: >-
+              In the smoke you take moderate Nature damage every two seconds, and half your attacks and spells miss.
+              Bazil takes far less damage while he stands in it. The tank walks him out, and everyone stays out.
+          - name: Out of the Smoke
+            spell: 216880
+            tags: [weakened]
+            text: >-
+              He marks a random player, the tank included, and a circle shows where they stand. Everyone leaves it, or
+              takes heavy damage and Weakened when he strikes. If you are marked while standing in smoke, he strikes
+              at once, with no warning.
+            heroic_text: >-
+              He marks one player the first time and one more each time after, the tank included. The circles are
+              struck one after another. Leave them, or take very heavy damage and Weakened. If you are marked while
+              standing in smoke, he strikes at once, with no warning.
+          - name: Ambush
+            spell: 216887
+            heroic_only: true
+            text: >-
+              A rioter that reaches a cloud vanishes and marks a random player. Leave the circle, or take very heavy
+              damage when it steps out. In smoke you get no warning. Kill the rioters before they get that far.
+      - title: Below 50% health
+        heroic_title: From the Pull
+        abilities:
+          - name: Into the Smoke
+            spell: 216885
+            tags: [tank]
+            text: Between bombs he dashes into the nearest cloud. The tank pulls him out again.
+          - name: Flurry
+            spell: 216881
+            tags: [tank]
+            text: >-
+              He raises both blades, then slashes in a cone in front of him for three seconds. The tank turns him away
+              from the group and takes it. Everyone else stays out. A full Flurry is very heavy damage.
+            heroic_text: >-
+              He raises both blades, then slashes in a cone in front of him for three seconds, and any cloud the cone
+              touches is blown away. The tank turns him away from the group and through the smoke. A full Flurry is
+              extreme damage, so everyone else stays out.

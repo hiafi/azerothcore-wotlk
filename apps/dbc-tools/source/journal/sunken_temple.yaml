@@ -1,0 +1,814 @@
+# Dungeon Journal: Sunken Temple (stage J4, wave 4). Player-facing text for the journal window; write_journal.py turns
+# it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the built scripts in
+# modules/mod-dungeon-bosses/src/SunkenTemple/ (2026-12-28: the boss .cpp files, their *Logic.h, SunkenTempleKit*,
+# DefendersLogic.h, defenders_sunken_temple.cpp) and the spells in source/npcs/sunken_temple/: the code wins over
+# docs/dungeons/sunken-temple-rework.md. Hard mode is left out. One page set for both Finder sections: the upper ring
+# and the lairs first, then the optional wing (the six Defenders and Atal'alarion).
+# Writing rules: the write_journal.py docstring. Magnitudes (share of max health of the reference row,
+# write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: sunken_temple
+name: Sunken Temple
+map: 109
+zone_names: ["The Temple of Atal'Hakkar"]
+lfg_ids: [28, 341, 342, 343]
+band: Late
+levels: "47-50"
+heroic_level: 60
+story: >-
+  The Atal'ai trolls built this temple to bring their god, Hakkar the Soulflayer, back in the flesh. The dragon Ysera
+  sank it into the swamp before they could finish, and set her consort Eranikus and his brood of green dragons to guard
+  it. The trolls never stopped praying, and the Emerald Nightmare found the guards in their sleep. Now three corrupted
+  dragon fights wait on the upper ring. Below them the prophet Jammal'an still preaches, his god is one ritual away, and
+  Eranikus no longer knows a dream from a nightmare.
+
+bosses:
+  - key: dreamscythe
+    name: Dreamscythe
+    creature: 5721
+    lore: >-
+      The warden at the temple's door. He was told to let nobody in and nobody wake the dreamer, and he still obeys. He
+      does not chase intruders. He turns them back.
+    overview: >-
+      Dreamscythe holds the hall with acid behind him and throws you toward the line of mist at the door. Get thrown
+      past the line and you are out of the hall. Stand together for Turn Back, run at him in the Gale, and step out of
+      the half he breathes on. Every bad throw lets him walk forward and leaves you less floor.
+    heroic_overview: >-
+      The same fight against the clock. His throws grow longer the whole time, and each breath leaves a pool of acid
+      behind the group that never dries. Share every Turn Back, run at him in the Gale, and kill him before one throw
+      carries you out of the hall.
+    roles:
+      tank: >-
+        Hold him near the group, so all of you share Turn Back. Step to the other half of the hall for Acid Breath. Stay
+        in reach: if you stand too far away, he walks forward.
+      healer: Stay close to the tank for Turn Back. The whole group takes damage from it and from the Gale.
+      damage: Stay close to the tank for Turn Back. Never stand behind him, where the floor is acid.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Acid Bath
+            spell: 223603
+            heroic_tags: [deadly]
+            text: >-
+              He covers the floor behind him with acid when you pull. It lasts all fight and deals moderate damage every
+              second. When he steps forward, the floor he leaves fills with it too. Stay on the door side of him.
+            heroic_text: >-
+              He covers the floor behind him with acid when you pull. It lasts all fight and deals heavy damage every
+              second. When he steps forward, the floor he leaves fills with it too. Stay on the door side of him.
+          - name: Acid Breath
+            spell: 223600
+            tags: [weakened]
+            text: >-
+              He breathes down the half of the hall the tank stands in. Everyone there, the tank too, steps to the other
+              half. If it hits you, you take heavy damage and Weakened and fly toward the door, and he steps forward.
+              The acid stays for six seconds and deals light damage every second.
+            heroic_text: >-
+              He breathes down the half of the hall the tank stands in. Everyone there, the tank too, steps to the other
+              half. If it hits you, you take heavy damage and Weakened and fly toward the door, and he steps forward.
+              The acid stays for six seconds and deals moderate damage every second.
+          - name: Acid Pool
+            spell: 223613
+            heroic_only: true
+            text: >-
+              Each breath also drops a pool behind the player farthest from him. It deals moderate damage every second
+              and stays all fight, right where his throws can land you. Stay close to him, so the pools form near the
+              group and not at the door.
+          - name: Turn Back
+            spell: 223604
+            text: >-
+              He yells "Turn back!" and throws everyone toward the door. Stand on the tank, because players close
+              together share the hit and the throw. With all five it is moderate damage and a short push. Alone it is
+              heavy damage and a long flight. He walks forward as far as the tank flew.
+            heroic_text: >-
+              He yells "Turn back!" and throws everyone toward the door. Stand on the tank, because players close
+              together share the hit and the throw. With all five it is moderate damage and a short push. Alone it is
+              very heavy damage and a long flight. He walks forward as far as the tank flew.
+          - name: Gale
+            spell: 223606
+            tags: [healer]
+            text: >-
+              He beats his wings for six seconds. Four gusts push everyone toward the door for light damage each. Run at
+              him the whole time to hold your ground. At the end he steps forward for each player who is still far from
+              him.
+          - name: Driven Out
+            spell: 223608
+            text: >-
+              If one of his throws carries you over the line of mist, you land outside the hall and he heals a little,
+              up to five times. Run back in. Walking over the line yourself does nothing.
+            heroic_text: >-
+              If one of his throws carries you over the line of mist, you land outside the hall and he heals a little,
+              every time. Run back in. Walking over the line yourself does nothing.
+          - name: No Way Back
+            spell: 223615
+            heroic_only: true
+            text: >-
+              Every half minute his throws grow longer, without end. Late in the fight even a shared Turn Back can carry
+              you over the line, so do not stand near it. Kill him before that.
+
+  - key: morphaz_hazzas
+    name: Morphaz and Hazzas
+    creature: 5722
+    covers: [5719]
+    lore: >-
+      Two drakes of the green flight who slept side by side. The Nightmare woke only one of them. Hazzas fights in the
+      hall. Morphaz fights in the dream, and he will not let go of it.
+    overview: >-
+      Hazzas and Morphaz share one health pool. Hazzas fights the players who are awake. Lucid Dreaming sends the others
+      into the dream, where they deal double damage and must break Morphaz's shell. Stand in a fire when it lands if you
+      want to stay awake. The tank should.
+    heroic_overview: >-
+      Hazzas and Morphaz share one health pool. Lucid Dreaming sends everyone who is not in a fire into the dream, where
+      they deal double damage. Enough of you must sleep to break Morphaz's shell, because Eternal Slumber now hits both
+      worlds. The drakes hit harder and harder, so do not let the fight drag on.
+    roles:
+      tank: Face Hazzas away from the group. Stand in a fire for Lucid Dreaming, so someone holds him.
+      healer: Stand in a fire with the tank for Lucid Dreaming. Your heals do not cross into the dream.
+      damage: Go into the dream. Break the shell first, then hit Morphaz with your double damage until you wake.
+    sections:
+      - title: The Waking Hall
+        abilities:
+          - name: Corrupted Breath
+            spell: 223765
+            tags: [tank, weakened]
+            text: >-
+              Hazzas breathes acid at the tank for heavy damage. Anyone else in front of him takes the same and
+              Weakened. The tank faces him away from the group, and everyone else stays out of his front.
+            heroic_text: >-
+              Hazzas breathes acid at the tank for very heavy damage, more as the fight goes on. Anyone else in front of
+              him takes the same and Weakened. The tank faces him away from the group, and everyone else stays out of
+              his front.
+          - name: Animate Flame
+            spell: 223768
+            tags: [weakened]
+            text: >-
+              A circle shows under a random player who is awake, the tank included, and bursts for heavy damage and
+              Weakened. Step out. A fire then burns there for forty seconds, for light damage every second. You need
+              these fires for Lucid Dreaming, so keep one close to Hazzas.
+            heroic_text: >-
+              A circle shows under a random player who is awake, the tank included, and bursts for very heavy damage,
+              more as the fight goes on, and Weakened. Step out. A fire then burns there for forty seconds, for light
+              damage every second. You need these fires for Lucid Dreaming, so keep one close to Hazzas.
+          - name: Lucid Dreaming
+            spell: 223763
+            text: >-
+              When the cast ends, everyone who is not in a fire falls asleep and dreams for fifteen seconds. Dreamers
+              deal double damage. The tank and healer stand in a fire to stay awake. If nobody stays awake, Hazzas
+              breathes on the sleepers for light damage every two seconds.
+            heroic_text: >-
+              When the cast ends, everyone who is not in a fire falls asleep and dreams for fifteen seconds. Dreamers
+              deal double damage. The tank and healer stand in a fire, and the others sleep. If nobody stays awake,
+              Hazzas breathes on the sleepers every two seconds.
+          - name: Wake Up
+            icon: Interface\Icons\Spell_Nature_Sleep
+            text: >-
+              A dreamer's body stays asleep in the hall. If you are awake and walk through it, that player wakes at once
+              and loses the double damage. Stay off the bodies, unless a dreamer needs to get out.
+          - name: Nightmare's Fury
+            spell: 223776
+            heroic_only: true
+            text: >-
+              Both drakes deal more damage every ten seconds, without end. Hits you survive early can kill you late.
+      - title: The Dream
+        abilities:
+          - name: Eternal Slumber
+            spell: 223771
+            text: >-
+              Morphaz starts a twelve-second cast behind a shell. Break the shell to stop it, then hit him. If he
+              finishes, every dreamer takes heavy damage and wakes, and the drakes heal a little, up to three times. He
+              casts it even if nobody dreams.
+            heroic_text: >-
+              Morphaz starts a twelve-second cast behind a much stronger shell, even if nobody dreams. Break it to stop
+              him, then hit him. If he finishes, everyone in both worlds takes very heavy damage, more each time, the
+              dreamers wake, and the drakes heal a little.
+          - name: Falling Rocks
+            spell: 223774
+            tags: [weakened]
+            text: >-
+              Every few seconds a circle shows under a random dreamer, and rocks fall there for heavy damage and
+              Weakened. Step out and keep hitting the shell.
+            heroic_text: >-
+              Every few seconds a circle shows under a random dreamer, and rocks fall there for very heavy damage, more
+              as the fight goes on, and Weakened. Step out and keep hitting the shell.
+
+  - key: weaver
+    name: Weaver
+    creature: 5720
+    lore: >-
+      She once wove the dreams of the sleeping temple. The Nightmare left her the threads, and now she ties living
+      players together with them. What happens to one happens to the other.
+    overview: >-
+      Weaver binds two players with a thread. Each of her spells lands on one of them and then, two seconds later, on
+      the other. Learn the three spells: get away from a bound player for Acid Spit and Wing Buffet, and stand with one
+      for Dream Lance. Never help with two Lances in a row.
+    heroic_overview: >-
+      Weaver binds two pairs at once and leaves one player free. The pairs get different spells at the same moment, so
+      watch which pair is yours. Get away from bound players for Acid Spit and Wing Buffet. Share every Dream Lance, and
+      never take two in a row.
+    roles:
+      tank: You can be bound too. Hold her in the middle of the hall, so the group has room on both sides.
+      healer: Every spell hurts both bound players, one after the other. You can be bound too, so watch your own thread.
+      damage: Watch the thread. If you are free, step in to share a Dream Lance, but only one of the two.
+    heroic_roles:
+      tank: You can be bound too. Hold her where the floor is clean, because the pools never go away.
+      damage: >-
+        Know your pair. If you are free, share the first Dream Lance. The second one needs a helper from the other pair.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Bound Fates
+            spell: 223680
+            text: >-
+              Every fifteen seconds a thread ties two players together, the tank included. She casts two spells on each
+              pair. Each one lands on one player, then again on the other two seconds later. Bound players stay apart
+              from each other and from the group.
+          - name: Crossed Threads
+            spell: 223681
+            heroic_only: true
+            text: >-
+              She binds two pairs at once and leaves one player free. Both pairs are hit at the same moment by different
+              spells, but you see only one cast bar. Look at the circles, not the bar. Keep the pairs well apart, so one
+              pair's spell does not hit the other.
+          - name: Acid Spit
+            spell: 223682
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              The bound player takes moderate damage that cannot be avoided. Anyone else in the circle takes heavy
+              damage and Weakened, so stay clear. It leaves a pool that deals light damage every second for a while. If
+              you are bound, carry it to the edge of the hall.
+            heroic_text: >-
+              The bound player takes moderate damage that cannot be avoided. Anyone else in the circle takes heavy
+              damage and Weakened, and two circles kill, so stay clear of both. It leaves a pool that deals light damage
+              every second for the rest of the fight. If you are bound, carry it to the edge.
+          - name: Dream Lance
+            spell: 223687
+            tags: [deadly]
+            text: >-
+              The hit is split among everyone in the circle, so one free player steps in: moderate damage each. Alone it
+              is heavy. Whoever is hit is Lanced for five seconds, and another Lance then kills. Each bound player needs
+              a different helper, never each other.
+            heroic_text: >-
+              The hit is split among everyone in the circle, so one player steps in: moderate damage each. Alone it is
+              very heavy. Whoever is hit is Lanced for five seconds, and another Lance then kills. The free player takes
+              the first, someone from the other pair the second.
+          - name: Wing Buffet
+            spell: 223691
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              The bound player takes moderate damage and stays put. Anyone else in the wide circle takes heavy damage
+              and Weakened and is thrown down the hall, maybe into the second one. If you are bound, move away from the
+              group. If you are not, get clear of both circles.
+            heroic_text: >-
+              The bound player takes moderate damage and stays put. Anyone else in the wide circle takes heavy damage
+              and Weakened and is thrown down the hall, maybe into a second circle, which kills. If you are bound, move
+              away from the group. If you are not, get clear of every circle.
+
+  - key: jammalan
+    name: Jammal'an the Prophet
+    creature: 5710
+    covers: [5711]
+    lore: >-
+      Jammal'an promised the Atal'ai that Hakkar would live again and make them immortal. Ogom believed him first and
+      paid for it most. They pray side by side, and if one falls, the other will use what is left.
+    overview: >-
+      Jammal'an and Ogom fight together, each with his own health. When one dies, the other eats what is left of him and
+      gets up at full health with new spells. So damage on the second one is wasted while the first lives. Choose who
+      dies first: that decides which second half you fight.
+    heroic_overview: >-
+      Jammal'an and Ogom fight together, each with his own health. When one dies, the other devours him and gets up at
+      full health. He keeps his own spells, adds most of the dead one's, and grows stronger for each player who dies.
+      Choose who dies first, and hit only him until then.
+    roles:
+      tank: Hold both together. When Ogom is the last one, walk him out of each Consecration before Divine Storm.
+      healer: Dispel Holy Fire and the curse. Save your big heals for Mass Penance or Divine Storm in the second half.
+      damage: Interrupt Smite first, then Shadow Bolt. Hit only the one you chose, until he is dead.
+    sections:
+      - title: Both Alive
+        abilities:
+          - name: Smite
+            spell: 223860
+            tags: [interrupt, tank]
+            text: >-
+              Jammal'an casts it at the tank for moderate Holy damage. Interrupt it.
+            heroic_text: >-
+              Jammal'an casts it at the tank for very heavy Holy damage. Interrupt every one.
+          - name: Holy Nova
+            spell: 223862
+            tags: [weakened]
+            text: >-
+              Jammal'an marks a circle under a random player, the tank included. It bursts for heavy damage and
+              Weakened, then keeps bursting for twelve seconds, light damage each time. The light also slows you, so
+              step out before it goes off.
+          - name: Holy Fire
+            spell: 223865
+            tags: [magic, healer]
+            text: >-
+              Jammal'an burns two random players, the tank included, for moderate damage in all over twelve seconds.
+              Dispel it.
+            heroic_text: >-
+              Jammal'an burns everyone for heavy damage in all over twelve seconds. Dispel it, from the lowest player
+              first.
+          - name: Shadow Bolt
+            spell: 223866
+            tags: [interrupt, healer]
+            text: >-
+              Ogom throws one at a random player every few seconds for light damage. You cannot stop them all. Interrupt
+              one when Smite is not coming.
+          - name: Agonizing Weakness
+            spell: 223868
+            tags: [curse, healer]
+            text: >-
+              Ogom curses a random player, the tank included. They deal less damage and take heavy damage in all over
+              sixteen seconds. Remove the curse.
+          - name: Devour the Dead
+            spell: 223870
+            text: >-
+              When one of them dies, the other stands over the body for four seconds and then gets up at full health,
+              with more of it than before. You can hit him meanwhile, but it does not count. Use the time to heal and to
+              get out of the Holy Novas.
+          - name: Devoured
+            spell: 223885
+            heroic_only: true
+            text: >-
+              From then on, each player who dies heals him and makes him hit harder, without end. A careless death costs
+              the whole group.
+      - title: If Ogom Dies First
+        abilities:
+          - name: Jammal'an Alone
+            spell: 223862
+            text: >-
+              He stops casting Smite and Holy Fire and keeps Holy Nova. Everything else in this section is new.
+            heroic_text: >-
+              He keeps Smite, Holy Nova and Holy Fire, and takes Shadow Bolt and Agonizing Weakness from Ogom. Interrupt
+              Smite first. Everything else in this section is new.
+          - name: "Shadow Sermon: Pain"
+            spell: 223871
+            tags: [magic, healer]
+            text: >-
+              Three random players, the tank included, take moderate Shadow damage in all over sixteen seconds. Dispel
+              it.
+            heroic_text: >-
+              Everyone takes very heavy Shadow damage in all over twenty seconds. Dispel it, from the lowest player
+              first, before Mass Penance comes.
+          - name: Psychic Scream
+            spell: 223873
+            text: >-
+              Everyone close to him, except the tank, runs in fear for two seconds. It cannot be interrupted. It deals
+              no damage, but you can run into a Holy Nova. Get away from him before the cast ends.
+          - name: Mass Penance
+            spell: 223876
+            tags: [healer]
+            text: >-
+              He strikes everyone three times in three seconds for heavy Holy damage in all. It cannot be interrupted or
+              avoided. Have everyone healed up before it starts.
+      - title: If Jammal'an Dies First
+        abilities:
+          - name: Ogom Alone
+            spell: 223866
+            text: >-
+              He stops casting Shadow Bolt and Agonizing Weakness. Everything in this section is new.
+            heroic_text: >-
+              He keeps Shadow Bolt and Agonizing Weakness, and takes Holy Nova and Holy Fire from Jammal'an. He does not
+              learn Smite. Everything else in this section is new.
+          - name: Holy Strike
+            spell: 223878
+            tags: [tank]
+            text: >-
+              He strikes the tank with Holy power. For thirty seconds the tank takes much more Holy damage, so standing
+              in a Consecration hurts even more.
+          - name: Consecration
+            spell: 223879
+            tags: [tank]
+            text: >-
+              The ground under Ogom glows for a minute. It slows you and deals light damage every second, moderate to
+              the tank. Step out. The tank walks him off it before Divine Storm, because the Storm pulls everyone to
+              him.
+            heroic_text: >-
+              The ground under Ogom glows for a minute. It slows you and deals moderate damage every second, heavy to
+              the tank. Step out. The tank walks him off it before Divine Storm, because the Storm pulls everyone to
+              him.
+          - name: Divine Storm
+            spell: 223881
+            tags: [healer]
+            text: >-
+              He pulls everyone to him and hits them for heavy Holy damage. It cannot be interrupted or avoided. Have
+              everyone healed up. If he stands in a Consecration or a Holy Nova, walk out at once.
+          - name: Hammers of Justice
+            spell: 223884
+            tags: [magic]
+            text: >-
+              As Divine Storm hits, two random players, the tank included, are stunned for two seconds where they
+              landed. Dispel it, first from anyone who lies in a Consecration.
+
+  - key: avatar_of_hakkar
+    name: Avatar of Hakkar
+    creature: 8443
+    lore: >-
+      The Soulflayer himself, or as much of him as the Atal'ai could call. He has no flesh of his own yet. His servants
+      carry blood to the four flames of his chamber, and every fire they feed makes him more real.
+    overview: >-
+      Use the object in the middle of the chamber to start. The doors close and the Avatar appears. His plague cannot be
+      dispelled: only his own Drain Blood takes it off you. So step in front of him if you carry it, and stay out if you
+      do not. Kill each Hakkari Bloodkeeper before it reaches a flame.
+    heroic_overview: >-
+      Use the object in the middle to start. Only Drain Blood cures his plague: step in front of him if you carry it,
+      and stay out if you do not. Two Bloodkeepers come at once, and each flame they feed gives him back a spell. After
+      the fourth, nothing cures the plague any more.
+    roles:
+      tank: Keep his front away from clean players. Turn him, so that the sick can step in for Drain Blood.
+      healer: Heal the tank and the sick players up before Drain Blood. Nobody it hits can be healed for five seconds.
+      damage: Kill the Bloodkeepers on their way to the flames. Keep away from others if you carry the plague.
+    heroic_roles:
+      tank: >-
+        Keep his front away from clean players and off the pools. After the second flame, Lash stuns and disarms you.
+      damage: >-
+        Both Bloodkeepers die before they reach a flame. Kill them far from the group, because each one leaves a pool.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Corrupted Blood
+            spell: 223964
+            tags: [healer]
+            text: >-
+              Two random players, the tank included, catch his plague: light damage every two seconds, until he drinks
+              it. It jumps to anyone close and cannot be dispelled. If you have it, keep away from the others until
+              Drain Blood.
+            heroic_text: >-
+              Three random players, the tank included, catch his plague: light damage every two seconds, until he drinks
+              it. It jumps farther than on Normal and cannot be dispelled. If you have it, keep well away from the
+              others until Drain Blood.
+          - name: Drain Blood
+            spell: 223960
+            tags: [tank, healer, weakened]
+            text: >-
+              A cone at the tank that cannot be interrupted. Step in if you have the plague: it cures you and hurts him.
+              You and the tank take moderate damage and cannot be healed for five seconds. If you are clean, stay out:
+              you take heavy damage and Weakened, and he heals.
+            heroic_text: >-
+              A cone at the tank that cannot be interrupted. Step in if you have the plague: it cures you and hurts him.
+              You and the tank take heavy damage and cannot be healed for five seconds. If you are clean, stay out: you
+              take heavy damage and Weakened, and he heals more.
+          - name: Spat Blood
+            spell: 223975
+            heroic_only: true
+            text: >-
+              A pool stays where each sick player stood when he drank, and where each Bloodkeeper died. It deals
+              moderate damage every second, gives you the plague, and lasts all fight. Gather the pools in one part of
+              the room, and never stand in one.
+          - name: Blood Nova
+            spell: 223968
+            tags: [healer]
+            text: >-
+              Moderate Shadow damage to everyone, twice between two Drain Bloods. It cannot be avoided.
+          - name: Hakkari Bloodkeeper
+            spell: 223969
+            text: >-
+              Every half minute one walks from a door to a flame. It does not fight. Kill it on the way. If it gets
+              there, he heals a little, and his strikes, the plague and Blood Nova hit harder for the rest of the fight.
+              Each flame can be fed once.
+            heroic_text: >-
+              Every half minute two walk in, one by each door. They do not fight. Kill both on the way. Each one that
+              gets there heals him a little and makes his hits stronger for the rest of the fight, without end. The
+              flames can be fed again.
+      - title: The Fed Flames
+        heroic_only: true
+        abilities:
+          - name: "First Flame: Curse of Tongues"
+            spell: 223971
+            tags: [curse]
+            text: >-
+              From the first flame on, he curses everyone near him. They cast much slower for fifteen seconds. Remove
+              the curse from healers first, or stand far from him if you cast.
+          - name: "Second Flame: Lash"
+            spell: 223972
+            tags: [tank]
+            text: >-
+              From the second flame on, he stuns the tank for one second and disarms them for five. Keep a defensive
+              ability ready.
+          - name: "Third Flame: Cause Insanity"
+            spell: 223974
+            text: >-
+              From the third flame on, a random player who is not the tank becomes an enemy of the group for eight
+              seconds. You keep control if it is you, so do not hit your friends. Your group cannot heal or dispel you
+              meanwhile.
+          - name: "Fourth Flame: No Cure"
+            spell: 223963
+            text: >-
+              From the fourth flame on, Drain Blood no longer cures the plague. Everyone will soon have it. Kill him
+              fast.
+
+  - key: shade_of_eranikus
+    name: Shade of Eranikus
+    creature: 5709
+    lore: >-
+      Eranikus was Ysera's consort, and she trusted him with this temple. The Nightmare took him while he slept. His
+      body lies elsewhere. This shade dreams on without him, and whatever it dreams walks into the room.
+    overview: >-
+      You cannot attack him until Jammal'an and Ogom are dead. His Waking Nightmare almost kills everyone who is awake,
+      and hardly touches those who sleep. Dream clouds put you to sleep, so stay out of them until he casts it, then
+      step into one. Interrupt Bellowing Roar, and kill the Dreamwalker each time he sleeps.
+    heroic_overview: >-
+      You cannot attack him until Jammal'an and Ogom are dead. Waking Nightmare kills anyone awake, so each player needs
+      a dream cloud of their own. There are five, then one less each time, and after the fifth cast none. Each sleeper
+      wakes with a Nightmare to kill. End the fight before the clouds run out.
+    roles:
+      tank: Face him away from the group and keep his tail away too. Go to a cloud for Waking Nightmare like everyone.
+      healer: The tank loses armor to Corrosive Breath. Cure the poison. Heal through the pulses while he sleeps.
+      damage: Interrupt Bellowing Roar. When he falls asleep, turn to the Dreamwalker at once. Stay at his side.
+    heroic_roles:
+      healer: Use a cloud of your own for Waking Nightmare. Everyone takes damage while the Dreamwalker is up.
+      damage: >-
+        Interrupt every Bellowing Roar. Kill the Dreamwalker first, then the Nightmares and the whelps that chase
+        sleepers.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Deep Slumber
+            spell: 224061
+            text: >-
+              Every few seconds a cloud rises under a random player, the tank included. Step in and you sleep for two
+              seconds and take far less damage. Then you are Restless for ten seconds: you cannot sleep, and clouds deal
+              light damage every second. Stay out until Waking Nightmare.
+            heroic_text: >-
+              Clouds rise near the group before each Waking Nightmare, first five, then one less each time. Only one
+              player fits in each. You sleep for two seconds, then you are Restless and cannot sleep, longer every time.
+              Clouds hurt you while Restless.
+          - name: Waking Nightmare
+            spell: 224064
+            tags: [healer]
+            heroic_tags: [healer, deadly]
+            text: >-
+              A four-second cast that cannot be interrupted, every half minute. Everyone awake takes very heavy damage,
+              sleepers only light damage. Step into a cloud in the last two seconds. Go too early and you wake up before
+              it lands.
+            heroic_text: >-
+              A four-second cast that cannot be interrupted, every half minute. Everyone awake takes extreme damage and
+              dies, sleepers take light damage. Step into your own cloud in the last two seconds. Go too early and you
+              wake up before it lands.
+          - name: Personal Nightmare
+            icon: Interface\Icons\Spell_Shadow_Charm
+            heroic_only: true
+            text: >-
+              Each player who slept through Waking Nightmare wakes with a Nightmare that hunts only them. It cannot be
+              taunted. It is slower than you, so run from it while the group kills it. It has more health for each time
+              you slept before.
+          - name: Bellowing Roar
+            spell: 224066
+            tags: [interrupt]
+            text: >-
+              Interrupt it. If it lands, everyone takes moderate damage and runs in fear for two seconds.
+            heroic_text: >-
+              Interrupt it. If it lands, everyone takes heavy damage and runs in fear for two seconds.
+          - name: Corrosive Breath
+            spell: 224070
+            tags: [tank, weakened]
+            text: >-
+              He breathes in a cone at the tank. Anyone else in it takes heavy damage and Weakened. The tank takes no
+              damage from it but loses a third of their armor for twelve seconds. Tank, face him away from the group.
+          - name: Tail Sweep
+            spell: 224073
+            tags: [weakened]
+            text: >-
+              He sweeps his tail behind him for heavy damage and Weakened, and throws you back. Stand at his side, never
+              behind him.
+          - name: Lethargic Poison
+            spell: 224074
+            tags: [poison, healer]
+            text: >-
+              Two random players, the tank included, take moderate damage in all over fifteen seconds, and their
+              abilities cost double. Cure it.
+          - name: "Come, My Children"
+            icon: Interface\Icons\INV_Misc_Head_Dragon_Green
+            heroic_only: true
+            text: >-
+              Every twenty seconds two Nightmare Whelps come in and head for sleeping players. If one touches you, you
+              wake up, and Waking Nightmare finds you awake. Kill them before the cast.
+      - title: The Dreamer Sleeps
+        abilities:
+          - name: The Dreamer Sleeps
+            spell: 224076
+            text: >-
+              After half a minute, and then every forty-five seconds, he sleeps for ten seconds. A Lumbering Dreamwalker
+              walks out of him. Kill it before he wakes, or he heals a little, twice at most. He still casts in his
+              sleep, so keep watching for his other spells.
+            heroic_text: >-
+              After half a minute, and then every forty-five seconds, he sleeps for ten seconds. A Lumbering Dreamwalker
+              walks out of him. Kill it before he wakes, or he heals a little, every time. He still casts in his sleep,
+              so keep watching for his other spells.
+          - name: "Lumbering Dreamwalker: Pulse"
+            spell: 224077
+            tags: [healer]
+            text: >-
+              While it is up, everyone takes light damage every three seconds. It cannot be avoided, only ended by
+              killing it.
+            heroic_text: >-
+              While it is up, everyone takes moderate damage every three seconds. It cannot be avoided, only ended by
+              killing it.
+
+  - key: atalai_defenders
+    name: The Atal'ai Defenders
+    creature: 5713
+    covers: [5716, 5712, 5714, 5715, 5717]
+    kind: optional
+    lore: >-
+      Six troll champions, each sworn to one of the six statues round the pit. None of them has ever left his post. The
+      statues hold the chains of the giant below, and the Defenders make sure nobody touches them.
+    overview: >-
+      Six small fights in the optional wing, one Defender at each statue on the rim of the pit. You fight them one at a
+      time, in any order, each with his few guards. Each has tricks of his own. You do not need them to reach
+      Atal'alarion, but any of them can drop loot. Once a Defender is dead you can touch his statue. The statues light
+      in one order only, and the wrong one hurts whoever touched it. You do not need them either.
+    roles:
+      tank: Pick up the guards with him. Turn Zul'Lor and Loro away from the group.
+      healer: Dispel Frailty at Zul'Lor. Gasher's bleed on the tank grows with every strike.
+      damage: Interrupt Hukku and Mijan. Kill totems and wards as soon as they appear. Attack Loro from behind.
+    sections:
+      - title: Gasher
+        abilities:
+          - name: Rending Strikes
+            spell: 224311
+            tags: [tank, healer]
+            text: >-
+              His strike deals light damage to the tank and leaves a bleed that grows with each strike, up to 5 stacks.
+              It cannot be dispelled and lasts until he dies.
+            heroic_text: >-
+              His strike deals moderate damage to the tank and leaves a bleed that grows with each strike, without end.
+              It cannot be dispelled and lasts until he dies. Kill him fast.
+      - title: Zul'Lor
+        abilities:
+          - name: Frailty
+            spell: 224313
+            tags: [magic]
+            text: >-
+              Everyone near him takes more damage for fifteen seconds. The cast cannot be interrupted. Dispel it, from
+              the tank first.
+          - name: Cleave
+            spell: 224315
+            tags: [tank, weakened]
+            text: >-
+              A cone at the tank: light damage to the tank, moderate damage and Weakened to anyone else. Keep out of his
+              front.
+            heroic_text: >-
+              A cone at the tank: moderate damage to the tank, heavy damage and Weakened to anyone else. Keep out of his
+              front.
+      - title: Zolo
+        abilities:
+          - name: Forked Lightning
+            spell: 224317
+            tags: [healer]
+            text: >-
+              It strikes a random player, the tank included, for moderate damage and forks to everyone close to them.
+              Spread out, so it hits only one of you.
+            heroic_text: >-
+              It strikes a random player, the tank included, for heavy damage and forks to everyone close to them.
+              Spread out, so it hits only one of you.
+          - name: Skeleton Totem
+            icon: Interface\Icons\Spell_Shadow_RaiseDead
+            text: >-
+              He sets down a totem that raises a skeleton every five seconds. Kill the totem at once, then the
+              skeletons.
+      - title: Loro
+        abilities:
+          - name: Shield Wall
+            spell: 224318
+            text: >-
+              His shield stops most of the damage that comes from in front of him. Everyone but the tank attacks him
+              from behind.
+          - name: Shield Slam
+            spell: 224319
+            tags: [tank]
+            text: >-
+              If the tank casts a spell with a cast time, he slams them for light damage and stuns them for two seconds.
+              Tank, use instant abilities.
+            heroic_text: >-
+              If the tank casts a spell with a cast time, he slams them for moderate damage and stuns them for two
+              seconds. Tank, use instant abilities.
+      - title: Hukku
+        abilities:
+          - name: Shadow Bolt Volley
+            spell: 224320
+            tags: [interrupt]
+            text: >-
+              Moderate Shadow damage to everyone. Interrupt every one, and save your interrupts for it.
+            heroic_text: >-
+              Heavy Shadow damage to everyone. Interrupt every one, and save your interrupts for it.
+          - name: Shadow Bolt
+            spell: 224322
+            tags: [interrupt, tank]
+            text: >-
+              Light Shadow damage to the tank. Interrupt it only if you have an interrupt to spare.
+            heroic_text: >-
+              Moderate Shadow damage to the tank. Interrupt it only if you have an interrupt to spare.
+          - name: Hukku's Guardians
+            spell: 224329
+            tags: [interrupt, magic]
+            text: >-
+              He calls a Voidwalker, a Succubus and an Imp once, early on. The Succubus seduces a player who is not the
+              tank for up to eight seconds. Interrupt it or dispel it. Any damage that player takes breaks it too. The
+              Imp throws weak Firebolts. Kill the Succubus first.
+      - title: Mijan
+        abilities:
+          - name: Healing Ward
+            spell: 224327
+            text: >-
+              Every fifteen seconds he sets down a ward that heals him again and again for half a minute. Kill each ward
+              at once.
+            heroic_text: >-
+              Every fifteen seconds he sets down a ward that heals him again and again until you destroy it. Kill each
+              ward at once.
+          - name: Healing Wave
+            spell: 224324
+            tags: [interrupt]
+            text: >-
+              Below 50% health he heals himself with a slow cast. Interrupt it.
+          - name: Renew
+            spell: 224326
+            tags: [magic]
+            text: >-
+              He puts a heal over time on himself or a hurt guard. It is Magic, so you can purge it.
+
+  - key: atalalarion
+    name: Atal'alarion
+    creature: 8580
+    kind: optional
+    lore: >-
+      The Atal'ai chained this giant in the pit to guard the Idol of Hakkar. The chains still hang from the statues
+      above. He has pulled at them for so long that he is almost free.
+    overview: >-
+      The giant in the pit below the statues. Jump down from the rim to reach him. Every twenty seconds a chain falls
+      into a circle of light on the floor. The tank must have him standing in it. That binds him and he takes more
+      damage. Miss it, and the whole group pays. The Idol of Hakkar appears when he dies.
+    heroic_overview: >-
+      Every twenty seconds a chain falls into a circle of light. The tank must have him standing in it. That binds him
+      and clears the Fury that builds every second. There are only six chains, and they cross the whole pit, so start
+      walking when the statue glows. After the sixth, kill him fast.
+    roles:
+      tank: Lead him into each circle of light before the chain falls. Take Sweeping Slam with your back to the next.
+      healer: The bleeds and his roar cannot be avoided. Heal the bleeding players first.
+      damage: Save your strong abilities for when he is Bound. Then run out for Ground Tremor.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Chain of the Atal'ai
+            spell: 224240
+            tags: [tank]
+            text: >-
+              A circle of light shows on the floor for eight seconds, then a chain falls into it. Tank, have him stand
+              in it. If he is not, everyone takes moderate damage and he becomes Unbound. The next circle is always at
+              the next statue round the rim.
+            heroic_text: >-
+              A statue glows, and near the end a circle of light shows on the floor below it. Tank, have him in it when
+              the chain falls, or everyone takes very heavy damage and he becomes Unbound. Each statue has one chain,
+              and the next one can be right across the pit.
+          - name: Bound
+            spell: 224241
+            tags: [healer]
+            text: >-
+              The chain caught him. He roars for light damage to everyone, cannot move for six seconds, and takes more
+              damage. Use your strong abilities now.
+            heroic_text: >-
+              The chain caught him. He roars for moderate damage to everyone, cannot move for six seconds, and takes
+              more damage. It also clears his Fury. Use your strong abilities now.
+          - name: Unbound
+            spell: 224244
+            text: >-
+              Each missed chain makes his strikes, his roar and his bleeds stronger for the rest of the fight, up to 5
+              stacks.
+            heroic_text: >-
+              Each missed chain makes everything he does stronger for the rest of the fight, without end.
+          - name: Fury
+            spell: 224245
+            heroic_only: true
+            text: >-
+              He deals a little more damage every second. Only a chain that catches him clears it. After the sixth chain
+              nothing does, so save something strong for the end.
+          - name: Ground Tremor
+            spell: 224246
+            heroic_tags: [deadly]
+            text: >-
+              He slams the ground a few seconds after each chain. Run far away from him, the tank too, toward the next
+              statue. Anyone close takes heavy damage and is stunned for two seconds.
+            heroic_text: >-
+              He slams the ground a few seconds after each chain. Run far away from him, the tank too, toward the next
+              statue. Anyone close takes extreme damage and is stunned for two seconds. After a missed chain, or late in
+              the fight, it kills.
+          - name: Sweeping Slam
+            spell: 224249
+            tags: [tank, weakened]
+            text: >-
+              A cone at the tank for heavy damage that throws everyone it hits far back. Anyone but the tank also gets
+              Weakened. Keep out of his front. The tank cannot avoid it, so stand with your back to the next statue and
+              fly the right way.
+            heroic_text: >-
+              A cone at the tank for very heavy damage, more with Fury, that throws everyone it hits far back. Anyone
+              but the tank also gets Weakened. Keep out of his front. The tank cannot avoid it, so stand with your back
+              to the next statue and fly the right way.
+          - name: Let the Blood Flow
+            spell: 224252
+            tags: [healer]
+            text: >-
+              Two random players, the tank included, bleed for heavy damage in all over twelve seconds. It cannot be
+              dispelled or avoided.
+            heroic_text: >-
+              Three random players, the tank included, bleed for heavy damage in all over twelve seconds. It cannot be
+              dispelled or avoided.

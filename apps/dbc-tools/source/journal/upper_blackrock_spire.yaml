@@ -1,0 +1,632 @@
+# Dungeon Journal: Upper Blackrock Spire (stage J4, one of the two pages on map 229). Player-facing text for the
+# journal window; write_journal.py turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua.
+# Checked against the built scripts in modules/mod-dungeon-bosses/src/BlackrockSpire/ (2026-12-28: the boss .cpp files,
+# their *Logic.h, the kit and the instance script) and the spells in source/npcs/blackrock_spire/: the code wins over
+# docs/dungeons/blackrock-spire-rework.md. Hard mode is left out. Writing rules: the write_journal.py docstring.
+# Magnitudes (share of max health of the reference row, write_journal.MAGNITUDES): light 1-10%, moderate 11-25%,
+# heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: upper_blackrock_spire
+name: Upper Blackrock Spire
+map: 229
+world_source: blackrock_spire
+lfg_ids: [44, 307]
+subzones:
+  - "Blackrock Stadium"
+  - "Dragonspire Hall"
+  - "Hall of Binding"
+  - "Hall of Blackhand"
+  - "Spire Throne"
+  - "The Furnace"
+  - "The Rookery"
+zone_names: [Blackrock Spire]
+band: Level 60
+levels: "57-63"
+heroic_level: 60
+story: >-
+  The upper halls of Blackrock Spire belong to the black dragonflight. Here Nefarian's servants breed their young,
+  chain elementals and build an army, and Rend Blackhand, the false Warchief, holds court in an arena under the eye of
+  Lord Victor Nefarius. The Blackhand orcs keep a lord of fire caged by the entrance and a monster in a pit behind the
+  arena. At the top waits General Drakkisath, who commands the dragonspawn and guards the way to Nefarian himself. You
+  can enter with five to ten players. With six or more in the group, many abilities go after more players at once, and
+  a full group of ten needs two tanks who trade the bosses between them.
+
+bosses:
+  - key: pyroguard_emberseer
+    name: Pyroguard Emberseer
+    creature: 9816
+    lore: >-
+      One of the three nobles of fire, caught by the Blackhand orcs and chained in the hall above the Dragonspire.
+      Seven Incarcerators feed the spell that holds him. He will thank you for his freedom, and then try to burn the
+      flesh from your bones.
+    overview: >-
+      Use the altar, kill the seven Incarcerators, and Emberseer breaks free. He grows all fight long, and everything
+      he does gets worse as he does. Leave the circle when he pulses, then stand in the gap of the ring of fire that
+      rolls out from it. When posts around the hall flare up, stand on them: each one you hold makes him smaller.
+    heroic_overview: >-
+      Emberseer grows faster than you can kill him, so the posts decide the fight. When they flare, stand on them until
+      they fire, and take turns, because each post burns you and then locks you out for a while. Some posts explode
+      instead. Between flares, leave the circle, then follow the gaps in the rings of fire. Interrupt every Pyroblast.
+    roles:
+      tank: >-
+        Gather the Incarcerators first. When he pulses, lead him out of the circle and into the gap of the ring. You
+        cannot hold a post.
+      healer: >-
+        Everyone takes small hits all the time, and they grow with him. Heal the target of a Pyroblast that got
+        through. You can hold a post too.
+      damage: >-
+        Kill the Incarcerators quickly, because he grows while they live. Interrupt Pyroblast, and stand on the flaring
+        posts.
+    heroic_roles:
+      healer: >-
+        Heal the players on the posts, who burn the whole time. Hold posts in turn yourself. The damage on everyone
+        grows with him.
+      damage: >-
+        Interrupt every Pyroblast. Go to a flaring post in two teams that take turns, and stay away from the posts that
+        are about to explode.
+    sections:
+      - title: Breaking the cage
+        abilities:
+          - name: The Incarcerators
+            icon: Interface\Icons\Spell_Fire_SealOfFire
+            tags: [tank]
+            text: >-
+              Use the altar, and the seven orcs who hold him attack you. He is free when the last one dies. Until then
+              he already grows a little every five seconds, so kill them quickly.
+      - title: Throughout
+        abilities:
+          - name: The Furnace Grows
+            spell: 210350
+            text: >-
+              He gains a stack every six seconds. Each one makes his hits stronger and the circle of his pulse wider.
+              Together with it, a light hit reaches everyone in the hall every three seconds, and it slowly grows.
+            heroic_text: >-
+              He gains a stack every four seconds. Each one makes his hits stronger and the circle of his pulse wider.
+              Together with it, a light hit reaches everyone in the hall every three seconds, and it slowly grows.
+          - name: Furnace Pulse
+            spell: 210353
+            tags: [weakened]
+            text: >-
+              A circle marks the spot where he stood, and it erupts there even if you move him. Everyone in it, the
+              tank included, takes heavy damage and Weakened.
+            heroic_text: >-
+              A circle marks the spot where he stood, and it erupts there even if you move him. Everyone in it, the
+              tank included, takes heavy damage and Weakened, or very heavy when he has grown far.
+          - name: Rings of Fire
+            spell: 210354
+            tags: [weakened]
+            text: >-
+              Then a ring of fire rolls from the circle to the walls. One marked gap is safe. Stand in it as the fire
+              passes, or take heavy damage and Weakened. At 7 stacks a second ring follows, at 14 stacks a third, each
+              with its gap further around, clockwise. Stay near the circle, so the next gap is close.
+            heroic_text: >-
+              Two rings of fire roll from the circle to the walls, each with one marked gap. Be in it as the fire
+              passes, or take heavy damage and Weakened, very heavy when he has grown far. The next gap is always
+              further around, clockwise. At 7 stacks there are three rings, at 14 stacks four. Stay near the circle.
+          - name: Pyroblast
+            spell: 210360
+            tags: [interrupt, healer]
+            text: >-
+              A long cast at a random player who is not the tank. If it lands, it does heavy damage, or very heavy when
+              he has grown far, and leaves a light burn. It also gives him another stack. Interrupt it.
+            heroic_text: >-
+              A long cast at a random player who is not the tank. If it lands, it does very heavy damage, or extreme
+              damage when he has grown far, and leaves a light burn. It also gives him 2 stacks. Interrupt every one.
+      - title: Binding Posts
+        abilities:
+          - name: Binding Posts
+            spell: 210361
+            text: >-
+              Every second pulse, two of the seven posts smolder, or four with six or more players. Then they flare.
+              Stand on one until the flare ends: it chains him, and he loses 2 stacks for each post held, or one with
+              six or more players. Anyone but his current target can do it. One player per post is enough.
+          - name: Searing Bond
+            spell: 210364
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              A flaring post burns whoever stands on it: light damage every second, heavy in all over the whole flare.
+              When it fires, you are Seared and cannot hold a post in the next flare. Go in two teams that take turns.
+          - name: Unstable Posts
+            spell: 210366
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              While the posts flare, two others are about to explode, or three with six or more players. A circle marks
+              each. Be out of it when the flare ends, or take heavy damage and Weakened.
+      - title: At 20 stacks
+        abilities:
+          - name: Supernova
+            spell: 210359
+            tags: [healer, deadly]
+            text: >-
+              He is at full strength. Every six seconds a wave of fire hits everyone for very heavy damage, and there
+              is no place to hide. Two of them kill you. Hold the next posts, because it stops as soon as he drops
+              below 20 stacks.
+            heroic_text: >-
+              He is at full strength. Every six seconds a wave of fire hits everyone for extreme damage, and there is
+              no place to hide. Two of them kill you. Hold the next posts, because it stops as soon as he drops below
+              20 stacks.
+
+  - key: solakar_flamewreath
+    name: Solakar Flamewreath
+    creature: 10264
+    lore: >-
+      The dragonspawn who keeps the Rookery, where the black dragonflight warms its eggs around a fire called Father
+      Flame. He knows every egg in the room and counts them. Nobody forgets the group that once charged in here without
+      a plan.
+    overview: >-
+      Take Father Flame from its brazier, and the Rookery wakes up. The flame burns whoever carries it, more every
+      second, so throw it to someone else before it hurts too much. Solakar hunts the carrier, and each throw makes him
+      stop and turn. Catch it on bare floor: eggs close to you hatch. If he gets the flame back, he grows stronger for
+      good.
+    heroic_overview: >-
+      Take Father Flame from its brazier, and the Rookery wakes up. The flame burns its carrier more every second, so
+      keep throwing it. Solakar hunts the carrier more often, and his spear leaves wounds that only the flame can
+      close. Get the flame to the wounded in time. If a wound tears open, or he takes the flame back, he grows stronger
+      for good.
+    roles:
+      tank: >-
+        You can carry the flame between his hunts. Throw it away when he roars. Step out of his stomp and let him
+        follow you.
+      healer: The carrier burns faster the longer they hold on. Keep them alive until the throw. You can catch it, too.
+      damage: >-
+        Take turns with the flame. Throw it to someone far away when he comes for you, and stand away from eggs when
+        you catch it. Kill the whelps.
+    heroic_roles:
+      healer: Heal the carrier and the wounded. A wound closes only if that player holds the flame for a moment.
+      damage: >-
+        Throw the flame to a wounded player, then throw it on when Solakar comes. Whelps go for the carrier, so use
+        area damage there.
+    sections:
+      - title: The opening
+        abilities:
+          - name: Rookery Hatcher
+            spell: 210396
+            text: >-
+              It runs after the carrier, faster than you, and cannot be taunted. Each throw stops it for a second. If
+              it gets the flame, it runs to a nest and hatches the eggs. Stun or kill it first, and it drops the flame.
+              Slows and roots work.
+          - name: Ground Stomp
+            spell: 210409
+            tags: [weakened]
+            text: >-
+              A circle shows around the Rookery Guardian, then it stomps. Everyone in it, the tank included, takes
+              moderate damage and Weakened. Solakar does the same later, and stuns you as well. Solakar arrives half a
+              minute after you took the flame, ready or not.
+      - title: Father Flame
+        abilities:
+          - name: Searing Heat
+            spell: 210392
+            tags: [healer, deadly]
+            text: >-
+              The flame sits in the carrier's bags and burns them every second: light at first, then more and more,
+              without end. It never goes out on its own. Hold on too long, and it kills you. It burns harder with six
+              or more players. You need a free bag slot to carry it.
+            heroic_text: >-
+              The flame sits in the carrier's bags and burns them every second: light at first, then much more, without
+              end. It never goes out on its own. Hold on too long, and it kills you. It burns harder with six or more
+              players. You need a free bag slot to carry it.
+          - name: Toss Father Flame
+            spell: 210391
+            text: >-
+              Use the item in your bags on another player to throw it to them. Your hands are scorched for a while, and
+              you cannot catch it until that ends. Every egg close to the catcher hatches, so catch it on bare floor.
+            heroic_text: >-
+              Use the item in your bags on another player to throw it to them. Your hands are scorched for a while, and
+              you cannot catch it until that ends. Every egg close to the catcher hatches, and the whelps go for the
+              carrier. Catch it on bare floor.
+          - name: Dropped Flame
+            spell: 210397
+            text: >-
+              If the carrier dies, the flame lies on the floor, and the eggs around it hatch. Someone whose hands are
+              not scorched must step on it within a few seconds. Otherwise Solakar leaves the tank and runs for it.
+      - title: Solakar
+        abilities:
+          - name: The Warden's Hunt
+            spell: 210402
+            text: >-
+              He roars, leaves the tank and runs after the carrier for eight seconds, faster than you. Each throw stops
+              him for a second before he turns to the new carrier. Throw it as far as you can. Reaching the carrier
+              gives him the flame.
+          - name: Flamewreath
+            spell: 210398
+            text: >-
+              When he gets the flame, he hits harder for the rest of the fight, up to 3 stacks, and the egg nearest
+              each player hatches. The flame goes back to its brazier. Pick it up there within ten seconds, or he runs
+              for it again.
+            heroic_text: >-
+              When he gets the flame, or a Spear Wound tears open, he hits harder for the rest of the fight, up to 3
+              stacks. If he got the flame, eggs hatch near every player, and it goes back to its brazier. Pick it up
+              there within ten seconds, or he runs for it again.
+          - name: War Stomp
+            spell: 210406
+            tags: [weakened]
+            text: >-
+              A circle shows around him, then he stomps. Everyone in it, the tank included, takes moderate damage and
+              Weakened and is stunned for a moment. It grows to heavy as he gains Flamewreath. Step out. He never does
+              it during a hunt.
+          - name: Spear Wound
+            spell: 210412
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              He throws his spear at a random player who does not have the flame, or at two with six or more players.
+              The tank can be hit. It bleeds for light damage every second. Hold the flame for two seconds in all to
+              close it, even with scorched hands. If you do not, it tears open for heavy damage, or very heavy if he has
+              stacks, and gives him Flamewreath.
+      - title: After a fourth Flamewreath
+        abilities:
+          - name: Wreathed in Flame
+            spell: 210400
+            tags: [healer]
+            text: >-
+              If he would gain Flamewreath again at 3 stacks, he catches fire. Everyone takes light damage every two
+              seconds until he dies, and nothing stops it. It wears the healers down, so finish him quickly.
+
+  - key: warchief_rend_blackhand
+    name: Warchief Rend Blackhand
+    creature: 10429
+    covers: [10339]
+    lore: >-
+      The son of Blackhand the Destroyer, the first Warchief of the Horde. He never accepted Thrall and took the title
+      for himself, under the protection of the black dragonflight. He rides Gyth, a chromatic drake. Lord Victor
+      Nefarius, who is more than he seems, runs the show from a balcony.
+    overview: >-
+      Nefarius puts on a show in three acts. First two groups of beasts, then Rend riding Gyth, then Rend on foot. From
+      the second act on, Nefarius calls a new round every half minute, always in the same order: whelps, a wall of
+      frost, shadowflame. Listen for his line, because it tells you which one comes. Kill Gyth before Rend jumps off,
+      or you fight both.
+    heroic_overview: >-
+      Nefarius puts on a show in three acts: beasts, Rend riding Gyth, and Rend on foot. He calls a new round every ten
+      seconds, before the last one is over: whelps, two walls of frost, shadowflame, and then Thumbs Down, where the
+      group gathers around one player. His line tells you which one comes. You will likely fight Gyth and Rend together
+      for a while.
+    roles:
+      tank: >-
+        Face Gyth away from the group. Drag Rend away from his banners, and walk out of his Whirlwind like everyone
+        else.
+      healer: The whelps come for you. Move away from them, and do not lose sight of the gap in the frost.
+      damage: >-
+        Kill the whelps before they reach the healer. If Rend points at you, run far away from Gyth. Break the banners
+        the tank cannot leave.
+    heroic_roles:
+      healer: >-
+        The whelps come for you while the frost rolls. Heal up the player Nefarius condemns, and stand close to them.
+      damage: >-
+        Kill the whelps and the Handler with them. If Rend points at you, run far away from Gyth. Share the hit when
+        Nefarius condemns someone.
+    sections:
+      - title: "Act one: the beasts"
+        abilities:
+          - name: Two Groups
+            icon: Interface\Icons\Ability_Hunter_BeastCall
+            tags: [tank]
+            text: >-
+              Two groups come through the gate fifteen seconds apart: a Chromatic Dragonspawn, a Blackhand Dragon
+              Handler and two whelps each, or three with six or more players. Half a minute after the first group, Gyth
+              comes in, whatever is still alive.
+          - name: Mend Dragon
+            spell: 16637
+            tags: [interrupt]
+            text: The Handler heals a dragon close to him, and later Gyth. Interrupt it, and kill him early.
+            heroic_text: >-
+              The Handler heals a dragon close to him, and later Gyth. While Gyth lives, another Handler arrives with
+              every Dress Hunt. Interrupt the heal, and kill him.
+      - title: Nefarius's rounds
+        abilities:
+          - name: Kill the One in the Dress!
+            spell: 210443
+            tags: [healer]
+            text: >-
+              Three whelps, or six with six or more players, rush the healer. With no healer, they go for whoever wears
+              the least armor. Each bites for light damage every second and leaves when the round ends. You cannot
+              taunt them, but slows, roots and stuns work. Kill them on the way.
+            heroic_text: >-
+              Four whelps, or eight with six or more players, rush the healer. With no healer, they go for whoever
+              wears the least armor. Each bites for light damage every second and leaves when the round ends. You
+              cannot taunt them, but slows, roots and stuns work. Kill them on the way.
+          - name: Freezing Sweep
+            spell: 210434
+            tags: [weakened]
+            text: >-
+              A wall of frost rolls through the arena from the gate, with one marked gap. Go through the gap, or take
+              moderate damage and Weakened and freeze for a moment. If Gyth is alive, he hovers and breathes it, so
+              only ranged attacks reach him.
+            heroic_text: >-
+              Two walls of frost roll through the arena from the gate, seconds apart, with their gaps on opposite
+              sides. Go through the first gap, then hurry to the other. Each wall does moderate damage and Weakened and
+              freezes you for a moment. If Gyth is alive, he hovers, out of melee reach.
+          - name: Shadowflame
+            spell: 210437
+            tags: [weakened, deadly]
+            text: >-
+              A circle shows under every player. When it lands, everyone who stands in someone else's circle takes
+              heavy damage and Weakened, once for each. Four at once kill you. Spread out.
+          - name: Shadowflame Pools
+            spell: 210438
+            text: >-
+              Every player's circle leaves a pool where they stood. It does heavy damage as you enter it and again
+              every two seconds. Drop yours at the edge, and walk out at once.
+            heroic_text: >-
+              Every player's circle leaves a pool where they stood, and it lasts longer. It does heavy damage as you
+              enter it and again every two seconds. Drop yours at the edge, walk out at once, and keep clear floor to
+              gather on for Thumbs Down.
+          - name: Thumbs Down
+            spell: 210445
+            heroic_only: true
+            tags: [healer, deadly]
+            text: >-
+              Nefarius condemns the player with the least health, never the tank, or two with six or more players. Five
+              seconds later a crash of shadow lands on them, split between everyone close by. Alone, it kills. Gather
+              around them: with five players each takes heavy damage. With two, split into two groups.
+          - name: The Bored Host
+            spell: 210451
+            text: >-
+              If the third act goes on for a minute and a half, Nefarius calls rounds more often. After two and a half
+              minutes he calls two at once. Kill Rend before that.
+            heroic_text: >-
+              If the third act goes on for more than a minute, Nefarius calls a round every seven seconds. After two
+              minutes it is every five. Kill Rend before that.
+      - title: "Act two: Gyth and Rend"
+        abilities:
+          - name: Rend's Mark
+            spell: 210430
+            tags: [weakened]
+            text: >-
+              Rend points at a random player who is not the tank. Four seconds later Gyth breathes a cone of fire
+              toward them: heavy damage and Weakened. If you are marked, run far away from Gyth. Everyone else keeps
+              out from between you and him.
+          - name: Corrosive Acid Breath
+            spell: 16359
+            tags: [tank, healer]
+            text: >-
+              Gyth breathes acid that hurts the tank over time and eats at their armor, and it stacks. In a group of
+              ten he does it more often, and the tanks trade him at 3 stacks.
+          - name: Knock Away
+            spell: 10101
+            tags: [tank]
+            text: Gyth knocks the tank back. Stand with a wall behind you, so that you do not fly far.
+          - name: Rend Leaps Down
+            icon: Interface\Icons\Ability_Warrior_Charge
+            text: >-
+              Rend jumps off when Gyth dies, or after a little more than a minute. If Gyth is still alive, he fights on
+              beside Rend.
+            heroic_text: >-
+              Rend jumps off when Gyth dies, or after a minute. If Gyth is still alive, he fights on beside Rend.
+      - title: "Act three: Rend"
+        abilities:
+          - name: Flame Breath
+            spell: 210433
+            tags: [weakened]
+            text: >-
+              Only if Gyth still lives. With nobody in the saddle, he breathes fire down his own front. The tank is
+              safe. Anyone else in the cone takes heavy damage and Weakened. Keep him turned away.
+          - name: Whirlwind
+            spell: 210446
+            text: >-
+              He winds up, then spins for six seconds in a circle that moves with him. It does light damage every
+              second, very heavy for the whole spin, to everyone in it, the tank included. Get out and wait.
+          - name: Banner of the Dark Horde
+            spell: 210449
+            tags: [tank]
+            text: >-
+              He plants a banner at his feet, up to three in all. He hits harder while he stands near one. The tank
+              drags him away from it, or the group breaks it. Banners stay until they are broken.
+          - name: Mortal Strike and Cleave
+            spell: 16856
+            tags: [tank, healer]
+            text: >-
+              A hard hit that halves the healing on the tank, and a swing at everyone in front of him. Stay out of his
+              front.
+          - name: Mortal Wounds
+            spell: 210450
+            tags: [tank]
+            text: >-
+              Only in a group of ten. Each Mortal Strike also leaves a stack that lowers the healing the tank gets. The
+              tanks trade Rend at 3 stacks.
+
+  - key: the_beast
+    name: The Beast
+    creature: 10430
+    lore: >-
+      A core hound from the fires under the mountain, kept in a pit by the Blackhand Legion. Its keepers would rather
+      die than face it, and some do as soon as you come close. A gnome named Finkle Einhorn went missing near its pit a
+      few months ago. Somebody should look inside.
+    overview: >-
+      The Beast bleeds lava. Each bit of health it loses leaves another pool on the floor, and none of them ever cool.
+      The tank walks it along the wall to clean floor. It roars and then splits, over and over: stand together for the
+      roar, spread out for the split. After two minutes the whole floor melts.
+    heroic_overview: >-
+      The Beast bleeds lava, and the pools never cool. The tank walks it along the wall to clean floor. Stand together
+      for its roar, and spread out for Magma Split, which now leaves a pool under each target. Dispel Immolate, or it
+      leaves one as well. The floor melts sooner, so every pool counts.
+    roles:
+      tank: >-
+        Walk it along a wall, and never let it stand in lava, because that makes it stronger for good. Everyone gathers
+        on you for the roar.
+      healer: Dispel Immolate when you can. Stand with the others for the roar, and well apart after it.
+      damage: >-
+        Join the group before each roar ends, and leave it when a circle appears under you. Never cross a pool, not
+        even in a hurry.
+    heroic_roles:
+      healer: >-
+        Dispel every Immolate before it runs out, or it leaves a pool. Stand with the others for the roar, and well
+        apart after it.
+      damage: >-
+        When Magma Split picks you, carry the circle to the edge or beside an old pool. Join the group again before the
+        next roar.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Heat
+            spell: 210490
+            tags: [tank, healer]
+            text: >-
+              Its blood boils hotter every twenty seconds. Each stack makes it hit harder and every new pool bigger,
+              with no cap. At 3 stacks the roar comes more often, at 5 stacks Magma Split does too.
+            heroic_text: >-
+              Its blood boils hotter every fifteen seconds. Each stack makes it hit harder and every new pool bigger,
+              with no cap. At 3 stacks the roar comes more often, at 5 stacks Magma Split does too.
+          - name: Molten Blood
+            spell: 210498
+            text: >-
+              For every small share of health it loses, a pool of lava lands near it. A marker shows first. Lava does
+              light damage every second while you stand in it, and it stays for the whole fight. Keep an open way to
+              the tank.
+          - name: Molten Fury
+            spell: 210491
+            tags: [tank]
+            text: >-
+              While it stands in lava, it gains damage every two seconds and keeps it for the rest of the fight. Move
+              it out at once.
+          - name: Terrifying Roar
+            spell: 210492
+            text: >-
+              It rears back to roar. Have at least two other players close to you when the cast ends, or you gain a
+              stack of Dread. At 3 stacks you run in panic for two seconds, often into lava. The tank needs company
+              too, so gather on the tank. It cannot be interrupted.
+            heroic_text: >-
+              It rears back to roar. Have at least two other players close to you when the cast ends, or you gain a
+              stack of Dread. At 2 stacks you run in panic for two seconds, often into lava. The tank needs company
+              too, so gather on the tank. It cannot be interrupted.
+          - name: Magma Split
+            spell: 210495
+            tags: [weakened, deadly]
+            text: >-
+              A circle shows on two random players who are not the tank, or four with six or more players. It follows
+              them, so walk away from the others. The target takes moderate damage. Anyone else inside takes heavy
+              damage and Weakened and is thrown back. Circles that overlap all hit you, and four kill.
+            heroic_text: >-
+              A circle follows two random players who are not the tank, or four with six or more. Walk away from the
+              others. The target takes moderate damage. Anyone else inside takes heavy damage and Weakened and is thrown
+              back, and four circles at once kill. A pool of lava stays where the target stood, so carry it to the edge.
+          - name: Immolate
+            spell: 15570
+            tags: [magic, healer]
+            text: >-
+              It sets a random player on fire, the tank included: moderate damage in all over twenty-one seconds. Dispel
+              it.
+            heroic_text: >-
+              It sets a random player on fire, the tank included: light damage every second, very heavy in all. If it
+              runs out, it leaves a pool of lava under them. Dispel it.
+          - name: Fire Blast
+            spell: 16144
+            tags: [tank]
+            text: Quick bursts of fire at the tank.
+      - title: When the floor melts
+        abilities:
+          - name: Eruption
+            spell: 210499
+            tags: [healer]
+            text: >-
+              After two minutes the whole floor turns to lava. Everyone takes light damage every second, wherever they
+              stand, until the fight is over. Ten seconds of it kill you, so finish the Beast before this.
+            heroic_text: >-
+              After a minute and forty seconds the whole floor turns to lava. Everyone takes light damage every second,
+              wherever they stand, until the fight is over. Ten seconds of it kill you, so finish the Beast before
+              this.
+
+  - key: general_drakkisath
+    name: General Drakkisath
+    creature: 10363
+    lore: >-
+      The champion of the black dragonflight, who commands Nefarian's dragonspawn armies. The way to Nefarian opens
+      only for a hand that bears his mark, and he guards the brand himself. He carries the Blackblade of Shahram, and
+      two Chromatic Elite Guards never leave his side.
+    overview: >-
+      Kill his two Elite Guards first. Drakkisath burns brands into players, and you have to read which one you got.
+      With a Searing Brand, stand alone, because you burn everyone near you. With a Collapsing Brand, stand next to
+      someone, because you burn alone. In between, leave his front when he draws his sword back, and step out of the
+      fire.
+    heroic_overview: >-
+      Kill his two Elite Guards first. Now both brands go out together. With a Searing Brand, stand alone. With a
+      Collapsing Brand, find a partner who does not have the Searing one. Interrupt every Flamestrike, or fire lands
+      under the whole group. Leave his front when he draws his sword back.
+    roles:
+      tank: >-
+        Take Drakkisath and his Guards. Step around to his side when he draws his sword back, and out of the circle
+        before he claps.
+      healer: >-
+        Heal whoever carries a brand, above all a Collapsing Brand with no partner. Heal the tank through the Guards.
+      damage: >-
+        Kill the Guards first. Read your brand: alone for Searing, beside a partner for Collapsing. Step out when he
+        winds up.
+    heroic_roles:
+      damage: >-
+        Kill the Guards first, and always keep an interrupt ready for Flamestrike. Alone for a Searing Brand, beside a
+        partner for a Collapsing Brand.
+    sections:
+      - title: The opening
+        abilities:
+          - name: Chromatic Elite Guards
+            spell: 15708
+            tags: [tank, healer]
+            text: >-
+              Two Guards fight beside him. They land Mortal Strikes, which halve the healing on their target. You can
+              stun them. Kill them first. In a group of ten, the second tank takes them.
+      - title: Brands
+        abilities:
+          - name: Searing Brand
+            spell: 210520
+            text: >-
+              He brands a random player who is not the tank, or two with six or more players. After two seconds it
+              burns them for ten more, moderate damage in all. Everyone near them takes light damage every second, very
+              heavy in all if they stay. Stand alone.
+            heroic_text: >-
+              He brands a random player who is not the tank, or two with six or more players, every time. After two
+              seconds it burns them for ten more, moderate damage in all. Everyone near them takes light damage every
+              second, very heavy in all if they stay. Stand alone.
+          - name: Collapsing Brand
+            spell: 210521
+            tags: [healer]
+            text: >-
+              He brands a random player who is not the tank, or two with six or more players. After two seconds it
+              burns them for ten more: very heavy damage in all alone, only moderate with another player beside them.
+              Stand close to someone. It does not hurt your partner.
+            heroic_text: >-
+              Goes out together with the Searing Brand, on a different player, or two with six or more players. It
+              burns for very heavy damage in all if you are alone, only moderate beside another player. Pick someone
+              without a Searing Brand. Two Collapsing Brands can stand together.
+          - name: Which Brand?
+            icon: Interface\Icons\Spell_Fire_SoulBurn
+            normal_only: true
+            text: >-
+              On each cast he picks one of the two at random, and his emote names the brand and the player. Read it
+              before you move: one wants you alone, the other wants you with a partner.
+      - title: Throughout
+        abilities:
+          - name: Blackblade Sweep
+            spell: 210536
+            tags: [weakened]
+            text: >-
+              He draws his sword back, locks his facing and cuts through the whole half of the room in front of him, as
+              far as his blade reaches. Everyone there, the tank included, takes heavy damage and Weakened. Step to his
+              side or behind him.
+          - name: Thunderclap
+            spell: 210527
+            tags: [weakened]
+            text: >-
+              A wide circle shows around him, then he claps. Everyone in it, the tank included, takes moderate damage
+              and Weakened and is slowed for a moment. Step out, and come back afterward.
+          - name: Flamestrike
+            spell: 210530
+            tags: [weakened]
+            heroic_tags: [interrupt, weakened, deadly]
+            text: >-
+              Circles show at the spots of two random players who are not the tank, or four with six or more players.
+              Step out, or take heavy damage and Weakened. Each leaves a patch of fire that does light damage every
+              second. This cast cannot be interrupted.
+            heroic_text: >-
+              If the cast ends, a circle lands under every player. Each does heavy damage and Weakened, so a group that
+              stands together takes several at once and dies. Then fire covers the floor for a while. Interrupt it, and
+              none of it lands.
+          - name: Rage
+            spell: 16789
+            tags: [tank, healer]
+            text: Every so often he attacks much faster for a while.
+          - name: Seared Flesh
+            spell: 210538
+            tags: [tank]
+            text: >-
+              Only in a group of ten. His blade makes the tank take more damage from him, one stack at a time, with no
+              cap. The tanks trade him at 3 stacks.

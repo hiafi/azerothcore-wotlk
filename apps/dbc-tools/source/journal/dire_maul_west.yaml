@@ -1,0 +1,555 @@
+# Dungeon Journal: Dire Maul West, the Capital Gardens (stage J4). Player-facing text for the journal window;
+# write_journal.py turns it into client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the
+# built scripts in modules/mod-dungeon-bosses/src/DireMaul/ (2026-12-28: boss_tendris_warpwood, boss_illyanna_ravenoak,
+# boss_magister_kalendris, boss_prince_tortheldrin, boss_immolthar *_rework.cpp, their *Logic.h, ImmoltharFight.h) and
+# the spell rows in source/npcs/dire_maul/: the code wins over docs/dungeons/dire-maul-rework.md and the wing docs.
+# Tsu'zee (11467, a stock rare) has no script there and no page here. Hard mode is left out. Writing rules: the
+# write_journal.py docstring. Magnitudes (share of max health of the reference row, write_journal.MAGNITUDES): light
+# 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: dire_maul_west
+name: "Dire Maul: West"
+map: 429
+lfg_ids: [36, 330]
+floors: [2, 3, 4]
+band: Level 60
+levels: "58"
+heroic_level: 60
+world_source: dire_maul
+zone_names: [Dire Maul]
+story: >-
+  When the rest of the world broke, a circle of high-born night elves, the Shen'dralar, refused to give up their magic.
+  They trapped a demon, Immol'thar, in a prison behind the Capital Gardens and lived for ages on the power they drained
+  from him. The gardens have rotted since, and most of the court are ghosts, but Prince Tortheldrin still rules what is
+  left. Break into his library, end his reign, and the prison opens. Then deal with what he kept in it. An old guardian,
+  a huntress and a dead magister also wait in the halls. You may pass them by.
+
+bosses:
+  - key: tendris
+    name: Tendris Warpwood
+    creature: 11489
+    kind: optional
+    lore: >-
+      An ancient protector who has stood in these gardens longer than the walls. The power of the demon below has warped
+      him, root and mind. He still thinks he is guarding the grove, and you look like the threat.
+    overview: >-
+      Tendris calls beds of Saplings out of the ground. Left alone, each one hardens into an Ironbark Protector. Lead
+      him onto the bed and let his own Trample crush them, then step out of the circle before it lands. Interrupt
+      Grasping Vines, because it holds everyone in place for the next Trample.
+    heroic_overview: >-
+      Your weapons barely mark the Saplings, so Trample has to do the work. A new bed rises with each Trample, always
+      one Sapling bigger. Each crushed Sapling throws a seed that you must stamp out. Never let Grasping Vines finish:
+      the Trample that follows kills everyone it holds.
+    roles:
+      tank: Walk him onto the Saplings before each Trample, then leave the circle. If a Protector grows, pick it up.
+      healer: >-
+        Watch for players thrown to his feet by Entangle: a Trample may be next. Heal up after every hit.
+      damage: >-
+        Interrupt Grasping Vines. Kill any Saplings the Trample misses, and any Protector. Stay out of the circles.
+    heroic_roles:
+      tank: >-
+        Reaching the next bed in time is your whole job. Walk him onto it as soon as it rises, then leave the circle.
+      healer: Stamping seeds costs health, so heal the players who do it. You may stamp one too.
+      damage: Interrupt every Grasping Vines. After each Trample, run out and stand on the seeds until they burst.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Ancients, Rise
+            spell: 217607
+            text: >-
+              At the pull and every twenty seconds after, a bed of three Saplings breaks out some way from him. They
+              stand still and do no harm. Any that live for fifteen seconds harden into Ironbark Protectors. Lead him
+              onto the bed so Trample crushes them, or kill them.
+            heroic_text: >-
+              At the pull and each time a Trample lands, a bed of Saplings breaks out some way from him, one more
+              Sapling every time, with no cap. Any that live for twelve seconds harden into Ironbark Protectors. Only
+              his Trample can clear them in time, so lead him onto every bed.
+          - name: Trample
+            spell: 217600
+            text: >-
+              Every twelve seconds he raises his roots for three seconds, and a circle shows around him. A kick does not
+              stop it. Everyone inside takes very heavy damage, the tank too, and every Sapling inside dies. Lead him
+              onto the bed, then get out.
+            heroic_text: >-
+              Every twelve seconds he raises his roots for three seconds, and a circle shows around him. A kick does not
+              stop it. Everyone inside takes extreme damage, the tank too. Saplings inside die, and a Protector loses
+              half its health. Lead him onto the bed, then get out.
+          - name: Grasping Vines
+            spell: 217603
+            tags: [interrupt]
+            heroic_tags: [interrupt, deadly]
+            text: >-
+              Before every second Trample he casts for two seconds. If it finishes, everyone near him takes heavy damage
+              and is rooted for three seconds, and he starts the Trample at once. Interrupt it.
+            heroic_text: >-
+              Before every second Trample he casts for two seconds. If it finishes, everyone near him takes heavy damage
+              and is rooted for three seconds, and he starts the Trample at once. The two together kill you. Interrupt
+              it.
+          - name: Entangle
+            spell: 217606
+            tags: [deadly]
+            text: >-
+              Circles appear under two random players, the tank included. Two seconds later roots burst up for heavy
+              damage and drag you to his feet. Where the circles overlap, they kill you. Step out and stand apart, or
+              you may also land inside a Trample.
+            heroic_text: >-
+              Circles appear under two random players, the tank included. Two seconds later roots burst up for very
+              heavy damage and drag you to his feet. Where the circles overlap, they kill you. Step out and stand apart,
+              or you may also land inside a Trample.
+          - name: Protector's Trample
+            spell: 217610
+            heroic_tags: [deadly]
+            text: >-
+              An Ironbark Protector tramples every ten seconds. A circle shows for two seconds, then it deals heavy
+              damage. Step out. One is a nuisance, and several are a disaster.
+            heroic_text: >-
+              An Ironbark Protector tramples every ten seconds. A circle shows for two seconds, then it deals very heavy
+              damage. Step out. Protectors from the same bed trample at the same time, and two together kill you.
+          - name: Ironbark Sapling
+            spell: 217609
+            heroic_only: true
+            tags: [tank]
+            text: >-
+              The Saplings take almost no damage from you. Only his Trample kills them, so the tank must bring him to
+              every bed.
+          - name: Seeds on the Wind
+            spell: 217612
+            heroic_only: true
+            text: >-
+              Every Sapling he tramples throws a seed out past the circle. A new Sapling sprouts from it after ten
+              seconds, unless a player other than the tank stands on it for two seconds. The seed bursts for moderate
+              damage to you, so spread them around.
+
+  - key: illyanna
+    name: Illyanna Ravenoak
+    creature: 11488
+    covers: [14308]
+    kind: optional
+    lore: >-
+      A huntress of the Shen'dralar who keeps the long gallery. She lays traps the way others lay carpets, and her bear
+      Ferra chases the prey into them. The two have hunted together for a very long time.
+    overview: >-
+      The tank holds the bear while Illyanna shoots, throws traps and calls down arrows. Her traps stay on the floor
+      until something springs them, and Ferra can spring them too: keep a trap in the bear's path before a player is
+      marked, because her charge runs over it. Whoever dies first leaves the other angry, so decide the order before you
+      pull.
+    heroic_overview: >-
+      Traps never run out of room, and a third kind blows you across the gallery. The two of them must also die
+      together: eighteen seconds after one falls, the other raises it and heals to full. Bring both low at the same
+      pace, then finish them close together.
+    roles:
+      tank: >-
+        Hold Ferra. She leaves you every time a player is marked, so pick her up again after the charge. Watch for traps
+        as you move her.
+      healer: Dispel the burn of an Immolation Trap. Multi-Shot is steady damage on three players at a time.
+      damage: >-
+        Watch the floor before you step. Keep an armed trap between you and Ferra, so her charge runs over it. When you
+        are marked, just leave the lane, because it is already set.
+    heroic_roles:
+      tank: Hold Ferra close enough to Illyanna that the group can hurt both. Pick the bear up again after each charge.
+      healer: Dispel an Immolation burn at once, because the trap and its burn kill together.
+      damage: Keep their health even. When both are low, finish one, then the other within eighteen seconds.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Immolation Trap
+            spell: 217661
+            tags: [magic, weakened]
+            heroic_tags: [magic, weakened, deadly]
+            text: >-
+              She throws a trap near a random player, the tank included. After two seconds it is armed and stays until
+              somebody steps on it: heavy damage and a burn, moderate in all. Every third trap lands at her own feet if
+              someone fights her up close. Up to eight can lie on the floor.
+            heroic_text: >-
+              She throws a trap near a random player, the tank included. After two seconds it is armed and stays until
+              somebody steps on it: very heavy damage and a burn, heavy in all. Together they kill you. Every third trap
+              lands at her own feet if someone fights her up close.
+          - name: Freezing Trap
+            spell: 217663
+            tags: [weakened]
+            text: >-
+              Thrown the same way. It deals heavy damage, freezes you for two seconds and then slows you for a while.
+              The freeze cannot be dispelled.
+          - name: Explosive Trap
+            spell: 217666
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              Thrown the same way, with a much bigger blast. It deals very heavy damage and throws you away from it,
+              maybe onto the next trap. On Heroic there is no limit to how many traps lie on the floor.
+          - name: Sic 'Em
+            spell: 217669
+            tags: [magic, weakened]
+            text: >-
+              She slows and marks a random player, the tank included, and Ferra leaves the tank. After two and a half
+              seconds Ferra charges to where you stood and a little past it: very heavy damage, and you are knocked
+              down. Leave the lane. The slow can be dispelled.
+            heroic_text: >-
+              She slows and marks a random player, the tank included, and Ferra leaves the tank. After two and a half
+              seconds Ferra charges to where you stood and a little past it: extreme damage, and you are knocked down.
+              Leave the lane. The slow can be dispelled.
+          - name: Spring It on the Bear
+            spell: 217679
+            text: >-
+              A trap in Ferra's path springs on her and not on you. A Freezing Trap holds her still for four seconds,
+              and the others burn away part of her health. Her lane is set the moment she is sent, so keep an armed trap
+              between you and her before that. The tank can also pull her over one.
+          - name: Volley
+            spell: 217672
+            tags: [deadly]
+            text: >-
+              She casts for two seconds, and a circle shows where a random player stands. Then arrows fall on it for six
+              seconds: moderate damage every second, and enough to kill you if you stay. Walk out. It cannot be
+              interrupted.
+            heroic_text: >-
+              She casts for two seconds, and a circle shows where a random player stands. Then arrows fall on it for six
+              seconds: heavy damage every second, and enough to kill you if you stay. Walk out. It cannot be
+              interrupted.
+          - name: Multi-Shot
+            spell: 217675
+            tags: [healer]
+            text: >-
+              Every eight seconds she shoots her target and two other players for moderate damage each. You cannot avoid
+              it.
+      - title: When One of Them Dies
+        abilities:
+          - name: Grief
+            spell: 217676
+            text: >-
+              If Ferra dies first, Illyanna throws traps twice as fast, and her Multi-Shot hits everyone every three
+              seconds, harder each time. Finish her quickly.
+          - name: Unleashed
+            spell: 217681
+            tags: [weakened]
+            text: >-
+              If Illyanna dies first, no new traps come, but Ferra hits much harder and faster. Every eight seconds she
+              charges a random player, and you have a moment to leave the lane. It deals heavy damage. The old traps
+              still work on her.
+            heroic_text: >-
+              If Illyanna dies first, no new traps come, but Ferra hits much harder and faster. Every eight seconds she
+              charges a random player, and you have a moment to leave the lane. It deals very heavy damage. The old
+              traps still work on her.
+          - name: Up, Old Friend
+            spell: 217678
+            heroic_only: true
+            text: >-
+              Eighteen seconds after one of them falls, the other raises it at half health and heals to full. There is
+              no limit to how often. Kill both within that time.
+
+  - key: kalendris
+    name: Magister Kalendris
+    creature: 11487
+    kind: optional
+    lore: >-
+      One of the Shen'dralar magisters who fed on the demon's power until it used him up. His body died long ago. His
+      ghost still stands at his post and channels.
+    overview: >-
+      Kalendris changes shape every twenty-five seconds. In Shadowform he takes less physical damage, spreads Shadow
+      Word: Pain and cannot heal. In his own shape he takes less magic damage and tries to heal. Pain never ends by
+      itself, and dispelling it makes it jump to a player close by, so step away from the group first.
+    heroic_overview: >-
+      Pain jumps to anyone and doubles if you dispel it in Shadowform, and three Pains make Mind Blast deadly. Wait for
+      his own shape, step away, then dispel. At 75% health he splits in two: weapons hit the Magister, magic hits the
+      Shade, and Pain can only be cleansed right beside the Magister.
+    roles:
+      tank: >-
+        Hold him still, so players with Pain know where to walk. Mind Flay on you hurts and slows. Help interrupt his
+        heals.
+      healer: >-
+        Before you dispel Pain, let that player step away from everyone. Dispel them near the group and it jumps to the
+        next one.
+      damage: >-
+        Interrupt Mend the Shade every time. With Shadow Word: Pain on you, stay away from clean players and walk out
+        for the dispel.
+    heroic_roles:
+      tank: After the split the Magister is rooted. Stay with him, and help interrupt his heals, which never stop now.
+      healer: >-
+        Never dispel Pain in Shadowform above 75% health. After the split, dispel only players beside the Magister.
+      damage: >-
+        Interrupt every Mend the Shade. After the split, weapons go to the Magister and magic to the Shade. Follow the
+        swap.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Shadowform
+            spell: 217722
+            text: >-
+              For twenty-five seconds he takes much less physical damage. He uses Pain, Mind Blast and Mind Flay, and he
+              cannot heal. Magic hurts him most now.
+          - name: His Own Shape
+            spell: 217723
+            text: >-
+              For the next twenty-five seconds he takes much less magic damage and casts Mend the Shade. Weapons hurt
+              him most now, and he gives out no new Pain.
+      - title: Shadowform
+        abilities:
+          - name: "Shadow Word: Pain"
+            spell: 217724
+            tags: [magic, healer]
+            text: >-
+              He puts it on a random clean player, the tank included. It deals light damage every few seconds and never
+              ends. Every twelve seconds it copies itself to a clean player close by. Dispelled, it jumps to one nearby.
+              With nobody nearby, it ends.
+            heroic_text: >-
+              It deals light damage every few seconds, never ends, and copies itself to clean players close by. In
+              Shadowform a dispel makes it jump at any range and doubles it, so wait for his own shape, step away from
+              everyone, and dispel it then. Below 75% health the rule changes.
+          - name: Mind Blast
+            spell: 217726
+            heroic_tags: [deadly]
+            text: >-
+              Every twelve seconds he blasts a random player, the tank included, for heavy damage. It hits harder for
+              every Pain on the group, so keep the number low. It cannot be interrupted.
+            heroic_text: >-
+              Every twelve seconds he blasts a random player, the tank included, for heavy damage. It hits harder for
+              every Pain on the group, and with three of them it kills. It cannot be interrupted, so keep the number
+              low.
+          - name: Mind Flay
+            spell: 217730
+            tags: [tank, healer]
+            text: >-
+              A three-second channel on the tank: heavy damage in all, and a slow. It cannot be interrupted.
+            heroic_text: >-
+              A three-second channel on the tank: very heavy damage in all, and a slow. It cannot be interrupted.
+      - title: His Own Shape
+        abilities:
+          - name: Mend the Shade
+            spell: 217728
+            tags: [interrupt]
+            text: >-
+              Three times in this shape he casts a three-second heal on himself. It heals more for each Pain on the
+              group. Interrupt all three.
+            heroic_text: >-
+              Three times in this shape he casts a three-second heal on himself. It heals more for each Pain on the
+              group. Interrupt all three. Below 75% health he keeps casting it every eight seconds without a break.
+      - title: Below 75% Health
+        heroic_only: true
+        abilities:
+          - name: Body and Shade
+            spell: 217731
+            text: >-
+              At 75% health his Shade tears free and stands some way off. The Shade stays in Shadowform, and the
+              Magister is rooted in his own shape. They share one health bar. Use weapons on the Magister and magic on
+              the Shade. Every twenty-five seconds they swap places.
+          - name: Cleansed at His Side
+            spell: 217724
+            tags: [magic, healer]
+            text: >-
+              From now on a dispelled Pain ends only right beside the Magister. Anywhere else it jumps to another player
+              and doubles. If you carry Pain, walk to the Magister and wait there for the dispel.
+
+  - key: tortheldrin
+    name: Prince Tortheldrin
+    creature: 11486
+    lore: >-
+      The last ruler of the Shen'dralar. He had the demon Immol'thar chained and built his whole court on its stolen
+      power. When his supply ran short, he had his own people killed rather than share it. His death opens the demon's
+      prison.
+    overview: >-
+      Tortheldrin puts a new enchant on his blades every twelve seconds, always in the same order: fire, frost, arcane.
+      Each ends in its own finishing move, so you know what comes next. Every half minute he stops to drink the demon's
+      power. Stand in the stream and take it from him, and he is weakened while you grow stronger.
+    heroic_overview: >-
+      He drinks from two streams at once, from opposite sides, and more often. That takes two players each time, and an
+      Overcharged player who steps in again dies, so plan who goes when. Steal both and he is Starved twice over. His
+      finishing moves leave almost nobody standing, so move every time.
+    roles:
+      tank: >-
+        Keep him turned away from the group. Step behind him for the sweep and aside for the lance, because both are
+        aimed at you. After Arcane Step, wait for him to come back.
+      healer: Heal the player who holds the stream. Stop casting before Counterspell lands.
+      damage: >-
+        Take turns in the stream, and never while Overcharged. Be out of his front for Flame Sweep, and hurt him most
+        while he is Starved.
+    heroic_roles:
+      healer: Two players burn in the streams at the same time. Heal both, and stop casting before Counterspell lands.
+      damage: >-
+        Set an order for the streams, two players at a time. Never step in while Overcharged. Save your strongest
+        attacks for Starved.
+    sections:
+      - title: Enchanted Blades
+        abilities:
+          - name: Flame Sweep
+            spell: 217785
+            text: >-
+              His blades burn the tank for twelve seconds, then he sweeps everything in front of him in a wide half
+              circle after two seconds. It deals very heavy damage, and the tank is not spared. Get behind him.
+            heroic_text: >-
+              His blades burn the tank for twelve seconds, then he sweeps everything in front of him in a wide half
+              circle after two seconds. It deals extreme damage, and the tank is not spared. Get behind him.
+          - name: Frost Lance
+            spell: 217787
+            text: >-
+              His blades slow the tank for twelve seconds, then he hurls a lance of ice down a line through the tank. It
+              deals heavy damage and slows you. The tank steps aside, and nobody stands behind the tank.
+            heroic_text: >-
+              His blades slow the tank for twelve seconds, then he hurls a lance of ice down a line through the tank. It
+              deals very heavy damage and slows you. The tank steps aside, and nobody stands behind the tank.
+          - name: Arcane Step
+            spell: 217791
+            text: >-
+              His blades cut through the tank's armor for twelve seconds, then he steps to the farthest player and
+              whirls. A circle shows for two seconds, and it deals very heavy damage. Run out. Then he returns to the
+              tank.
+            heroic_text: >-
+              His blades cut through the tank's armor for twelve seconds, then he steps to the farthest player and
+              whirls. A circle shows for two seconds, and it deals extreme damage. Run out. Then he returns to the tank.
+      - title: The Demon's Power
+        abilities:
+          - name: Draught of the Demon
+            spell: 217793
+            text: >-
+              Every half minute a spot is marked. Two seconds later the demon's power streams from it to him for eight
+              seconds while he stands still. If he drinks it all, he gains Borrowed Power. Step into the stream to block
+              it.
+            heroic_text: >-
+              Every twenty-five seconds two spots are marked on opposite sides of him. Two seconds later the demon's
+              power streams from both for eight seconds while he stands still. Each stream he drinks in full gives him
+              Borrowed Power. Send a player into each.
+          - name: Steal the Stream
+            spell: 217797
+            text: >-
+              Hold the stream for five of its eight seconds, alone or in turns. It deals light damage every second. The
+              player who held it longest gets Stolen Power, more damage and healing for fifteen seconds, and then is
+              Overcharged.
+            heroic_text: >-
+              Hold each stream for five of its eight seconds, alone or in turns. It deals moderate damage every second.
+              The player who held it longest gets Stolen Power, more damage and healing for fifteen seconds, and then is
+              Overcharged.
+          - name: Overcharged
+            spell: 217798
+            tags: [deadly]
+            text: >-
+              For three quarters of a minute you cannot take more of the demon's power. Step into a stream now and it
+              kills you. Let someone else have the next one.
+            heroic_text: >-
+              For a full minute you cannot take more of the demon's power. Step into a stream now and it kills you. Two
+              streams at a time means two fresh players each time, so plan the turns.
+          - name: Starved
+            spell: 217799
+            text: >-
+              A stolen stream leaves him Starved: he takes more damage for eight seconds. Use your strongest attacks
+              now.
+            heroic_text: >-
+              Each stolen stream leaves him Starved: he takes more damage for eight seconds, and two stolen streams
+              count twice. Use your strongest attacks now.
+          - name: Borrowed Power
+            spell: 217796
+            text: >-
+              Each stream he drinks in full makes him hit harder for the rest of the fight and adds another finishing
+              move to every set. There is no cap.
+      - title: Throughout
+        abilities:
+          - name: Counterspell
+            spell: 217800
+            text: >-
+              Every twenty seconds he raises a hand for two seconds. A kick does not stop it. Anyone still casting when
+              it ends is stopped, takes heavy damage and cannot use that school of magic for a few seconds. Stop casting
+              in time. Instant spells are safe.
+
+  - key: immolthar
+    name: Immol'thar
+    creature: 11496
+    lore: >-
+      A demon from beyond the stars, chained here for ten thousand years while the Shen'dralar drank his strength. Five
+      magic chains hold him in the middle of his prison. The Prince's death opens the door, and he can smell you.
+    overview: >-
+      Five chains bind Immol'thar to his spot. At 90%, 75%, 60%, 45% and 30% health one of them snaps, and every break
+      frees another part of him: first his eyes, then his bite, his portals, his feet, and at last all of him. Nothing
+      he gains ever goes away. Keep someone in melee at all times while he is chained.
+    heroic_overview: >-
+      Every chain that breaks also strengthens all the parts he has already freed: more Eyes at once, a worse Bite, more
+      Portals and wider stomps, one after another. Once he is loose it grows every twenty seconds without end. Save your
+      strongest attacks for the moment the last chain breaks.
+    roles:
+      tank: >-
+        Stay in melee while he is chained, or he hurts everyone. Leave Trample, then go straight back. Below 30% health
+        he can move, so hold on to him.
+      healer: Cure Infected Bite on the tank. Heal the player an Eye gazes at, until the Eye is dead.
+      damage: >-
+        Kill each Eye at once, because its gaze kills. Get out of the lane when a chain strains, and out of the circles.
+    heroic_roles:
+      damage: >-
+        Kill every Eye, and there will be more than one at a time. Save your strongest attacks for when he breaks free.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: The Five Chains
+            spell: 217840
+            text: >-
+              While chained he cannot leave his spot. At 90%, 75%, 60%, 45% and 30% health a chain breaks and frees a
+              new part of him. Every part stays free for the rest of the fight.
+          - name: Chain Snap
+            spell: 217843
+            text: >-
+              When a chain is about to break, he strains against it for three seconds, and a lane shows between him and
+              its pillar. The chain whips through it for very heavy damage. Step out of the lane.
+          - name: Unbound Fury
+            spell: 217855
+            tags: [tank]
+            text: >-
+              While he is chained and nobody stands within his reach, he deals heavy damage to everyone every two
+              seconds. Never leave him alone. Whoever steps out of Trample goes straight back in.
+      - title: Below 90% Health
+        abilities:
+          - name: Eye of Immol'thar
+            spell: 217846
+            tags: [deadly]
+            text: >-
+              Every twenty seconds an Eye opens near him and stares at a random player, the tank included. The gaze
+              slows your steps and your casts and hurts more every few seconds. It ends only when the Eye dies, and it
+              kills you in about eleven seconds. Kill the Eye.
+            heroic_text: >-
+              Every twenty seconds an Eye opens near him, and one more for each chain that breaks after the first. Each
+              stares at a random player, the tank included. The gaze slows your steps and your casts and hurts more
+              every few seconds. It ends only when the Eye dies, and it kills you in about nine seconds. Kill the Eyes.
+      - title: Below 75% Health
+        abilities:
+          - name: Infected Bite
+            spell: 217847
+            tags: [disease, tank, healer]
+            text: >-
+              Every twenty seconds he bites the tank. For ten seconds the tank takes more physical damage and loses
+              heavy health in all. Cure it.
+            heroic_text: >-
+              Every twenty seconds he bites the tank. For ten seconds the tank takes more physical damage and loses very
+              heavy health in all. Cure it at once.
+      - title: Below 60% Health
+        abilities:
+          - name: Portal of Immol'thar
+            spell: 217849
+            heroic_tags: [deadly]
+            text: >-
+              Every twenty seconds a circle opens under a random player, the tank included. Two seconds later it deals
+              heavy damage, throws you through a portal and drops you at his feet. Step out of the circle.
+            heroic_text: >-
+              Every twenty seconds a circle opens under a random player, the tank included, and more circles as more
+              chains break. Two seconds later each deals very heavy damage, throws you through a portal and drops you at
+              his feet. Two that overlap kill you, so stand apart and step out.
+      - title: Below 45% Health
+        abilities:
+          - name: Trample
+            spell: 217851
+            heroic_tags: [deadly]
+            text: >-
+              Shortly after each Portal he rears up for three seconds, and a circle shows around him. It deals very
+              heavy damage, the tank included. Everyone steps out, then one of you goes straight back in. If a Portal
+              dropped you there, run.
+            heroic_text: >-
+              Shortly after each Portal he rears up for three seconds, and a circle shows around him. It deals very
+              heavy damage, the tank included. As more chains break he adds more stomps, two seconds apart and each one
+              wider. Two of them kill you, so keep running until the last one.
+      - title: Below 30% Health
+        abilities:
+          - name: Frenzy
+            spell: 217854
+            tags: [tank, healer]
+            text: >-
+              The last chain breaks. He is free to move, hits harder and attacks much faster, and everything else goes
+              on. Unbound Fury ends. Finish him.
+          - name: More With Every Chain
+            spell: 217840
+            heroic_only: true
+            text: >-
+              On Heroic each chain that breaks also strengthens the parts already free: more Eyes at a time, a worse
+              Bite, more Portals, more stomps. Once he is loose, everything grows again every twenty seconds, with no
+              cap. Kill him fast.

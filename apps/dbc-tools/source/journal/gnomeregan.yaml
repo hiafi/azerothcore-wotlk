@@ -1,0 +1,687 @@
+# Dungeon Journal: Gnomeregan (stage J4). Player-facing text for the journal window; write_journal.py turns it into
+# client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. One page set for both Dungeon Finder sections.
+# Checked against the built scripts in modules/mod-dungeon-bosses/src/Gnomeregan/ (2026-12-28: the boss .cpp files,
+# their *Logic.h and GnomereganRework.h) and the spells in source/npcs/gnomeregan/: the code wins over
+# docs/dungeons/gnomeregan-rework.md. The Dark Iron Ambassador keeps his stock kit (smart_scripts 6228 and 7738). Hard
+# mode (thermaplugg_hard_mode*.cpp, hard_mode_items.cpp) is left out.
+# Writing rules: the write_journal.py docstring. Magnitudes (share of max health of the reference row,
+# write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%, very heavy 51-80%, extreme 81%+.
+instance: gnomeregan
+name: Gnomeregan
+map: 90
+lfg_ids: [14, 320, 321, 322]
+band: Mid
+levels: "25-28"
+heroic_level: 60
+story: >-
+  Troggs broke into the gnome capital from below. High Tinker Mekkatorque asked his adviser Sicco Thermaplugg for a way
+  to stop them, and Thermaplugg told him to flood the city with radiation. It killed most of the gnomes and twisted
+  many of the rest into leper gnomes. Now Thermaplugg rules the dead city, and its machines answer to him. The main
+  entrance leads down past Techbot and the sludge caves to the Launch Bay. The Train Depot entrance leads to the
+  Workshop Door, which opens when the alarm that guards it is destroyed, and on to Thermaplugg himself.
+
+bosses:
+  - key: techbot
+    name: Techbot
+    creature: 301105
+    lore: >-
+      The help desk robot of Gnomeregan. The city's fall left him badly broken. He still answers every question with a
+      line from his manual, and he fills the hall with copies of his own bugs. A gnome in exile would like his memory
+      core back.
+    overview: >-
+      Bugs keep crawling out of Techbot, and each one tries to copy itself. Kill them quickly and interrupt the copies.
+      Now and then he stops to restore a backup: finish the last bugs before the bar ends, or interrupt it, because
+      every bug left heals him. With no bugs alive, let the bar run and hit him while he takes extra damage.
+    heroic_overview: >-
+      The bugs never stop copying themselves, and every bug left alive makes the rest of the fight worse. Spikes chase
+      you, snap you back to where you stood, and echo from every bug. Clear the bugs, keep moving, and never let a
+      backup finish while bugs are alive.
+    roles:
+      tank: Gather each new bug onto Techbot, so the group can hit them together. Leave the spike circle.
+      healer: Heal the tank through the bugs, and anyone the spike catches. Step out of the circle yourself.
+      damage: Kill bugs first and stop their copies. Save an interrupt for the backup in case bugs are left.
+    heroic_roles:
+      tank: Gather the bugs, but keep out of the circles at their feet when the spikes come.
+      damage: Bugs always come first. Stop every copy you can, and always have an interrupt ready for the backup.
+    sections:
+      - title: Bugs
+        abilities:
+          - name: Dupe Bugs
+            spell: 214319
+            tags: [tank]
+            text: >-
+              A new bug climbs out of him every ten seconds or so. Each one deals light damage to the tank with every
+              hit, and it adds up with several alive. Kill them fast. There are never more than eight at once.
+            heroic_text: >-
+              A new bug climbs out of him every eight seconds or so. Each one deals light damage to the tank with every
+              hit. There is no limit to how many can be alive, so kill them before they pile up.
+          - name: Duplication
+            spell: 214302
+            tags: [interrupt]
+            text: >-
+              A bug that lives long enough starts to copy itself, and the copy has as much health as the bug has left.
+              Interrupt or stun it, or kill the bug first. It tries only once, and copies never copy themselves.
+            heroic_text: >-
+              Every bug, copies too, tries to copy itself every few seconds, and the copy has as much health as the bug
+              has left. Interrupting or stunning it stops only that try, so kill the bug before the next one.
+      - title: Throughout
+        abilities:
+          - name: Lag Spike
+            spell: 214300
+            normal_only: true
+            tags: [weakened]
+            text: >-
+              An afterimage appears where a random player stands, the tank included, with a circle around it. Two
+              seconds later everyone in the circle takes heavy damage and Weakened. Walk out of it.
+          - name: Rubber Band
+            spell: 214310
+            heroic_only: true
+            tags: [weakened, deadly]
+            text: >-
+              Two random players, the tank included, are saved at a spot. Two spikes follow under their feet, each very
+              heavy damage and Weakened, so keep walking or both hit you. Then they snap back to the saved spot, and it
+              bursts for very heavy damage to everyone there but its owner. Others stay clear of it.
+          - name: Bug Echo
+            spell: 214315
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              Every living bug repeats each spike in a circle at its own feet: heavy damage and Weakened after two
+              seconds. Circles that overlap each hit you. Step away from the bugs when the spikes start.
+          - name: Battle Net
+            spell: 214316
+            heroic_only: true
+            tags: [magic, weakened]
+            text: >-
+              A net flies at a random player, the tank included, and a circle shows where it lands. Everyone in it takes
+              moderate damage and Weakened and is rooted for a few seconds. Leave the circle, or dispel the root before
+              the next spike.
+      - title: Backup Restore
+        abilities:
+          - name: Backup Restore
+            spell: 214304
+            tags: [interrupt]
+            text: >-
+              From time to time he stops attacking and runs a long bar. When it ends, it deletes every bug and heals him
+              for each one. Kill the bugs first. If some are left near the end of the bar, interrupt it: that
+              saves him the heal but leaves the bugs alive.
+            heroic_text: >-
+              He stops attacking and runs a bar, shorter and more often now. When it ends, it deletes every bug, heals
+              him for each one and makes him stronger. Kill the bugs first. If any are left near the end, interrupt it.
+          - name: Safe Mode
+            spell: 214306
+            text: >-
+              While the bar runs he takes more damage. Once the bugs are dead, put everything into him and let the bar
+              finish: with no bugs left it does nothing for him. An interrupt ends this too.
+          - name: Version
+            spell: 214309
+            heroic_only: true
+            text: >-
+              Every bug that a finished backup deletes makes all his damage a little higher for the rest of the fight,
+              without a limit. Never let the bar end with bugs alive.
+
+  - key: viscous_fallout
+    name: Viscous Fallout
+    creature: 7079
+    lore: >-
+      The radiation ran down into the lowest caves and pooled there. In time the sludge got up and began to move. It has
+      no voice and no mind that anyone has found.
+    overview: >-
+      Everything here irradiates you. Each dose makes you hit and heal harder, but at 10 stacks you fall sick and burst.
+      The dose drains while you stay out of the pools. The tank keeps the Fallout off them, because it grows stronger
+      while it stands in one. The floor fills up, so do not waste space.
+    heroic_overview: >-
+      The dose never drains on its own. The higher it climbs, the harder you hit and the harder every Volley hits you.
+      At 10 stacks you leak pools, and at 20 stacks you melt everyone near you. Get inside the circle of Half-Life to
+      lose half of it, and keep the Fallout moving to clean floor.
+    roles:
+      tank: Drag it off its new pool each time it sheds one. Move along the edges, so the clean floor lasts.
+      healer: Heal the group after each Volley and cure the poison. Your own dose makes your heals stronger.
+      damage: Enjoy the bonus of a high dose, but leave the pools early enough that it drains before 10 stacks.
+    heroic_roles:
+      tank: Drag it off every pool at once. While it stands in one, the whole group's dose climbs.
+      healer: Volleys hit harder with every dose. Be in the Half-Life circle too, and cure the poison.
+      damage: Be inside every Half-Life circle. If you leak or melt, stay away from the others until you can.
+    sections:
+      - title: The Dose
+        abilities:
+          - name: Irradiated
+            spell: 214340
+            text: >-
+              Volleys, pools and ooze add doses. Each dose raises your damage and healing a little. One drains every few
+              seconds while you stand outside the pools. Do not let it reach 10 stacks.
+            heroic_text: >-
+              Volleys, pools and ooze add doses. Each dose raises your damage and healing a little, without a limit. It
+              never drains. Only Half-Life lowers it, and the more you carry, the harder Toxic Volley hits you.
+          - name: Radiation Sickness
+            spell: 214342
+            normal_only: true
+            tags: [weakened]
+            text: >-
+              At 10 stacks you burst: heavy damage and Weakened to you, a short stun, and moderate damage to anyone
+              close by. Then your dose starts again from nothing. If you are about to reach it, get away from others.
+          - name: Leaking
+            spell: 214347
+            heroic_only: true
+            text: >-
+              From 10 stacks on, a pool drops at your feet every ten seconds, and it stays for the whole fight. Walk to
+              the edge or next to an old pool before it falls, then step out before it starts to burn.
+          - name: Meltdown
+            spell: 214354
+            heroic_only: true
+            tags: [healer]
+            text: >-
+              From 20 stacks on, you deal light damage every second to yourself and to everyone near you. Two melting
+              players hurt each other too. Keep away from the group until a Half-Life brings your dose down.
+          - name: Half-Life
+            spell: 214352
+            heroic_only: true
+            text: >-
+              About every half minute it stands still and casts, with a circle around it. It cannot be interrupted. Be
+              inside when the cast ends: you lose half your dose and take no damage. It heals a tiny bit for each dose
+              shed, so go in even with a small one.
+      - title: Throughout
+        abilities:
+          - name: Toxic Volley
+            spell: 214345
+            tags: [healer, poison]
+            heroic_tags: [healer, poison]
+            text: >-
+              It hits everyone for light damage, adds to the dose, and leaves a weak poison that can be cured. A pool
+              forms under each player and starts to burn a moment later. Stand close together so the pools overlap, then
+              all step out.
+            heroic_text: >-
+              It hits everyone, and every dose you carry makes it hit harder. It starts out light, and with a very
+              high dose it kills. It leaves a weak poison, and a pool under each player that lasts longer. Stand close
+              together, then all step out.
+          - name: Slough
+            spell: 214348
+            tags: [tank]
+            text: >-
+              With each Volley it swells, and two seconds later it sheds a large pool under itself. This pool stays for
+              the whole fight. The tank drags it to clean floor right away.
+            heroic_text: >-
+              With each Volley it swells, and two seconds later it sheds a large pool under itself. This pool stays for
+              the whole fight and slowly grows. Drag it to clean floor right away, and leave room around old pools.
+          - name: Fallout Pool
+            spell: 214347
+            text: >-
+              Standing in any pool deals light damage every second and keeps adding doses. Pools that overlap count
+              only once, so put them on top of each other.
+          - name: Saturated
+            spell: 214349
+            tags: [tank]
+            text: >-
+              While it stands in a pool, it deals much more damage and its Volley adds twice the dose. Drag it out.
+            heroic_text: >-
+              While it stands in a pool, it deals much more damage, its Volley adds twice the dose, and the whole group
+              gains a dose every two seconds. Drag it out at once.
+          - name: Frost Immunity
+            spell: 7940
+            text: >-
+              Frost spells do nothing to it. Use another school if you have one.
+          - name: Corrosive Ooze
+            spell: 214351
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              It lobs ooze at a random player, the tank included, and a circle shows where it lands. After two seconds
+              everyone in it takes heavy damage, Weakened and several doses. A pool stays where you stood, so stand near
+              the edges and old pools, not on the floor you need.
+            heroic_text: >-
+              It lobs ooze at two random players, the tank included, with a circle at each. After two seconds everyone
+              in one takes very heavy damage, Weakened and several doses. Each leaves a pool. Step away from each other,
+              not into the other circle, because both together kill.
+
+  - key: electrocutioner
+    name: Electrocutioner 6000
+    creature: 6235
+    lore: >-
+      A leper gnome in a war machine, and Thermaplugg's executioner. He holds court on a platform over the Launch Bay,
+      where every trial ends the same way.
+    overview: >-
+      Electrocutioner stands fixed in the middle of his platform and builds up voltage. At 6 stacks he casts Electric
+      Justice, and only the floor right next to him is safe. Every cone that hits you brings it sooner. Interrupt Chain
+      Bolt, step out of the cones, and mind the edge: it is a long way down.
+    heroic_overview: >-
+      The voltage never resets, and every stack makes his lightning stronger. Electric Justice takes turns: first run
+      to him, the next time run away from him. Every step you take charges you with static, so stand where both
+      are only a short walk away, and dodge with small steps.
+    roles:
+      tank: Stay in his reach, or he shocks you from afar. The cones can aim at you too, so step to the side.
+      healer: Stand near the platform's middle, one short run from him. Heal the shocks and the Chain Bolt.
+      damage: Interrupt Chain Bolt. Ranged stay near the middle, so you reach him before Electric Justice lands.
+    heroic_roles:
+      tank: When the wide circle shows around him, run out with everyone else, then come straight back to him.
+      healer: Everything hits harder as the fight goes on. Save your strongest heals for the end, and move little.
+      damage: Interrupt every Chain Bolt. Ranged stand just outside melee, where both kinds of Justice are near.
+    sections:
+      - title: Voltage
+        abilities:
+          - name: Voltage
+            spell: 214380
+            text: >-
+              He gains a stack every few seconds, one more for each player his cones hit, and one for each jump of Chain
+              Bolt. At 6 stacks he casts Electric Justice and starts again from nothing. Dodge well and it comes later.
+            heroic_text: >-
+              He gains stacks over time, two for each player his cones hit, and more from Chain Bolt and static. They
+              never reset. Every stack makes his lightning a little stronger, and every 6 stacks bring Electric Justice.
+          - name: Electric Justice
+            spell: 214383
+            tags: []
+            heroic_tags: [deadly]
+            text: >-
+              A long cast that cannot be interrupted. When it ends, everyone who is not right next to him takes very
+              heavy damage, even on the walkway. Run to him and stay there until it lands.
+            heroic_text: >-
+              A long cast that takes turns. The first time only the spot right next to him is safe. The next time a
+              wide circle around him is hit, so everyone runs out, the tank too. A message tells you which. It deals
+              extreme damage and soon kills outright.
+      - title: Throughout
+        abilities:
+          - name: Megavolt
+            spell: 214386
+            tags: [weakened]
+            heroic_tags: [weakened, deadly]
+            text: >-
+              A cone points at a random player, the tank included. It does not turn once it shows, so step out to the
+              side. After two seconds everyone in it takes heavy damage and Weakened, and he gains voltage. Never aim it
+              through the group.
+            heroic_text: >-
+              Two cones point at two random players, the tank included. After two seconds everyone in one takes very
+              heavy damage and Weakened. Where the cones overlap, both hit you and you die. Step out to the side that
+              has no second cone.
+          - name: Chain Bolt
+            spell: 214387
+            tags: [interrupt]
+            text: >-
+              He casts at a random player, the tank included. The bolt deals moderate damage and jumps up to twice to
+              players nearby, and every jump charges him. Interrupt it, and nothing happens. If nobody can, spread out.
+            heroic_text: >-
+              The bolt deals heavy damage, and each jump hits harder than the one before. It keeps jumping as long as
+              it finds someone close enough, and every jump charges him. Always interrupt it. If nobody can, spread out.
+          - name: Shock
+            spell: 214389
+            tags: [healer]
+            text: >-
+              An instant shock on a random player near him for light damage. If the tank is out of his reach for a few
+              seconds, he shocks the tank again and again until the tank is back.
+            heroic_text: >-
+              An instant shock on a random player near him for moderate damage, more as his voltage climbs. If the tank
+              is out of his reach for a few seconds, he shocks the tank again and again.
+          - name: Static
+            spell: 214391
+            heroic_only: true
+            text: >-
+              A few seconds into the fight, every step begins to charge you. Standing still drains the charge quickly.
+              Move only as far as you must, then stop. At 20 stacks you discharge.
+          - name: Electric Discharge
+            spell: 214392
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              At 20 stacks of static you take heavy damage and Weakened, and the nearest player close to you takes the
+              same damage. He gains voltage from it. Your charge starts again from nothing.
+
+  - key: mobile_alert_system
+    name: The Mobile Alert System
+    creature: 301110
+    lore: >-
+      A rolling alarm that used to patrol the city. Thermaplugg parked it in front of the Workshop Door. It calls the
+      guards on anyone it sees, and it sees very well.
+    overview: >-
+      The Alert System never moves and never strikes. It sweeps the hall with a searchlight and calls guards on anyone
+      it catches. Walk around the light, kill the guards, and stay in the hall, because hiding at the far end trips the
+      cameras. The Workshop Door opens when it is destroyed.
+    heroic_overview: >-
+      Two lights turn without a stop, and the machine blows itself up two minutes after the pull. Walk with the dark
+      between the lights and keep hitting it. Everyone the lights catch takes time off the clock and speeds the lights
+      up. Hold the guards beside the machine and hit them all together.
+    roles:
+      tank: Pick up every patrol at the door and hold the guards near the machine. Taunt shooters off your group.
+      healer: The alarm hurts everyone all the time. Stay fairly close to the machine, where the dodge is short.
+      damage: Kill the guards near the machine, then go back to it. Ranged stay fairly close, for a short dodge.
+    heroic_roles:
+      healer: Heal while you walk with the dark. The alarm hits harder, and nets can leave someone in the light.
+      damage: The clock decides the fight, so stay on the machine. Free netted players by killing the Assistant.
+    sections:
+      - title: Lights and Cameras
+        abilities:
+          - name: Searchlight
+            spell: 214423
+            normal_only: true
+            text: >-
+              A dim cone points at a random player, the tank included. After two seconds it lights up and sweeps
+              clockwise for a few seconds. The floor shows where it will pass. Leave on the side it turns away from.
+          - name: Turning Lights
+            spell: 214423
+            heroic_only: true
+            text: >-
+              Two cones on opposite sides turn around the hall all fight long. Walk with the dark between them. Now and
+              then they stop with a warning and turn the other way. They still burn while they stand still, so wait for
+              them to move, then turn with them.
+          - name: Spotted
+            spell: 214420
+            tags: [weakened]
+            heroic_tags: []
+            text: >-
+              A lit cone that touches you deals moderate damage and Weakened, and a Response Team comes for you a moment
+              later. Stay out of the light.
+            heroic_text: >-
+              A light that touches you deals heavy damage and calls a Response Team. It also takes time off the
+              self-destruct clock and makes the lights turn faster for the rest of the fight. Stay out of the light.
+          - name: Security Cameras
+            spell: 214420
+            text: >-
+              The far end of the hall lies past the light, but cameras watch it. Stand there and you get a warning. Two
+              seconds later you are Spotted. Come back into the hall when you see it.
+            heroic_text: >-
+              The far end of the hall lies past the light, but cameras watch it. Two seconds after the warning you are
+              hit as if a light had caught you, and a Response Team comes. The clock and the lights do not change.
+      - title: Guards
+        abilities:
+          - name: Patrol
+            icon: 'Interface\Icons\INV_Misc_Bell_01'
+            tags: [tank]
+            text: >-
+              Two Security Assistants walk in from the door every half minute and go for the tank. Bring them to the
+              machine, so the group can hit them all together.
+            heroic_text: >-
+              Two Security Assistants walk in from the door every twenty seconds and go for the tank. Bring them to the
+              machine, so the group can hit them all together.
+          - name: Response Team
+            icon: 'Interface\Icons\INV_Misc_Bell_01'
+            tags: [tank]
+            text: >-
+              A Security Defender runs in and shoots at the player who was Spotted. The tank can taunt it. No more than
+              four Defenders are alive at once.
+            heroic_text: >-
+              A Security Defender and a Security Assistant come for the player who was Spotted. The tank can taunt them.
+              There is no limit to how many can be alive.
+          - name: Net
+            spell: 214427
+            heroic_only: true
+            text: >-
+              An Assistant throws a net and roots a random player for a few seconds, maybe in the path of a light. It
+              cannot be dispelled. Kill or stun the Assistant, and the net falls off at once.
+      - title: Throughout
+        abilities:
+          - name: Alarm
+            spell: 214421
+            tags: [healer]
+            text: >-
+              Every few seconds the alarm deals light damage to everyone. It never stops, and there is no way around it.
+          - name: Self-Destruct
+            spell: 214425
+            heroic_only: true
+            tags: [deadly]
+            text: >-
+              It blows up two minutes after the pull and kills everyone in the hall. It gives a warning near the end.
+              Everyone a light catches makes the time shorter. Destroy it before the clock runs out.
+
+  - key: crowd_pummeler
+    name: Crowd Pummeler 9-60
+    creature: 6229
+    chest: {normal: 301380, heroic: 301381}
+    lore: >-
+      A riot control machine that boxes. The city built it to hold back a crowd, and it no longer cares whose crowd it
+      is. Adventurers still talk about the mace it carries.
+    overview: >-
+      The giant Pummeler hangs in the green window at the end of the room and never turns around. He shows a combination
+      of punches, one shape after another, then throws them in the same order. Remember the order and walk from one safe
+      spot to the next. Only attacks from the floor in front of him hurt him.
+    heroic_overview: >-
+      Each combination is one punch longer than the last, and longer still for every punch that caught someone. The
+      punches come faster, and later two land at once. Learn the order while he shows it, then dodge as a group. The
+      longer the fight lasts, the harder it gets.
+    roles:
+      tank: Stay in his reach between combinations. He stops his normal attacks for a combination, so dodge with all.
+      healer: Stand back from his Trample, and heal it between combinations. During one, dodge first and heal second.
+      damage: Remember the order he shows. Melee keep hitting him between the punches and step back in after a circle.
+    heroic_roles:
+      healer: >-
+        Two punches kill from full health, so heal up everyone who was hit at once. Your own dodge still comes
+        first.
+      damage: Kill him before the combinations get too long. Never trade a dodge for one more hit.
+    sections:
+      - title: The Combination
+        abilities:
+          - name: The Combination
+            spell: 214460
+            text: >-
+              Each punch flashes its shape on the floor, one second each. Then they land in that order, a short step
+              apart. A combination has two punches, three below 66% health and four below 33% health. The same punch
+              never comes twice in a row.
+            heroic_text: >-
+              Each punch flashes its shape, one second each, then they land in that order with little time between. The
+              first has three punches. Every new one has one more, plus one for each punch of the last that hit anyone,
+              without a limit.
+          - name: Left Hook
+            spell: 214460
+            tags: [weakened]
+            text: >-
+              Hits the half of the floor on his left, which is your right when you face him: heavy damage and Weakened,
+              the tank included. Step to your left side.
+            heroic_text: >-
+              Hits the half of the floor on his left, which is your right when you face him: very heavy damage and
+              Weakened, the tank included. Step to your left side.
+          - name: Right Hook
+            spell: 214461
+            tags: [weakened]
+            text: >-
+              Hits the half of the floor on his right, which is your left when you face him: heavy damage and Weakened,
+              the tank included. Step to your right side.
+            heroic_text: >-
+              Hits the half of the floor on his right, which is your left when you face him: very heavy damage and
+              Weakened, the tank included. Step to your right side.
+          - name: Crowd Pummel
+            spell: 214462
+            tags: [weakened]
+            text: >-
+              Hits the half circle right in front of him: heavy damage and Weakened, and it knocks you away from the
+              window. Everyone near him steps back, the tank too, then goes back in.
+            heroic_text: >-
+              Hits the half circle right in front of him: very heavy damage and Weakened, and it knocks you away from
+              the window, maybe into the next punch. Everyone near him steps back, the tank too.
+          - name: Uppercut
+            spell: 214463
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              Hits a narrow lane straight out from him: very heavy damage and Weakened, and it throws you into the air.
+              The landing does not hurt. Step to either side, whichever is nearer to the next safe spot.
+          - name: Clinch
+            spell: 214464
+            heroic_only: true
+            tags: [weakened]
+            text: >-
+              The opposite of Crowd Pummel: it hits everything except the spot close to him, for very heavy damage and
+              Weakened. Everyone runs in to him, ranged too.
+          - name: One-Two
+            spell: 214460
+            heroic_only: true
+            tags: [weakened, deadly]
+            text: >-
+              From the fourth punch of a combination on, a hook can land together with a Crowd Pummel or a Clinch. Only
+              one part of the floor stays safe. Where the two overlap, both hit you and you die.
+      - title: Between Combinations
+        abilities:
+          - name: Trample
+            spell: 214465
+            tags: [healer]
+            text: >-
+              Every ten seconds he stomps and deals light damage to everyone near him. Ranged stay farther out. If
+              nobody stands in his reach he stomps at once, so the tank stays in. He never does it during a combination.
+            heroic_text: >-
+              Every ten seconds he stomps and deals moderate damage to everyone near him. Ranged stay farther out. If
+              nobody stands in his reach he stomps at once, so the tank stays in. He never does it during a combination.
+
+  - key: dark_iron_ambassador
+    name: Dark Iron Ambassador
+    creature: 6228
+    kind: rare
+    lore: >-
+      An envoy of the Dark Iron dwarves on business in Thermaplugg's city. He travels with fire, and with servants made
+      of it.
+    overview: >-
+      The Ambassador is not here in every visit. He throws Fireballs at the tank and calls two Burning Servants, and
+      each of them keeps calling Embers. Kill the servants first, then turn to him and interrupt his Fireballs.
+    roles:
+      tank: Pick up the two servants as they appear, then each group of Embers. Keep them together on you.
+      healer: Heal the tank through the Fireballs and the crowd. Take his fire and frost magic off him if you can.
+      damage: Kill the Burning Servants first, then the Embers, then him. Interrupt Fireball.
+    sections:
+      - title: Throughout
+        abilities:
+          - name: Fireball
+            spell: 9053
+            tags: [interrupt]
+            text: >-
+              He throws Fire at the tank almost without a pause. Each interrupt also keeps him from casting any other
+              Fire spell for a moment.
+          - name: Summon Burning Servant
+            spell: 10870
+            tags: [tank]
+            text: >-
+              Two Burning Servants appear at his side in the first seconds of the fight, one after the other. He calls
+              no more after that. Kill them first, because they bring the Embers.
+          - name: Summon Embers
+            spell: 10869
+            tags: [tank]
+            text: >-
+              Each Burning Servant calls three Embers soon after it appears, and three more every half minute or so. A
+              kick does not stop it. Killing the servants does.
+          - name: Fire Shield
+            spell: 184
+            tags: [magic]
+            text: >-
+              For a minute at a time, flames around him burn everyone close to him every few seconds. It is Magic, so it
+              can be purged off him.
+          - name: Frost Armor
+            spell: 12544
+            tags: [magic]
+            text: >-
+              He wears a layer of frost before the fight begins. It adds armor and slows the steps and swings of anyone
+              who strikes him in melee. It is Magic, so it can be purged off him, and he does not renew it in combat.
+
+  - key: thermaplugg
+    name: Mekgineer Thermaplugg
+    creature: 7800
+    lore: >-
+      Sicco Thermaplugg gave the order that poisoned Gnomeregan, and took what was left as his own. He fights from
+      inside a machine of his own design, in the room where the city's bombs are built.
+    overview: >-
+      Six gnome faces line the room. An open face sends out bombs until somebody steps on the glowing plate in front of
+      it. Whoever does is locked out of the plates for a while, so take turns. Kill the bombs before they reach their
+      target, and watch the floor for mines. Now and then he opens three faces at once.
+    heroic_overview: >-
+      Each face builds its own kind of bomb, and bombs blow up even when killed. He keeps opening every face at once,
+      so shut the worst ones first. Meet The Big One in the middle of the room, all together. Always interrupt the
+      Remote Detonator, because it sets off every bomb and every mine.
+    roles:
+      tank: Hold him in the open, away from the mines. Leave the plates to the others, and keep Knock Away in mind.
+      healer: Take a plate too when the others are locked out. Heal the tank after Knock Away and anyone a blast hits.
+      damage: Take turns on the plates. Ranged kill the walking bombs far out. Melee hit any that come close to him.
+    heroic_roles:
+      tank: Keep him near the middle, so you can share The Big One. Interrupt the Remote Detonator if you can.
+      healer: Cure the poison, free the rooted, and be in the middle for The Big One. Take a plate when you are needed.
+      damage: Kill bombs only when nobody is near them. Keep an interrupt for the Remote Detonator, always.
+    sections:
+      - title: Gnome Faces
+        abilities:
+          - name: Activate Bomb
+            spell: 214490
+            text: >-
+              Every twenty seconds or so he opens a random face, joined to him by a beam. It sends out a bomb almost at
+              once, then one every ten seconds until it is shut. There are never more than eight bombs at once.
+            heroic_text: >-
+              Every fifteen seconds or so he opens a random face, but never The Big One's. It sends out its kind of bomb
+              almost at once, then one every ten seconds until it is shut. There is no limit to how many are alive.
+          - name: Shut-Off Plates
+            spell: 214495
+            text: >-
+              A plate glows on the floor in front of each open face. Step on it to shut the face. You are then Locked
+              Out: no plate works for you for half a minute, and nothing removes it. Take turns, and go early.
+            heroic_text: >-
+              A plate glows on the floor in front of each open face. Step on it to shut the face. You are then Locked
+              Out: no plate works for you for twenty seconds, and nothing removes it. Agree on who takes which.
+          - name: Override
+            spell: 214490
+            text: >-
+              Every forty-five seconds he opens three closed faces at once. Three different players run to three
+              plates. Do not get Locked Out for a single face right before it, unless others are free.
+            heroic_text: >-
+              About every forty-five seconds he opens every closed face. Nobody can shut two, so one stays open for a
+              while. Shut The Big One and the Sticky Bomb first, and leave the plain Walking Bomb for last.
+      - title: Bombs
+        abilities:
+          - name: Walking Bomb
+            spell: 214492
+            text: >-
+              It walks at a marked player, the tank included, and blows up when it gets there: heavy damage to everyone
+              in the circle around it. Kill it on the way and nothing happens. If it is after you, move away from the
+              others.
+            heroic_text: >-
+              It walks at a marked player, the tank included, and blows up when it gets there or when it is killed: very
+              heavy damage to everyone in the circle around it. Kill it while it is far from everyone.
+          - name: Incendiary Bomb
+            spell: 214501
+            heroic_only: true
+            text: >-
+              A walking bomb with the same very heavy blast. It also leaves a fire on the floor for twenty seconds that
+              deals moderate damage every second. Do not kill it near the middle or near a plate you need.
+          - name: Frost Bomb
+            spell: 214505
+            heroic_only: true
+            tags: [magic]
+            text: >-
+              A walking bomb with the same very heavy blast. It also roots everyone it hits for a few seconds. Dispel
+              it if another bomb or a mine is near.
+          - name: Radioactive Bomb
+            spell: 214507
+            heroic_only: true
+            tags: [poison, deadly]
+            text: >-
+              A walking bomb with the same very heavy blast. It also poisons everyone it hits: heavy Nature damage in
+              all over several seconds, more with each stack. Without a cure or a heal, the two together kill.
+          - name: Sticky Bomb
+            spell: 214510
+            heroic_only: true
+            text: >-
+              A bomb sticks to a random player, the tank included, and goes off after five seconds. It does not hurt the
+              carrier, but everyone else close by takes very heavy damage. Carry it away from the group. It cannot be
+              dispelled.
+          - name: The Big One
+            spell: 214511
+            heroic_only: true
+            tags: [deadly]
+            text: >-
+              It cannot be killed, and it walks slowly to the middle of the room. Its extreme blast is split between
+              everyone near it. Meet it there together. If nobody is there, the whole group takes the full blast and
+              dies. Shut its face quickly, and it never comes out.
+      - title: Throughout
+        abilities:
+          - name: Land Mine
+            spell: 214497
+            text: >-
+              He throws mines at the feet of three random players, the tank included. They arm after a few seconds. Step
+              into the small inner ring and it blows up: heavy damage to everyone in the larger one. Mines fade in time,
+              so walk around them.
+            heroic_text: >-
+              He throws a mine at the feet of every player. They arm after a few seconds and last a minute. Step into
+              the small inner ring and it blows up: very heavy damage to everyone in the larger one. They never land in
+              the middle, so keep the way there open.
+          - name: Knock Away
+            spell: 214499
+            tags: [tank]
+            text: >-
+              Every fifteen seconds he hits the tank for as much as a normal swing and knocks them back. Stand so that
+              you do not fly into a mine.
+          - name: Remote Detonator
+            spell: 214500
+            heroic_only: true
+            tags: [interrupt, deadly]
+            text: >-
+              A short cast. If it finishes, every living bomb and every armed mine blows up where it is, and two very
+              heavy blasts together kill you. Interrupt it every time. If nobody can, get away from all bombs and
+              mines.
