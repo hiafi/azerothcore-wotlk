@@ -53,9 +53,9 @@ LUA_HEADER = (
     "-- MYSTIC_ENCHANTS[enchant id] = { name, item (the scroll), aura (the slotted aura spell), icon (texture),\n"
     "-- clauses = { text, ... }, requires = { clause, ... } } for the Mystic tab of the Class Advancement window\n"
     "-- (classless-ui H4). A clause of requires is { group, ... } (all needed, {} = always usable), a group { need,\n"
-    "-- ... } (any one is enough), a need a spell's first rank, \"offhand\" (an off-hand weapon) or \"enchant:<id>\"\n"
-    "-- (that enchant is on). The usable clauses come from the server (CMYS LIB masks, bit 0 = clause 1); requires is\n"
-    "-- informational.\n"
+    "-- ... } (any one is enough), a need a spell's first rank, \"offhand\" (an off-hand weapon), \"shield\"\n"
+    "-- (a shield equipped) or \"enchant:<id>\" (that enchant is on). The usable clauses come from the server\n"
+    "-- (CMYS LIB masks, bit 0 = clause 1); requires is informational.\n"
 )
 
 _LUA_ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
@@ -105,7 +105,7 @@ def check(enchants=M.ENCHANTS, scrolls=M.SCROLLS, added=M.ADDED_SPELLS) -> list[
                 if len(set(group)) != len(group):
                     problems.append(f"{where}: a requirement is listed twice in one group")
                 for need in group:
-                    if need.kind not in M.KINDS or (need.kind == M.KIND_OFFHAND) != (need.value == 0):
+                    if need.kind not in M.KINDS or (need.kind in M.KINDS_WITHOUT_VALUE) != (need.value == 0):
                         problems.append(f"{where}: bad requirement {need}")
                     if need.kind == M.KIND_ENCHANT and (need.value not in ids or need.value == enchant.id):
                         problems.append(f"{where}: needs enchant {need.value}, which is not another enchant")
@@ -130,7 +130,8 @@ def check(enchants=M.ENCHANTS, scrolls=M.SCROLLS, added=M.ADDED_SPELLS) -> list[
 def _lua_need(need) -> str:
     if need.kind == M.KIND_SPELL:
         return str(need.value)
-    return lua_string("offhand" if need.kind == M.KIND_OFFHAND else f"enchant:{need.value}")
+    words = {M.KIND_OFFHAND: "offhand", M.KIND_SHIELD: "shield"}
+    return lua_string(words.get(need.kind) or f"enchant:{need.value}")
 
 
 def _lua_list(items) -> str:
@@ -168,7 +169,8 @@ SQL_HEADER = """\
 -- player while it is slotted and on; clauses = its clause count).
 -- mystic_enchant_clause: per clause (1-based), what makes it usable (190A): every group must be met, any one
 -- requirement of a group meets it; a clause with no row needs nothing. kind 0: any rank of the spell `requirement`
--- (its first rank) is owned; 1: a weapon in the off hand (`requirement` 0); 2: the enchant `requirement` is on.
+-- (its first rank) is owned; 1: a weapon in the off hand (`requirement` 0); 2: the enchant `requirement` is on;
+-- 3: a shield is equipped (`requirement` 0).
 -- mystic_enchant_clause_aura: a hidden aura of one clause, on the player while the enchant is on.
 -- mystic_enchant_spell: the spells an enchant adds. taught 1: known while the enchant is on, on the tab of `class`;
 -- original: the spell it counts as (0 = none).

@@ -307,6 +307,7 @@ namespace MysticEnchants
         Spell         = 0,  // any rank of the spell is owned; value = its first rank
         OffhandWeapon = 1,  // a weapon in the off hand (a shield or held item is not one); value 0
         Enchant       = 2,  // that enchant is on; value = its id
+        Shield        = 3,  // a shield in the off hand, not broken or disarmed; value 0
     };
 
     struct Requirement

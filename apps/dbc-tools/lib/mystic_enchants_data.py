@@ -50,8 +50,8 @@ from lib.mystic_enchants_w6 import (
 )
 from lib.mystic_enchants_w7 import carnage_incarnate, corrupted_bear_form, crimson_champion, stormhammer
 from lib.mystic_enchants_types import (  # noqa: F401 - re-exported
-    KIND_ENCHANT, KIND_OFFHAND, KIND_SPELL, KINDS, OFFHAND_WEAPON, AddedSpell, Clause, Enchant, Requirement, all_of,
-    any_of, enchant_on, helper_spell, taught_spell,
+    KINDS, KINDS_WITHOUT_VALUE, KIND_ENCHANT, KIND_OFFHAND, KIND_SHIELD, KIND_SPELL, OFFHAND_WEAPON, SHIELD,
+    AddedSpell, Clause, Enchant, Requirement, all_of, any_of, enchant_on, helper_spell, taught_spell,
 )
 
 # Spells (ids.yaml reservation mystic_enchants, 222220-222239; MysticEnchants.h MysticEnchantSpells).

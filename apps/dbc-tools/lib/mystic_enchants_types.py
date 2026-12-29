@@ -10,6 +10,7 @@ with `all_of` / `any_of`, where a bare int is the first rank of a spell:
     Clause('...', all_of(any_of(MISSILE_BARRAGE, BRAIN_FREEZE)))    # either talent
     Clause('...', all_of(SHADOWFURY, any_of(SHADOW_BOLT, SHADOWBURN)))  # Shadowfury and one builder
     Clause('...', all_of(OFFHAND_WEAPON))                       # a weapon in the off hand
+    Clause('...', all_of(SHIELD, SHIELD_SLAM))                  # a shield equipped, and Shield Slam
     Clause('...', all_of(enchant_on(ENCHANT_PURE_SHADOW)))      # that enchant is on too
     Clause('...')                                               # always usable
 """
@@ -22,7 +23,9 @@ from dataclasses import dataclass
 KIND_SPELL = 0      # any rank of the spell is owned; value = its first rank
 KIND_OFFHAND = 1    # a weapon in the off hand; value 0
 KIND_ENCHANT = 2    # that enchant is on; value = its id
-KINDS = (KIND_SPELL, KIND_OFFHAND, KIND_ENCHANT)
+KIND_SHIELD = 3     # a shield in the off hand; value 0
+KINDS = (KIND_SPELL, KIND_OFFHAND, KIND_ENCHANT, KIND_SHIELD)
+KINDS_WITHOUT_VALUE = (KIND_OFFHAND, KIND_SHIELD)
 
 
 @dataclass(frozen=True, order=True)
@@ -34,6 +37,7 @@ class Requirement:
 Group = tuple[Requirement, ...]
 
 OFFHAND_WEAPON = Requirement(KIND_OFFHAND)
+SHIELD = Requirement(KIND_SHIELD)
 
 
 def enchant_on(enchant_id: int) -> Requirement:

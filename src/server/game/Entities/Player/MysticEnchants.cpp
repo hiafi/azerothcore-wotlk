@@ -22,6 +22,7 @@
 #include "DatabaseEnv.h"
 #include "Field.h"
 #include "HeroAbilities.h"
+#include "Item.h"
 #include "Log.h"
 #include "Player.h"
 #include "QueryResult.h"
@@ -51,6 +52,7 @@ namespace MysticEnchants
             case RequirementKind::Spell:
                 return sSpellMgr->GetSpellInfo(value) != nullptr;
             case RequirementKind::OffhandWeapon:
+            case RequirementKind::Shield:
                 return value == 0;
             case RequirementKind::Enchant:
                 return FindDefinition(value) != nullptr;
@@ -227,6 +229,13 @@ namespace MysticEnchants
         return false;
     }
 
+    // Player::GetShield accepts any armor in the off hand, a held book or orb too, so the subclass is checked here.
+    static bool HasShield(Player const* player)
+    {
+        Item const* shield = player ? player->GetShield(true) : nullptr;
+        return shield && shield->GetTemplate()->SubClass == ITEM_SUBCLASS_ARMOR_SHIELD;
+    }
+
     bool MeetsRequirement(Unit const* unit, Requirement const& requirement)
     {
         switch (requirement.kind)
@@ -240,6 +249,8 @@ namespace MysticEnchants
                 Definition const* needed = FindDefinition(requirement.value);
                 return needed && unit->HasAura(needed->aura);
             }
+            case RequirementKind::Shield:
+                return HasShield(unit->ToPlayer());
         }
 
         return false;

@@ -222,6 +222,7 @@ TEST(MysticEnchantsTest, RequirementKindsAreTold)
         { { { RequirementKind::Spell, 2 } } },
         { { { RequirementKind::OffhandWeapon, 0 } } },
         { { { RequirementKind::Enchant, ENCHANT_PURE_SHADOW } } },
+        { { { RequirementKind::Shield, 0 } } },
     };
     auto const only = [&clauses](RequirementKind kind)
     {
@@ -231,6 +232,7 @@ TEST(MysticEnchantsTest, RequirementKindsAreTold)
     EXPECT_EQ(only(RequirementKind::Spell), 0b001u);
     EXPECT_EQ(only(RequirementKind::OffhandWeapon), 0b010u);
     EXPECT_EQ(only(RequirementKind::Enchant), 0b100u);
+    EXPECT_EQ(only(RequirementKind::Shield), 0b1000u);  // an off-hand weapon is not a shield
 }
 
 TEST(MysticEnchantsTest, AGroupWithNoValidRequirementIsNeverMet)

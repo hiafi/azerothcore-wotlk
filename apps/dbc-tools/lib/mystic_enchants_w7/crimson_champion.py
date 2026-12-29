@@ -11,7 +11,7 @@ Spells 227720-227739 (`reservations.mystic_enchants_3`).
 
 from __future__ import annotations
 
-from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of, any_of
+from lib.mystic_enchants_types import SHIELD, AddedSpell, Clause, Enchant, all_of, any_of
 
 ENCHANT_CRIMSON_CHAMPION = 76
 SPELL_CRIMSON_CHAMPION_AURA = 227720
@@ -30,7 +30,7 @@ ENCHANTS: tuple[Enchant, ...] = (
         aura=SPELL_CRIMSON_CHAMPION_AURA, icon=TEXTURE,
         clauses=(
             Clause('Crimson Champion placeholder.',
-                   all_of(any_of(SHIELD_SLAM, SHIELD_OF_RIGHTEOUSNESS))),
+                   all_of(SHIELD, any_of(SHIELD_SLAM, SHIELD_OF_RIGHTEOUSNESS))),
         ),
     ),
 )

@@ -263,19 +263,19 @@ class MysticEnchantTableTest(unittest.TestCase):
     def test_every_requirement_kind_and_added_spells_are_written(self):
         enchants = (dataclasses.replace(M.ENCHANTS[0], clauses=(
             M.Clause("a", M.all_of(100, M.any_of(200, 300)), aura=226201),
-            M.Clause("b", M.all_of(M.OFFHAND_WEAPON, M.enchant_on(2))),
+            M.Clause("b", M.all_of(M.OFFHAND_WEAPON, M.enchant_on(2), M.SHIELD)),
             M.Clause("c"))),
                     dataclasses.replace(M.ENCHANTS[1], clauses=(M.Clause("a"),)))
         added = (M.taught_spell(1, 226202, kit.PRIEST, original=589), M.helper_spell(1, 226203, 8092))
         self.assertEqual(W.check(enchants, added=added), [])
         sql = W.render_sql(enchants, added=added)
-        self.assertIn("(1, 1, 1, 0, 100),\n(1, 1, 2, 0, 200),\n(1, 1, 2, 0, 300),\n(1, 2, 1, 1, 0),\n(1, 2, 2, 2, 2);",
-                      sql)
+        self.assertIn("(1, 1, 1, 0, 100),\n(1, 1, 2, 0, 200),\n(1, 1, 2, 0, 300),\n(1, 2, 1, 1, 0),\n(1, 2, 2, 2, 2),\n"
+                      "(1, 2, 3, 3, 0);", sql)
         self.assertIn("(`enchant`, `clause`, `aura`) VALUES\n(1, 1, 226201);", sql)
         self.assertIn("(1, 226202, 589, 1, 5),\n(1, 226203, 8092, 0, 0);", sql)
         lua = W.render_lua(enchants)
         self.assertIn('{ { 100 }, { 200, 300 } },', lua)
-        self.assertIn('{ { "offhand" }, { "enchant:2" } },', lua)
+        self.assertIn('{ { "offhand" }, { "enchant:2" }, { "shield" } },', lua)
         self.assertIn("            {},\n", lua)
 
     def test_empty_tables_have_no_insert(self):
@@ -296,6 +296,7 @@ class MysticEnchantTableTest(unittest.TestCase):
         self.assertTrue(problems(requires=M.all_of(M.enchant_on(99))))                  # no such enchant
         self.assertTrue(problems(requires=M.all_of(M.enchant_on(1))))                   # itself
         self.assertTrue(problems(requires=M.all_of(0)))                                 # no spell
+        self.assertTrue(problems(requires=M.all_of(M.Requirement(M.KIND_SHIELD, 1))))   # takes no value
         self.assertTrue(problems(requires=M.all_of(M.Requirement(9, 1))))               # no such kind
         self.assertTrue(problems(aura=M.ENCHANTS[1].aura))                              # an aura used twice
         self.assertTrue(problems(added=(M.taught_spell(1, 226202, 10),)))               # no class 10
