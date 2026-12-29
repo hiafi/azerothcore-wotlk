@@ -44,7 +44,7 @@
 //   S->C LIB;<part>/<parts>;<id>:<mask>,...     the library; mask = the usable clauses, bit 0 = clause 1
 //   S->C SL;<id>,<id>,...                       always 6 entries, 0 = empty
 // LIB and SL are sent again unprompted after a build load, a level up and a library change (scroll, GM learn); LIB
-// after a slot change (a clause may need another enchant to be on), a respec and a spec swap.
+// after a slot change (a clause may need another enchant to be on), a respec, a spec swap and a focus change.
 //
 // MR codes (SavedBuilds::Code): 0 ok, 1 in combat, 2 a boss of this instance is dead, 3 battleground or arena in
 // progress, 4 dead, 16 on a flight path or flying, 20 busy (a build load, a far teleport, or writes 200 ms apart),
@@ -400,6 +400,12 @@ namespace CustomMysticEnchants
         RefreshEnchants(player, slots);
         SendLibrary(player);
         SendSlots(player, slots);
+    }
+
+    void SendClauseMasks(Player* player)
+    {
+        if (IsEnchantPlayer(player))
+            SendLibrary(player);
     }
 }
 

@@ -18,6 +18,12 @@
 // Custom: Classless Hero HC2 - pins the character creation gate (decision 2A). HC3 - the IsClass answer table
 // (decision 8A) against a fake Hero: a set of known kits and a shapeshift form.
 
+#include "EnchantAtonement.h"
+#include "EnchantCauterizingFlames.h"
+#include "EnchantCryotherapist.h"
+#include "EnchantDarkSurgeon.h"
+#include "EnchantGroveRanger.h"
+#include "EnchantVampireLord.h"
 #include "HeroMechanics.h"
 #include "SharedDefines.h"
 #include "gtest/gtest.h"
@@ -438,6 +444,26 @@ TEST(HeroMechanicsTest, TankAurasLeaveOutBestialFury)
 {
     for (uint32 spellId : Hero::TANK_AURAS)
         EXPECT_NE(spellId, uint32(Hero::SPELL_BESTIAL_FURY));
+}
+
+// Classless enchants W8 (tank and healer wave, decision 9)
+TEST(HeroMechanicsTest, AHealFromDamageEnchantMakesAHealerUnlessItTanks)
+{
+    EXPECT_TRUE(Hero::HealsByEnchant(true, false));
+    EXPECT_FALSE(Hero::HealsByEnchant(true, true));
+    EXPECT_FALSE(Hero::HealsByEnchant(false, false));
+    EXPECT_FALSE(Hero::HealsByEnchant(false, true));
+
+    std::set<uint32> const expected = {
+        MysticEnchants::Atonement::SPELL_ATONEMENT_AURA,
+        MysticEnchants::CauterizingFlames::SPELL_CAUTERIZING_FLAMES_AURA,
+        MysticEnchants::Cryotherapist::SPELL_CRYOTHERAPIST_AURA,
+        MysticEnchants::VampireLord::SPELL_VAMPIRE_LORD_AURA,
+        MysticEnchants::GroveRanger::SPELL_GROVE_RANGER_AURA,
+        MysticEnchants::DarkSurgeon::SPELL_DARK_SURGEON_AURA,
+    };
+    std::set<uint32> const listed(std::begin(Hero::HEAL_FROM_DAMAGE_AURAS), std::end(Hero::HEAL_FROM_DAMAGE_AURAS));
+    EXPECT_EQ(listed, expected);
 }
 
 // HC10, ruling 77B: a Hero may learn in any stock class's tab; no one else gets past the stock class-mask check here.

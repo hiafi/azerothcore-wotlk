@@ -52,6 +52,9 @@ namespace CustomMysticEnchants
     // The reserved step of a build load (after the talents and purchases, before focus and glyphs): the loaded build's
     // enchant auras replace the old build's, and the window gets the new slots and clause masks.
     void ApplyLoadedBuild(Player* player, std::string_view enchants);
+
+    // After a focus change (Hero::ApplyFocus has already moved the clause auras): the window gets the new clause masks.
+    void SendClauseMasks(Player* player);
 }
 
 #endif

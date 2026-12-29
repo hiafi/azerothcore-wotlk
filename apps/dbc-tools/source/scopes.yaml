@@ -140,7 +140,11 @@ scopes:
               world/mystic_enchants_lava_sweep.py, world/mystic_enchants_stormborn.py,
               world/mystic_enchants_molten_earth.py, world/mystic_enchants_ret_enh.py,
               world/mystic_enchants_stormhammer.py, world/mystic_enchants_crimson_champion.py,
-              world/mystic_enchants_corrupted_bear_form.py, world/mystic_enchants_carnage_incarnate.py]
+              world/mystic_enchants_corrupted_bear_form.py, world/mystic_enchants_carnage_incarnate.py,
+              world/mystic_enchants_cauterizing_flames.py, world/mystic_enchants_cryotherapist.py,
+              world/mystic_enchants_vampire_lord.py, world/mystic_enchants_grove_ranger.py,
+              world/mystic_enchants_dark_surgeon.py, world/mystic_enchants_holy_radiance.py,
+              world/mystic_enchants_dominant_word_shield.py]
 
 # Reservations no scope owns: a pool whose ids belong to whichever declaration minted them (the item effect spell
 # copies of `item_spell_copy` sit in `items`, `item_copies`, `item_copies_2` and `item_copies_3`, each owned by the

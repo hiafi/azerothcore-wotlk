@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "EnchantDominantWordShield.h" // Custom: classless enchants W8
 #include "GridNotifiers.h"
 #include "Group.h"
 #include "ObjectAccessor.h"
@@ -1081,6 +1082,9 @@ class spell_pri_power_word_shield_aura : public AuraScript
         if (Player* player = caster->ToPlayer())
             if (player->HasAura(SPELL_PRIEST_IMPROVED_POWER_WORD_SHIELD_R3))
                 AddPct(amount, player->GetMasteryPercentage());
+
+        // Custom: classless enchants W8, Dominant Word: Shield, after the Mastery step
+        amount = MysticEnchants::DominantWordShield::Absorb(caster, GetUnitOwner(), GetId(), amount);
     }
 
     /*
@@ -1114,6 +1118,7 @@ class spell_pri_power_word_shield_aura : public AuraScript
         caster->GetSpellHistory()->AddCooldown(rapture->GetId(), 0, Milliseconds(PRIEST_RAPTURE_INTERNAL_COOLDOWN_MS));
 
         int32 selfMana = int32(CalculatePct(float(caster->GetMaxPower(POWER_MANA)), GetRaptureSelfManaPct(rapture)));
+        selfMana = MysticEnchants::DominantWordShield::RaptureMana(caster, selfMana); // Custom: classless enchants W8
         if (selfMana > 0)
             caster->CastCustomSpell(caster, SPELL_PRIEST_RAPTURE_SELF_MANA, &selfMana, nullptr, nullptr, true);
 
@@ -1132,6 +1137,8 @@ class spell_pri_power_word_shield_aura : public AuraScript
             case POWER_MANA:
             {
                 int32 targetMana = int32(CalculatePct(target->GetMaxPower(POWER_MANA), PRIEST_RAPTURE_TARGET_MANA_PCT));
+                // Custom: classless enchants W8
+                targetMana = MysticEnchants::DominantWordShield::RaptureMana(caster, targetMana);
                 caster->CastCustomSpell(target, SPELL_PRIEST_RAPTURE_TARGET_MANA, &targetMana, nullptr, nullptr, true);
                 break;
             }
@@ -1198,6 +1205,8 @@ class spell_pri_power_word_shield : public SpellScript
         {
             int32 newAmount = GetSpellInfo()->Effects[EFFECT_0].CalcValue(caster, nullptr, nullptr);
             newAmount = CalculateSpellAmount(caster, newAmount, GetSpellInfo(), aurEff);
+            // Custom: classless enchants W8, Dominant Word: Shield, or a normal shield refuses the much larger one
+            newAmount = MysticEnchants::DominantWordShield::Absorb(caster, target, GetSpellInfo()->Id, newAmount);
 
             if (aurEff->GetAmount() > newAmount)
                 return SPELL_FAILED_AURA_BOUNCED;

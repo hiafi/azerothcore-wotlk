@@ -22,6 +22,7 @@
 #include "DatabaseEnv.h"
 #include "Field.h"
 #include "HeroAbilities.h"
+#include "HeroMechanics.h"
 #include "Item.h"
 #include "Log.h"
 #include "Player.h"
@@ -30,6 +31,7 @@
 #include "SpellInfo.h"
 #include "SpellMgr.h"
 #include "Unit.h"
+#include <iterator>
 
 namespace MysticEnchants
 {
@@ -56,6 +58,9 @@ namespace MysticEnchants
                 return value == 0;
             case RequirementKind::Enchant:
                 return FindDefinition(value) != nullptr;
+            case RequirementKind::StatFocus:
+                return std::find(std::begin(Hero::FOCUS_AURAS), std::end(Hero::FOCUS_AURAS), value) !=
+                    std::end(Hero::FOCUS_AURAS);
         }
 
         return false;
@@ -121,7 +126,7 @@ namespace MysticEnchants
                 continue;
             }
 
-            definition->clauseAuras.push_back(aura);
+            definition->clauseAuras.push_back({ clause, aura });
         } while (result->NextRow());
     }
 
@@ -251,6 +256,8 @@ namespace MysticEnchants
             }
             case RequirementKind::Shield:
                 return HasShield(unit->ToPlayer());
+            case RequirementKind::StatFocus:
+                return unit->HasAura(requirement.value);    // on a Hero with that focus only (Hero::ApplyFocus)
         }
 
         return false;
@@ -345,11 +352,30 @@ namespace MysticEnchants
             [player](uint32 spell) { return KnowsTemporarily(player, spell); }));
     }
 
+    static bool IsClauseAuraOn(Player const* player, Definition const& definition, ClauseAura const& clauseAura)
+    {
+        return ClauseAuraOn(definition.clauses[clauseAura.clause - 1],
+            [player](Requirement const& requirement) { return MeetsRequirement(player, requirement); });
+    }
+
     // The enchant's aura and its clause auras.
     static std::vector<uint32> EnchantAuras(Definition const& definition)
     {
         std::vector<uint32> auras{ definition.aura };
-        auras.insert(auras.end(), definition.clauseAuras.begin(), definition.clauseAuras.end());
+        for (ClauseAura const& clauseAura : definition.clauseAuras)
+            auras.push_back(clauseAura.aura);
+
+        return auras;
+    }
+
+    // Those of them `player` has while the enchant is on.
+    static std::vector<uint32> WantedAuras(Player const* player, Definition const& definition)
+    {
+        std::vector<uint32> auras{ definition.aura };
+        for (ClauseAura const& clauseAura : definition.clauseAuras)
+            if (IsClauseAuraOn(player, definition, clauseAura))
+                auras.push_back(clauseAura.aura);
+
         return auras;
     }
 
@@ -373,7 +399,7 @@ namespace MysticEnchants
         std::vector<uint32> wanted;
         for (Definition const* definition : on)
         {
-            std::vector<uint32> const auras = EnchantAuras(*definition);
+            std::vector<uint32> const auras = WantedAuras(player, *definition);
             wanted.insert(wanted.end(), auras.begin(), auras.end());
         }
 
@@ -401,7 +427,30 @@ namespace MysticEnchants
         // Nothing to remove: the actor keeps the enchants forced before.
         ApplyTaughtChange(actor, ChangeTaught(definition.taughtSpells, {},
             [actor](uint32 spell) { return actor->HasSpell(spell); }, [](uint32) { return false; }));
-        AddMissingAuras(actor, EnchantAuras(definition));
+        AddMissingAuras(actor, WantedAuras(actor, definition));
+    }
+
+    bool SyncFocusAuras(Player* player)
+    {
+        bool changed = false;
+        for (Definition const& definition : Definitions)
+        {
+            for (ClauseAura const& clauseAura : definition.clauseAuras)
+            {
+                if (!NeedsFocus(definition.clauses[clauseAura.clause - 1]) || !player->HasAura(definition.aura))
+                    continue;
+
+                if (IsClauseAuraOn(player, definition, clauseAura))
+                    changed = AddMissingAuras(player, { clauseAura.aura }) || changed;
+                else if (player->HasAura(clauseAura.aura))
+                {
+                    player->RemoveAurasDueToSpell(clauseAura.aura);
+                    changed = true;
+                }
+            }
+        }
+
+        return changed;
     }
 
     float ProcChanceBonusMultiplier(Unit const* caster, SpellInfo const* procAura)

@@ -587,6 +587,23 @@ namespace Hero
         SPELL_RIGHTEOUS_FURY, SPELL_BLOOD_PRESENCE, SPELL_DARK_APOTHEOSIS, SPELL_ROCKBITER_TANK,
         SPELL_ENFORCER_STANCE };
 
+    // Tank and healer wave, decision 9 (classless enchants W8): the auras of the enchants whose damage heals allies. A
+    // Hero with one slotted reads as a healer (Player::HasHealSpec), whatever its talents, unless it tanks.
+    // HeroMechanicsTest pins them to the enchants' own headers.
+    inline constexpr uint32 HEAL_FROM_DAMAGE_AURAS[] = {
+        226380,     // Atonement
+        227780,     // Cauterizing Flames
+        227800,     // Cryotherapist
+        227820,     // Vampire Lord
+        227840,     // Grove Ranger
+        227860,     // Dark Surgeon
+    };
+
+    constexpr bool HealsByEnchant(bool enchanted, bool tank)
+    {
+        return enchanted && !tank;
+    }
+
     // Melee while tanking, in Cat, Bear or Dire Bear, or when the stand-in class is a melee one (the Hybrid focus's
     // Shaman included). The damage-dealer
     // reads (Player::HasMeleeSpec, HasCasterSpec) leave a tanking Hero out, as they do a stock tank.
@@ -598,6 +615,7 @@ namespace Hero
 
     // The callers have checked IsHero.
     bool IsTankNow(Player const* hero);
+    bool IsHealerByEnchant(Player const* hero);
     Classes ArchetypeClass(Player const* hero);
     bool IsMeleeNow(Player const* hero);
 

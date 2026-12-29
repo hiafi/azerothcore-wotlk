@@ -3,13 +3,16 @@ Shared spell pieces of the classless enchants (`source/world/mystic_enchants*.py
 
 - `enchant_aura(...)`: the hidden aura of a slotted enchant, and of a clause (`Clause.aura`);
 - `self_aura(...)`: one APPLY_AURA effect on the caster;
+- `healing_from_agility(...)`, `healing_from_attack_power(...)`, `ranged_ap_from_agility(...)`: stat conversions (W8);
 - `taught_spell_rows(...)`: the SkillLineAbility rows that put a taught spell on its class tab;
 - `strike_hit(...)`: a magic hit off a melee strike (stage W6), cast by `MysticEnchants::StrikeHit::Cast`;
 - `threat_row(...)`, `threat_window(...)`: more threat, for an enchant's own damage spell or for some of the player's
   spells while a buff is on (stage W7);
 - `block_hook(...)`: "each block ..." for `MysticEnchants::BlockHook` (stage W7);
 - `self_heal(...)`: the combat log row of a heal by `MysticEnchants::SelfHeal` (stage W7);
-- `bear_gate(...)`: "while in Bear Form or Dire Bear Form" for `MysticEnchants::BearGate` (stage W7).
+- `bear_gate(...)`: "while in Bear Form or Dire Bear Form" for `MysticEnchants::BearGate` (stage W7);
+- `ally_heal(...)`, `ally_hot(...)`: the combat log row of an instant heal, and the heal over time, by
+  `MysticEnchants::AllyHeal`: a share of damage dealt heals the most injured allies (stage W8).
 """
 
 from __future__ import annotations
@@ -57,6 +60,13 @@ BEAR_GATE_SCRIPT = 'spell_custom_enchant_bear_gate'
 BEAR_GATE_FORM_SCRIPT = 'spell_custom_enchant_bear_gate_form'
 BEAR_FORMS = (5487, 9634)
 
+# ally_hot (stage W8 WP1): the script that lands its ticks, its target, and what keeps the cast itself inert.
+ALLY_HOT_SCRIPT = 'spell_custom_enchant_ally_hot'
+TARGET_UNIT_TARGET_ALLY = 21
+ATTR2_IGNORE_LINE_OF_SIGHT = 0x4
+ATTR2_CANT_CRIT = 0x20000000
+ATTR3_IGNORE_CASTER_MODIFIERS = 0x20000000
+
 # source/ids.yaml reservations.mystic_enchants_2 and mystic_enchants_3: the spell blocks, first and last id each. The
 # two SkillLineAbility ids per spell follow one formula over both, counted from the first block's start.
 SPELL_BLOCKS = ((226200, 227699), (227700, 228199))
@@ -76,6 +86,30 @@ def self_aura(aura: int, amount: int, **more) -> Effect:
     DieSides 1). `more` goes to `Effect` (misc_value, trigger_spell, class masks, ...)."""
     return Effect(type=EffectType.APPLY_AURA, apply_aura=aura, base_points=amount - 1,
                   implicit_target_a=TARGET_UNIT_CASTER, **more)
+
+
+# Stat conversions (stage W8 WP1). Each aura reads its MiscValue from the row, and 0 silently converts nothing or the
+# wrong stat.
+AURA_HEALING_OF_STAT_PERCENT = 175          # MiscValue: the stat
+AURA_RANGED_AP_OF_STAT_PERCENT = 212        # MiscValue: the stat
+AURA_HEALING_OF_ATTACK_POWER_PERCENT = 238  # MiscValue: a school mask
+STAT_AGILITY = 1
+ALL_SCHOOLS = 127
+
+
+def healing_from_agility(pct: int) -> Effect:
+    """Healing power +`pct`% of Agility."""
+    return self_aura(AURA_HEALING_OF_STAT_PERCENT, pct, misc_value=STAT_AGILITY)
+
+
+def healing_from_attack_power(pct: int) -> Effect:
+    """Healing power +`pct`% of melee attack power."""
+    return self_aura(AURA_HEALING_OF_ATTACK_POWER_PERCENT, pct, misc_value=ALL_SCHOOLS)
+
+
+def ranged_ap_from_agility(pct: int) -> Effect:
+    """Ranged attack power +`pct`% of Agility."""
+    return self_aura(AURA_RANGED_AP_OF_STAT_PERCENT, pct, misc_value=STAT_AGILITY)
 
 
 def enchant_aura(spell_id: int, name: str, text: str, *, effects: list[Effect] | None = None,
@@ -218,6 +252,43 @@ def self_heal(spell_id: int, name: str, text: str, *, school: School = School.HO
         effects=[Effect(type=EffectType.DUMMY, implicit_target_a=TARGET_UNIT_CASTER)], spell_icon_id=icon,
         notes=notes, raw_overrides=kit_raw(text, instant=True),
     )
+
+
+def ally_heal(spell_id: int, name: str, text: str, *, school: School = School.HOLY, icon: int = ICON_PLACEHOLDER,
+              notes: str = ''):
+    """The name, icon and school a heal of allies has in the combat log, one per enchant. Never cast: the enchant's
+    script heals through `MysticEnchants::AllyHeal::HealFromDamage` or `Heal` (C++). The same inert row as `self_heal`:
+    no class set, no potency, no critical strike, and threat like any heal."""
+    return self_heal(spell_id, name, text, school=school, icon=icon, notes=notes)
+
+
+def ally_hot(spell_id: int, name: str, text: str, *, duration_ms: int, tick_ms: int = 1000,
+             aura_text: str | None = None, school: School = School.HOLY, icon: int = ICON_PLACEHOLDER,
+             visual: int = 0, notes: str = ''):
+    """A heal over time of a share of damage dealt, a visible buff on the ally. Cast only by
+    `MysticEnchants::AllyHeal::HealOverTime` (C++), which passes the amount of a tick; its `HotMode` says whether a new
+    one adds what the running one still owes or replaces it. `duration_ms` is a whole number of `tick_ms`.
+
+    The ticks are a PERIODIC_DUMMY that the script lands as the instant heal lands: haste, critical strikes and the
+    caster's healing modifiers do not touch them and they raise no proc event, so the total is exactly the share. The
+    row has no potency: the damage already carries it. Class set 0, no line of sight, never saved."""
+    if duration_ms <= 0 or tick_ms <= 0 or duration_ms % tick_ms:
+        raise ValueError(f'ally_hot({spell_id}): {duration_ms} ms is not a whole number of {tick_ms} ms ticks')
+    columns = {'AttributesEx2': ATTR2_IGNORE_LINE_OF_SIGHT | ATTR2_CANT_CRIT,
+               'AttributesEx3': ATTR3_SUPPRESS_CASTER_PROCS | ATTR3_IGNORE_CASTER_MODIFIERS}
+    if visual:
+        columns['SpellVisualID_1'] = visual
+    hot = spell(
+        id=spell_id, name=name, school=school, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0,
+        mana_cost_pct=0, range_yards=RANGE_ANY, duration_ms=duration_ms,
+        effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.PERIODIC_DUMMY, amplitude=tick_ms,
+                        implicit_target_a=TARGET_UNIT_TARGET_ALLY)],
+        spell_icon_id=icon, notes=notes,
+        raw_overrides=kit_raw(text, text if aura_text is None else aura_text, instant=True, **columns),
+    )
+    custom_attr(hot, ATTR0_CU_AURA_CANNOT_BE_SAVED)
+    scripted_by(hot, ALLY_HOT_SCRIPT)
+    return hot
 
 
 def bear_gate(aura) -> None:

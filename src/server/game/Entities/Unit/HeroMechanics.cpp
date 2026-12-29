@@ -24,6 +24,7 @@
 #include "HeroAbilities.h"
 #include "HeroPets.h"
 #include "Log.h"
+#include "MysticEnchants.h"
 #include "Player.h"
 #include "SpellAuraEffects.h"
 #include "SpellInfo.h"
@@ -282,6 +283,8 @@ namespace Hero
         if (keep && !player->HasAura(keep))
             player->AddAura(keep, player);
 
+        // The enchant clauses that need a focus, before the stats are summed up (classless enchants W8)
+        MysticEnchants::SyncFocusAuras(player);
         RefreshFocusStats(player);
 
         // The first apply after the load (login): the mana the load clamped to the maximum without the focus aura
@@ -443,6 +446,13 @@ namespace Hero
                 return true;
 
         return false;
+    }
+
+    bool IsHealerByEnchant(Player const* hero)
+    {
+        bool const enchanted = std::any_of(std::begin(HEAL_FROM_DAMAGE_AURAS), std::end(HEAL_FROM_DAMAGE_AURAS),
+            [hero](uint32 spellId) { return hero->HasAura(spellId); });
+        return HealsByEnchant(enchanted, IsTankNow(hero));
     }
 
     Classes ArchetypeClass(Player const* hero)
