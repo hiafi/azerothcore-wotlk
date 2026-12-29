@@ -30,8 +30,8 @@ holy_radiance_227880 = kit.enchant_aura(
     effects=[kit.self_aura(AuraType.DUMMY, P.GREATER_HEAL_PCT), kit.self_aura(AuraType.DUMMY, P.FLASH_HEAL_PCT)],
     icon=P.ICON, school=School.HOLY,
     notes='Classless enchants W8, Holy Radiance: the slotted enchant aura (hidden, never saved). EFFECT_0 is the '
-          'percent of a Greater Heal, EFFECT_1 of a Flash Heal, that every other ally with the priest\'s Renew is healed for '
-          '[start]. Its proc also sees Penance\'s first heal bolt, which consumes Renew (spell_custom_holy_radiance).',
+          'percent of a Greater Heal, EFFECT_1 of a Flash Heal, that every other ally with the priest\'s Renew is healed '
+          'for [start]. Its proc also sees Penance\'s first heal bolt, which consumes Renew (spell_custom_holy_radiance).',
     ProcTypeMask=PROC_FLAG_DONE_SPELL_MAGIC_DMG_CLASS_POS, ProcChance=100,
 )
 procs_on(holy_radiance_227880, PROC_FLAG_DONE_SPELL_MAGIC_DMG_CLASS_POS, school_mask=SCHOOL_MASK_HOLY,
