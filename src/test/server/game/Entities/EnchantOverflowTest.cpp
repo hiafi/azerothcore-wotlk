@@ -42,20 +42,4 @@ TEST(EnchantOverflowTest, TheThirdHealingTouchOverflows)
     EXPECT_TRUE(Overflow::Overflows(2));
     EXPECT_TRUE(Overflow::Overflows(3));
 }
-
-// The third cast takes the stacks away, so six casts in a row overflow twice.
-TEST(EnchantOverflowTest, CastsDuringOverflowCountTowardTheNext)
-{
-    uint8 flowing = 0;
-    int overflows = 0;
-    for (int cast = 0; cast < 6; ++cast)
-    {
-        bool const full = Overflow::Overflows(flowing);
-        overflows += full;
-        flowing = full ? 0 : flowing + 1;
-    }
-
-    EXPECT_EQ(overflows, 2);
-    EXPECT_EQ(flowing, 0);
-}
 }

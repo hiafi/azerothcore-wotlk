@@ -17,6 +17,7 @@
 
 // Custom: classless enchants W9, Tidecaller - pins the pure rules (EnchantTidecaller.h). No Player or world is needed.
 
+#include "EnchantNatureHeal.h"
 #include "EnchantTidecaller.h"
 #include "MysticEnchants.h"
 #include "gtest/gtest.h"
@@ -56,7 +57,11 @@ TEST(EnchantTidecallerTest, ATickNeverShrinksOrOverflows)
 
 TEST(EnchantTidecallerTest, TheRainGrowsBySixSecondsAtMost)
 {
-    EXPECT_EQ(Tidecaller::EXTEND_MS, 1000);
-    EXPECT_EQ(Tidecaller::EXTEND_LIMIT_MS, 6000);
+    int32 added = 0;
+    for (int tick = 0; tick < 10; ++tick)
+        added += NatureHeal::FittingExtension(Tidecaller::EXTEND_MS, added, Tidecaller::EXTEND_LIMIT_MS);
+
+    EXPECT_EQ(NatureHeal::FittingExtension(Tidecaller::EXTEND_MS, 0, Tidecaller::EXTEND_LIMIT_MS), 1000);
+    EXPECT_EQ(added, 6000);
 }
 }
