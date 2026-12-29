@@ -7,7 +7,8 @@ Shared spell pieces of the classless enchants (`source/world/mystic_enchants*.py
 - `strike_hit(...)`: a magic hit off a melee strike (stage W6), cast by `MysticEnchants::StrikeHit::Cast`;
 - `threat_row(...)`, `threat_window(...)`: more threat, for an enchant's own damage spell or for some of the player's
   spells while a buff is on (stage W7);
-- `block_hook(...)`: "each block ..." for `MysticEnchants::BlockHook` (stage W7).
+- `block_hook(...)`: "each block ..." for `MysticEnchants::BlockHook` (stage W7);
+- `self_heal(...)`: the combat log row of a heal by `MysticEnchants::SelfHeal` (stage W7).
 """
 
 from __future__ import annotations
@@ -196,3 +197,17 @@ def block_hook(aura) -> None:
     procs_on(aura, proc_flags=PROC_FLAGS_TAKEN_BLOCKABLE, hit_mask=PROC_HIT_BLOCK, chance=100,
              cooldown_ms=BLOCK_COOLDOWN_MS)     # no phase mask: the loader refuses one on taken flags
     scripted_by(aura, BLOCK_HOOK_SCRIPT)
+
+
+def self_heal(spell_id: int, name: str, text: str, *, school: School = School.HOLY, icon: int = ICON_PLACEHOLDER,
+              notes: str = ''):
+    """The name, icon and school a heal of the player itself has in the combat log. Never cast: the enchant's script
+    heals through `MysticEnchants::SelfHeal` (C++), with a share of damage dealt or of maximum health, so the effect is
+    an empty DUMMY with no potency. Class set 0 and DefenseType 0: no class modifier, no spell power, no critical
+    strike. It takes no raw columns, so it cannot get NO_THREAT: the heal makes threat like any other."""
+    return spell(
+        id=spell_id, name=name, school=school, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0,
+        mana_cost_pct=0, range_yards=RANGE_SELF, duration_ms=0,
+        effects=[Effect(type=EffectType.DUMMY, implicit_target_a=TARGET_UNIT_CASTER)], spell_icon_id=icon,
+        notes=notes, raw_overrides=kit_raw(text, instant=True),
+    )
