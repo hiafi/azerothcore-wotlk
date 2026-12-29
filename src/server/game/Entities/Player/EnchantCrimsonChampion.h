@@ -26,13 +26,61 @@
 
 #include "Define.h"
 
+class Player;
+class Unit;
+
+namespace MysticEnchants::BlockHook
+{
+    struct Blocked;
+}
+
 namespace MysticEnchants::CrimsonChampion
 {
     // apps/dbc-tools/lib/mystic_enchants_w7/crimson_champion.py
     enum Spells : uint32
     {
         SPELL_CRIMSON_CHAMPION_AURA = 227720,
+        SPELL_BLOCK_DAMAGE          = 227721,
+        SPELL_CHARGE                = 227722,
+        SPELL_CRIMSON_BURST         = 227723,
+
+        // The spenders. Single rank each: no other id of either can be known.
+        SPELL_SHIELD_SLAM               = 23922,
+        SPELL_SHIELD_OF_RIGHTEOUSNESS   = 53600,
     };
+
+    enum Clauses : uint8
+    {
+        CLAUSE_BLOCK            = 0,    // the damage to the attacker and the charge
+        CLAUSE_CRIMSON_BURST    = 1,
+    };
+
+    constexpr uint8 CHARGES = 3;    // the most the player holds, and what a spender takes
+
+    // Pure: the spells that spend the charges for Crimson Burst.
+    constexpr bool IsBurstSpender(uint32 originalSpellId)
+    {
+        return originalSpellId == SPELL_SHIELD_SLAM || originalSpellId == SPELL_SHIELD_OF_RIGHTEOUSNESS;
+    }
+
+    // Pure: a spender needs every charge.
+    constexpr bool CanSpend(uint8 charges)
+    {
+        return charges >= CHARGES;
+    }
+
+    // The BlockHook listener (registered for the enchant aura by AddSC_custom_enchant_crimson_champion).
+    bool IsBlockClauseActive(Player const* player);
+    void OnBlock(BlockHook::Blocked const& blocked);
+
+    // Takes the charges if the player has all of them. False, and nothing taken, with fewer. The caller checks its own
+    // clause first: every spender, a later amplifier's included, goes through here, so the first cast gets them.
+    bool TrySpendCharges(Player* player);
+
+    // Crimson Burst's own cost: a cast of `originalSpellId` by the player. True when it spent the charges.
+    bool OnSpenderCast(Player* player, uint32 originalSpellId, bool triggered);
+
+    void Clear(Unit* unit);
 }
 
 #endif

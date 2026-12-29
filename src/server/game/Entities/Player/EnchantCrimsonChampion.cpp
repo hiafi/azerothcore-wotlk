@@ -19,3 +19,44 @@
 // (EnchantCrimsonChampion.h).
 
 #include "EnchantCrimsonChampion.h"
+#include "EnchantBlockHook.h"
+#include "MysticEnchants.h"
+#include "Player.h"
+#include "SpellAuras.h"
+
+namespace MysticEnchants::CrimsonChampion
+{
+    bool IsBlockClauseActive(Player const* player)
+    {
+        return IsClauseActive(player, ENCHANT_CRIMSON_CHAMPION, CLAUSE_BLOCK);
+    }
+
+    void OnBlock(BlockHook::Blocked const& blocked)
+    {
+        // The charge first: the damage may kill the attacker.
+        blocked.blocker->CastSpell(blocked.blocker, SPELL_CHARGE, true);
+        blocked.blocker->CastSpell(blocked.attacker, SPELL_BLOCK_DAMAGE, true);
+    }
+
+    bool TrySpendCharges(Player* player)
+    {
+        Aura const* charges = player ? player->GetAura(SPELL_CHARGE) : nullptr;
+        if (!charges || !CanSpend(charges->GetStackAmount()))
+            return false;
+
+        player->RemoveAurasDueToSpell(SPELL_CHARGE);
+        return true;
+    }
+
+    bool OnSpenderCast(Player* player, uint32 originalSpellId, bool triggered)
+    {
+        return !triggered && IsBurstSpender(originalSpellId) &&
+            IsClauseActive(player, ENCHANT_CRIMSON_CHAMPION, CLAUSE_CRIMSON_BURST) && TrySpendCharges(player);
+    }
+
+    void Clear(Unit* unit)
+    {
+        if (unit)
+            unit->RemoveAurasDueToSpell(SPELL_CHARGE);
+    }
+}

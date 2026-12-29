@@ -31,4 +31,22 @@ TEST(EnchantCrimsonChampionTest, TheAuraStartsItsIdBlock)
     EXPECT_EQ(CrimsonChampion::SPELL_CRIMSON_CHAMPION_AURA,
               227700u + 20u * (ENCHANT_CRIMSON_CHAMPION - ENCHANT_STORMHAMMER));
 }
+
+TEST(EnchantCrimsonChampionTest, OnlyTheTwoShieldStrikesSpend)
+{
+    EXPECT_TRUE(CrimsonChampion::IsBurstSpender(23922));    // Shield Slam
+    EXPECT_TRUE(CrimsonChampion::IsBurstSpender(53600));    // Shield of Righteousness
+    EXPECT_FALSE(CrimsonChampion::IsBurstSpender(0));
+    EXPECT_FALSE(CrimsonChampion::IsBurstSpender(31935));   // Avenger's Shield, a later amplifier
+    EXPECT_FALSE(CrimsonChampion::IsBurstSpender(17));      // Power Word: Shield, a later amplifier
+    EXPECT_FALSE(CrimsonChampion::IsBurstSpender(CrimsonChampion::SPELL_CRIMSON_BURST));
+}
+
+TEST(EnchantCrimsonChampionTest, ASpenderNeedsAllThreeCharges)
+{
+    EXPECT_FALSE(CrimsonChampion::CanSpend(0));
+    EXPECT_FALSE(CrimsonChampion::CanSpend(1));
+    EXPECT_FALSE(CrimsonChampion::CanSpend(2));
+    EXPECT_TRUE(CrimsonChampion::CanSpend(3));
+}
 }
