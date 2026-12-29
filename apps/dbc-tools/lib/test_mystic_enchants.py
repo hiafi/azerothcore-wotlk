@@ -357,8 +357,8 @@ class PilotTest(unittest.TestCase):
         # 226899 and 79233), the amplifiers 47-48 from 227010 and 79245. Stage W4 opens the melee wave: enchants 49-57
         # from 227030 and 79247, 20 spells each; stage W5 goes on with enchants 58-64 from 227210 and 79256, stage W6
         # with enchants 65-74 from 227350 and 79263. Stage W7 opens the tank and healer wave (reservation
-        # mystic_enchants_3): enchants 75-78 from 227700 and 79288, past the ids of the melee wave's amplifiers; stage W8
-        # goes on with enchants 79-85 from 227780 and 79292.
+        # mystic_enchants_3): enchants 75-78 from 227700 and 79288, past the ids of the melee wave's amplifiers;
+        # stage W8 goes on with enchants 79-85 from 227780 and 79292.
         for index, enchant in enumerate(M.ENCHANTS[1:]):
             enchant_id = 2 + index
             if enchant_id <= 20:

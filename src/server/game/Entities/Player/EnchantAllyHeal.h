@@ -112,8 +112,8 @@ namespace MysticEnchants::AllyHeal
     };
 
     // Whether `caster` may heal `ally` this way: `caster` itself, or a unit it is friendly to and could heal with a
-    // normal heal (a player in the group or not, a pet, a guardian, an NPC a player can assist). Not a totem, a critter,
-    // a companion pet or a trigger, and not one immune to `healSpellId`. Alive or hurt is not asked.
+    // normal heal (a player in the group or not, a pet, a guardian, an NPC a player can assist). Not a totem, a
+    // critter, a companion pet or a trigger, and not one immune to `healSpellId`. Alive or hurt is not asked.
     bool CanHeal(Unit* caster, Unit* ally, uint32 healSpellId);
 
     // The at most `count` most injured units CanHeal accepts within `range` of `center` (the enemy or the caster),

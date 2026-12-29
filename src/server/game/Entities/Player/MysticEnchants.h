@@ -158,8 +158,8 @@ namespace MysticEnchants
         ENCHANT_CRIMSON_CHAMPION        = 76,
         ENCHANT_CORRUPTED_BEAR_FORM     = 77,
         ENCHANT_CARNAGE_INCARNATE       = 78,
-        // Classless enchants W8 (apps/dbc-tools/lib/mystic_enchants_w8/): the tank and healer wave's batch 2, five healers
-        // by damage, then the two priest epics
+        // Classless enchants W8 (apps/dbc-tools/lib/mystic_enchants_w8/): the tank and healer wave's batch 2, five
+        // healers by damage, then the two priest epics
         ENCHANT_CAUTERIZING_FLAMES      = 79,
         ENCHANT_CRYOTHERAPIST           = 80,
         ENCHANT_VAMPIRE_LORD            = 81,
