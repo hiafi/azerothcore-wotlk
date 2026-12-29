@@ -14,26 +14,38 @@ from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of
 
 ENCHANT_BLOOMING_GROWTH = 91
 SPELL_BLOOMING_GROWTH_AURA = 228020
+SPELL_BLOOMING_GROWTH_CRIT = 228021   # the next Regrowth's direct heal is a critical strike
 ITEM_SCROLL_BLOOMING_GROWTH = 79304
 
 # The player spells the enchant names (first ranks).
 SWIFTMEND = 18562  # Swiftmend, a talent
 REGROWTH = 8936  # Regrowth
 
+# The numbers (TANK-HEALER-MAPPING section 5; the handoff's WP7).
+REGROWTH_CRIT_PCT = 100
+CRIT_DURATION_S = 15                # default: the mapping names no duration
+SPREAD_ALLIES = 3
+SPREAD_RANGE_YARDS = 10
+
 ICON, TEXTURE = 2864, 'Interface\\Icons\\Ability_Druid_Flourish'
 
-# Stub (W9 WP1): the clause is a placeholder. The key ability goes first in `all_of`.
+SWIFTMEND_TEXT = (f'Swiftmend makes the direct heal of your next Regrowth within {CRIT_DURATION_S} sec a critical '
+                  'strike. '
+                  "If you know Nature's Grace, Swiftmend also grants its haste.")
+SPREAD_TEXT = (f'When the direct heal of Regrowth critically strikes, up to {SPREAD_ALLIES} other injured allies '
+               f'within {SPREAD_RANGE_YARDS} yards of the target gain its healing over time. Allies without your '
+               'Regrowth come first, then those with the lowest health.')
+
 ENCHANTS: tuple[Enchant, ...] = (
     Enchant(
         id=ENCHANT_BLOOMING_GROWTH, name='Blooming Growth', item=ITEM_SCROLL_BLOOMING_GROWTH,
         aura=SPELL_BLOOMING_GROWTH_AURA, icon=TEXTURE,
         clauses=(
-            Clause('Blooming Growth placeholder.',
-                   all_of(SWIFTMEND, REGROWTH)),
+            Clause(SWIFTMEND_TEXT, all_of(SWIFTMEND, REGROWTH)),
+            Clause(SPREAD_TEXT, all_of(REGROWTH)),
         ),
     ),
 )
 
-# The spells the enchant adds: `taught_spell(enchant, spell, class_id, original)` for one the player learns,
-# `helper_spell(enchant, spell, original)` for one only cast by scripts or triggers (lib/mystic_enchants_types.py).
+# The spells the enchant adds: none.
 ADDED_SPELLS: tuple[AddedSpell, ...] = ()

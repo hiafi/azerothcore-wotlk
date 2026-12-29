@@ -28,6 +28,23 @@ using namespace MysticEnchants;
 
 TEST(EnchantBloomingGrowthTest, TheAuraStartsItsIdBlock)
 {
-    EXPECT_EQ(BloomingGrowth::SPELL_BLOOMING_GROWTH_AURA, 227920u + 20u * (ENCHANT_BLOOMING_GROWTH - ENCHANT_ORACLE_OF_THE_ECLIPSE));
+    EXPECT_EQ(BloomingGrowth::SPELL_BLOOMING_GROWTH_AURA,
+        227920u + 20u * (ENCHANT_BLOOMING_GROWTH - ENCHANT_ORACLE_OF_THE_ECLIPSE));
+}
+
+// Clauses count from 1, in the order of lib/mystic_enchants_w9/blooming_growth.py.
+TEST(EnchantBloomingGrowthTest, TheClauseNumbers)
+{
+    EXPECT_EQ(BloomingGrowth::CLAUSE_SWIFTMEND, 1);
+    EXPECT_EQ(BloomingGrowth::CLAUSE_SPREAD, 2);
+}
+
+TEST(EnchantBloomingGrowthTest, SwiftmendAlwaysAnswersAndRegrowthOnlyWhenCritical)
+{
+    EXPECT_EQ(BloomingGrowth::ClauseFor(true, false, false), BloomingGrowth::CLAUSE_SWIFTMEND);
+    EXPECT_EQ(BloomingGrowth::ClauseFor(true, false, true), BloomingGrowth::CLAUSE_SWIFTMEND);
+    EXPECT_EQ(BloomingGrowth::ClauseFor(false, true, true), BloomingGrowth::CLAUSE_SPREAD);
+    EXPECT_EQ(BloomingGrowth::ClauseFor(false, true, false), 0);
+    EXPECT_EQ(BloomingGrowth::ClauseFor(false, false, true), 0);
 }
 }

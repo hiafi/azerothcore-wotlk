@@ -18,3 +18,44 @@
 // Custom: classless enchants W9, Blooming Growth: the hook functions called from other files (EnchantBloomingGrowth.h).
 
 #include "EnchantBloomingGrowth.h"
+#include "DruidMechanics.h"
+#include "EnchantAllyHeal.h"
+#include "EnchantNatureHeal.h"
+#include "Player.h"
+#include <algorithm>
+#include <limits>
+#include <vector>
+
+namespace MysticEnchants::BloomingGrowth
+{
+    void OnSwiftmend(Player* player)
+    {
+        if (!player)
+            return;
+
+        player->CastSpell(player, SPELL_BLOOMING_GROWTH_CRIT, true);
+        NatureHeal::GrantNaturesGrace(player);
+    }
+
+    void SpreadRegrowth(Player* player, Unit* healed)
+    {
+        // Everyone injured in range, the lowest health first: an ally that keeps its longer Regrowth gives its place to
+        // the next one.
+        std::vector<Unit*> allies = AllyHeal::Pick(player, healed, SPREAD_RANGE, std::numeric_limits<uint32>::max(),
+            Druid::SPELL_REGROWTH, true, { .unit = healed });
+        std::stable_partition(allies.begin(), allies.end(), [player](Unit const* ally)
+        {
+            return !ally->HasAura(Druid::SPELL_REGROWTH, player->GetGUID());
+        });
+
+        uint32 spread = 0;
+        for (Unit* ally : allies)
+        {
+            if (NatureHeal::ApplyHot(player, ally, Druid::SPELL_REGROWTH, NatureHeal::RunningHot::NeverShorten))
+                ++spread;
+
+            if (spread >= SPREAD_ALLIES)
+                break;
+        }
+    }
+}

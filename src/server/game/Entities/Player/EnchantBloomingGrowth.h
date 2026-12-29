@@ -26,13 +26,43 @@
 
 #include "Define.h"
 
+class Player;
+class Unit;
+
 namespace MysticEnchants::BloomingGrowth
 {
     // apps/dbc-tools/lib/mystic_enchants_w9/blooming_growth.py
     enum Spells : uint32
     {
         SPELL_BLOOMING_GROWTH_AURA = 228020,
+        SPELL_BLOOMING_GROWTH_CRIT = 228021,    // the next Regrowth's direct heal is a critical strike, one charge
     };
+
+    constexpr uint8 CLAUSE_SWIFTMEND = 1;   // Swiftmend: the critical Regrowth, and Nature's Grace's haste
+    constexpr uint8 CLAUSE_SPREAD    = 2;   // a critical Regrowth puts its heal over time on allies nearby
+
+    constexpr uint32 SPREAD_ALLIES = 3;
+    constexpr float SPREAD_RANGE = 10.0f;   // yards around the ally healed
+
+    // ---- pure rules ----
+
+    // Which clause a landed heal answers to, 0 for none. `isSwiftmend`, `isRegrowth`: by OriginalOf.
+    constexpr uint8 ClauseFor(bool isSwiftmend, bool isRegrowth, bool critical)
+    {
+        if (isSwiftmend)
+            return CLAUSE_SWIFTMEND;
+
+        return isRegrowth && critical ? CLAUSE_SPREAD : 0;
+    }
+
+    // ---- the world side (EnchantBloomingGrowth.cpp); the caller checks the clause ----
+
+    void OnSwiftmend(Player* player);
+
+    // Puts Regrowth's heal over time on up to SPREAD_ALLIES injured allies near `healed`, not on `healed` itself: those
+    // without the player's Regrowth first, then the lowest health. One with more time left than a new one is passed
+    // over.
+    void SpreadRegrowth(Player* player, Unit* healed);
 }
 
 #endif
