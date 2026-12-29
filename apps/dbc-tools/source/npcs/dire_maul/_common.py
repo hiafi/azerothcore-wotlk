@@ -32,6 +32,7 @@ ids.yaml reservation `dire_maul`):
   captain_kromcrush.py       D14
   king_gordok.py             D15
   gordok_hard_mode.py        D15H
+  dungeon_quests.py          Q60-B  the quest NPCs, creatures 302455-302457 (the `dire_maul_quests` reservation)
   The KT-DM kit (Turned, the dwell channel) shares creatures 301620-301629 with S0 (S0 takes 301620) and owns spells
   217220-217249. The gear's `dire_maul_items` reservation (217040-217159, 301355-301359) is source/items/dire_maul*.py
   and npcs/dire_maul/items.py.

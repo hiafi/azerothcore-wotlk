@@ -265,6 +265,10 @@ def _wave(wave: str, overrides: dict) -> dict:
     return overrides if wave in _bound else {}
 
 
+# Kept off heroic: the dungeon quest NPCs (source/npcs/stratholme/dungeon_quests.py, stage Q60-A; the
+# `stratholme_quests` slice).
+_NORMAL_ONLY_CREATURES = (302450, 302451)
+
 stratholme = dungeon(
     329, "Stratholme",
     creatures=CREATURES,
@@ -282,6 +286,8 @@ stratholme = dungeon(
         creature(300602, "Gutter Rat", "trash", summoned_by=("C++ boss_hearthsinger_forresten",)),
         creature(300604, "Playmate", "trash", summoned_by=("C++ boss_timmy_the_cruel",)),
         creature(300608, "Infernal", "trash", summoned_by=("C++ boss_dathrohan_balnazzar",)),
+        creature(302450, "Argent Agent Dovrel", "npc", spawns=1),
+        creature(302451, "Argent Agent Merrin", "npc", spawns=1),
     ),
     heroic=heroic(
         map_difficulty_id=1003, access_id=125, min_level=60,
@@ -290,6 +296,7 @@ stratholme = dungeon(
         encounter_ids=range(1028, 1041),
         spawn_mask=True,
         event_spawns=False,
+        normal_only_creatures=_NORMAL_ONLY_CREATURES,
         overrides={
             # Wave 1: the Service Entrance (health from handoff 3.6; lootids are the predicted heroic entries)
             10435: _boss(293_750, 310155),  # Magistrate Barthilas

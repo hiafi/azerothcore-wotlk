@@ -618,10 +618,11 @@ class WaveOneItemReservationsTest(unittest.TestCase):
     def test_the_wave_one_npcs_sit_in_their_dungeons_creature_slice(self):
         # The Shadowfang Keep and Scholomance packages also hold the dungeon builds' own creatures (the
         # `shadowfang_keep` and `scholomance` reservations, shadowfang-keep-build WP-K, scholomance-build WP-KS): an
-        # id may sit in either reservation there.
+        # id may sit in either reservation there. The level 60 dungeon quests' NPCs (stage Q60-A) sit in the
+        # `scholomance_quests` and `stratholme_quests` reservations.
         for directory, names in (("shadowfang_keep", ("shadowfang_items", "shadowfang_keep")),
-                                 ("scholomance", ("scholomance_items", "scholomance")),
-                                 ("stratholme", ("stratholme_items", "stratholme"))):
+                                 ("scholomance", ("scholomance_items", "scholomance", "scholomance_quests")),
+                                 ("stratholme", ("stratholme_items", "stratholme", "stratholme_quests"))):
             ids = declared_ids(TOOL_ROOT / "source" / "npcs" / directory)
             self.assertTrue(ids.get("creature"), directory)
             outside = [value for value in sorted(set(ids["creature"]))

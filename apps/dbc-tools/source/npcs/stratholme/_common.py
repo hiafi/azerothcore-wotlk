@@ -30,6 +30,7 @@ creature ids in its StratholmeCreatures enum, gameobject ids in StratholmeGameOb
   dathrohan_balnazzar.py      S7   spells 206545-206574, creature 300608
   balnazzar_hard_mode.py      S8   spells 206575-206604, creature 300609, gameobjects 301203-301206, relic items
                                    70600-70603 (source/items/stratholme_relics.py)
+  dungeon_quests.py           Q60-A  the quest NPCs, creatures 302450-302451 (the `stratholme_quests` reservation)
   shared spells 206400-206419 (shared.py: 206400 Crossed the Line, the lethal walls' strike; Terrified and shared
   cast bars spare), spare spells
   206735-206799, creatures 300590-300599 (wave 1) and 300611-300649 (wave 2; 300610 is Willey's glow stalker),

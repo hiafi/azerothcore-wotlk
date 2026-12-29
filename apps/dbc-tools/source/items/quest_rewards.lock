@@ -1197,12 +1197,20 @@
 13961 60 3 60 24 40 6000 -  # Halycon's Muzzle -- Int / Haste+Proc; blue; ilvl 60 kept (target 60)
 13962 60 3 60 22 59 6000 -  # Vosh'gajin's Strand -- Str / Dodge+Mastery; blue; ilvl 60 kept (target 60); tank Dodge
 13963 60 3 60 23 65 6000 -  # Voone's Vice Grips -- Agi / Haste+CDH; blue; ilvl 60 kept (target 60)
-13982 60 3 63 22 66 6000 -  # Warblade of Caer Darrow -- Str / Crit+Proc; blue; ilvl 63 kept (target 60); FB no stock
-#   primary: type Str (two-handed sword)
-13984 60 3 63 23 74 6000 all  # Darrowspike -- Agi / CDH+Vers; blue; ilvl 63 kept (target 60); keeps spell 1; FB no
-#   stock primary: type Agi (dagger)
-13986 60 3 63 8 29 6000 -  # Crown of Caer Darrow -- Int+Spi+SP / Crit+Haste; blue; ilvl 63 kept (target 60)
-14002 60 3 63 71 74 6000 -  # Darrowshire Strongguard -- Spi / CDH+Vers; blue; ilvl 63 kept (target 60)
+13965 60 4 63 0 29 0 -  # Blackhand's Breadth -- - / Crit+Haste; blue->epic (dungeon quests Q60: quests 4974 and 5102,
+#   the open-world capstones); ilvl 63 kept; no primary (trinket, ruling 22)
+13966 60 4 63 0 36 0 -  # Mark of Tyranny -- - / Mastery+Vers; blue->epic (dungeon quests Q60: quests 4974 and 5102, the
+#   open-world capstones); ilvl 63 kept; no primary (trinket, ruling 22); keeps its 180 armor
+13968 60 4 63 0 30 0 -  # Eye of the Beast -- - / Crit+Mastery; blue->epic (dungeon quests Q60: quests 4974 and 5102,
+#   the open-world capstones); ilvl 63 kept; no primary (trinket, ruling 22)
+13982 60 4 63 22 66 6000 -  # Warblade of Caer Darrow -- Str / Crit+Proc; blue->epic (dungeon quests Q60: quest 5466,
+#   the open-world capstone); ilvl 63 kept; FB no stock primary: type Str (two-handed sword)
+13984 60 4 63 23 74 6000 all  # Darrowspike -- Agi / CDH+Vers; blue->epic (dungeon quests Q60: quest 5466, the
+#   open-world capstone); ilvl 63 kept; keeps spell 1; FB no stock primary: type Agi (dagger)
+13986 60 4 63 8 29 6000 -  # Crown of Caer Darrow -- Int+Spi+SP / Crit+Haste; blue->epic (dungeon quests Q60: quest
+#   5466, the open-world capstone); ilvl 63 kept
+14002 60 4 63 71 74 6000 -  # Darrowshire Strongguard -- Spi / CDH+Vers; blue->epic (dungeon quests Q60: quest 5466, the
+#   open-world capstone); ilvl 63 kept
 14022 60 3 62 0 29 0 all  # Barov Peasant Caller -- - / Crit+Haste; blue; ilvl 62 kept (target 60); no primary (trinket,
 #   ruling 22); keeps spell 1
 14023 60 3 62 0 29 0 all  # Barov Peasant Caller -- - / Crit+Haste; blue; ilvl 62 kept (target 60); no primary (trinket,
@@ -1335,6 +1343,10 @@
 #   off-hand, ruling 25)
 15858 59 2 59 71 25 8000 -  # Freewind Gloves -- Spi / Crit; green; ilvl 59 kept (target 55)
 15859 59 2 59 9 26 8000 -  # Seapost Girdle -- Spi+Int+SP / Haste; green; ilvl 59 kept (target 55)
+15860 60 2 60 22 25 8000 -  # Blinkstrike Armguards -- Str / Crit; green; ilvl 60 kept (target 55); quests 4768 (dungeon
+#   quests Q60, the dungeon doc's stats) and 4765
+15861 60 2 60 23 26 8000 -  # Swiftfoot Treads -- Agi / Haste; green; ilvl 60 kept (target 55); quests 4768 (dungeon
+#   quests Q60, the dungeon doc's stats) and 4765
 15862 54 2 55 82 72 8000 -  # Blitzcleaver -- AP / CDH; green; ilvl 54->55; round 7: Attack Power (Solo) (ruling 33)
 #   (was AP+Str / CDH share 8000)
 15863 54 2 55 8 73 8000 -  # Grave Scepter -- Int+Spi+SP / Proc; green; ilvl 54->55

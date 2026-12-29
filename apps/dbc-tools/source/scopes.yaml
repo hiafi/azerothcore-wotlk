@@ -38,12 +38,15 @@ scopes:
   shadowfang_keep:
     reservations: [shadowfang_items]
   scholomance:
-    reservations: [scholomance_items]
+    reservations: [scholomance_items, scholomance_quests]
+    sources: [items/x_dungeon_quests_60_b_scholomance.py]  # quest reward items (Q60-A; the name keeps the mint order)
   stratholme:
-    reservations: [stratholme_items]
+    reservations: [stratholme_items, stratholme_quests]
+    sources: [items/x_dungeon_quests_60_a_stratholme.py]  # quest reward items (Q60-A; the name keeps the mint order)
   blackrock_spire:
-    reservations: [blackrock_spire_items]
-    sources: [world/blackrock_spire_father_flame.py]  # B11: Father Flame, bag item 70610
+    reservations: [blackrock_spire_items, blackrock_spire_quests]
+    # B11: Father Flame, bag item 70610; the quest reward items (Q60-B; the name keeps the mint order)
+    sources: [world/blackrock_spire_father_flame.py, items/x_dungeon_quests_60_c_blackrock_spire.py]
   blackrock_depths:  # also owns the ids.yaml reservation of the same name (WP-0, 2026-11-17)
     reservations: [blackrock_depths_items]
   scarlet_monastery:  # gear stage (2026-11-19) + the dungeon build (WP-0, 2026-11-20, owns the same-name reservation)
@@ -65,7 +68,8 @@ scopes:
   stormwind_stockade:  # gear stage (2026-12-05) + the Stockade build (WP-0 2026-12-06, the same-name reservation)
     reservations: [stormwind_stockade_items, stormwind_stockade]
   dire_maul:  # gear stage (2026-12-07) + the Dire Maul build (WP-0 2026-12-07, also owns the same-name reservation)
-    reservations: [dire_maul_items, dire_maul]
+    reservations: [dire_maul_items, dire_maul, dire_maul_quests]
+    sources: [items/x_dungeon_quests_60_d_dire_maul.py]  # quest reward items (Q60-B; the name keeps the mint order)
   wailing_caverns:  # gear stage (2026-12-08) + the Wailing Caverns build (WP-0 2026-12-08)
     reservations: [wailing_caverns_items, wailing_caverns]
   razorfen_kraul:  # gear stage (2026-12-09) + the Razorfen Kraul build (WP-0 2026-12-10)

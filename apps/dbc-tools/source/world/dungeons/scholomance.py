@@ -179,6 +179,10 @@ _SHELL_GAME_COPY = dict(health=331_250, columns=dict(
     MovementType=0, RegenHealth=0, ExperienceModifier=0.0, flags_extra=0x40))
 
 
+# Kept off heroic: the dungeon quest NPC (source/npcs/scholomance/dungeon_quests.py, stage Q60-A; the
+# `scholomance_quests` slice).
+_NORMAL_ONLY_CREATURES = (302452,)
+
 scholomance = dungeon(
     289, "Scholomance",
     creatures=CREATURES,
@@ -198,6 +202,7 @@ scholomance = dungeon(
         creature(300541, "Rooted Specimen", "trash", summoned_by=("C++ boss_lorekeeper_polkelt",)),
         creature(300542, "Master Corvane", "trash", summoned_by=("C++ boss_the_ravenian",)),
         creature(300544, "Expelled Student", "trash", summoned_by=("C++ boss_darkmaster_gandling",)),
+        creature(302452, "Maelin of Caer Darrow", "npc", spawns=1),
     ),
     heroic=heroic(
         map_difficulty_id=1002, access_id=124, min_level=60,
@@ -205,6 +210,7 @@ scholomance = dungeon(
         encounter_ids=range(1015, 1028),
         spawn_mask=True,
         event_spawns=False,
+        normal_only_creatures=_NORMAL_ONLY_CREATURES,
         overrides={
             10503: _boss(331_250, 310093),  # Jandice Barov
             11622: _boss(350_000, 310110),  # Rattlegore
