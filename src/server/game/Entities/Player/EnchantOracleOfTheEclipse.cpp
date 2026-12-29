@@ -15,8 +15,8 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-// Custom: classless enchants W9, Oracle of the Eclipse: the world side (EnchantOracleOfTheEclipse.h). The limits live in
-// the player's CustomData under their own key, apart from the druid's Eclipse; a logout clears them, as it does those.
+// Custom: classless enchants W9, Oracle of the Eclipse: the world side (EnchantOracleOfTheEclipse.h). The limits live
+// in the player's CustomData under their own key, apart from the druid's Eclipse; a logout clears both.
 
 #include "EnchantOracleOfTheEclipse.h"
 #include "DataMap.h"

@@ -28,9 +28,9 @@
 #include "SpellScript.h"
 #include "SpellScriptLoader.h"
 
-// 227920 - Oracle of the Eclipse, the slotted enchant. Its spell_proc row is every beneficial magic cast (the CAST phase:
-// once per cast, after every check, before the heal lands); a Holy Light or Healing Wave opens its side. Its removal (an
-// unslot, a build swap, the logout) takes the open side away.
+// 227920 - Oracle of the Eclipse, the slotted enchant. Its spell_proc row is every beneficial magic cast (the CAST
+// phase: once per cast, after every check, before the heal lands); a Holy Light or Healing Wave opens its side. Its
+// removal (an unslot, a build swap, the logout) takes the open side away.
 class spell_custom_oracle_of_the_eclipse : public AuraScript
 {
     PrepareAuraScript(spell_custom_oracle_of_the_eclipse);

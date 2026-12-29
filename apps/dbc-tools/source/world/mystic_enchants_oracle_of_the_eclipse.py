@@ -9,8 +9,8 @@ pieces: `lib/mystic_enchants_kit.py`. Scripts: `src/server/scripts/Custom/custom
   their taught twins. Its removal takes the active side and what it gave away.
 - 227921 Lunar Oracle: entered by Holy Light, 15 sec; the script gives 3 charges of Tidal Waves 202669.
 - 227922 Solar Oracle: entered by Healing Wave, 15 sec; the script gives Light's Grace 201223 and 201226.
-  The rules (one side at a time, each once per 30 sec) are `MysticEnchants::Eclipse`'s with their own limits, so a druid's
-  Eclipse and these never block each other.
+  The rules (one side at a time, each once per 30 sec) are `MysticEnchants::Eclipse`'s with their own limits, so a
+  druid's Eclipse and these never block each other.
 """
 
 from lib import mystic_enchants_kit as kit

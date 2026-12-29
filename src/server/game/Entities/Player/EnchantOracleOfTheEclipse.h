@@ -23,11 +23,10 @@
 // apps/dbc-tools/source/world/mystic_enchants_oracle_of_the_eclipse.py, the scripts
 // src/server/scripts/Custom/custom_enchant_oracle_of_the_eclipse.cpp. The pure rules take plain values, so they are
 // unit tested without the world (src/test/server/game/Entities/EnchantOracleOfTheEclipseTest.cpp).
-
 //
-// Holy Light opens Lunar Oracle (Tidal Waves charges) and Healing Wave opens Solar Oracle (Light's Grace). The rules are
-// MysticEnchants::Eclipse's (one side at a time, each once per 30 s) with limits and auras of their own, so these sides
-// and a druid's Eclipse never block each other, and no Balance talent is needed.
+// Holy Light opens Lunar Oracle (Tidal Waves charges) and Healing Wave opens Solar Oracle (Light's Grace). The rules
+// are MysticEnchants::Eclipse's (one side at a time, each once per 30 s) with limits and auras of their own, so
+// these sides and a druid's Eclipse never block each other, and no Balance talent is needed.
 
 #include "Define.h"
 #include "EnchantEclipse.h"
