@@ -114,6 +114,7 @@ int main()
         CHECK(heroic.secondDelayMs == 1500);
         CHECK(Near(normal.targetPct, 20.f) && Near(normal.othersPct, 40.f));
         CHECK(normal.wardAura == 0);
+        CHECK(heroic.wardAura == 206587);       // the Scarlet Standard's ring
     }
 
     // BZ3: Immolation 5% flat on normal; heroic +1% every 5 s, 12% at 35 s and after.

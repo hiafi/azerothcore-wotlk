@@ -123,6 +123,8 @@ namespace
         return e;
     }
 
+    static_assert(StratDathrohan::kCarrionWardAura == SPELL_GL_STANDARD, "S7's cones read the Standard's ward");
+
     // Everyone but the Standard's ring (the swarms, HM5; the cones read the same aura through S7's CarrionSpec).
     BossMechanics::Eligibility Unwarded()
     {
@@ -416,7 +418,6 @@ public:
         spec.cones = kConeCount;
         spec.targetPct = kConeTargetPct;
         spec.othersPct = kConeOthersPct;
-        spec.wardAura = SPELL_GL_STANDARD;
     }
 
     void TuneInferno(DathrohanFight const& /*fight*/, StratDathrohan::InfernoSpec& spec) const override
