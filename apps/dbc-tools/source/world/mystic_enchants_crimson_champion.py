@@ -52,8 +52,8 @@ crimson_burst_227723 = spell(
     spell_icon_id=P.ICON_BURST,
     notes='Classless enchants W7, Crimson Champion: cast on the player by spell_custom_crimson_champion_spender '
           'after a Shield Slam or Shield of Righteousness that spent 3 charges, whether or not it landed. 60% '
-          'spell power plus 60% attack power [start] to up to 5 enemies in combat within 8 yd (spell_custom_crimson_burst filters), '
-          'twice its damage as threat [start]. Class set 0.',
+          'spell power plus 60% attack power [start] to up to 5 enemies in combat within 8 yd '
+          '(spell_custom_crimson_burst filters), twice its damage as threat [start]. Class set 0.',
     raw_overrides=kit_raw(
         f'Deals {{pot1}} Holy damage to up to {P.BURST_TARGETS} enemies in combat within $a1 yards, causing a high '
         f'amount of threat.', instant=True, AttributesEx=ATTR1_NO_REFLECTION,
