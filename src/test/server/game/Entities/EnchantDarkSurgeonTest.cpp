@@ -31,4 +31,28 @@ TEST(EnchantDarkSurgeonTest, TheAuraStartsItsIdBlock)
     EXPECT_EQ(DarkSurgeon::SPELL_DARK_SURGEON_AURA,
               227780u + 20u * (ENCHANT_DARK_SURGEON - ENCHANT_CAUTERIZING_FLAMES));
 }
+
+TEST(EnchantDarkSurgeonTest, TheClausesCountFromOne)
+{
+    EXPECT_EQ(DarkSurgeon::CLAUSE_CONVERSION, 1);
+    EXPECT_EQ(DarkSurgeon::CLAUSE_DARK_TRANSFUSION, 2);
+}
+
+TEST(EnchantDarkSurgeonTest, OnlyMutilatesHandsCount)
+{
+    EXPECT_TRUE(DarkSurgeon::IsMutilateHand(203827));
+    EXPECT_TRUE(DarkSurgeon::IsMutilateHand(203828));
+    EXPECT_FALSE(DarkSurgeon::IsMutilateHand(1329));    // the button: it can land while both hands are dodged
+    EXPECT_FALSE(DarkSurgeon::IsMutilateHand(0));
+}
+
+TEST(EnchantDarkSurgeonTest, AStackAtMostOncePerTimerAndUpToThree)
+{
+    // One press: the first hand adds a stack and starts the timer, so the second adds none
+    EXPECT_TRUE(DarkSurgeon::GainsStack(0, false));
+    EXPECT_FALSE(DarkSurgeon::GainsStack(1, true));
+    EXPECT_FALSE(DarkSurgeon::GainsStack(0, true));     // spent at once: still 8 sec
+    EXPECT_TRUE(DarkSurgeon::GainsStack(2, false));
+    EXPECT_FALSE(DarkSurgeon::GainsStack(DarkSurgeon::TRANSFUSION_MAX, false));
+}
 }
