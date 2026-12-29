@@ -1485,15 +1485,12 @@ bosses:
             text: A channel that heals all seven ghosts at once. Interrupt it.
           - name: "Hate'rel: Hatred"
             spell: 211542
-            tags: [deadly]
             text: >-
-              For eight seconds, every player close to you deals you light Shadow damage each second. One neighbor adds
-              up to heavy damage in all, and each further one adds the same again. A group that stays together dies.
-              Spread out at once, the opposite of Seething Cold.
+              For eight seconds, anyone close to another player takes light Shadow damage every second, heavy damage in
+              all. Spread out at once, the opposite of Seething Cold.
             heroic_text: >-
-              For eight seconds, every player close to you deals you light Shadow damage each second. One neighbor adds
-              up to very heavy damage in all, and two or more kill you. Spread out at once, the opposite of Seething
-              Cold.
+              For eight seconds, anyone close to another player takes light Shadow damage every second, very heavy
+              damage in all. Spread out at once, the opposite of Seething Cold.
           - name: "Doom'rel: Doom"
             spell: 211546
             tags: [weakened]
