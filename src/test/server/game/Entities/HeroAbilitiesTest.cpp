@@ -21,6 +21,8 @@
 // 146-149A: a held talent keeps its prerequisite ability, Legion's Call replaces, level 10, Free by class.
 
 #include "HeroAbilities.h"
+#include "Generated/PaladinData.h"
+#include "Generated/WarriorData.h"
 #include "SharedDefines.h"
 #include "gtest/gtest.h"
 #include <map>
@@ -132,6 +134,25 @@ TEST(HeroAbilitiesTest, TheSystemSpellsAreNeverLearnedOrUnlearned)
 
     EXPECT_FALSE(IsSystemSpell(FIREBALL));
     EXPECT_FALSE(IsSystemSpell(203054));    // the gap between the sync and the guard is not a system spell
+}
+
+// A parry gives a Hero no Overpower charge without Overpower Training: the passives a stock class gets from its line.
+TEST(HeroAbilitiesTest, TheHiddenClassPassivesFollowTheirAbility)
+{
+    std::map<uint32, uint32> passives;
+    for (ClassPassive const& entry : CLASS_PASSIVES)
+    {
+        EXPECT_TRUE(passives.emplace(entry.ability, entry.passive).second) << entry.ability;
+        EXPECT_FALSE(IsSystemSpell(entry.passive)) << entry.passive;
+    }
+
+    std::map<uint32, uint32> const expected =
+    {
+        { WarriorData::SPELL_OVERPOWER, WarriorData::SPELL_OVERPOWER_TRAINING },
+        { WarriorData::SPELL_VICTORY_RUSH, 32215 },     // Victorious State, a stock spell
+        { PaladinData::SPELL_HOLY_SHOCK, PaladinData::SPELL_HOLY_SHOCK_RESOLVER },
+    };
+    EXPECT_EQ(passives, expected);
 }
 
 // H3: only a bot (and the GM bulk learn) still gets a talent ability through its talent only.

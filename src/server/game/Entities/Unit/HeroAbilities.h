@@ -233,6 +233,22 @@ namespace Hero::Abilities
         return false;
     }
 
+    // The hidden passives a stock class gets from its skill line (SkillLineAbility, class mask, AcquireMethod 2) and an
+    // ability needs to work. A Hero holds no stock class line, so it gets the aura while it knows the ability
+    // (SyncClassPassives). A new hidden class passive of that kind belongs here.
+    struct ClassPassive
+    {
+        uint32 ability;
+        uint32 passive;
+    };
+
+    constexpr ClassPassive CLASS_PASSIVES[] =
+    {
+        { 7384,  204404 },  // Overpower: Overpower Training, a parry gives a charge
+        { 34428, 32215 },   // Victory Rush: Victorious State, a killing blow lights it
+        { 20473, 201206 },  // Holy Shock: the resolver, what a Shock's hit sets off (Glimmer, Infusion of Light)
+    };
+
     enum class Result : uint8
     {
         Ok,
@@ -817,8 +833,13 @@ namespace Hero::Abilities
     void SyncLines(Player* player);
 
     // The Hero's class-mechanic refreshes after the spell set changed: Hunter::OnBeastMasteryTalentsChanged for a
-    // hunter actor, DeathKnight::EnsureHeroRuneHaste and EnsureHeroObliterateGuard.
+    // hunter actor, DeathKnight::EnsureHeroRuneHaste and EnsureHeroObliterateGuard, SyncClassPassives.
     void RefreshMechanics(Player* player);
+
+    // Puts up the CLASS_PASSIVES aura of every ability the Hero knows in the active group and takes down the others.
+    // Only the aura, never the spell: Player::CheckSkillLearnedBySpell deletes a saved one at every login, as its skill
+    // line is another class's. Idempotent; does nothing for any other class.
+    void SyncClassPassives(Player* player);
 
     // Queues one SyncLines for the player on the next world update (coalesced: a reset that forgets fifty spells
     // queues one). Called when a spell the Hero must keep or a table spell was learned or forgotten. `syncFree` runs

@@ -587,6 +587,21 @@ namespace Hero::Abilities
 
         DeathKnight::EnsureHeroRuneHaste(player);
         DeathKnight::EnsureHeroObliterateGuard(player, 0);
+        SyncClassPassives(player);
+    }
+
+    void SyncClassPassives(Player* player)
+    {
+        if (!Hero::IsHero(player))
+            return;
+
+        for (ClassPassive const& entry : CLASS_PASSIVES)
+        {
+            if (!player->HasSpell(entry.ability))
+                player->RemoveAurasDueToSpell(entry.passive);
+            else if (!player->HasAura(entry.passive))
+                player->AddAura(entry.passive, player);
+        }
     }
 
     void SyncLines(Player* player)
@@ -818,6 +833,8 @@ namespace Hero::Abilities
 
     void ReapplyPassives(Player* player)
     {
+        SyncClassPassives(player);
+
         // Only a human Hero holds per-group abilities; a bot's are in every group.
         if (!InEconomy(player))
             return;
