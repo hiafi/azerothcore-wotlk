@@ -121,7 +121,7 @@ carnage_pulse_227765 = spell(
           'crit, armor applies). Family 0, no class mask, suppresses the caster\'s procs: it draws no Blood and '
           'empowers nothing. spell_custom_carnage_incarnate_pulse keeps it to enemies already in the fight.',
     raw_overrides=kit_raw(
-        'Deals {pot1} Physical damage to enemies within $a1 yards.', instant=True,
+        'Deals {pot1} Physical damage to enemies in combat within $a1 yards.', instant=True,
         AttributesEx3=kit.ATTR3_SUPPRESS_CASTER_PROCS, DefenseType=DMG_CLASS_MELEE, PreventionType=PREVENTION_PACIFY,
         ProcChance=101, SpellLevel=SWIPE_LEVEL, SpellVisualID_1=VISUAL_BLOOD),
 )
@@ -136,7 +136,7 @@ carnage_incarnate_state_227764 = _self_buff(
      kit.self_aura(AuraType.PERIODIC_DUMMY, P.HEAL_PCT, amplitude=1000)],
     P.ICON,
     f'Physical damage taken reduced by {P.PHYSICAL_TAKEN_PCT}%. Each second, you heal $s2% of your maximum health and '
-    f'deal {_PULSE} Physical damage to enemies within {P.PULSE_RADIUS_YARDS:g} yards.',
+    f'deal {_PULSE} Physical damage to enemies in combat within {P.PULSE_RADIUS_YARDS:g} yards.',
     '12 Blood spent. EFFECT_2 ticks each second; spell_custom_carnage_incarnate_state heals its amount as a percent of '
     'maximum health and casts 227765.',
     SpellVisualID_1=VISUAL_ENRAGE,
@@ -154,7 +154,8 @@ carnage_incarnate_227760 = kit.enchant_aura(
     f'for Blood empowers your next Swipe: ${P.SPELL_EMPOWERED_SWIPE}s1% more threat and 1 Blood from each enemy hit. '
     f'At {P.MAX_BLOOD} Blood you become Carnage Incarnate for ${P.SPELL_CARNAGE_INCARNATE}d: '
     f'{P.PHYSICAL_TAKEN_PCT}% less Physical damage taken, and each second you heal ${P.SPELL_CARNAGE_INCARNATE}s2% of '
-    f'your maximum health and deal {_PULSE} Physical damage to enemies within {P.PULSE_RADIUS_YARDS:g} yards.',
+    f'your maximum health and deal {_PULSE} Physical damage to enemies in combat within '
+    f'{P.PULSE_RADIUS_YARDS:g} yards.',
     icon=P.ICON, school=School.NORMAL,
     notes='Classless enchants W7, Carnage Incarnate: the slotted enchant aura. The bear gate ends the empowered Swipe '
           'and the state outside form 8; its removal takes the Blood too.',

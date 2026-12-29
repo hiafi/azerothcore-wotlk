@@ -32,6 +32,12 @@ TEST(EnchantCrimsonChampionTest, TheAuraStartsItsIdBlock)
               227700u + 20u * (ENCHANT_CRIMSON_CHAMPION - ENCHANT_STORMHAMMER));
 }
 
+TEST(EnchantCrimsonChampionTest, TheClausesAreOneBased)
+{
+    EXPECT_EQ(CrimsonChampion::CLAUSE_BLOCK, 1);
+    EXPECT_EQ(CrimsonChampion::CLAUSE_CRIMSON_BURST, 2);
+}
+
 TEST(EnchantCrimsonChampionTest, OnlyTheTwoShieldStrikesSpend)
 {
     EXPECT_TRUE(CrimsonChampion::IsBurstSpender(23922));    // Shield Slam

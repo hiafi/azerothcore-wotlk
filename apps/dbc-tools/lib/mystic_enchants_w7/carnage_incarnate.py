@@ -63,7 +63,7 @@ ENCHANTS: tuple[Enchant, ...] = (
                    all_of(TASTE_FOR_BLOOD, SWIPE_BEAR)),
             Clause(f'At {MAX_BLOOD} Blood you spend it to become Carnage Incarnate for {STATE_DURATION_S} sec: you '
                    f'take {PHYSICAL_TAKEN_PCT}% less Physical damage, and each second you heal {HEAL_PCT}% of your '
-                   'maximum health and deal Physical damage to nearby enemies.',
+                   'maximum health and deal Physical damage to nearby enemies in combat.',
                    all_of(TASTE_FOR_BLOOD, SWIPE_BEAR)),
         ),
     ),

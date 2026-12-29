@@ -23,7 +23,6 @@
 // apps/dbc-tools/source/world/mystic_enchants_carnage_incarnate.py, the scripts
 // src/server/scripts/Custom/custom_enchant_carnage_incarnate.cpp. The pure rules take plain values, so they are
 // unit tested without the world (src/test/server/game/Entities/EnchantCarnageIncarnateTest.cpp).
-
 //
 // In form 8 (BearGate) a Taste for Blood proc, the apply of the Overpower charge 204403, puts up Empowered Swipe. The
 // next Swipe (Bear) reads it in BeforeCast, gives 1 Blood per enemy hit and takes it off in AfterCast. The twelfth

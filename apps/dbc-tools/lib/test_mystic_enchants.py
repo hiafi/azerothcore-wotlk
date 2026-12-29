@@ -445,6 +445,15 @@ class KitTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             kit.taught_spell_rows(M.taught_spell(8, 5570, kit.DRUID), kit.LINE_DRUID_BALANCE)
 
+    def test_every_clause_constant_of_an_enchant_header_is_a_clause(self):
+        """IsClauseActive counts from 1 and refuses anything else, so a constant of 0 turns its clause off silently."""
+        seen = 0
+        for header in sorted(HEADER.parent.glob("Enchant*.h")):
+            for name, value in re.findall(r"\b(CLAUSE_\w+)\s*=\s*(\d+)", header.read_text(encoding="utf-8")):
+                seen += 1
+                self.assertGreaterEqual(int(value), 1, f"{header.name}: {name}")
+        self.assertGreater(seen, 50)
+
 
 if __name__ == "__main__":
     unittest.main()

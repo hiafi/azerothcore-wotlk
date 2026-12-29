@@ -12,9 +12,10 @@ MAPPING.md` section 4, Stormhammer (Protection Warrior x shaman lightning)). Ids
   spell and gives none.
 - 227702 Stormhammer (taught, warrior tab Protection, counts as Concussion Blow 12809): Concussion Blow's family, both
   class bits (its talents reach it, the GCD haste aura 201560 too), rage cost, weapon need and strike frame, thrown
-  30 yd as Nature damage. Its 30 sec cooldown is its own: no category, and neither button touches the other's. MAGIC class: it uses spell hit and is never dodged, parried or blocked; IS_ABILITY
-  keeps the core from hasting its GCD a second time and reflection and grounding off it. No stun, so Concussion Blow's
-  script (only the Concussed fallback for a target immune to the stun) is not bound. Its look is Thorim's Stormhammer
+  30 yd as Nature damage. Its 30 sec cooldown is its own: no category, and neither button touches the other's. MAGIC
+  class: it uses spell hit and is never dodged, parried or blocked; IS_ABILITY keeps the core from hasting its GCD a
+  second time and reflection and grounding off it. No stun, so Concussion Blow's script (only the Concussed fallback
+  for a target immune to the stun) is not bound. Its look is Thorim's Stormhammer
   37489: a hammer missile with lightning on the hands and the target.
 """
 
@@ -77,8 +78,8 @@ charged_air_227701 = kit.threat_window(
     duration_ms=P.WINDOW_MS, icon=P.ICON_WINDOW, school=School.NATURE,
     text='Your Lightning Bolt, Chain Lightning and Stormstrike cause $s1% more threat for $d.',
     aura_text='Lightning Bolt, Chain Lightning and Stormstrike cause $s1% more threat.',
-    notes='Classless enchants W7, Stormhammer: the window after Thunder Clap damage (clause 1). Not saved; removed with '
-          'the enchant.',
+    notes='Classless enchants W7, Stormhammer: the window after Thunder Clap damage (clause 1). Not saved; removed '
+          'with the enchant.',
 )
 
 stormhammer_227700 = kit.enchant_aura(

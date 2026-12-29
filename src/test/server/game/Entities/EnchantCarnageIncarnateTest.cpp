@@ -55,6 +55,13 @@ TEST(EnchantCarnageIncarnateTest, TheTwelfthBloodSpendsThemAll)
     EXPECT_EQ(GainBlood(3, 4000000000u), (BloodGain{ 0, true }));   // no overflow
 }
 
+TEST(EnchantCarnageIncarnateTest, TheClausesAreOneBased)
+{
+    EXPECT_EQ(CarnageIncarnate::CLAUSE_REND, 1);
+    EXPECT_EQ(CarnageIncarnate::CLAUSE_SWIPE, 2);
+    EXPECT_EQ(CarnageIncarnate::CLAUSE_STATE, 3);
+}
+
 TEST(EnchantCarnageIncarnateTest, BestialFuryIsNotTheTankBear)
 {
     EXPECT_TRUE(BearGate::IsTankBear(FORM_DIREBEAR));

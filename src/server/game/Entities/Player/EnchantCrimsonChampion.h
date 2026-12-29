@@ -49,10 +49,11 @@ namespace MysticEnchants::CrimsonChampion
         SPELL_SHIELD_OF_RIGHTEOUSNESS   = 53600,
     };
 
+    // Clause numbers, 1-based (IsClauseActive refuses 0)
     enum Clauses : uint8
     {
-        CLAUSE_BLOCK            = 0,    // the damage to the attacker and the charge
-        CLAUSE_CRIMSON_BURST    = 1,
+        CLAUSE_BLOCK            = 1,    // the damage to the attacker and the charge
+        CLAUSE_CRIMSON_BURST    = 2,
     };
 
     constexpr uint8 CHARGES = 3;    // the most the player holds, and what a spender takes
