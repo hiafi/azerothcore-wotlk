@@ -18,3 +18,15 @@
 // Custom: classless enchants W9, Seed of Life: the hook functions called from other files (EnchantSeedOfLife.h).
 
 #include "EnchantSeedOfLife.h"
+#include "MysticEnchants.h"
+#include "Unit.h"
+
+namespace MysticEnchants::SeedOfLife
+{
+    bool IsBloomCarrier(Unit const* druid, Unit const* target)
+    {
+        // The seed first: nobody without the enchant has one, so that lookup is all this costs everyone else.
+        return druid && target && target->HasAura(SPELL_SEED_OF_LIFE_HOT, druid->GetGUID()) &&
+            IsClauseActive(druid, ENCHANT_SEED_OF_LIFE, CLAUSE_BLOOM);
+    }
+}

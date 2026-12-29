@@ -30,4 +30,11 @@ TEST(EnchantSeedOfLifeTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(SeedOfLife::SPELL_SEED_OF_LIFE_AURA, 227920u + 20u * (ENCHANT_SEED_OF_LIFE - ENCHANT_ORACLE_OF_THE_ECLIPSE));
 }
+
+// Clauses count from 1, in the order of lib/mystic_enchants_w9/seed_of_life.py.
+TEST(EnchantSeedOfLifeTest, TheClauseNumbers)
+{
+    EXPECT_EQ(SeedOfLife::CLAUSE_PLANT, 1);
+    EXPECT_EQ(SeedOfLife::CLAUSE_BLOOM, 2);
+}
 }

@@ -146,8 +146,7 @@ class spell_dru_bloom : public SpellScript
         if (!caster || !target)
             return SPELL_FAILED_BAD_TARGETS;
 
-        if (target->HasAura(Druid::SPELL_REJUVENATION, caster->GetGUID()) ||
-            target->HasAura(Druid::SPELL_GERMINATION, caster->GetGUID()))
+        if (Druid::IsBloomCarrier(caster, target))
             return SPELL_CAST_OK;
 
         return SPELL_FAILED_BAD_TARGETS;

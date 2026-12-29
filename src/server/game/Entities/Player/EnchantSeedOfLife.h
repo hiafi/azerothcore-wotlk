@@ -26,13 +26,23 @@
 
 #include "Define.h"
 
+class Unit;
+
 namespace MysticEnchants::SeedOfLife
 {
     // apps/dbc-tools/lib/mystic_enchants_w9/seed_of_life.py
     enum Spells : uint32
     {
         SPELL_SEED_OF_LIFE_AURA = 227960,
+        SPELL_SEED_OF_LIFE_HOT  = 227961,   // the seed on an ally, up to 8 stacks (WP5 declares the row)
     };
+
+    constexpr uint8 CLAUSE_PLANT = 1;   // ticks of Rejuvenation, Germination and Regrowth plant a seed
+    constexpr uint8 CLAUSE_BLOOM = 2;   // Bloom takes allies with your seeds and spends them
+
+    // Whether `target` has a Seed of Life of `druid`'s that Bloom may use: the seed is there and the Bloom clause is
+    // active. Asked by Druid::IsBloomCarrier, for Bloom's own target and for each jump.
+    bool IsBloomCarrier(Unit const* druid, Unit const* target);
 }
 
 #endif
