@@ -4,16 +4,21 @@ Shared spell pieces of the classless enchants (`source/world/mystic_enchants*.py
 - `enchant_aura(...)`: the hidden aura of a slotted enchant, and of a clause (`Clause.aura`);
 - `self_aura(...)`: one APPLY_AURA effect on the caster;
 - `taught_spell_rows(...)`: the SkillLineAbility rows that put a taught spell on its class tab;
-- `strike_hit(...)`: a magic hit off a melee strike (stage W6), cast by `MysticEnchants::StrikeHit::Cast`.
+- `strike_hit(...)`: a magic hit off a melee strike (stage W6), cast by `MysticEnchants::StrikeHit::Cast`;
+- `threat_row(...)`, `threat_window(...)`: more threat, for an enchant's own damage spell or for some of the player's
+  spells while a buff is on (stage W7);
+- `block_hook(...)`: "each block ..." for `MysticEnchants::BlockHook` (stage W7);
+- `self_heal(...)`: the combat log row of a heal by `MysticEnchants::SelfHeal` (stage W7);
+- `bear_gate(...)`: "while in Bear Form or Dire Bear Form" for `MysticEnchants::BearGate` (stage W7).
 """
 
 from __future__ import annotations
 
 from lib import hero_abilities
 from lib import mystic_enchants_types as T
-from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School
+from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School, SpellModOp, model
 from lib.dsl.dungeon_kit import kit_raw
-from lib.dsl.registry import custom_attr, scripted_by, skill_line_ability, spell
+from lib.dsl.registry import custom_attr, procs_on, scripted_by, skill_line_ability, spell, spell_threat
 
 TARGET_UNIT_CASTER = 1
 DURATION_INFINITE = 21
@@ -24,6 +29,7 @@ ATTR0_NO_AURA_CANCEL = 0x80000000
 ATTR1_NO_THREAT = 0x400
 ATTR2_ALLOW_DEAD_TARGET = 0x1
 ATTR3_SUPPRESS_CASTER_PROCS = 0x00010000
+ATTR3_SUPPRESS_TARGET_PROCS = 0x00020000
 ATTR3_ALLOW_AURA_WHILE_DEAD = 0x100000
 ATTR4_ALLOW_ENTERING_ARENA = 0x200000
 ATTR0_CU_AURA_CANNOT_BE_SAVED = 0x01000000
@@ -38,9 +44,22 @@ TARGET_UNIT_TARGET_ENEMY = 6
 ATTR3_ALWAYS_HIT = 0x00040000       # the strike already landed
 DEFENSE_MAGIC = 1
 
-# source/ids.yaml reservations.mystic_enchants_2: the spell block and the two SkillLineAbility ids per spell of it.
-SPELL_BLOCK_START = 226200
-SPELL_BLOCK_END = 227699
+# block_hook (stage W7 WP1): Holy Shield's flags (melee and ranged swings and abilities taken) and any block, partial or
+# full, once per second.
+BLOCK_HOOK_SCRIPT = 'spell_custom_enchant_block_hook'
+PROC_FLAGS_TAKEN_BLOCKABLE = 0x8 | 0x20 | 0x80 | 0x200
+PROC_HIT_BLOCK = 0x40
+BLOCK_COOLDOWN_MS = 1000
+
+# bear_gate (stage W7 WP1): the script of the enchant's aura, and the one of the two forms (form 8 both), which
+# source/world/mystic_enchants.py binds.
+BEAR_GATE_SCRIPT = 'spell_custom_enchant_bear_gate'
+BEAR_GATE_FORM_SCRIPT = 'spell_custom_enchant_bear_gate_form'
+BEAR_FORMS = (5487, 9634)
+
+# source/ids.yaml reservations.mystic_enchants_2 and mystic_enchants_3: the spell blocks, first and last id each. The
+# two SkillLineAbility ids per spell follow one formula over both, counted from the first block's start.
+SPELL_BLOCKS = ((226200, 227699), (227700, 228199))
 SLA_BLOCK_START = 33000
 
 # The stock class spellbook lines (write_class_advancement.SPEC_SKILL_LINES), for `taught_spell_rows`.
@@ -79,15 +98,21 @@ def enchant_aura(spell_id: int, name: str, text: str, *, effects: list[Effect] |
     return aura
 
 
+def sla_row_id(spell_id: int) -> int:
+    """The first of an enchant spell's two SkillLineAbility ids. ValueError for a spell outside the enchant blocks."""
+    if not any(start <= spell_id <= end for start, end in SPELL_BLOCKS):
+        blocks = ', '.join(f'{start}-{end}' for start, end in SPELL_BLOCKS)
+        raise ValueError(f'spell {spell_id} is outside the enchant blocks {blocks}')
+    return SLA_BLOCK_START + 2 * (spell_id - SPELL_BLOCKS[0][0])
+
+
 def taught_spell_rows(added: T.AddedSpell, stock_line: int) -> None:
     """Puts a taught spell on its class tab: one SkillLineAbility row on the class's stock spec line (`stock_line`, a
     LINE_* above) for the class itself, one on the class's Hero line for a Hero, as `source/world/hero_abilities.py`
     does. AcquireMethod 0: holding the line never teaches the spell. The ids follow from the spell id."""
     if not added.taught:
         raise ValueError(f'spell {added.spell} is not a taught spell')
-    if not SPELL_BLOCK_START <= added.spell <= SPELL_BLOCK_END:
-        raise ValueError(f'spell {added.spell} is outside the enchant block {SPELL_BLOCK_START}-{SPELL_BLOCK_END}')
-    row_id = SLA_BLOCK_START + 2 * (added.spell - SPELL_BLOCK_START)
+    row_id = sla_row_id(added.spell)
     rows = ((stock_line, 1 << (added.class_id - 1)),
             (hero_abilities.skill_line_id(added.class_id), hero_abilities.HERO_CLASS_MASK))
     for offset, (line, class_mask) in enumerate(rows):
@@ -124,3 +149,80 @@ def strike_hit(spell_id: int, name: str, school: School, ap_potency: float, *, s
     )
     scripted_by(helper, STRIKE_HIT_SCRIPT)
     return helper
+
+
+def threat_row(damage, pct_mod: float) -> dict:
+    """Multiplies the threat of `damage`, a damage spell the enchant declares, by `pct_mod` (one `spell_threat` row;
+    2.0: twice its damage). It multiplies with a `threat_window` and with the player's stance or form. The row's flat
+    threat is 0: with a row, the engine's own small flat threat (the spell's level) is gone.
+
+    Only a spell declared in the enchant blocks: a row on a stock spell would change it for every player. ValueError
+    for a spell that can make no threat at all."""
+    if not isinstance(damage, model.Spell):
+        raise ValueError(f'threat_row({damage!r}): pass the declared spell, never a stock id')
+    sla_row_id(damage.id)   # raises outside the enchant blocks
+    raw = damage.raw_overrides or {}
+    if raw.get('AttributesEx', 0) & ATTR1_NO_THREAT or raw.get('AttributesEx3', 0) & ATTR3_SUPPRESS_TARGET_PROCS:
+        raise ValueError(f'threat_row({damage.id}): the spell makes no threat (AttributesEx 0x400), or none on a '
+                         'target not yet in combat (AttributesEx3 0x20000)')
+    return spell_threat(damage, flat_mod=0, pct_mod=pct_mod)
+
+
+def threat_window(spell_id: int, name: str, pct: int, *, family: int, masks: tuple[int, int, int], duration_ms: int,
+                  text: str, aura_text: str | None = None, icon: int = ICON_PLACEHOLDER,
+                  school: School = School.NORMAL, notes: str = '', **raw):
+    """A visible self buff: +`pct`% threat from the player's spells of `family` with any of the `masks` bits (the three
+    SpellClassMask dwords), for `duration_ms`. Cast it triggered from the enchant's script. Two of them on one spell
+    add up; the result multiplies with a `spell_threat` row and the stance or form.
+
+    The threat is read when the damage lands, so a bolt in the air counts if it lands inside the window. For "your next
+    X" no ProcCharges (ValueError): a cast that hits nothing would keep the charge and a missile would lose it at
+    launch. Read the buff in the SpellScript's BeforeCast and remove it in AfterCast, which for an instant spell without
+    a missile runs after every target was hit. Never saved."""
+    if not family or not any(masks):
+        raise ValueError(f'threat_window({spell_id}): needs a spell family and a mask, or it matches the wrong spells')
+    if raw.get('ProcCharges'):
+        raise ValueError(f'threat_window({spell_id}): no ProcCharges, remove the buff in AfterCast')
+    columns = dict(AttributesEx=ATTR1_NO_THREAT, AttributesEx3=ATTR3_SUPPRESS_CASTER_PROCS, SpellClassSet=family,
+                   **{f'EffectSpellClassMaskA_{n}': mask for n, mask in enumerate(masks, start=1) if mask})
+    window = spell(
+        id=spell_id, name=name, school=school, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0,
+        mana_cost_pct=0, range_yards=RANGE_SELF, duration_ms=duration_ms,
+        effects=[self_aura(AuraType.ADD_PCT_MODIFIER, pct, misc_value=int(SpellModOp.THREAT))], spell_icon_id=icon,
+        notes=notes, raw_overrides=kit_raw(text, text if aura_text is None else aura_text, instant=True,
+                                           **{**columns, **raw}),
+    )
+    custom_attr(window, ATTR0_CU_AURA_CANNOT_BE_SAVED)
+    return window
+
+
+def block_hook(aura) -> None:
+    """Lets `aura` (an `enchant_aura` of the enchant or of a clause) answer the player's blocks, at most once per
+    second: its `spell_proc` row and script. The C++ side registers a `MysticEnchants::BlockHook::Listener` for the
+    aura's id, which checks its own clause. An aura has one `spell_proc` row, so an enchant whose aura procs on
+    something else gives the block a clause aura (`Clause.aura`)."""
+    procs_on(aura, proc_flags=PROC_FLAGS_TAKEN_BLOCKABLE, hit_mask=PROC_HIT_BLOCK, chance=100,
+             cooldown_ms=BLOCK_COOLDOWN_MS)     # no phase mask: the loader refuses one on taken flags
+    scripted_by(aura, BLOCK_HOOK_SCRIPT)
+
+
+def self_heal(spell_id: int, name: str, text: str, *, school: School = School.HOLY, icon: int = ICON_PLACEHOLDER,
+              notes: str = ''):
+    """The name, icon and school a heal of the player itself has in the combat log. Never cast: the enchant's script
+    heals through `MysticEnchants::SelfHeal` (C++), with a share of damage dealt or of maximum health, so the effect is
+    an empty DUMMY with no potency. Class set 0 and DefenseType 0: no class modifier, no spell power, no critical
+    strike. It takes no raw columns, so it cannot get NO_THREAT: the heal makes threat like any other."""
+    return spell(
+        id=spell_id, name=name, school=school, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0,
+        mana_cost_pct=0, range_yards=RANGE_SELF, duration_ms=0,
+        effects=[Effect(type=EffectType.DUMMY, implicit_target_a=TARGET_UNIT_CASTER)], spell_icon_id=icon,
+        notes=notes, raw_overrides=kit_raw(text, instant=True),
+    )
+
+
+def bear_gate(aura) -> None:
+    """Opens and closes `aura`'s bear gate when the enchant is slotted or unslotted inside the form. `aura` is the aura
+    of the slotted enchant. The C++ side registers a `MysticEnchants::BearGate::Listener` for its id, whose `formAura`
+    is another `enchant_aura` of the enchant: on the player only in Bear Form or Dire Bear Form. Never a Stances mask on
+    an enchant aura: the next form change would take it off for good."""
+    scripted_by(aura, BEAR_GATE_SCRIPT)

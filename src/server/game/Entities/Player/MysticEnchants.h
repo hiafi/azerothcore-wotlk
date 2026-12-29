@@ -152,6 +152,12 @@ namespace MysticEnchants
         ENCHANT_STORMBORN               = 72,
         ENCHANT_MOLTEN_EARTH            = 73,
         ENCHANT_RET_ENH                 = 74,
+        // Classless enchants W7 (apps/dbc-tools/lib/mystic_enchants_w7/): the tank and healer wave's batch 1, the four
+        // tank engines
+        ENCHANT_STORMHAMMER             = 75,
+        ENCHANT_CRIMSON_CHAMPION        = 76,
+        ENCHANT_CORRUPTED_BEAR_FORM     = 77,
+        ENCHANT_CARNAGE_INCARNATE       = 78,
     };
 
     // The Evoker's clauses (1-based, the order of the definitions and of the mask bits).
@@ -301,6 +307,7 @@ namespace MysticEnchants
         Spell         = 0,  // any rank of the spell is owned; value = its first rank
         OffhandWeapon = 1,  // a weapon in the off hand (a shield or held item is not one); value 0
         Enchant       = 2,  // that enchant is on; value = its id
+        Shield        = 3,  // a shield in the off hand, not broken or disarmed; value 0
     };
 
     struct Requirement

@@ -113,6 +113,12 @@ void AddSC_custom_enchant_lava_sweep();
 void AddSC_custom_enchant_stormborn();
 void AddSC_custom_enchant_molten_earth();
 void AddSC_custom_enchant_ret_enh();
+void AddSC_custom_enchant_bear_gate();
+void AddSC_custom_enchant_block_hook();
+void AddSC_custom_enchant_stormhammer();
+void AddSC_custom_enchant_crimson_champion();
+void AddSC_custom_enchant_corrupted_bear_form();
+void AddSC_custom_enchant_carnage_incarnate();
 void AddSC_custom_enchant_pet_specials();
 void AddSC_custom_enchant_trap_damage();
 
@@ -216,6 +222,12 @@ void AddCustomScripts()
     AddSC_custom_enchant_stormborn();
     AddSC_custom_enchant_molten_earth();
     AddSC_custom_enchant_ret_enh();
+    AddSC_custom_enchant_bear_gate();
+    AddSC_custom_enchant_block_hook();
+    AddSC_custom_enchant_stormhammer();
+    AddSC_custom_enchant_crimson_champion();
+    AddSC_custom_enchant_corrupted_bear_form();
+    AddSC_custom_enchant_carnage_incarnate();
     AddSC_custom_enchant_pet_specials();
     AddSC_custom_enchant_trap_damage();
 }

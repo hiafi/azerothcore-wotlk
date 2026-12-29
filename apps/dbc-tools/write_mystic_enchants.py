@@ -7,18 +7,19 @@ the server.
   shipped in patch-X by `build_patch_x.py`, listed in its TOC_LISTED): `MYSTIC_ENCHANTS[id] = { name, item, aura, icon,
   clauses = { text, ... }, requires = { ... } }` for the Mystic tab. `requires` is informational (LUA_HEADER has its
   shape); the tab colors a clause from the server's usable clause mask (CMYS `LIB`).
-- `data/sql/updates/pending_db_world/rev_classless_ui_w6_enchants.sql` (`--sql`): the world tables `mystic_enchant`,
+- `data/sql/updates/pending_db_world/rev_classless_ui_w7_enchants.sql` (`--sql`): the world tables `mystic_enchant`,
   `mystic_enchant_clause`, `mystic_enchant_clause_aura` and `mystic_enchant_spell` the server loads at startup
   (`MysticEnchants::LoadDefinitions`), and each scroll's `item_template` row (dbc-tools' item_template() only edits
   existing rows; the Item.dbc / item_dbc row is `source/items.csv`). It drops and recreates the tables, so once this
   file has shipped the next change gets a new file name as the `--sql` default (an applied update is never edited).
   The name must sort after every earlier file that creates these tables (`rev_classless_ui_h4_enchants.sql`,
   `rev_classless_ui_p1_enchants.sql`, `rev_classless_ui_w1_enchants.sql`, `rev_classless_ui_w2_enchants.sql`,
-  `rev_classless_ui_w3_enchants.sql`, `rev_classless_ui_w4_enchants.sql`, `rev_classless_ui_w5_enchants.sql`): the
-  updater applies pending files in name order, so on a new database the last name wins.
+  `rev_classless_ui_w3_enchants.sql`, `rev_classless_ui_w4_enchants.sql`, `rev_classless_ui_w5_enchants.sql`,
+  `rev_classless_ui_w6_enchants.sql`): the updater applies pending files in name order, so on a new database the last
+  name wins.
 - Each file is a full rewrite of every enchant, not a diff (stage W1 decision). A new database applies h4, p1, w1, w2,
-  w3, w4, w5, then w6: each drops and recreates the four tables, so the last one alone decides their content. A
-  database that already has w5 applies only the newer file, with the same result. The scrolls' `item_template` rows
+  w3, w4, w5, w6, then w7: each drops and recreates the four tables, so the last one alone decides their content. A
+  database that already has w6 applies only the newer file, with the same result. The scrolls' `item_template` rows
   are upserts of every scroll, so they end the same either way, and no row is ever deleted. An earlier file stays
   byte-identical once applied (an applied update is never edited), so it keeps the older data and the newest file
   corrects it.
@@ -42,7 +43,7 @@ from lib import mystic_enchants_data as M  # noqa: E402
 
 REPO_ROOT = TOOL_ROOT.parent.parent
 OUT_PATH = REPO_ROOT / "client" / "ui-overrides" / "Interface" / "FrameXML" / "MysticEnchantData.lua"
-SQL_PATH = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_classless_ui_w6_enchants.sql"
+SQL_PATH = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_classless_ui_w7_enchants.sql"
 
 CLASS_IDS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 11)   # the classes with a Hero spellbook tab (lib/hero_abilities.py)
 
@@ -52,9 +53,9 @@ LUA_HEADER = (
     "-- MYSTIC_ENCHANTS[enchant id] = { name, item (the scroll), aura (the slotted aura spell), icon (texture),\n"
     "-- clauses = { text, ... }, requires = { clause, ... } } for the Mystic tab of the Class Advancement window\n"
     "-- (classless-ui H4). A clause of requires is { group, ... } (all needed, {} = always usable), a group { need,\n"
-    "-- ... } (any one is enough), a need a spell's first rank, \"offhand\" (an off-hand weapon) or \"enchant:<id>\"\n"
-    "-- (that enchant is on). The usable clauses come from the server (CMYS LIB masks, bit 0 = clause 1); requires is\n"
-    "-- informational.\n"
+    "-- ... } (any one is enough), a need a spell's first rank, \"offhand\" (an off-hand weapon), \"shield\"\n"
+    "-- (a shield equipped) or \"enchant:<id>\" (that enchant is on). The usable clauses come from the server\n"
+    "-- (CMYS LIB masks, bit 0 = clause 1); requires is informational.\n"
 )
 
 _LUA_ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
@@ -104,7 +105,7 @@ def check(enchants=M.ENCHANTS, scrolls=M.SCROLLS, added=M.ADDED_SPELLS) -> list[
                 if len(set(group)) != len(group):
                     problems.append(f"{where}: a requirement is listed twice in one group")
                 for need in group:
-                    if need.kind not in M.KINDS or (need.kind == M.KIND_OFFHAND) != (need.value == 0):
+                    if need.kind not in M.KINDS or (need.kind in M.KINDS_WITHOUT_VALUE) != (need.value == 0):
                         problems.append(f"{where}: bad requirement {need}")
                     if need.kind == M.KIND_ENCHANT and (need.value not in ids or need.value == enchant.id):
                         problems.append(f"{where}: needs enchant {need.value}, which is not another enchant")
@@ -129,7 +130,8 @@ def check(enchants=M.ENCHANTS, scrolls=M.SCROLLS, added=M.ADDED_SPELLS) -> list[
 def _lua_need(need) -> str:
     if need.kind == M.KIND_SPELL:
         return str(need.value)
-    return lua_string("offhand" if need.kind == M.KIND_OFFHAND else f"enchant:{need.value}")
+    words = {M.KIND_OFFHAND: "offhand", M.KIND_SHIELD: "shield"}
+    return lua_string(words.get(need.kind) or f"enchant:{need.value}")
 
 
 def _lua_list(items) -> str:
@@ -167,7 +169,8 @@ SQL_HEADER = """\
 -- player while it is slotted and on; clauses = its clause count).
 -- mystic_enchant_clause: per clause (1-based), what makes it usable (190A): every group must be met, any one
 -- requirement of a group meets it; a clause with no row needs nothing. kind 0: any rank of the spell `requirement`
--- (its first rank) is owned; 1: a weapon in the off hand (`requirement` 0); 2: the enchant `requirement` is on.
+-- (its first rank) is owned; 1: a weapon in the off hand (`requirement` 0); 2: the enchant `requirement` is on;
+-- 3: a shield is equipped (`requirement` 0).
 -- mystic_enchant_clause_aura: a hidden aura of one clause, on the player while the enchant is on.
 -- mystic_enchant_spell: the spells an enchant adds. taught 1: known while the enchant is on, on the tab of `class`;
 -- original: the spell it counts as (0 = none).

@@ -19,11 +19,13 @@
 #include "CellImpl.h"
 #include "CooldownMechanics.h"
 #include "DataMap.h"
+#include "EnchantTwins.h" // Custom: classless enchants W7 - Twins::OwnAuraIdCountingAs
 #include "EngagementMechanics.h"
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "Item.h"
+#include "MysticEnchants.h" // Custom: classless enchants W7 - MysticEnchants::OriginalOf
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "Random.h"
@@ -775,12 +777,15 @@ namespace Warrior
         // target that lacks this warrior's Rend. Never refreshes. AddAura with the warrior as caster: a cast would fail
         // Rend's melee range and facing checks on targets up to 8 yd past the main one (CheckRange runs for triggered
         // casts too); the aura still takes the caster's duration / DOT / crit mods at creation and runs its AuraScript.
-        if (spellInfo->Id == WarriorData::SPELL_REND && warrior->HasAura(WarriorData::SPELL_SWEEPING_STRIKES_ARMS))
+        // Custom: classless enchants W7 - a twin of Rend (Rend (Carnage)) spreads itself, past targets with either.
+        if (MysticEnchants::OriginalOf(spellInfo->Id) == WarriorData::SPELL_REND
+            && warrior->HasAura(WarriorData::SPELL_SWEEPING_STRIKES_ARMS))
         {
             if (Unit* mainTarget = spell->m_targets.GetUnitTarget(); mainTarget && mainTarget != warrior)
                 for (Unit* unit : SelectSweepingTargets(warrior, mainTarget))
-                    if (!unit->HasAura(WarriorData::SPELL_REND, warrior->GetGUID()))
-                        warrior->AddAura(WarriorData::SPELL_REND, unit);
+                    if (!unit->HasAura(MysticEnchants::Twins::OwnAuraIdCountingAs(unit, warrior->GetGUID(),
+                        WarriorData::SPELL_REND), warrior->GetGUID()))
+                        warrior->AddAura(spellInfo->Id, unit);
         }
 
         // ---- S3: Fury ----
@@ -921,7 +926,8 @@ namespace Warrior
         bool /*isCrit*/)
     {
         // Second Wind (D18) on Rend ticks; the Deep Wounds tick is a direct spell (OnSpellDamageTakenFinal).
-        if (!damage || !target || !attacker || !spellInfo || spellInfo->Id != WarriorData::SPELL_REND)
+        if (!damage || !target || !attacker || !spellInfo
+            || MysticEnchants::OriginalOf(spellInfo->Id) != WarriorData::SPELL_REND) // Custom: Rend (Carnage) too
             return;
 
         if (Player* warrior = attacker->ToPlayer())
@@ -1297,7 +1303,8 @@ namespace Warrior
             return;
 
         // Rend ticks and the Deep Wounds tick only (D18).
-        if (tickSpell->Id != WarriorData::SPELL_REND && tickSpell->Id != WarriorData::SPELL_DEEP_WOUNDS_TICK)
+        if (MysticEnchants::OriginalOf(tickSpell->Id) != WarriorData::SPELL_REND // Custom: Rend (Carnage) too
+            && tickSpell->Id != WarriorData::SPELL_DEEP_WOUNDS_TICK)
             return;
 
         int32 const healPct = GetRankCarrier(warrior, { WarriorData::SPELL_SECOND_WIND_29838,
@@ -1331,7 +1338,9 @@ namespace Warrior
             debuffId = WarriorData::SPELL_BLOOD_FRENZY_DEBUFF_R1;
 
         // AfterEffectRemove runs once the aura has left the target's applied list, so a bleed ending reads absent.
-        bool const bleeding = target->IsAlive() && (target->HasAura(WarriorData::SPELL_REND, guid)
+        // Custom: classless enchants W7 - Rend (Carnage) keeps it up as Rend does.
+        uint32 const rendId = MysticEnchants::Twins::OwnAuraIdCountingAs(target, guid, WarriorData::SPELL_REND);
+        bool const bleeding = target->IsAlive() && (target->HasAura(rendId, guid)
             || target->HasAura(WarriorData::SPELL_DEEP_WOUNDS_HOLDER, guid));
 
         for (uint32 const id : { WarriorData::SPELL_BLOOD_FRENZY_DEBUFF_R1, WarriorData::SPELL_BLOOD_FRENZY_DEBUFF_R2 })
