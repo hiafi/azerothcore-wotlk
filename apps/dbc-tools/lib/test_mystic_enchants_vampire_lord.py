@@ -45,9 +45,7 @@ class VampireLordTest(unittest.TestCase):
     def test_the_clauses(self):
         (enchant,) = P.ENCHANTS
         leech, beacon = enchant.clauses
-        (group,) = leech.requires
-        self.assertEqual(group[0].value, P.SHADOW_BOLT)
-        self.assertEqual({need.value for need in group}, set(P.SHADOW_SPELLS))
+        self.assertEqual(leech.requires, ())    # always usable: any Shadow spell feeds it
         self.assertEqual([[need.value for need in g] for g in beacon.requires], [[P.SHADOW_BOLT]])
         for number in (P.LEECH_PCT, P.LEECH_PERIODIC_PCT):
             self.assertIn(f"{number}%", leech.text)

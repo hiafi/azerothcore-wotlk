@@ -10,7 +10,7 @@ Spells 227820-227839 (`reservations.mystic_enchants_3`).
 
 from __future__ import annotations
 
-from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of, any_of, taught_spell
+from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of, taught_spell
 
 ENCHANT_VAMPIRE_LORD = 81
 SPELL_VAMPIRE_LORD_AURA = 227820
@@ -21,21 +21,7 @@ ITEM_SCROLL_VAMPIRE_LORD = 79294
 
 WARLOCK = 9                         # the class tab of Beacon of Shadow: Shadow Bolt's
 
-# The player spells the enchant names (first ranks). The buttons, not the helpers that deal the damage (58381, 47632).
-SHADOW_BOLT = 686
-MIND_BLAST = 8092
-SHADOW_WORD_PAIN = 589
-MIND_FLAY = 15407
-CORRUPTION = 172
-DRAIN_LIFE = 689
-HAUNT = 48181
-SHADOWBURN = 17877
-CHAOS_BOLT = 50796
-DEATH_COIL = 47541                  # the death knight's
-# What the leech asks for. Any single-target Shadow spell heals; these are the ones a Shadow build starts from, short
-# enough for the "Requires:" line of the Mystic tab.
-SHADOW_SPELLS = (SHADOW_BOLT, MIND_BLAST, SHADOW_WORD_PAIN, MIND_FLAY, CORRUPTION, DRAIN_LIFE, HAUNT, SHADOWBURN,
-                 CHAOS_BOLT, DEATH_COIL)
+SHADOW_BOLT = 686                   # the only spell the enchant names
 
 # The numbers ([start]: TANK-HEALER-MAPPING section 4). The percents are the enchant aura's EFFECT_0 to EFFECT_2; the
 # ally count and the ranges are EnchantVampireLord.h's.
@@ -65,13 +51,14 @@ def beacon_text(percent: str) -> str:
             f'{BEACON_HEAL_RANGE_YARDS} yards of you.')
 
 
-# The key ability goes first. Each clause works alone.
+# Each clause works alone. The leech has no requirement: any single-target Shadow spell feeds it, which no short list
+# covers, and without one it does nothing.
 ENCHANTS: tuple[Enchant, ...] = (
     Enchant(
         id=ENCHANT_VAMPIRE_LORD, name='Vampire Lord', item=ITEM_SCROLL_VAMPIRE_LORD,
         aura=SPELL_VAMPIRE_LORD_AURA, icon=TEXTURE,
         clauses=(
-            Clause(leech_text(str(LEECH_PCT), str(LEECH_PERIODIC_PCT)), all_of(any_of(*SHADOW_SPELLS))),
+            Clause(leech_text(str(LEECH_PCT), str(LEECH_PERIODIC_PCT))),
             Clause(f'Teaches you Beacon of Shadow: marks one ally, not yourself, for {BEACON_DURATION_MS // 1000} sec; '
                    f'{beacon_text(str(BEACON_PCT))}', all_of(SHADOW_BOLT)),
         ),
