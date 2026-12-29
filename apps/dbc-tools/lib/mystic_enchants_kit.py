@@ -8,7 +8,8 @@ Shared spell pieces of the classless enchants (`source/world/mystic_enchants*.py
 - `threat_row(...)`, `threat_window(...)`: more threat, for an enchant's own damage spell or for some of the player's
   spells while a buff is on (stage W7);
 - `block_hook(...)`: "each block ..." for `MysticEnchants::BlockHook` (stage W7);
-- `self_heal(...)`: the combat log row of a heal by `MysticEnchants::SelfHeal` (stage W7).
+- `self_heal(...)`: the combat log row of a heal by `MysticEnchants::SelfHeal` (stage W7);
+- `bear_gate(...)`: "while in Bear Form or Dire Bear Form" for `MysticEnchants::BearGate` (stage W7).
 """
 
 from __future__ import annotations
@@ -49,6 +50,12 @@ BLOCK_HOOK_SCRIPT = 'spell_custom_enchant_block_hook'
 PROC_FLAGS_TAKEN_BLOCKABLE = 0x8 | 0x20 | 0x80 | 0x200
 PROC_HIT_BLOCK = 0x40
 BLOCK_COOLDOWN_MS = 1000
+
+# bear_gate (stage W7 WP1): the script of the enchant's aura, and the one of the two forms (form 8 both), which
+# source/world/mystic_enchants.py binds.
+BEAR_GATE_SCRIPT = 'spell_custom_enchant_bear_gate'
+BEAR_GATE_FORM_SCRIPT = 'spell_custom_enchant_bear_gate_form'
+BEAR_FORMS = (5487, 9634)
 
 # source/ids.yaml reservations.mystic_enchants_2 and mystic_enchants_3: the spell blocks, first and last id each. The
 # two SkillLineAbility ids per spell follow one formula over both, counted from the first block's start.
@@ -211,3 +218,11 @@ def self_heal(spell_id: int, name: str, text: str, *, school: School = School.HO
         effects=[Effect(type=EffectType.DUMMY, implicit_target_a=TARGET_UNIT_CASTER)], spell_icon_id=icon,
         notes=notes, raw_overrides=kit_raw(text, instant=True),
     )
+
+
+def bear_gate(aura) -> None:
+    """Opens and closes `aura`'s bear gate when the enchant is slotted or unslotted inside the form. `aura` is the aura
+    of the slotted enchant. The C++ side registers a `MysticEnchants::BearGate::Listener` for its id, whose `formAura`
+    is another `enchant_aura` of the enchant: on the player only in Bear Form or Dire Bear Form. Never a Stances mask on
+    an enchant aura: the next form change would take it off for good."""
+    scripted_by(aura, BEAR_GATE_SCRIPT)

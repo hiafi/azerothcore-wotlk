@@ -109,10 +109,16 @@ class MysticEnchantSpellsTest(unittest.TestCase):
     def test_the_overload_copies_scale_for_a_twin(self):
         # Stage W3 (EnchantTwins.h): a second binding on the three Lightning Overload copies, nothing else.
         name = "spell_custom_enchant_twin_overload_copy"
-        self.assertEqual([row for row in self.scripts if row[0] != M.SPELL_MYSTIC_SCROLL],
+        other = (M.SPELL_MYSTIC_SCROLL, *kit.BEAR_FORMS)
+        self.assertEqual([row for row in self.scripts if row[0] not in other],
                          [(202591, name), (202592, name), (202593, name)])
         cpp = REPO_ROOT / "src" / "server" / "scripts" / "Custom" / "custom_enchant_twins.cpp"
         self.assertIn(f"RegisterSpellScript({name})", cpp.read_text())
+
+    def test_the_bear_forms_open_the_bear_gate(self):
+        # Stage W7 (EnchantBearGate.h): a second binding on Bear Form and Dire Bear Form, form 8 both.
+        self.assertEqual([row for row in self.scripts if row[0] in kit.BEAR_FORMS],
+                         [(5487, kit.BEAR_GATE_FORM_SCRIPT), (9634, kit.BEAR_GATE_FORM_SCRIPT)])
 
     def test_the_scope_owns_the_file_and_the_reservation(self):
         scopes = scope.load_scopes(TOOL_ROOT / "source" / "scopes.yaml", IDS)

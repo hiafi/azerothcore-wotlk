@@ -101,3 +101,8 @@ scripted_by(mystic_scroll_222223, SCROLL_SCRIPT_NAME)
 OVERLOAD_COPIES = (202591, 202592, 202593)     # Lightning Bolt, Chain Lightning, Lava Burst
 for _copy in OVERLOAD_COPIES:
     scripted_by(_copy, 'spell_custom_enchant_twin_overload_copy')
+
+# Classless enchants W7, the bear gate (src/server/game/Entities/Player/EnchantBearGate.h): a second binding on Bear Form
+# and Dire Bear Form (beside spell_dru_bear_form_crit_immunity). It does nothing without an enchant that uses the gate.
+for _form in kit.BEAR_FORMS:
+    scripted_by(_form, kit.BEAR_GATE_FORM_SCRIPT)
