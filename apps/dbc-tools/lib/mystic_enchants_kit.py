@@ -6,7 +6,8 @@ Shared spell pieces of the classless enchants (`source/world/mystic_enchants*.py
 - `taught_spell_rows(...)`: the SkillLineAbility rows that put a taught spell on its class tab;
 - `strike_hit(...)`: a magic hit off a melee strike (stage W6), cast by `MysticEnchants::StrikeHit::Cast`;
 - `threat_row(...)`, `threat_window(...)`: more threat, for an enchant's own damage spell or for some of the player's
-  spells while a buff is on (stage W7).
+  spells while a buff is on (stage W7);
+- `block_hook(...)`: "each block ..." for `MysticEnchants::BlockHook` (stage W7).
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from lib import hero_abilities
 from lib import mystic_enchants_types as T
 from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School, SpellModOp, model
 from lib.dsl.dungeon_kit import kit_raw
-from lib.dsl.registry import custom_attr, scripted_by, skill_line_ability, spell, spell_threat
+from lib.dsl.registry import custom_attr, procs_on, scripted_by, skill_line_ability, spell, spell_threat
 
 TARGET_UNIT_CASTER = 1
 DURATION_INFINITE = 21
@@ -40,6 +41,13 @@ RANGE_ANY = 50000.0                 # cast on a unit the strike hit: a spell wit
 TARGET_UNIT_TARGET_ENEMY = 6
 ATTR3_ALWAYS_HIT = 0x00040000       # the strike already landed
 DEFENSE_MAGIC = 1
+
+# block_hook (stage W7 WP1): Holy Shield's flags (melee and ranged swings and abilities taken) and any block, partial or
+# full, once per second.
+BLOCK_HOOK_SCRIPT = 'spell_custom_enchant_block_hook'
+PROC_FLAGS_TAKEN_BLOCKABLE = 0x8 | 0x20 | 0x80 | 0x200
+PROC_HIT_BLOCK = 0x40
+BLOCK_COOLDOWN_MS = 1000
 
 # source/ids.yaml reservations.mystic_enchants_2 and mystic_enchants_3: the spell blocks, first and last id each. The
 # two SkillLineAbility ids per spell follow one formula over both, counted from the first block's start.
@@ -178,3 +186,13 @@ def threat_window(spell_id: int, name: str, pct: int, *, family: int, masks: tup
     )
     custom_attr(window, ATTR0_CU_AURA_CANNOT_BE_SAVED)
     return window
+
+
+def block_hook(aura) -> None:
+    """Lets `aura` (an `enchant_aura` of the enchant or of a clause) answer the player's blocks, at most once per
+    second: its `spell_proc` row and script. The C++ side registers a `MysticEnchants::BlockHook::Listener` for the
+    aura's id, which checks its own clause. An aura has one `spell_proc` row, so an enchant whose aura procs on
+    something else gives the block a clause aura (`Clause.aura`)."""
+    procs_on(aura, proc_flags=PROC_FLAGS_TAKEN_BLOCKABLE, hit_mask=PROC_HIT_BLOCK, chance=100,
+             cooldown_ms=BLOCK_COOLDOWN_MS)     # no phase mask: the loader refuses one on taken flags
+    scripted_by(aura, BLOCK_HOOK_SCRIPT)
