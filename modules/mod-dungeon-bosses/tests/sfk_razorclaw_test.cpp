@@ -120,6 +120,28 @@ namespace
         CHECK(PickHookTargets(gmAlone, HookFor(false), true, rand).size() == 1);
     }
 
+    // The arena runs up the NNE passage to the doorway (user .gps, live 2026-12-29): the spots he wrongly gripped
+    // from in that fight are inside, a step past the doorway is not, and neither is the ground under the floor (z 74).
+    void TestArenaReachesTheDoorway()
+    {
+        DungeonKit::Arena const kitchen = RazorclawArena();
+        for (Vec2 const& p : { Vec2{ -185.8f, 2250.1f }, Vec2{ -192.6f, 2245.9f }, Vec2{ -191.3f, 2250.2f },
+            Vec2{ -187.7f, 2252.0f }, Vec2{ -190.6f, 2248.9f }, Vec2{ -187.4f, 2250.3f } })
+        {
+            CHECK(kitchen.Contains(p, 76.3f));
+            CHECK(!kitchen.Contains(p, 74.f));
+        }
+        Vec2 const doorway{ -180.74759f, 2241.7117f };
+        CHECK(kitchen.Contains(DungeonKit::Advance(doorway, kKeepUp, -0.5f), 76.2f));
+        CHECK(!kitchen.Contains(DungeonKit::Advance(doorway, kKeepUp, 0.5f), 76.2f));
+
+        // A hook thrown from his spot reaches a target in the passage.
+        Vec2 const target{ -185.8f, 2250.1f };
+        DungeonKit::LinePath const path = DungeonKit::LineStrikePath(kRazorclawSpawn.XY(), target,
+            HookFor(false).overrunYd, 0.f, &kitchen, kRazorclawSpawn.z, 0.5f);
+        CHECK(path.length >= DungeonKit::Distance(kRazorclawSpawn.XY(), target));
+    }
+
     // Lines from his spot run 5 yd past the target and stop inside the kitchen's walls, in every direction.
     void TestLineEndsInsideWalls()
     {
@@ -331,6 +353,7 @@ int main()
     TestSliceAndArena();
     TestHookTuning();
     TestHookPicks();
+    TestArenaReachesTheDoorway();
     TestLineEndsInsideWalls();
     TestOncePerThrow();
     TestDrag();

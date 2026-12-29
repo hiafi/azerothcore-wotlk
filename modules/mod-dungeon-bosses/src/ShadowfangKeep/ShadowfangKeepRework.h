@@ -504,10 +504,15 @@ namespace ShadowfangKeepRework
     // --- Razorclaw's kitchen (map origin: Razorclaw) -----------------------------------------------------------------
     Point3 constexpr kRazorclawSpawn{ -202.6f, 2258.0f, 76.3f };
 
+    // The kitchen and the passage NNE out of it, up to the doorway where a group comes in (user ruling, .gps
+    // (-180.75, 2241.71, 76.20) = map point (7.1, 26.3)). One polygon, not two boxes: a hook line stops at the first
+    // edge of the region its thrower stands in, so a join would cut it short of a target in the passage.
     inline Arena RazorclawArena()
     {
-        return Arena(ArenaRegion::Frame(ReportFrame(kRazorclawSpawn.XY(), kKeepUp),
-            ReportBox(-12.f, 9.75f, -11.75f, 13.f), 75.f, 79.f));
+        auto const at = [](float u, float v) { return ReportPoint(kRazorclawSpawn.XY(), kKeepUp, u, v); };
+        return Arena(ArenaRegion::Polygon({ at(-12.f, -11.75f), at(9.75f, -11.75f), at(9.75f, 15.5f),
+            at(7.5f, 23.f), at(9.75f, 26.3f), at(5.25f, 26.3f), at(1.5f, 23.f), at(-5.5f, 13.f), at(-12.f, 13.f) },
+            75.f, 79.f));
     }
 
     // --- Baron Silverlaine's alcove and hall (map origin: Silverlaine) -----------------------------------------------
