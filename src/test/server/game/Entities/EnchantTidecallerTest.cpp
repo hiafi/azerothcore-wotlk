@@ -29,4 +29,34 @@ TEST(EnchantTidecallerTest, TheAuraStartsItsIdBlock)
 {
     EXPECT_EQ(Tidecaller::SPELL_TIDECALLER_AURA, 227920u + 20u * (ENCHANT_TIDECALLER - ENCHANT_ORACLE_OF_THE_ECLIPSE));
 }
+
+// Clauses count from 1, in the order of lib/mystic_enchants_w9/tidecaller.py.
+TEST(EnchantTidecallerTest, TheClauseNumbers)
+{
+    EXPECT_EQ(Tidecaller::CLAUSE_BOON, 1);
+    EXPECT_EQ(Tidecaller::CLAUSE_EXTEND, 2);
+    EXPECT_EQ(Tidecaller::CLAUSE_GIFT, 3);
+    EXPECT_EQ(Tidecaller::CLAUSE_TIDAL_WAVES, 4);
+}
+
+TEST(EnchantTidecallerTest, BoonAndGiftMultiply)
+{
+    EXPECT_EQ(Tidecaller::RaisedTick(1000, 0, 0), 1000u);
+    EXPECT_EQ(Tidecaller::RaisedTick(1000, 5, 0), 1050u);
+    EXPECT_EQ(Tidecaller::RaisedTick(1000, 0, 4), 1040u);
+    EXPECT_EQ(Tidecaller::RaisedTick(1000, 20, 20), 1440u);     // both full: 4 x 5% and 5 x 4%
+    EXPECT_EQ(Tidecaller::RaisedTick(0, 20, 20), 0u);
+}
+
+TEST(EnchantTidecallerTest, ATickNeverShrinksOrOverflows)
+{
+    EXPECT_EQ(Tidecaller::RaisedTick(1000, -5, -5), 1000u);
+    EXPECT_EQ(Tidecaller::RaisedTick(0x7FFFFFFF, 20, 20), 0x7FFFFFFFu);
+}
+
+TEST(EnchantTidecallerTest, TheRainGrowsBySixSecondsAtMost)
+{
+    EXPECT_EQ(Tidecaller::EXTEND_MS, 1000);
+    EXPECT_EQ(Tidecaller::EXTEND_LIMIT_MS, 6000);
+}
 }
