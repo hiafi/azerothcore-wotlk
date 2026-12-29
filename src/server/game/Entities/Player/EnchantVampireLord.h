@@ -26,13 +26,77 @@
 
 #include "Define.h"
 
+class ProcEventInfo;
+class Unit;
+
 namespace MysticEnchants::VampireLord
 {
+    // The clauses (1-based, the order of the definitions).
+    enum Clauses : uint8
+    {
+        CLAUSE_LEECH    = 1,    // single-target Shadow spell damage heals the player and nearby allies
+        CLAUSE_BEACON   = 2,    // Shadow Bolt damage also heals the Beacon of Shadow
+    };
+
     // apps/dbc-tools/lib/mystic_enchants_w8/vampire_lord.py
     enum Spells : uint32
     {
-        SPELL_VAMPIRE_LORD_AURA = 227820,
+        SPELL_VAMPIRE_LORD_AURA     = 227820,   // the percents: EFFECT_0 direct, EFFECT_1 periodic, EFFECT_2 Beacon
+        SPELL_VAMPIRE_LORD_HEAL     = 227821,   // names the leech in the combat log, never cast
+        SPELL_BEACON_OF_SHADOW      = 227822,   // taught: a dummy aura on one ally
+        SPELL_BEACON_OF_SHADOW_HEAL = 227823,   // names the Beacon's heal in the combat log, never cast
+        SPELL_SHADOW_BOLT           = 686,
     };
+
+    constexpr uint32 SHADOW_SCHOOL_BIT = 0x20;  // SPELL_SCHOOL_MASK_SHADOW
+    constexpr uint32 LEECH_ALLIES = 4;          // [start] besides the player
+    constexpr float BEACON_HEAL_RANGE = 60.0f;  // Beacon of Light's
+
+    // How a damage event heals.
+    enum class LeechRate : uint8
+    {
+        None,       // it does not count
+        Direct,
+        Periodic,   // damage over time and every tick of a channel
+    };
+
+    // What decision 8 asks of one damage event. The "parent" is the spell whose aura triggered the hit: Mind Flay's
+    // channel for its damage helper, Death and Decay's area for its tick.
+    struct DamageSource
+    {
+        uint32 schoolMask = 0;
+        bool magicClass = false;        // the spell's damage class is magic (not melee, ranged or none)
+        bool area = false;              // SpellInfo::IsAffectingArea
+        bool periodic = false;          // a damage over time or leech tick
+        bool parentArea = false;
+        bool parentChanneled = false;
+    };
+
+    constexpr LeechRate RateOf(DamageSource const& source)
+    {
+        if (!(source.schoolMask & SHADOW_SCHOOL_BIT) || !source.magicClass || source.area || source.parentArea)
+            return LeechRate::None;
+
+        return source.periodic || source.parentChanneled ? LeechRate::Periodic : LeechRate::Direct;
+    }
+
+    // ---- the world side (EnchantVampireLord.cpp) ----
+
+    // The rate of the damage in `eventInfo`; None without damage or when the player hit itself.
+    LeechRate EventRate(Unit const* player, ProcEventInfo const& eventInfo);
+
+    // Heals `player` for `pct` percent of `damage`, and the LEECH_ALLIES most injured allies near it for as much each.
+    // The player has its own share, so four others never push it out.
+    void Leech(Unit* player, uint32 damage, int32 pct);
+
+    // The ally with `player`'s Beacon of Shadow, or nullptr.
+    Unit* FindBeacon(Unit* player);
+
+    // Heals the Beacon for `pct` percent of `damage`, if it is injured and in range.
+    void HealBeacon(Unit* player, uint32 damage, int32 pct);
+
+    // Takes `player`'s Beacon of Shadow off its ally.
+    void RemoveBeacon(Unit* player);
 }
 
 #endif

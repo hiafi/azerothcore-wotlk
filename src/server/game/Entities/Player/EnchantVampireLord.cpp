@@ -18,3 +18,78 @@
 // Custom: classless enchants W8, Vampire Lord: the hook functions called from other files (EnchantVampireLord.h).
 
 #include "EnchantVampireLord.h"
+#include "EnchantAllyHeal.h"
+#include "EnchantAtonement.h"
+#include "Spell.h"
+#include "SpellAuras.h"
+#include "SpellInfo.h"
+#include "Unit.h"
+
+namespace MysticEnchants::VampireLord
+{
+    LeechRate EventRate(Unit const* player, ProcEventInfo const& eventInfo)
+    {
+        SpellInfo const* spell = eventInfo.GetSpellInfo();
+        DamageInfo const* damage = eventInfo.GetDamageInfo();
+        if (!spell || !damage || !damage->GetDamage() || eventInfo.GetActionTarget() == player)
+            return LeechRate::None;
+
+        // Set for a hit, not for a periodic tick.
+        Spell const* hit = eventInfo.GetProcSpell();
+        SpellInfo const* parent = hit ? hit->GetTriggeredByAuraSpellInfo() : nullptr;
+        return RateOf({
+            .schoolMask = uint32(spell->GetSchoolMask()),
+            .magicClass = spell->DmgClass == SPELL_DAMAGE_CLASS_MAGIC,
+            .area = spell->IsAffectingArea(),
+            .periodic = damage->GetDamageType() == DOT,
+            .parentArea = parent && parent->IsAffectingArea(),
+            .parentChanneled = parent && parent->IsChanneled(),
+        });
+    }
+
+    void Leech(Unit* player, uint32 damage, int32 pct)
+    {
+        if (AllyHeal::NeedsHealing(player->GetHealth(), player->GetMaxHealth()))
+            AllyHeal::Heal(player, player, SPELL_VAMPIRE_LORD_HEAL, Atonement::HealPerAlly(damage, pct, 1, 1));
+
+        AllyHeal::HealFromDamage(player, player, damage,
+            {
+                .heal = SPELL_VAMPIRE_LORD_HEAL,
+                .pct = pct,
+                .allies = LEECH_ALLIES,
+                .range = AllyHeal::RANGE_NEAR_CASTER,
+                .withCaster = false,
+            });
+    }
+
+    static Aura* FindBeaconAura(Unit* player)
+    {
+        // LIMIT_N: at most one, in the caster's list wherever its ally is.
+        for (Aura* aura : player->GetSingleCastAuras())
+            if (aura->GetId() == SPELL_BEACON_OF_SHADOW)
+                return aura;
+
+        return nullptr;
+    }
+
+    Unit* FindBeacon(Unit* player)
+    {
+        Aura const* beacon = FindBeaconAura(player);
+        return beacon ? beacon->GetUnitOwner() : nullptr;
+    }
+
+    void HealBeacon(Unit* player, uint32 damage, int32 pct)
+    {
+        Unit* ally = FindBeacon(player);
+        if (ally && AllyHeal::NeedsHealing(ally->GetHealth(), ally->GetMaxHealth()) &&
+            player->IsWithinDistInMap(ally, BEACON_HEAL_RANGE) &&
+            AllyHeal::CanHeal(player, ally, SPELL_BEACON_OF_SHADOW_HEAL))
+            AllyHeal::Heal(player, ally, SPELL_BEACON_OF_SHADOW_HEAL, Atonement::HealPerAlly(damage, pct, 1, 1));
+    }
+
+    void RemoveBeacon(Unit* player)
+    {
+        if (Aura* beacon = FindBeaconAura(player))
+            beacon->Remove();
+    }
+}
