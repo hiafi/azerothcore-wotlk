@@ -65,7 +65,6 @@ KIT_HARD_MODE_POOLS = {1700959, 1702030}
 
 # (instance, boss) pages whose boss drops no gear of its own, on purpose.
 NO_LOOT_OF_THEIR_OWN = {
-    ("scholomance", "kirtonos"),            # 10506
     ("zul_farrak", "sandfury_executioner"),  # 7274: his loot is on Sezz'ziz
 }
 

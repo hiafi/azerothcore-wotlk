@@ -1,8 +1,8 @@
 # Dungeon Journal: Scholomance (stage J4). Player-facing text for the journal window; write_journal.py turns it into
-# client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the built scripts in
-# modules/mod-dungeon-bosses/src/Scholomance/ (2026-12-28: every boss .cpp, their *Logic.h, SoloLesson*.h and the
-# spell data in source/npcs/scholomance/): the code wins over docs/dungeons/scholomance-rework.md. Kirtonos is the
-# stock boss_kirtonos_the_herald.cpp. Hard mode is left out. Writing rules: the write_journal.py docstring. Magnitudes
+# client/ui-overrides/Interface/FrameXML/EncounterJournalData.lua. Checked against the built scripts in modules/mod-
+# dungeon-bosses/src/Scholomance/ (2026-12-28: every boss .cpp, their *Logic.h, SoloLesson*.h and the spell data in
+# source/npcs/scholomance/): the code wins over docs/dungeons/scholomance-rework.md. Kirtonos was never reworked and
+# has no page (user, 2026-12-28). Hard mode is left out. Writing rules: the write_journal.py docstring. Magnitudes
 # (share of max health of the reference row, write_journal.MAGNITUDES): light 1-10%, moderate 11-25%, heavy 26-50%,
 # very heavy 51-80%, extreme 81%+.
 instance: scholomance
@@ -1062,56 +1062,3 @@ bosses:
               The vault reads your mind. Five circles follow you, each one where you are heading. Keep moving and turn
               at every circle. A hit deals moderate damage and Weakened and fails the lesson. All five together kill
               you.
-
-  - key: kirtonos
-    name: Kirtonos the Herald
-    creature: 10506
-    kind: optional
-    lore: >-
-      A winged servant of the Scourge who drinks the blood of innocents that Krastinov collects and Jandice keeps. He
-      comes only when someone offers him that blood at his brazier, as part of a quest.
-    overview: >-
-      Put the Blood of Innocents in his brazier on the porch, and Kirtonos flies in. He changes shape every twenty
-      seconds. As a vampire he casts Shadow magic at the whole group. In his winged form he fights the tank and knocks
-      away whoever stands in front of him.
-    roles:
-      tank: Turn him away from the group in both forms. Expect to be stunned, disarmed and to lose armor.
-      healer: Remove Curse of Tongues, your own first. Be ready to heal the tank through Swoop.
-      damage: Stay behind him. Interrupt Dominate Mind.
-    sections:
-      - title: Vampire Form
-        abilities:
-          - name: Shadow Bolt Volley
-            spell: 17228
-            tags: [healer]
-            text: Shadow damage to everyone around him every ten seconds. It has no cast to interrupt.
-          - name: Curse of Tongues
-            spell: 12889
-            tags: [curse]
-            text: >-
-              Everyone near him casts much more slowly for fifteen seconds. Remove it from the healer first.
-          - name: Dominate Mind
-            spell: 14515
-            tags: [interrupt, magic]
-            text: >-
-              From time to time he takes control of a player other than the tank for fifteen seconds. Interrupt the
-              two second cast, or dispel the player.
-      - title: Winged Form
-        abilities:
-          - name: Swoop
-            spell: 18144
-            tags: [tank]
-            text: He strikes everyone in front of him and stuns them for a moment. Only the tank should stand there.
-          - name: Wing Flap
-            spell: 12882
-            text: >-
-              A gust in front of him that deals Nature damage and throws players back. It can also come once in his
-              vampire form.
-          - name: Pierce Armor
-            spell: 6016
-            tags: [tank]
-            text: He cuts the tank's armor in half for a while.
-          - name: Disarm
-            spell: 8379
-            tags: [tank]
-            text: He knocks the weapon out of the tank's hands for several seconds.

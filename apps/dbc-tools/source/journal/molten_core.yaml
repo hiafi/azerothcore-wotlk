@@ -18,7 +18,9 @@ story: >-
   caverns, and you can fight them in more than one order. Majordomo Executus, his steward, shows himself only once
   all eight are dead, Lucifron included. Beat his guards and he gives up, then waits beside his master's pool. Talk
   to him there to wake Ragnaros. You can enter with ten to forty players. In a bigger raid the bosses are tougher
-  and most abilities go after more players at once.
+  and most abilities go after more players at once. On Heroic, seven bosses leave a burning rune. Until you click it
+  out, it throws its dead boss's fire into every later fight. The more you leave burning, the more Hydraxian Embers
+  the bosses give, and the more extra loot waits in a chest after Ragnaros.
 
 bosses:
   - key: lucifron
