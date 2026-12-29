@@ -19,7 +19,9 @@ story: >-
   The back gate of Stratholme opens on the half of the city the Scourge rules. Baron Rivendare holds it from the
   Slaughterhouse, and three ziggurats feed the power that keeps its gates shut. Kill the master of each ziggurat, in any
   order, then the cultists around the crystal inside. When all three crystals are broken, the Slaughterhouse opens. Its
-  abominations come first, then Ramstein, then the Baron's own guards. Only then does the Baron's door open.
+  abominations come first, then Ramstein, then the Baron's own guards. Only then does the Baron's door open. The Baron
+  also holds a prisoner, Ysida Harmon, in a cage beside him. Open the Gauntlet Gate on your way in, and he gives you
+  forty-five minutes before he has her killed.
 
 bosses:
   - key: magistrate_barthilas
@@ -461,6 +463,15 @@ bosses:
     heroic_roles:
       tank: Pick up the skeletons and kill them in one place. Then walk him away from their bones.
     sections:
+      - title: Before the Fight
+        abilities:
+          - name: The Baron's Ultimatum
+            spell: 27861
+            text: >-
+              A clock of forty-five minutes starts when you open the Gauntlet Gate, and everyone sees it as a debuff.
+              When it runs out, the Baron has Ysida Harmon killed. If you are already fighting him, he waits until the
+              fight is over. Kill him first and she is freed and opens the way out. The fight itself is the same either
+              way.
       - title: The Dead
         abilities:
           - name: Raise Dead

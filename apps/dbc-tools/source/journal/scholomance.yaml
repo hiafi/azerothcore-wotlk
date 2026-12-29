@@ -14,11 +14,12 @@ levels: "60"
 heroic_level: 60
 story: >-
   Under the ruined keep of Caer Darrow, the Cult of the Damned runs a school of necromancy. The Barovs, lords of the
-  island, traded their home to the Cult for eternal life, and they got it as undeath: the family now teaches here. A
-  run is one school year. Jandice and Rattlegore keep the admissions. Rattlegore carries the key to the Viewing Room,
-  where Marduk and Vectus hold their lecture, and Ras Frostwhisper waits beyond. Six instructors then teach in six
-  classrooms around the Headmaster's Study, in any order you like. Only when all six are dead does Darkmaster Gandling
-  call his school into session.
+  island, traded their home to the Cult for eternal life, and they got it as undeath: the family now teaches here. A run
+  is one school year. Jandice and Rattlegore keep the admissions. Rattlegore carries the key to the Viewing Room, where
+  Marduk and Vectus hold their lecture, and Ras Frostwhisper waits beyond. Six instructors then teach in six classrooms
+  around the Headmaster's Study, in any order you like. Only when all six are dead does Darkmaster Gandling call his
+  school into session. On Heroic, if you get through a teacher's fight without a mistake, you receive a Passing Grade.
+  It shows that you played cleanly and does not make you stronger.
 
 bosses:
   - key: jandice

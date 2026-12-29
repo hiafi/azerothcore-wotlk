@@ -641,6 +641,11 @@ bosses:
               The prisoner who opened the courtyard door places a circle near him every so often: a rune from
               Ashcrombe, smoke from Adamant. Once someone has stood in it for a few seconds, everyone inside loses 10
               stacks and it fades. Go in together, the tank too.
+            heroic_text: >-
+              The prisoner who opened the courtyard door places a circle near him every so often. Once someone has stood
+              in it for a few seconds, everyone inside loses 10 stacks and it fades. Go in together, the tank too.
+              Before the fight he offers to stay behind. If you accept, no circles appear, and you cannot change your
+              mind until the dungeon resets.
           - name: Feral Power
             spell: 206062
             heroic_only: true

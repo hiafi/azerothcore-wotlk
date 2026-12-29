@@ -20,7 +20,8 @@ story: >-
   This is the seat of the Scarlet Crusade in Tirisfal. Most of the Crusade has sailed for Northrend, and the ones who
   stayed have gathered here. A gardener who takes every stranger for a weed keeps the cloister. Behind the Chapel Door,
   Scarlet Commander Mograine holds the nave with everyone he has left. High Inquisitor Sally Whitemane prays in the
-  chamber behind the altar. She loves him, and she has never once let him stay dead.
+  chamber behind the altar. She loves him, and she has never once let him stay dead. On Normal, a torch near the altar
+  opens a hidden room, where High Inquisitor Fairbanks is.
 
 bosses:
   - key: brother_aldous_thorne

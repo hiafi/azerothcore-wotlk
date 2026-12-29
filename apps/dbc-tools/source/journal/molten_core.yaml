@@ -232,6 +232,16 @@ bosses:
               Hitting him in melee can splash you with burning magma. Each stack deals heavy damage in
               all over half a minute, up to 3 stacks, and cannot be dispelled. At 3 stacks, step away
               until it is gone, because every new splash starts the time over.
+      - title: The Rune He Leaves
+        heroic_only: true
+        abilities:
+          - name: Rune of Kress
+            spell: 224820
+            text: >-
+              After his death, until somebody clicks the rune out, every later fight has this too. Marks appear under a
+              few players every so often, more in a bigger raid, and four seconds later each becomes a pool of fire that
+              burns for a minute. A pool deals moderate damage every second. Carry your mark away from the raid, then
+              step out.
 
   - key: gehennas
     name: Gehennas
@@ -323,6 +333,16 @@ bosses:
             text: >-
               Killing a Flamewaker is up to you, and it does not come back. You take less damage, but
               the melee lose a fist to burn their curse off.
+      - title: The Rune He Leaves
+        heroic_only: true
+        abilities:
+          - name: Rune of Mohn
+            spell: 224823
+            tags: [curse, healer]
+            text: >-
+              After his death, until somebody clicks the rune out, every later fight has this too. Every so often the
+              whole raid gets two stacks of Gehennas' Curse. Each stack cuts the healing you take by a tenth, up to 5
+              stacks. Any Fire damage burns one off, and removing the curse takes off three. It ends with the fight.
 
   - key: garr
     name: Garr
@@ -419,6 +439,16 @@ bosses:
             text: >-
               When the last Firesworn of the pack is called, eight new ones rise where the pack stood. The tanks
               gather them up before they reach the healers.
+      - title: The Rune He Leaves
+        heroic_only: true
+        abilities:
+          - name: Rune of Blaz
+            spell: 224828
+            text: >-
+              After his death, until somebody clicks the rune out, every later fight has this too. Every so often a
+              Firesworn marches on a random player. If it gets there, it explodes five seconds later for very heavy
+              damage. The marked player walks away and everyone else kills it. It then explodes after three seconds for
+              heavy damage, so clear out.
 
   - key: shazzrah
     name: Shazzrah
@@ -528,6 +558,15 @@ bosses:
             tags: [magic]
             text: >-
               He takes less magic damage for ten seconds. Purge it.
+      - title: The Rune He Leaves
+        heroic_only: true
+        abilities:
+          - name: Rune of Mazj
+            spell: 224833
+            text: >-
+              After his death, until somebody clicks the rune out, every later fight has this too. Every so often a pair
+              of portals opens where two random players stand. Three seconds later both burst for heavy Arcane damage in
+              a circle. Move away from both.
 
   - key: baron_geddon
     name: Baron Geddon
@@ -618,6 +657,15 @@ bosses:
               With no health left he does not fall. He stands still for eight seconds and then explodes
               in a very wide circle for extreme damage. You cannot stop it, so everyone runs. Bombs
               already out keep ticking.
+      - title: The Rune He Leaves
+        heroic_only: true
+        abilities:
+          - name: Rune of Zeth
+            spell: 224829
+            text: >-
+              After his death, until somebody clicks the rune out, every later fight has this too. Every so often a
+              random player becomes a Living Bomb. Eight seconds later they explode for very heavy damage to everyone
+              else nearby and heavy damage to themselves. Run away from the raid. It does not jump to anyone.
 
   - key: sulfuron_harbinger
     name: Sulfuron Harbinger
@@ -733,6 +781,16 @@ bosses:
               Every twenty seconds he drives his spear into his tank for very heavy damage and leaves
               them Impaled: the next one within half a minute hits twice as hard and kills. Another tank
               takes him after every Impale.
+      - title: The Rune He Leaves
+        heroic_only: true
+        abilities:
+          - name: Rune of Koro
+            spell: 224834
+            text: >-
+              After his death, until somebody clicks the rune out, every later fight has this too. Every so often a
+              spear lands on a random player for heavy damage in a circle. For a minute it burns players near it and
+              makes enemies near it far stronger. Click it to throw it at your target, which then takes more damage.
+              That deals heavy damage to you.
 
   - key: golemagg
     name: Golemagg the Incinerator
@@ -836,6 +894,15 @@ bosses:
             text: >-
               A hound's bite halves movement speed and leaves a bleed, very heavy damage in all over twenty
               seconds. Its tank gets it again and again, and so does a hunted player it catches.
+      - title: The Rune He Leaves
+        heroic_only: true
+        abilities:
+          - name: Rune of Theri
+            spell: 224841
+            text: >-
+              After his death, until somebody clicks the rune out, every later fight has this too. Every so often a
+              burning chain ties two random players together for ten seconds. Anyone else who crosses it takes heavy
+              damage. The two run to each other, and everybody else stays out from between them.
 
   - key: majordomo_executus
     name: Majordomo Executus

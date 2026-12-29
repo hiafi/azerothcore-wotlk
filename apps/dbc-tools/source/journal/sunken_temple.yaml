@@ -616,7 +616,8 @@ bosses:
     overview: >-
       Six small fights in the optional wing, one Defender at each statue on the rim of the pit. You fight them one at a
       time, in any order, each with his few guards. Each has tricks of his own. You do not need them to reach
-      Atal'alarion, but any of them can drop loot.
+      Atal'alarion, but any of them can drop loot. Once a Defender is dead you can touch his statue. The statues light
+      in one order only, and the wrong one hurts whoever touched it. You do not need them either.
     roles:
       tank: Pick up the guards with him. Turn Zul'Lor and Loro away from the group.
       healer: Dispel Frailty at Zul'Lor. Gasher's bleed on the tank grows with every strike.

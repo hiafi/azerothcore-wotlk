@@ -20,7 +20,9 @@ story: >-
   The Scarlet Crusade swore to wipe the undead out of Lordaeron, and it buries its own secrets here. Interrogator Vishas
   works in the torture chamber by the entrance. The people he broke lie in the graveyard behind it, and some of them
   have stopped lying still. A heretic mended with iron and two dead paladins haunt the lawn. Below, in the crypt, waits
-  Bloodmage Thalnos, once a mage of the Crusade and now one of the undead it hates. He wants vengeance.
+  Bloodmage Thalnos, once a mage of the Crusade and now one of the undead it hates. He wants vengeance. On Heroic you
+  can disturb four old gravestones on the lawn. You do not need to, and three Haunting Phantasms may rise and attack if
+  you touch all four.
 
 bosses:
   - key: interrogator_vishas

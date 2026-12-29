@@ -314,6 +314,11 @@ bosses:
             text: >-
               From 8 stacks of Crowd Favor, someone in the gallery tosses roses to a random player every so often: a
               small heal and more damage for a few seconds. At 10 stacks the whole group deals more damage.
+            heroic_text: >-
+              From 8 stacks of Crowd Favor, someone in the gallery tosses roses to a random player every so often: a
+              small heal and more damage for a few seconds. At 10 stacks the whole group deals more damage, and the
+              crowd throws a banner into the arena, once per run. It does nothing by itself, and you do not need it to
+              win.
           - name: Jeers
             spell: 210814
             tags: [weakened]
@@ -827,7 +832,8 @@ bosses:
             spell: 211090
             text: >-
               The Secret Safe opens when Doomgrip and all four sentinels are dead. While you fight, it seals first a
-              treasure bag, then a piece of gear, then the last bag. Doomgrip's own drop is not affected.
+              treasure bag, then a piece of gear, then the last bag. Even when all three are sealed, the safe still
+              holds a Cinder of the Firelord. Doomgrip's own drop is not affected.
 
   - key: fineous
     name: Fineous Darkvire
@@ -1111,9 +1117,10 @@ bosses:
       never swing, but each brings its own trouble. Kill each golem before the next one wakes, and interrupt Chain
       Lightning meanwhile.
     heroic_overview: >-
-      Argelmach wakes a golem at 90%, 65% and 40% health: Toxitron, Electron, then Arcanoton. On Heroic each golem has
-      a second attack. Kill each golem before the next one wakes, interrupt every Chain Lightning, dispel Livewire
-      only when its carrier stands alone, and send one player into each Arcane Overcharge.
+      Argelmach wakes a golem at 90%, 65% and 40% health: Toxitron, Electron, then Arcanoton. A fourth statue,
+      Magmatron, stands in the chamber too, but you do not have to fight it. On Heroic each golem has a second attack.
+      Kill each golem before the next one wakes, interrupt every Chain Lightning, dispel Livewire only when its carrier
+      stands alone, and send one player into each Arcane Overcharge.
     roles:
       tank: Hold Argelmach only. The golems never need a tank. Their marks can land on you too.
       healer: Shock keeps the tank under steady pressure. Dispel with care on Heroic.

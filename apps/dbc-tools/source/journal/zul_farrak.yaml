@@ -526,9 +526,10 @@ bosses:
       rogue, Oro the warlock and Murta the priest. They fight like a group of players, so answer like one. Run together
       on Gang Up, spread out again, and switch away from whoever Bly guards.
     heroic_overview: >-
-      Talk to Bly on the plaza to start. All four fight, even those lost on the pyramid. Gang Up grows with every call,
-      each death makes the others stronger, and Murta brings the dead back. Kill Murta and Oro close together, then
-      Raven, then Bly.
+      Talk to Bly on the plaza to start. With his whole crew alive he offers two fights: one to the death, or a test in
+      which each of them yields at 30% health and lives. The loot is the same. Gang Up grows with every call, each one
+      who falls or yields makes the others stronger, and Murta brings them back. Kill Murta and Oro close together, then
+      Raven, then Bly. In a fight to the death all four take part, even those lost on the pyramid.
     roles:
       tank: Hold Bly. Taunt him when he guards someone, and the guard ends. Run to the mark on Gang Up.
       healer: Run to the mark on Gang Up and heal everyone who shares it. Heal anyone Raven hits.

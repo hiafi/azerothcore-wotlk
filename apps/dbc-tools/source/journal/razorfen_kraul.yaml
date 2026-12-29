@@ -753,7 +753,8 @@ bosses:
       75%, 50% and 25% health. The Clots crawl back and heal it, so kill them on the way.
     heroic_overview: >-
       It sheds two Clots at a time, and each one leaves a puddle for the rest of the fight where you kill it. Kill the
-      Clots before they reach it, but not where the group stands.
+      Clots before they reach it, but not where the group stands. It also drops a Vial of Tainted Blood. You do not need
+      the vial for any boss.
     roles:
       tank: Hold it still so the Clots have the whole way to crawl. You take more damage while you are cursed.
       healer: Remove the tank's curse if you can. The tank takes more Physical damage while it lasts.

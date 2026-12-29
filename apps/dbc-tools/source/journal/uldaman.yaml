@@ -314,6 +314,13 @@ bosses:
               If the shield still holds when the channel ends, everyone takes heavy damage, wherever they stand.
             heroic_text: >-
               If the shield still holds when the channel ends, everyone takes very heavy damage, wherever they stand.
+          - name: Keeper's Conduit
+            spell: 214843
+            heroic_only: true
+            text: >-
+              With every shield, a pylon rises from the floor near her. It never attacks, and it sinks again when the
+              shield breaks or the channel ends. Damage on it is damage the shield does not take, so leave it alone and
+              break the shield.
 
   - key: obsidian_sentinel
     name: Obsidian Sentinel

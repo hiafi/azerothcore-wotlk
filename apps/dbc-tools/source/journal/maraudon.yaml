@@ -13,12 +13,14 @@ band: Late
 levels: "41-48"
 heroic_level: 60
 story: >-
-  Zaetar, a son of Cenarius, loved Theradras, an elemental princess of earth. Their children were the first centaur,
-  and they murdered their father. Theradras buried him here, bound his spirit to the grave, and her grief twisted the
-  caverns above. Maraudon has three parts. The Orange Crystals hold Noxxion and Razorlash. The Purple Crystals hold
-  Lord Vyletongue and Celebras the Cursed, and sometimes Meshlok the Harvester. The two wings meet and lead down to
+  Zaetar, a son of Cenarius, loved Theradras, an elemental princess of earth. Their children were the first centaur, and
+  they murdered their father. Theradras buried him here, bound his spirit to the grave, and her grief twisted the
+  caverns above. Maraudon has three parts. The Orange Crystals hold Noxxion and Razorlash. The Purple Crystals hold Lord
+  Vyletongue and Celebras the Cursed, and sometimes Meshlok the Harvester. The two wings meet and lead down to
   Celebras's lake. Below it lie the Pristine Waters, where Rotgrip, Landslide and Tinkerer Gizlock live on the way to
   Princess Theradras. The Dungeon Finder sends you to one part at a time. On foot you can clear all three in one run.
+  The ghosts of five centaur Khans stand along the way and harm nobody. Only an Amulet of Spirits turns one back into a
+  living Khan, and then he attacks.
 
 bosses:
   - key: noxxion

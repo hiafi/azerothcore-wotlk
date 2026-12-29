@@ -690,8 +690,16 @@ bosses:
               cannot be dispelled.
             heroic_text: >-
               When the sleep ends, even by a dispel, the player takes heavy Shadow damage over several seconds. The
-              Nightmare also pulses three times and hits everyone for light damage each time, heavy in all. Only an
-              interrupt on Sleep prevents it.
+              Nightmare also pulses three times and hits everyone for light damage each time, heavy in all. To prevent
+              it, interrupt Sleep or use the Relic of the Medallion before it lands.
+          - name: Relic of the Medallion
+            spell: 206588
+            heroic_only: true
+            text: >-
+              Once Malor is dead, click the light beside his strongbox, and everyone in the group gets this relic. Use
+              it while Balnazzar casts Sleep, and nobody near you can be put to sleep for four seconds. It also wakes
+              players who already sleep, but the Nightmare still follows. Each player's relic has its own cooldown, so
+              take turns.
           - name: Mind Blast
             spell: 17287
             tags: [tank]
