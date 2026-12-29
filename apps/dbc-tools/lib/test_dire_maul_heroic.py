@@ -754,6 +754,10 @@ class ExpansionTest(unittest.TestCase):
                 if spawn_state.spawn_mask(row) == 0:
                     self.assertNotIn(guid, guids, (table, guid))  # hidden stays hidden
                     continue
+                if table == "creature" and spawn_state.spawn_entry(row) in (302455, 302456, 302457):
+                    self.assertNotIn(guid, guids, (table, guid))  # the quest NPCs stay normal only
+                    self.assertEqual(spawn_state.spawn_mask(row), 1, (table, guid))
+                    continue
                 # set by these blocks or carrying the bit already (the hand spawns of the boss WPs' revs)
                 self.assertTrue(guid in guids or spawn_state.spawn_mask(row) & dungeon_heroic.HEROIC_SPAWN_BIT,
                                 (table, guid))

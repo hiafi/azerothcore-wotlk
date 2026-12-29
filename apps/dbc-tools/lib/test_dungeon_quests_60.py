@@ -8,8 +8,7 @@ Blackrock Spire and Dire Maul.
   - the SQL: guarded UPDATEs only (each reward UPDATE with a name guard per item it sets, and no other lookup by name),
     DELETE before INSERT, the new quest's row and its fail-closed clear, the moved quests neutral with no reputation,
     the chain lockouts cleared, the starters and enders, no faction city, em dash or UK spelling in the text;
-  - the spawns: EXPECTED GAP until the designer's `.gps` spots come. While the spawn block is commented out (BEGIN SPAWN
-    TODO .. END SPAWN TODO) its check is skipped; once it is not, the rows are checked;
+  - the spawns: one per quest NPC, normal only, with real coordinates;
   - the NPCs: faction 35, quest giver, civilian, normal only, in the dungeon's ids.yaml reservation;
   - the items: the declarations in mint order, the shares of ruling 19, ruling 24's tank stat rule, every stat at least
     1, unique names, donors no other items file uses; the predicted ids, against item_ids.lock once minted;
@@ -22,7 +21,7 @@ Run from apps/dbc-tools (as a script, lib/source.py would shadow the source pack
 
     python3 -m pytest -q lib/test_dungeon_quests_60.py
 
-The deploy gate, between the write run and db-import (fails while an item is not minted or a spawn is missing):
+The deploy gate, between the write run and db-import (fails while an item is not minted):
 
     DQ60_REQUIRE_DEPLOY=1 python3 -m pytest -q lib/test_dungeon_quests_60.py
 """
@@ -233,7 +232,6 @@ DUNGEONS = (STRATHOLME, SCHOLOMANCE, BLACKROCK_SPIRE, DIRE_MAUL)
 
 NAME_GUARD = re.compile(r"EXISTS \(SELECT 1 FROM `item_template` WHERE `entry` = (\d+) "
                         r"AND `name` = '((?:[^']|'')*)'\)")
-SPAWN_TODO = re.compile(r"^-- BEGIN SPAWN TODO\n(.*?)^-- END SPAWN TODO\n", re.M | re.S)
 FACTION_CITY_WORDS = ("Stormwind", "Orgrimmar", "Ironforge", "Undercity", "Darnassus", "Thunder Bluff", "Horde",
                       "Alliance", "Southshore", "Tarren Mill")
 UPSERTS = ("INSERT INTO `quest_template` ",)   # tables whose rows are never deleted (codestyle-sql not_delete)
@@ -460,21 +458,10 @@ class TestSql(_SqlCase):
 
 
 class TestSpawns(_SqlCase):
-    """The NPC spots come from the designer (`.gps`): an expected gap until then, never made-up coordinates."""
+    """The NPC spots come from the designer (`.gps`)."""
 
     def test_the_npc_spawns(self):
-        missing = []
         for d in DUNGEONS:
-            text = d.sql.read_text(encoding="utf-8")
-            if not [s for s in _statements(text) if s.startswith("INSERT INTO `creature` ")]:
-                block = SPAWN_TODO.search(text)
-                self.assertIsNotNone(block, f"{d.package}: neither spawn rows nor the marked spawn block")
-                for entry in d.npcs:
-                    self.assertIn(f"({entry * 10}, {entry}, {d.map_id}, 0, 0, 1, 1, 0, X, Y, Z, O, 300, ", block[1])
-                missing.append(d.package)
-        if missing and REQUIRE_DEPLOY:
-            self.fail(f"DQ60_REQUIRE_DEPLOY is set and the quest NPCs have no spawn yet: {', '.join(missing)}")
-        for d in (d for d in DUNGEONS if d.package not in missing):
             with self.subTest(dungeon=d.package):
                 stmts = _statements(d.sql.read_text(encoding="utf-8"))
                 stmt = self.one(stmts, "INSERT INTO `creature` ", "VALUES")
@@ -486,8 +473,6 @@ class TestSpawns(_SqlCase):
                 delete = self.one(stmts, "DELETE FROM `creature` ", "`guid`")
                 self.assertEqual({int(n) for n in re.findall(r"\d+", delete)},
                                  {n for entry in d.npcs for n in (entry, entry * 10)})
-        if missing:
-            self.skipTest(f"EXPECTED GAP: no designer spot yet for the quest NPCs of {', '.join(missing)}")
 
 
 class TestNpcs(unittest.TestCase):
