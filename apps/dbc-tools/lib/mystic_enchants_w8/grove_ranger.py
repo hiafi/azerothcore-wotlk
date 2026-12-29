@@ -72,8 +72,9 @@ def sting_text(heal: str, medicine: str) -> str:
             f'second for {GROVE_MEDICINE_DURATION_MS // 1000} sec')
 
 
-# Every clause works alone. The healing power needs only Spirit Focus: a clause aura that follows a stat focus can need
-# nothing else (mystic_enchants_types.Clause.aura).
+# Every clause works alone and needs Healing Touch or Regrowth. The healing power's definition names only Spirit Focus:
+# a clause aura that follows a stat focus can need nothing else (mystic_enchants_types.Clause.aura). Its script asks for
+# the druid heal, and its text says so.
 ENCHANTS: tuple[Enchant, ...] = (
     Enchant(
         id=ENCHANT_GROVE_RANGER, name='Grove Ranger', item=ITEM_SCROLL_GROVE_RANGER,
@@ -81,7 +82,8 @@ ENCHANTS: tuple[Enchant, ...] = (
         clauses=(
             Clause(f'Your ranged attack power is increased by {RANGED_POWER_PCT}% of your Agility.',
                    all_of(any_of(HEALING_TOUCH, REGROWTH)), aura=SPELL_RANGED_POWER),
-            Clause(f'Your healing power is increased by {HEALING_POWER_PCT}% of your Agility.',
+            Clause(f'Your healing power is increased by {HEALING_POWER_PCT}% of your Agility. Also needs '
+                   f'Healing Touch or Regrowth.',
                    all_of(SPIRIT_FOCUS), aura=SPELL_HEALING_POWER),
             Clause(f'Teaches you Blooming Shot: damages enemies and heals allies within {BLOOMING_RADIUS_YARDS} yards '
                    f'of a spot you choose, {bonus_text(str(BLOOMING_BONUS_PCT))}. Can be cast while moving.',

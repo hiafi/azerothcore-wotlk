@@ -36,7 +36,7 @@ namespace MysticEnchants::GroveRanger
     enum Clauses : uint8
     {
         CLAUSE_RANGED_POWER     = 1,    // ranged attack power from Agility
-        CLAUSE_HEALING_POWER    = 2,    // healing power from Agility, with Spirit Focus (data only)
+        CLAUSE_HEALING_POWER    = 2,    // healing power from Agility, with Spirit Focus
         CLAUSE_BLOOMING_SHOT    = 3,
         CLAUSE_MEDICINAL_STING  = 4,
     };
@@ -47,6 +47,7 @@ namespace MysticEnchants::GroveRanger
         // The percents: EFFECT_0 the sting's heal, EFFECT_1 Grove Medicine per second, EFFECT_2 Blooming Shot's bonus.
         SPELL_GROVE_RANGER_AURA     = 227840,
         SPELL_RANGED_POWER          = 227841,   // clause 1's aura
+        SPELL_HEALING_POWER         = 227842,   // clause 2's aura, on only with Spirit Focus
         SPELL_BLOOMING_SHOT         = 227843,   // taught
         SPELL_BLOOMING_SHOT_HEAL    = 227844,   // EFFECT_0 the heal, EFFECT_1 the bonus percent it is cast with
         SPELL_MEDICINAL_STING       = 227845,   // taught: a damage over time on one enemy
@@ -87,7 +88,8 @@ namespace MysticEnchants::GroveRanger
     // Takes `player`'s Medicinal Sting off its target.
     void RemoveSting(Unit* player);
 
-    // `spellId` was learned or forgotten: clause 1's aura turns on or off with Healing Touch and Regrowth.
+    // `spellId` was learned or forgotten: the auras of clauses 1 and 2 turn on or off with Healing Touch
+    // and Regrowth.
     void OnSpellsChanged(Player* player, uint32 spellId);
 }
 

@@ -46,6 +46,7 @@ namespace MysticEnchants::VampireLord
         SPELL_BEACON_OF_SHADOW      = 227822,   // taught: a dummy aura on one ally
         SPELL_BEACON_OF_SHADOW_HEAL = 227823,   // names the Beacon's heal in the combat log, never cast
         SPELL_SHADOW_BOLT           = 686,
+        SPELL_SEED_OF_CORRUPTION    = 27243,    // an area spell by decision 8: its own ticks do not count either
     };
 
     constexpr uint32 SHADOW_SCHOOL_BIT = 0x20;  // SPELL_SCHOOL_MASK_SHADOW
@@ -66,7 +67,7 @@ namespace MysticEnchants::VampireLord
     {
         uint32 schoolMask = 0;
         bool magicClass = false;        // the spell's damage class is magic (not melee, ranged or none)
-        bool area = false;              // SpellInfo::IsAffectingArea
+        bool area = false;              // SpellInfo::IsAffectingArea, or Seed of Corruption
         bool periodic = false;          // a damage over time or leech tick
         bool parentArea = false;
         bool parentChanneled = false;

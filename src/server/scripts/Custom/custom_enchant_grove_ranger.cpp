@@ -99,6 +99,27 @@ class spell_custom_grove_ranger_power : public AuraScript
     }
 };
 
+// 227842 - clause 2's aura is on with Spirit Focus, all a clause aura that follows a focus can ask for. The druid heal
+// it needs too is clause 1's requirement, so its amount is 0 while clause 1 is not usable.
+class spell_custom_grove_ranger_healing : public AuraScript
+{
+    PrepareAuraScript(spell_custom_grove_ranger_healing);
+
+    void CalculateAmount(AuraEffect const* /*aurEff*/, int32& amount, bool& canBeRecalculated)
+    {
+        canBeRecalculated = true;
+        if (!MysticEnchants::IsClauseActive(GetUnitOwner(), MysticEnchants::ENCHANT_GROVE_RANGER,
+            MysticEnchants::GroveRanger::CLAUSE_RANGED_POWER))
+            amount = 0;
+    }
+
+    void Register() override
+    {
+        DoEffectCalcAmount += AuraEffectCalcAmountFn(spell_custom_grove_ranger_healing::CalculateAmount, EFFECT_0,
+            SPELL_AURA_MOD_SPELL_HEALING_OF_STAT_PERCENT);
+    }
+};
+
 // 227843 - Blooming Shot. The bonus is decided once, at the cast; the heal lands at the spot with the damage.
 class spell_custom_blooming_shot : public SpellScript
 {
@@ -210,6 +231,7 @@ void AddSC_custom_enchant_grove_ranger()
     RegisterSpellScript(spell_custom_blooming_shot);
     RegisterSpellScript(spell_custom_blooming_shot_heal);
     RegisterSpellScript(spell_custom_grove_ranger);
+    RegisterSpellScript(spell_custom_grove_ranger_healing);
     RegisterSpellScript(spell_custom_grove_ranger_power);
     RegisterSpellScript(spell_custom_medicinal_sting);
     new Custom_EnchantGroveRanger();

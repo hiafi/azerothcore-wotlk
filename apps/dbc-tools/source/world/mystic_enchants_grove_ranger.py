@@ -9,13 +9,15 @@ Restoration Druid)). Ids, numbers and definitions: `lib/mystic_enchants_w8/grove
   `spell_proc` row lets the periodic damage with Medicinal Sting's class bit through.
 - 227841: clause 1's hidden aura, ranged attack power from Agility. Its script holds it at 0 while the clause is not
   usable.
-- 227842: clause 2's hidden aura, healing power from Agility. On only with Spirit Focus.
+- 227842: clause 2's hidden aura, healing power from Agility. On only with Spirit Focus; its script
+  holds it at 0 without Healing Touch and Regrowth.
 - 227843 Blooming Shot, taught: ground-targeted, EFFECT_0 the damage, EFFECT_1 a DUMMY at the spot whose script casts
   227844 there when the shot lands. A hunter shot (family 9, d1 0x10: HUNTER_SHOTS, Mortal Shots, Ranged Weapon
   Specialization, Sniper Training).
 - 227844: its heal. Family 0, scales with spell power. EFFECT_1 carries the bonus percent.
-- 227845 Medicinal Sting, taught: a Nature damage over time on one enemy (LIMIT_N). Family 9, d0 0x4000000, which no
-  mask reads. Magic, not poison: a poison of family 9 would share Serpent Sting's place (SPELL_SPECIFIC_STING).
+- 227845 Medicinal Sting, taught: a Nature damage over time on one enemy (LIMIT_N). Family 9, d0 0x4000000, a bit
+  only Point of No Escape's wide mask reads (harmless). Magic, not poison: a poison of family 9 would share Serpent
+  Sting's place (SPELL_SPECIFIC_STING).
 - 227846: the sting's heal in the combat log, never cast (`MysticEnchants::AllyHeal`).
 - 227847 Grove Medicine: the heal over time, a new one replaces the running one (`HotMode::Replace`).
 """
@@ -89,8 +91,10 @@ healing_power_227842 = kit.enchant_aura(
     P.SPELL_HEALING_POWER, 'Grove Ranger',
     f'Healing power increased by {P.HEALING_POWER_PCT}% of your Agility.', icon=P.ICON, school=School.NATURE,
     effects=[kit.healing_from_agility(P.HEALING_POWER_PCT)],
-    notes='Classless enchants W8, Grove Ranger: clause 2\'s hidden aura, on only with Spirit Focus.',
+    notes='Classless enchants W8, Grove Ranger: clause 2\'s hidden aura, on only with Spirit Focus. Its script '
+          'holds it at 0 without Healing Touch and Regrowth.',
 )
+scripted_by(healing_power_227842, 'spell_custom_grove_ranger_healing')
 
 blooming_shot_heal_227844 = spell(
     id=P.SPELL_BLOOMING_SHOT_HEAL, name='Blooming Shot', school=School.NATURE, cast_time_ms=0, cooldown_ms=0,
@@ -152,8 +156,8 @@ medicinal_sting_227845 = spell(
     spell_icon_id=P.ICON_MEDICINAL_STING,
     notes='Classless enchants W8, Grove Ranger: taught while the enchant is on, cast only while its clause is usable. '
           'Serpent Sting 1978\'s row with 10% ranged attack power per tick [start], one target (LIMIT_N), dispelled as '
-          'magic so it is no SPELL_SPECIFIC_STING: it runs beside Serpent Sting. Family 9 with d0 0x4000000, which no '
-          'mask reads. The enchant aura\'s proc heals from its ticks.',
+          'magic so it is no SPELL_SPECIFIC_STING: it runs beside Serpent Sting. Family 9 with d0 0x4000000, a bit '
+          'only Point of No Escape 202058 reads. The enchant aura\'s proc heals from its ticks.',
     raw_overrides=kit_raw(
         f'Stings the target, causing {{pot1.total}} Nature damage over $d; '
         f'{P.sting_text(f"${AURA_ID}s1", f"${AURA_ID}s2")}. Only one enemy at a time can have your Medicinal Sting. '

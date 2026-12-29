@@ -67,9 +67,9 @@ class GroveRangerTest(unittest.TestCase):
         self.assertEqual((enchant.id, enchant.aura, enchant.item), (82, FIRST, 79295))
         self.assertEqual(sorted(self.spells), list(range(FIRST, FIRST + 8)))
         header = HEADER.read_text()
-        for name in ("SPELL_GROVE_RANGER_AURA", "SPELL_RANGED_POWER", "SPELL_BLOOMING_SHOT",
-                     "SPELL_BLOOMING_SHOT_HEAL", "SPELL_MEDICINAL_STING", "SPELL_MEDICINAL_STING_HEAL",
-                     "SPELL_GROVE_MEDICINE"):
+        for name in ("SPELL_GROVE_RANGER_AURA", "SPELL_RANGED_POWER", "SPELL_HEALING_POWER",
+                     "SPELL_BLOOMING_SHOT", "SPELL_BLOOMING_SHOT_HEAL", "SPELL_MEDICINAL_STING",
+                     "SPELL_MEDICINAL_STING_HEAL", "SPELL_GROVE_MEDICINE"):
             self.assertRegex(header, rf"{name}\s*=\s*{getattr(P, name)},", name)
 
     def test_the_clauses(self):
@@ -79,6 +79,7 @@ class GroveRangerTest(unittest.TestCase):
                          [heals, [[222203]], heals, heals])
         self.assertEqual([clause.aura for clause in enchant.clauses],
                          [P.SPELL_RANGED_POWER, P.SPELL_HEALING_POWER, 0, 0])
+        self.assertIn("needs Healing Touch or Regrowth", enchant.clauses[1].text)     # its script asks for it
 
     def test_the_numbers_of_the_header(self):
         header = HEADER.read_text()
@@ -105,6 +106,7 @@ class GroveRangerTest(unittest.TestCase):
         self.assertEqual({(r["spell_id"], r["ScriptName"]) for r in self.reg.spell_script_names},
                          {(FIRST, "spell_custom_grove_ranger"),
                           (P.SPELL_RANGED_POWER, "spell_custom_grove_ranger_power"),
+                          (P.SPELL_HEALING_POWER, "spell_custom_grove_ranger_healing"),
                           (P.SPELL_BLOOMING_SHOT, "spell_custom_blooming_shot"),
                           (P.SPELL_BLOOMING_SHOT_HEAL, "spell_custom_blooming_shot_heal"),
                           (P.SPELL_MEDICINAL_STING, "spell_custom_medicinal_sting"),

@@ -40,7 +40,7 @@ namespace MysticEnchants::VampireLord
         return RateOf({
             .schoolMask = uint32(spell->GetSchoolMask()),
             .magicClass = spell->DmgClass == SPELL_DAMAGE_CLASS_MAGIC,
-            .area = spell->IsAffectingArea(),
+            .area = spell->IsAffectingArea() || spell->GetFirstRankSpell()->Id == SPELL_SEED_OF_CORRUPTION,
             .periodic = damage->GetDamageType() == DOT,
             .parentArea = parent && parent->IsAffectingArea(),
             .parentChanneled = parent && parent->IsChanneled(),

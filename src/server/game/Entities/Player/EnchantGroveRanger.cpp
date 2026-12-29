@@ -78,12 +78,12 @@ namespace MysticEnchants::GroveRanger
 
     void OnSpellsChanged(Player* player, uint32 spellId)
     {
-        Aura* power = player->GetAura(SPELL_RANGED_POWER);
-        if (!power)
+        uint32 const first = sSpellMgr->GetFirstSpellInChain(spellId);
+        if (first != SPELL_HEALING_TOUCH && first != SPELL_REGROWTH)
             return;
 
-        uint32 const first = sSpellMgr->GetFirstSpellInChain(spellId);
-        if (first == SPELL_HEALING_TOUCH || first == SPELL_REGROWTH)
-            power->RecalculateAmountOfEffects();
+        for (uint32 powerId : { SPELL_RANGED_POWER, SPELL_HEALING_POWER })
+            if (Aura* power = player->GetAura(powerId))
+                power->RecalculateAmountOfEffects();
     }
 }

@@ -101,7 +101,9 @@ namespace MysticEnchants::DarkSurgeon
             return;
 
         player->CastSpell(player, SPELL_DARK_TRANSFUSION_HEAL, true);
-        player->EnergizeBySpell(player, SPELL_DARK_TRANSFUSION, ENERGY, POWER_ENERGY);
+        // Not EnergizeBySpell: it makes threat, and Dark Transfusion makes none.
+        player->ModifyPower(POWER_ENERGY, ENERGY, false);
+        player->SendEnergizeSpellLog(player, SPELL_DARK_TRANSFUSION, ENERGY, POWER_ENERGY);
         GrantComboPoint(player);
     }
 
