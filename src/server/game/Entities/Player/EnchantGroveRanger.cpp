@@ -18,3 +18,72 @@
 // Custom: classless enchants W8, Grove Ranger: the hook functions called from other files (EnchantGroveRanger.h).
 
 #include "EnchantGroveRanger.h"
+#include "DataMap.h"
+#include "EnchantAllyHeal.h"
+#include "GameTime.h"
+#include "Player.h"
+#include "SpellAuraEffects.h"
+#include "SpellAuras.h"
+#include "SpellMgr.h"
+
+namespace MysticEnchants::GroveRanger
+{
+    static constexpr char const* BLOOMING_KEY = "MysticEnchants.GroveRanger.BloomingShot";
+
+    // The last Blooming Shot. Lives as long as the Player object (a logout clears it).
+    struct BloomingData : public DataMap::Base
+    {
+        bool castBefore = false;
+        uint32 lastCastMs = 0;
+    };
+
+    int32 OnBloomingShotCast(Player* player)
+    {
+        BloomingData* data = player->CustomData.GetDefault<BloomingData>(BLOOMING_KEY);
+        uint32 const now = uint32(GameTime::GetGameTimeMS().count());
+        bool const bonus = IsBloomingBonus(data->castBefore, data->lastCastMs, now);
+        data->castBefore = true;
+        data->lastCastMs = now;
+
+        AuraEffect const* percent = player->GetAuraEffect(SPELL_GROVE_RANGER_AURA, EFFECT_2);
+        return bonus && percent ? percent->GetAmount() : 0;
+    }
+
+    void OnStingTick(Unit* player, Unit* target, uint32 damage, int32 healPct, int32 medicinePct)
+    {
+        std::vector<Unit*> const allies = AllyHeal::HealFromDamage(player, target, damage,
+            {
+                .heal = SPELL_MEDICINAL_STING_HEAL,
+                .pct = healPct,
+                .allies = STING_ALLIES,
+            });
+
+        uint32 const total = GroveMedicineTotal(damage, medicinePct);
+        for (Unit* ally : allies)
+            AllyHeal::HealOverTime(player, ally, SPELL_GROVE_MEDICINE, total, AllyHeal::HotMode::Replace);
+    }
+
+    void RemoveSting(Unit* player)
+    {
+        // LIMIT_N: at most one, in the caster's list wherever its target is.
+        for (Aura* aura : player->GetSingleCastAuras())
+        {
+            if (aura->GetId() == SPELL_MEDICINAL_STING)
+            {
+                aura->Remove();
+                return;
+            }
+        }
+    }
+
+    void OnSpellsChanged(Player* player, uint32 spellId)
+    {
+        Aura* power = player->GetAura(SPELL_RANGED_POWER);
+        if (!power)
+            return;
+
+        uint32 const first = sSpellMgr->GetFirstSpellInChain(spellId);
+        if (first == SPELL_HEALING_TOUCH || first == SPELL_REGROWTH)
+            power->RecalculateAmountOfEffects();
+    }
+}

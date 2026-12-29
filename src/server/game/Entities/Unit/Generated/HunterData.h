@@ -834,7 +834,7 @@ namespace HunterData
     constexpr uint32 DEADEYE_CDR_MS = 2000; // Deadeye capstone: mark cooldown cut per Aimed Shot crit, ms (MM 5.2).
     constexpr uint32 FOCUSED_AIM_CDR_MS = 1000; // Focused Aim capstone: Aimed Shot cooldown cut per Steady Shot crit, ms (MM 5.11).
     constexpr uint32 HUNTER_SHOTS_MASK_0 = 2684753920; // _masks.HUNTER_SHOTS, SpellFamilyFlags[0] (MM 2.4).
-    constexpr uint32 HUNTER_SHOTS_MASK_1 = 8388612; // _masks.HUNTER_SHOTS, SpellFamilyFlags[1] (MM 2.4).
+    constexpr uint32 HUNTER_SHOTS_MASK_1 = 8388628; // _masks.HUNTER_SHOTS, SpellFamilyFlags[1] (MM 2.4).
     constexpr uint32 HUNTER_SHOTS_MASK_2 = 671088641; // _masks.HUNTER_SHOTS, SpellFamilyFlags[2] (MM 2.4).
     constexpr int32 IAOTV_CAPSTONE_MANA_PCT = 1; // Improved Aspect of the Viper capstone mana, percent of max mana (BM 13).
     constexpr float IGT_SLOW_MIN_DISTANCE_YD = 10.0f; // Improved Glaive Toss capstone: slow only beyond this distance, yards (SV 6).

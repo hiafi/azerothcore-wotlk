@@ -6,7 +6,8 @@ Pins, on `_masks.py` and on the BUILT hunter rows (the shared loader of `test_hu
 
   (a) the aliases and their values; the three bits are in HUNTER_SHOTS, RWS_SHOTS and MORTAL_SHOTS_MASK and in none
       of Thrill of the Hunt, Hunting Party, Wild Quiver, Lock and Load, Rapid Killing, the Steady Shot d2 b29 readers or
-      the Survival composites; d1 b4 stays the spare bit and d2 b10 is not used;
+      the Survival composites; d2 b10 is not used (d1 b4 is Blooming Shot's since W8:
+      `test_mystic_enchants_grove_ranger.py`);
   (b) no stock or declared spell carries a W5 bit any more except the W5 enchant blocks: the stock carriers are exactly
       Tamed Pet Passive 05 / 07 / 08 and their source/spells/npc.csv rows zero that mask (so a Classic hunter sees no
       change: no spell he or his pet has gains a mod from the widened masks);
@@ -101,12 +102,10 @@ class W5ShotBitMaskTest(unittest.TestCase):
             self.assertFalse(_touches(getattr(self.m, name)), name)
         self.assertFalse(self.m.STEADY_SHOT_MASK[0] & W5_BITS[0] or self.m.STEADY_SHOT_MASK[1] & W5_BITS[1])
 
-    def test_the_spare_bits_stay_spare(self):
-        # d1 b4 is the last backup bit; d2 b10 is the Aspect of the Beast pet buff (Improved Aspect of the Beast reads
-        # it)
+    def test_the_pet_bits_stay_out(self):
+        # d2 b10 is the Aspect of the Beast pet buff (Improved Aspect of the Beast reads it); d1 b28 every pet ability
         for name in ("HUNTER_SHOTS", "RWS_SHOTS", "MORTAL_SHOTS_MASK", "W5_SHOTS"):
             mask = getattr(self.m, name)
-            self.assertFalse(mask[1] & self.m.TAMED_PET_PASSIVE_10, name)
             self.assertFalse(mask[2] & self.m.BEAST_PET_BUFF, name)
             self.assertFalse(mask[1] & self.m.PET_ABILITY, name)
 

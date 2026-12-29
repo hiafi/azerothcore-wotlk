@@ -48,7 +48,7 @@ FLASHPOINT_HUNTER_MASK = (
     m.MORTAL_SHOTS_MASK[0] | m.AUTO_SHOT | m.SERPENT_STING,
     m.MORTAL_SHOTS_MASK[1],
     m.MORTAL_SHOTS_MASK[2],
-)                                                                   # (0xA0067801, 0x80800004, 0x78000A41)
+)                                                                   # (0xA0067801, 0x80800014, 0x78000A41)
 LIVING_BOMB_MASK = (0, 0x30000, 0)                                  # 44457 d1 0x20000, 44461 d1 0x10000
 
 
