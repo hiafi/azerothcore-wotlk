@@ -26,6 +26,7 @@
 #include "DisableMgr.h"
 #include "DynamicObject.h"
 #include "EnchantArcaneThunderSeer.h" // Custom: classless enchants W3, Arcane Thunder Seer (channel cut)
+#include "EnchantCurseOfArugal.h" // Custom: classless enchants W11, Curse of Arugal (a landed finisher)
 #include "GameObjectAI.h"
 #include "GameTime.h"
 #include "GridNotifiers.h"
@@ -3129,6 +3130,11 @@ void Spell::DoAllEffectOnTarget(TargetInfo* target)
             unitCaster->ToPlayer()->UpdatePvP(true);
         }
 
+        // Custom: classless enchants W11, Curse of Arugal. A miss or an immune target does not get here
+        if (m_needComboPoints &&
+            MysticEnchants::CurseOfArugal::IsFinisherHit(spellHitTarget == m_caster, m_spellInfo->IsPositive()))
+            _finisherLanded = true;
+
         CallScriptAfterHitHandlers();
     }
 }
@@ -4486,6 +4492,9 @@ void Spell::_handle_finish_phase()
         // Take for real after all targets are processed
         if (m_needComboPoints)
         {
+            if (_finisherLanded) // Custom: classless enchants W11, Curse of Arugal: once per cast, points still there
+                MysticEnchants::CurseOfArugal::OnFinisherLanded(unitCaster);
+
             unitCaster->ClearComboPoints();
         }
 

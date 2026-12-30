@@ -18,3 +18,70 @@
 // Custom: classless enchants W11, Curse of Arugal: the hook functions called from other files (EnchantCurseOfArugal.h).
 
 #include "EnchantCurseOfArugal.h"
+#include "EnchantFormGate.h"
+#include "MysticEnchants.h"
+#include "Player.h"
+#include "RogueMechanics.h"
+
+namespace MysticEnchants::CurseOfArugal
+{
+    namespace
+    {
+        // The Vampiric Touch whose hit is being applied on this thread (a map's update thread). Set only around that
+        // synchronous hit (Spell::DoAllEffectOnTarget, BeforeHit to AfterHit), so nothing else reads it as set.
+        thread_local Landing t_landing;
+    }
+
+    bool InWorgenForm(Unit const* unit)
+    {
+        return FormGate::InForm(unit, SPELL_WORGEN_FORM);
+    }
+
+    bool GivesShadowDamage(Player const* player)
+    {
+        return IsClauseActive(player, ENCHANT_CURSE_OF_ARUGAL, CLAUSE_FORM) &&
+            IsClauseActive(player, ENCHANT_CURSE_OF_ARUGAL, CLAUSE_SHADOWFORM) && !player->HasAura(SPELL_SHADOWFORM);
+    }
+
+    void OnFinisherLanded(Unit* caster)
+    {
+        Player* player = caster ? caster->ToPlayer() : nullptr;
+        if (!player || !player->IsAlive() || !InWorgenForm(player) ||
+            !IsClauseActive(player, ENCHANT_CURSE_OF_ARUGAL, CLAUSE_GUILE))
+            return;
+
+        if (!Rogue::RollProcChance(player, GuileChancePct(player->GetComboPoints())))
+            return;
+
+        // A fresh 12 sec, never a refresh: so no modifier of the old buff is carried over.
+        player->RemoveAurasDueToSpell(SPELL_GOLDRINNS_GUILE);
+        player->CastSpell(player, SPELL_GOLDRINNS_GUILE, true);
+    }
+
+    void AwardGuilePoints(Player* player, Unit* target)
+    {
+        if (player && target && target != player)
+            Rogue::GainComboPoints(player, target, int8(GUILE_COMBO_POINTS));
+    }
+
+    void EnterLanding(ObjectGuid caster, bool empowered)
+    {
+        t_landing = { caster, empowered };
+    }
+
+    void LeaveLanding()
+    {
+        t_landing = {};
+    }
+
+    Landing const& CurrentLanding()
+    {
+        return t_landing;
+    }
+
+    void Clear(Unit* unit)
+    {
+        if (unit)
+            unit->RemoveAurasDueToSpell(SPELL_GOLDRINNS_GUILE);
+    }
+}
