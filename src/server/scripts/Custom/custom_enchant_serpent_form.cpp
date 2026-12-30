@@ -172,8 +172,8 @@ class spell_custom_serpent_form_splash : public SpellScript
     }
 };
 
-// 228268 - Venomous Fury, the Deadly Poison burst: the passed value times the target's taken modifiers, read as the
-// poison's own ticks would.
+// 228268 - Venomous Fury, the Deadly Poison burst: the passed value times the target's taken modifiers and the rogue's
+// health clause (Executioner), which the poison's own ticks read live and which this row, of no family, does not get.
 class spell_custom_serpent_form_burst : public SpellScript
 {
     PrepareSpellScript(spell_custom_serpent_form_burst);
@@ -187,9 +187,12 @@ class spell_custom_serpent_form_burst : public SpellScript
     {
         Unit* victim = GetHitUnit();
         int32 const passed = GetSpellValue()->EffectBasePoints[EFFECT_0];
-        if (victim && passed > 0)
-            SetHitDamage(int32(victim->SpellDamageBonusTaken(GetCaster(),
-                sSpellMgr->AssertSpellInfo(RogueData::SPELL_DEADLY_POISON), uint32(passed), DOT)));
+        if (!victim || passed <= 0)
+            return;
+
+        SpellInfo const* poison = sSpellMgr->AssertSpellInfo(RogueData::SPELL_DEADLY_POISON);
+        SetHitDamage(int32(float(victim->SpellDamageBonusTaken(GetCaster(), poison, uint32(passed), DOT)) *
+            Rogue::GetHealthClauseMultiplier(GetCaster(), victim, poison)));
     }
 
     void Register() override

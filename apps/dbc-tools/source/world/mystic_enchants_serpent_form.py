@@ -50,8 +50,8 @@ poisonous_strike_228262 = spell(
     spell_icon_id=P.ICON_POISONOUS_STRIKES,
     notes='Classless enchants W11, Serpent Form: cast by the script of 228260 (triggered) on each landed auto attack '
           'in Serpent Form. 8% attack power and 2% spell power [start]. Counts as Instant Poison 8680 (OriginalOf, '
-          'family 8, its class bits, so the poison talents take it), with its own crit roll. ALWAYS_HIT: the swing landed. A '
-          'triggered cast rolls no poison (Rogue::PoisonRollAllowed).',
+          'family 8, its class bits, so the poison talents take it), with its own crit roll. ALWAYS_HIT: the swing '
+          'landed. A triggered cast rolls no poison (Rogue::PoisonRollAllowed).',
     raw_overrides=kit_raw(
         'Deals {pot1} Nature damage.\n\nCounts as Instant Poison.', instant=True, AttributesEx=ATTR1_INSTANT_POISON,
         AttributesEx3=kit.ATTR3_ALWAYS_HIT, DefenseType=kit.DEFENSE_MAGIC, ProcChance=101, SpellLevel=20,
@@ -208,8 +208,8 @@ venomous_fury_burst_228268 = _fury_hit(
     'percent-of-other-damage: the script sets the hit to what the Deadly Poison had left to deal.',
     'Deals the remaining damage of your Deadly Poison at once.',
     'the ticks the player\'s own Deadly Poison 2818 still had on the target of a landed Venomous Fury, which ends it. '
-    'The passed amount holds the caster\'s bonuses already; spell_custom_serpent_form_burst applies the target\'s '
-    'taken modifiers once. Always hits, never crits, family 0, suppresses the caster\'s procs: no poison roll.',
+    'The passed amount holds the caster\'s bonuses already; spell_custom_serpent_form_burst applies the '
+    'target\'s taken modifiers and the rogue\'s health clause (Executioner) once, as a tick. Always hits, never crits, family 0, suppresses the caster\'s procs: no poison roll.',
     AttributesEx2=kit.ATTR2_IGNORE_LINE_OF_SIGHT | kit.ATTR2_CANT_CRIT,
     AttributesEx3=kit.ATTR3_ALWAYS_HIT | kit.ATTR3_SUPPRESS_CASTER_PROCS | kit.ATTR3_IGNORE_CASTER_MODIFIERS,
     DefenseType=kit.DEFENSE_MAGIC,
