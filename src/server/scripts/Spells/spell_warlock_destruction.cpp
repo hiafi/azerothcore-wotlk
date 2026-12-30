@@ -40,6 +40,7 @@
 #include "EnchantConsumedByFire.h" // Custom: classless enchants W1 (Immolate triggers Backdraft)
 #include "EnchantControlledBurn.h" // Custom: classless enchants W1 (Chaos Bolt saves Immolate from Conflagrate)
 #include "EnchantTwins.h" // Custom: classless enchants W3 (Conflagrate eats a twin of Immolate)
+#include "EngagementMechanics.h"
 #include "MysticEnchants.h" // Custom: classless enchants W3 - MysticEnchants::OriginalOf
 #include "SpellHistory.h"
 #include "WarlockMechanics.h"
@@ -392,7 +393,7 @@ private:
         nearby.remove_if([&](Unit* unit)
         {
             return unit == havocTarget || !unit->IsAlive() || !owner->IsValidAttackTarget(unit) ||
-                   !unit->IsInCombatWith(owner) || !me->IsWithinLOSInMap(unit) ||
+                   !Engagement::IsEngagedWithOwnerOrGroup(unit, owner->ToPlayer()) || !me->IsWithinLOSInMap(unit) ||
                    (!MysticEnchants::Twins::FindDot(unit, Warlock::SPELL_IMMOLATE, owner->GetGUID()) && // Custom: W3
                     !unit->HasAura(Warlock::SPELL_CONFLAGRATE, owner->GetGUID()));
         });
@@ -751,7 +752,7 @@ class spell_warl_chaos_bolt : public SpellScript
             candidates.remove_if([&](Unit* unit)
             {
                 return unit == primary || (havocValid && unit == havoc) || !unit->IsAlive() ||
-                       !caster->IsValidAttackTarget(unit) || !unit->IsInCombatWith(caster) ||
+                       !caster->IsValidAttackTarget(unit) || !Engagement::IsSplashTarget(unit, caster, primary) ||
                        !caster->IsWithinLOSInMap(unit);
             });
 
@@ -921,11 +922,11 @@ class spell_warl_immolate_eruption : public SpellScript
             return;
 
         // The source target stays in (it already satisfies this, C3) - only drops units not in
-        // combat with the caster.
+        // combat with the caster or the group: a periodic tick must never pull.
         targets.remove_if([caster](WorldObject const* obj)
         {
             Unit const* unit = obj->ToUnit();
-            return !unit || !unit->IsInCombatWith(caster);
+            return !unit || !Engagement::IsEngagedWithOwnerOrGroup(unit, caster->ToPlayer());
         });
     }
 

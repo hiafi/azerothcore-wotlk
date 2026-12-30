@@ -20,6 +20,7 @@
 
 #include "CellImpl.h"
 #include "EnchantHolyAscension.h"
+#include "EngagementMechanics.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "MysticEnchants.h"
@@ -99,8 +100,8 @@ class spell_custom_holy_ascension_exorcism : public SpellScript
         return ValidateSpellInfo({ MysticEnchants::HolyAscension::SPELL_ASCENDED_WAVE });
     }
 
-    // The nearest living enemies within 8 yd of `target`, not `target`, in combat with the caster, attackable, in line
-    // of sight of `target`, and not held by a crowd control that damage breaks; up to 5.
+    // The nearest living enemies within 8 yd of `target`, not `target`, splash targets (Engagement), attackable, in
+    // line of sight of `target`, and not held by a crowd control that damage breaks; up to 5.
     static std::vector<Unit*> FindWaveTargets(Unit* caster, Unit* target)
     {
         float const radius = MysticEnchants::HolyAscension::WAVE_RADIUS;
@@ -111,9 +112,9 @@ class spell_custom_holy_ascension_exorcism : public SpellScript
 
         std::vector<Unit*> found;
         for (Unit* unit : nearby)
-            if (unit != target && unit != caster && unit->IsAlive() && unit->IsInCombatWith(caster) &&
-                caster->IsValidAttackTarget(unit) && !unit->HasBreakableByDamageCrowdControlAura() &&
-                target->IsWithinLOSInMap(unit))
+            if (unit != target && unit != caster && unit->IsAlive() &&
+                Engagement::IsSplashTarget(unit, caster, target) && caster->IsValidAttackTarget(unit) &&
+                !unit->HasBreakableByDamageCrowdControlAura() && target->IsWithinLOSInMap(unit))
                 found.push_back(unit);
 
         std::sort(found.begin(), found.end(), [target](Unit const* a, Unit const* b)
@@ -170,8 +171,12 @@ class spell_custom_holy_ascension_exorcism : public SpellScript
             return;
 
         for (Unit* enemy : FindWaveTargets(caster, target))
+        {
+            // The spell carries NO_THREAT, so it does not start the fight
+            Engagement::StartFight(caster, enemy);
             caster->CastCustomSpell(MysticEnchants::HolyAscension::SPELL_ASCENDED_WAVE, SPELLVALUE_BASE_POINT1,
                 _wave, enemy, true);
+        }
     }
 
     void Register() override

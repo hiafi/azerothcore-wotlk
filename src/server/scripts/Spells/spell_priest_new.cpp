@@ -37,6 +37,7 @@
 #include "Containers.h"
 #include "CreatureAI.h"
 #include "CreatureScript.h"
+#include "EngagementMechanics.h"
 #include "EventMap.h"
 #include "GameObject.h"
 #include "GridNotifiers.h"
@@ -627,24 +628,12 @@ class spell_pri_void_eruption : public SpellScript
 
         ++_hitCount;
 
-        // Shadow Word: Pain application while in Shadowform - "may not tag enemies not already in
-        // combat with the caster's party" (design doc).
+        // Shadow Word: Pain application while in Shadowform - only splash targets
+        // (Engagement).
         if (!caster->HasAura(SPELL_PRIEST_SHADOWFORM))
             return;
 
-        bool alreadyEngaged = caster->IsInCombatWith(target);
-        if (!alreadyEngaged)
-        {
-            if (Group* group = caster->ToPlayer() ? caster->ToPlayer()->GetGroup() : nullptr)
-            {
-                for (GroupReference* ref = group->GetFirstMember(); ref && !alreadyEngaged; ref = ref->next())
-                    if (Player* member = ref->GetSource())
-                        if (member != caster && member->IsInCombatWith(target))
-                            alreadyEngaged = true;
-            }
-        }
-
-        if (alreadyEngaged)
+        if (Engagement::IsSplashTarget(target, caster, GetExplTargetUnit()))
             caster->CastSpell(target, SPELL_PRIEST_SHADOW_WORD_PAIN, true);
     }
 

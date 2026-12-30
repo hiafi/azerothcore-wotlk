@@ -20,6 +20,7 @@
 #include "CellImpl.h"
 #include "DataMap.h"
 #include "EnchantAmpIceLance.h"
+#include "EngagementMechanics.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "MageMechanics.h"
@@ -105,7 +106,7 @@ class spell_custom_amp_ice_lance_lance : public SpellScript
 
 // 226980 - Splintering Ice, the slotted enchant. Its spell_proc row is every landed harmful spell hit (family 0,
 // phase HIT); Ice Lance, or a spell that counts as it, launches the splinter 226981 at the nearest other enemy within
-// 8 yd of its target that is in combat with the caster. A triggered cast never procs.
+// 8 yd of its target that is a splash target (Engagement). A triggered cast never procs.
 class spell_custom_amp_ice_lance_enchant : public AuraScript
 {
     PrepareAuraScript(spell_custom_amp_ice_lance_enchant);
@@ -115,8 +116,8 @@ class spell_custom_amp_ice_lance_enchant : public AuraScript
         return ValidateSpellInfo({ MysticEnchants::AmpIceLance::SPELL_SPLINTER });
     }
 
-    // The nearest living enemy within 8 yd of `target`, not `target`, in combat with the caster, attackable, in line
-    // of sight of `target`, and not held by a crowd control that damage breaks. Null when there is none.
+    // The nearest living enemy within 8 yd of `target`, not `target`, a splash target (Engagement), attackable, in
+    // line of sight of `target`, and not held by a crowd control that damage breaks. Null when there is none.
     static Unit* FindSplinterTarget(Unit* caster, Unit* target)
     {
         std::list<Unit*> nearby;
@@ -128,7 +129,8 @@ class spell_custom_amp_ice_lance_enchant : public AuraScript
         float bestDist = 0.0f;
         for (Unit* unit : nearby)
         {
-            if (unit == target || unit == caster || !unit->IsAlive() || !unit->IsInCombatWith(caster) ||
+            if (unit == target || unit == caster || !unit->IsAlive() ||
+                !Engagement::IsSplashTarget(unit, caster, target) ||
                 !caster->IsValidAttackTarget(unit) || unit->HasBreakableByDamageCrowdControlAura() ||
                 !target->IsWithinLOSInMap(unit))
                 continue;
@@ -172,8 +174,12 @@ class spell_custom_amp_ice_lance_enchant : public AuraScript
         // The share rides in effect 2's value (the splinter has no effect 2); 0 falls back to the splinter's own
         // potency (a spell that counts as Ice Lance without the Lance's script).
         if (Unit* splinterTarget = FindSplinterTarget(caster, lanceTarget))
+        {
+            // The spell carries NO_THREAT, so it does not start the fight
+            Engagement::StartFight(caster, splinterTarget);
             caster->CastCustomSpell(MysticEnchants::AmpIceLance::SPELL_SPLINTER, SPELLVALUE_BASE_POINT1,
                                     splinterDamage, splinterTarget, true);
+        }
     }
 
     void Register() override

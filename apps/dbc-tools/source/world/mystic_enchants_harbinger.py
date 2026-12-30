@@ -93,7 +93,7 @@ bile_burst_226344 = spell(
     notes='Classless enchants P1, Harbinger of Pestilence: the burst of bile, cast at the target\'s place by '
           'spell_enchant_harbinger_haunt when Haunt hits. EFFECT_0 is one stack\'s damage; EFFECT_1 carries the '
           'stacks held at the cast (a cast value), and spell_enchant_harbinger_burst multiplies by it and keeps the '
-          'target and the 5 nearest enemies in combat with the caster. Class set 0: only school modifiers apply.',
+          'target and the 5 nearest splash targets (Engagement). Class set 0: only school modifiers apply.',
     raw_overrides=kit_raw(
         f'Bile bursts from the target, dealing {{pot1}} Shadow and Nature damage for each stack of Harbinger of '
         f'Pestilence to it and up to {P.BURST_NEARBY} enemies near it.', instant=True, DefenseType=1, ProcChance=101,

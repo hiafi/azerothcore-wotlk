@@ -21,6 +21,7 @@
 
 #include "EnchantStormborn.h"
 #include "EnchantStormstrike.h"
+#include "EngagementMechanics.h"
 #include "Player.h"
 #include "ScriptMgr.h"
 #include "Spell.h"
@@ -83,8 +84,9 @@ class spell_custom_stormborn_rage : public AuraScript
     }
 };
 
-// 227493 - Raging Gale: only enemies in combat with the shaman (the Stormstrike target always is), as the Ascendance
-// cleave; past 5 targets each takes 5/N of its hit. Each target rolls its own hit and crit (a magic spell).
+// 227493 - Raging Gale: only splash targets (Engagement, measured from the shaman; the Stormstrike target always is
+// one), as the Ascendance cleave; past 5 targets each takes 5/N of its hit. Each target rolls its own hit and crit (a
+// magic spell).
 class spell_custom_stormborn_gale : public SpellScript
 {
     PrepareSpellScript(spell_custom_stormborn_gale);
@@ -94,11 +96,7 @@ class spell_custom_stormborn_gale : public SpellScript
     void FilterTargets(std::list<WorldObject*>& targets)
     {
         Unit* caster = GetCaster();
-        targets.remove_if([caster](WorldObject* object)
-        {
-            Unit* unit = object->ToUnit();
-            return !unit || !caster || !unit->IsInCombatWith(caster);
-        });
+        Engagement::KeepSplashTargets(targets, caster, nullptr);
         _targets = uint32(targets.size());
     }
 

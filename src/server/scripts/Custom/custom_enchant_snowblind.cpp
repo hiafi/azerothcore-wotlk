@@ -19,6 +19,7 @@
 // MysticEnchants::IsClauseActive.
 
 #include "EnchantSnowblind.h"
+#include "EngagementMechanics.h"
 #include "GameTime.h"
 #include "MysticEnchants.h"
 #include "ScriptMgr.h"
@@ -153,8 +154,8 @@ class spell_custom_snowblind_shatter : public AuraScript
     }
 };
 
-// 226463 - Ice Prism, the shatter, cast at the prism's enemy's place: only enemies in combat with the caster (the
-// prism's own enemy always is, while it lives).
+// 226463 - Ice Prism, the shatter, cast at the prism's enemy's place: only splash targets (Engagement) around it (the
+// prism's own enemy always is one, while it lives).
 class spell_custom_snowblind_shatter_damage : public SpellScript
 {
     PrepareSpellScript(spell_custom_snowblind_shatter_damage);
@@ -162,11 +163,14 @@ class spell_custom_snowblind_shatter_damage : public SpellScript
     void FilterTargets(std::list<WorldObject*>& targets)
     {
         Unit* caster = GetCaster();
-        targets.remove_if([caster](WorldObject* object)
+        WorldLocation const* dest = GetExplTargetDest();
+        if (!caster || !dest)
         {
-            Unit* unit = object->ToUnit();
-            return !unit || !unit->IsInCombatWith(caster);
-        });
+            targets.clear();
+            return;
+        }
+
+        Engagement::KeepSplashTargetsAt(targets, caster, *dest);
     }
 
     void Register() override

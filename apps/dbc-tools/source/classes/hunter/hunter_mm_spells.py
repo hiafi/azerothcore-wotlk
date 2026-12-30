@@ -393,7 +393,7 @@ convergence_201932 = spell(
         'AttributesEx2': _IGNORE_LINE_OF_SIGHT, 'AttributesEx3': _SUPPRESS_CASTER_PROCS,
         'Description_Lang_enUS': 'Deals {pot1*mfd} Physical damage to the target and ' + _n(CONVERGENCE_SPLASH_PCT)
                                  + '% as much to up to ' + _n(CONVERGENCE_MAX_TARGETS) + ' other enemies within $a2 '
-                                 'yards that are in combat with you.',
+                                 'yards.',
     },
 )
 
@@ -693,7 +693,7 @@ half_volley_201936 = spell(
         'SpellClassSet': 9, 'SpellClassMask_3': m.HALF_VOLLEY, 'AttributesEx3': _SUPPRESS_CASTER_PROCS,
         'SpellVisualID_1': 10384,
         'Description_Lang_enUS': 'Calls down a volley of arrows at the target location, dealing {pot1*mult} Arcane '
-                                 'damage to enemies within $a1 yards that are in combat with you every $t2 sec for $d.',
+                                 'damage to enemies within $a1 yards every $t2 sec for $d.',
         'AuraDescription_Lang_enUS': 'Raining arrows on the target area.',
     },
 )

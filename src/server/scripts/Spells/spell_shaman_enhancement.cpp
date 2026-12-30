@@ -962,7 +962,10 @@ class spell_sha_enh_stormstrike : public SpellScript
             return struck;
 
         std::list<Unit*> candidates = FindEnemiesAround(player, player, ShamanData::SS_CLEAVE_RADIUS_YD, primary);
-        candidates.remove_if([player](Unit* unit) { return !unit->IsInCombatWith(player); });
+        candidates.remove_if([player, primary](Unit* unit)
+        {
+            return !Engagement::IsSplashTarget(unit, player, primary);
+        });
         candidates.sort([player](Unit const* a, Unit const* b)
         {
             return player->GetExactDist(a) < player->GetExactDist(b);
@@ -984,7 +987,7 @@ class spell_sha_enh_stormstrike : public SpellScript
 
     // Improved Lightning Shield (DPS balance pass 1031 S1, any imbue): while the shaman's own Lightning Shield holds a
     // charge, the Stormstrike that landed `landed` damage on `primary` (both strikes, after armor) also strikes up to
-    // ILS_SS_CLEAVE_TARGETS other enemies within ILS_SS_CLEAVE_RADIUS_YD of it that are in combat with the shaman,
+    // ILS_SS_CLEAVE_TARGETS other enemies within ILS_SS_CLEAVE_RADIUS_YD of it that are splash targets (Engagement),
     // nearest first, for the rank's share (202449: no caster modifiers, no crit, no procs, ignores armor). Enemies the
     // Ascendance cleave already struck are skipped (they took its full strikes).
     static void LightningShieldCleave(Player* player, Unit* primary, uint32 landed,
@@ -1003,9 +1006,9 @@ class spell_sha_enh_stormstrike : public SpellScript
             return;
 
         std::list<Unit*> candidates = FindEnemiesAround(player, primary, ShamanData::ILS_SS_CLEAVE_RADIUS_YD, primary);
-        candidates.remove_if([player, &ascendanceStruck](Unit* unit)
+        candidates.remove_if([player, primary, &ascendanceStruck](Unit* unit)
         {
-            return !unit->IsInCombatWith(player) ||
+            return !Engagement::IsSplashTarget(unit, player, primary) ||
                 std::find(ascendanceStruck.begin(), ascendanceStruck.end(), unit) != ascendanceStruck.end();
         });
         candidates.sort([primary](Unit const* a, Unit const* b)
@@ -1308,8 +1311,8 @@ class spell_sha_enh_gust : public SpellScript
     bool _done = false;
 };
 
-// 202384-202386 Flame, Storm and Wind Burst (cast by Shaman::CastElementalBurst at its destination). Only enemies in
-// combat with the shaman or its group (Q16), at most BURST_TARGETS, nearest to the destination first.
+// 202384-202386 Flame, Storm and Wind Burst (cast by Shaman::CastElementalBurst at its destination). Only splash
+// targets (Engagement; was Q16), at most BURST_TARGETS, nearest to the destination first.
 class spell_sha_enh_burst : public SpellScript
 {
     PrepareSpellScript(spell_sha_enh_burst);
@@ -1324,14 +1327,9 @@ class spell_sha_enh_burst : public SpellScript
             return;
         }
 
-        targets.remove_if([player](WorldObject* object)
-        {
-            Unit* unit = object->ToUnit();
-            return !unit || !Engagement::IsEngagedWithOwnerOrGroup(unit, player);
-        });
-
         WorldLocation const* dest = GetExplTargetDest();
         Position const center = dest ? Position(*dest) : player->GetPosition();
+        Engagement::KeepSplashTargetsAt(targets, player, center);
         targets.sort([&center](WorldObject const* a, WorldObject const* b)
         {
             return a->GetExactDist(center) < b->GetExactDist(center);
@@ -1548,7 +1546,7 @@ class spell_sha_enh_elemental_weapons : public AuraScript
         std::vector<Candidate> candidates;
         for (Unit* unit : FindEnemiesAround(player, source, ShamanData::FS_SPREAD_RADIUS_YD, source))
         {
-            if (!Engagement::IsEngagedWithOwnerOrGroup(unit, player))
+            if (!Engagement::IsSplashTarget(unit, player, source))
                 continue;
 
             int32 remaining = -1;
@@ -1576,7 +1574,11 @@ class spell_sha_enh_elemental_weapons : public AuraScript
                 break;
 
             if (player->AddAura(ShamanData::SPELL_FLAME_SHOCK, candidate.unit))
+            {
+                // AddAura alone does not start the fight
+                Engagement::StartFight(player, candidate.unit);
                 --left;
+            }
         }
     }
 

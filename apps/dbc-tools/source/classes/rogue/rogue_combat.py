@@ -1139,7 +1139,7 @@ custom_attr(blade_flurry_copy_203991, _CU_IGNORE_ARMOR)
 # WEAPON_PERCENT_DAMAGE weapon_potency 100 (the top rank; the C++ passes the rank's percent as bp0: a weapon-percent
 # effect
 # has no level scaling, so the override is exact), SpellLevel 40, caster-centred 8 yd area (A 22 / B 15), no target cap
-# (R13: every engaged enemy), no bits, hidden, no SUPPRESS_CASTER_PROCS (poisons roll per enemy).
+# (R13: every splash target), no bits, hidden, no SUPPRESS_CASTER_PROCS (poisons roll per enemy).
 deft_maneuvers_strike_203992 = spell(
     id=203992, name='Deft Maneuvers', school=School.NORMAL, attributes=_ATTR0_IS_ABILITY | _ATTR0_DO_NOT_DISPLAY,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, power_type=PowerType.ENERGY, mana_cost=0, mana_cost_pct=0,
@@ -1153,7 +1153,7 @@ deft_maneuvers_strike_203992 = spell(
           'on the rogue (caster-centred): WEAPON_PERCENT_DAMAGE weapon_potency 100 (the top rank; the C++ passes the '
           'rank\'s 50 / 100 as bp0, exact because a weapon-percent effect has no level scaling), SpellLevel 40, A 22 '
           'TARGET_SRC_CASTER / B 15 TARGET_UNIT_SRC_AREA_ENEMY radius 8 yd (spell_rog_deft_maneuvers_strike keeps the '
-          'units in combat with the rogue, not totems; no target cap, R13), main-hand weapon requirement, no family '
+          'splash targets (Engagement), not totems; no target cap, R13), main-hand weapon requirement, no family '
           'bit '
           'at all, no SUPPRESS_CASTER_PROCS and Ex3 |= NOT_A_PROC 0x200 (R13: its poisons roll per enemy), SV 223 '
           '(Whirlwind\'s), DefenseType 2, hidden. Blade Flurry '

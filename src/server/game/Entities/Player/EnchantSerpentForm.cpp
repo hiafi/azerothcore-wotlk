@@ -22,6 +22,7 @@
 #include "DruidMechanics.h"
 #include "EnchantAmpChaosBolt.h"
 #include "EnchantFormGate.h"
+#include "EngagementMechanics.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "MysticEnchants.h"
@@ -107,7 +108,7 @@ namespace MysticEnchants::SerpentForm
             player->CastCustomSpell(SPELL_VENOMOUS_FURY_BURST, SPELLVALUE_BASE_POINT0, burst, target, true);
     }
 
-    // The living enemies in front of the player within SPLASH_RADIUS, not `target`: already in combat with the player,
+    // The living enemies in front of the player within SPLASH_RADIUS, not `target`: splash targets (Engagement),
     // attackable, in sight, and not held by a crowd control that damage breaks. The nearest SPLASH_TARGETS.
     static std::vector<Unit*> FindSplashTargets(Player* player, Unit* target)
     {
@@ -118,7 +119,8 @@ namespace MysticEnchants::SerpentForm
 
         std::vector<Unit*> found;
         for (Unit* unit : nearby)
-            if (unit != target && unit != player && unit->IsAlive() && unit->IsInCombatWith(player) &&
+            if (unit != target && unit != player && unit->IsAlive() &&
+                Engagement::IsSplashTarget(unit, player, target) &&
                 player->IsValidAttackTarget(unit) && player->HasInArc(static_cast<float>(M_PI), unit) &&
                 !unit->HasBreakableByDamageCrowdControlAura() && player->IsWithinLOSInMap(unit))
                 found.push_back(unit);

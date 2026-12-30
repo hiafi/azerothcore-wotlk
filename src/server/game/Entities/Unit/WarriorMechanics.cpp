@@ -995,8 +995,8 @@ namespace Warrior
         if (!warrior || !mainTarget || !mainTarget->IsInWorld())
             return picked;
 
-        // P0 shape (custom_wr_p0_spike.cpp SelectSweepTargets, PASSED): alive, attackable, already engaged with the
-        // warrior or the group (never pulls), nearest to the main target first.
+        // P0 shape (custom_wr_p0_spike.cpp SelectSweepTargets, PASSED): alive, attackable, a splash target
+        // (Engagement), nearest to the main target first.
         std::list<Unit*> nearby;
         Acore::AnyUnfriendlyUnitInObjectRangeCheck check(mainTarget, warrior, SWEEPING_STRIKES_RADIUS_YD);
         Acore::UnitListSearcher<Acore::AnyUnfriendlyUnitInObjectRangeCheck> searcher(mainTarget, nearby, check);
@@ -1004,7 +1004,7 @@ namespace Warrior
 
         for (Unit* unit : nearby)
             if (unit != mainTarget && unit != warrior && unit->IsAlive() && warrior->IsValidAttackTarget(unit)
-                && Engagement::IsEngagedWithOwnerOrGroup(unit, warrior))
+                && Engagement::IsSplashTarget(unit, warrior, mainTarget))
                 picked.push_back(unit);
 
         std::sort(picked.begin(), picked.end(), [mainTarget](Unit const* a, Unit const* b)

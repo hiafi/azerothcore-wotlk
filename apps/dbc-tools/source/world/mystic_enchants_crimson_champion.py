@@ -52,10 +52,10 @@ crimson_burst_227723 = spell(
     spell_icon_id=P.ICON_BURST,
     notes='Classless enchants W7, Crimson Champion: cast on the player by spell_custom_crimson_champion_spender '
           'after a Shield Slam or Shield of Righteousness that spent 3 charges, whether or not it landed. 60% '
-          'spell power plus 60% attack power [start] to up to 5 enemies in combat within 8 yd '
-          '(spell_custom_crimson_burst filters), twice its damage as threat [start]. Class set 0.',
+          'spell power plus 60% attack power [start] to up to 5 enemies within 8 yd '
+          '(spell_custom_crimson_burst filters: Engagement splash targets), twice its damage as threat [start]. Class set 0.',
     raw_overrides=kit_raw(
-        f'Deals {{pot1}} Holy damage to up to {P.BURST_TARGETS} enemies in combat within $a1 yards, causing a high '
+        f'Deals {{pot1}} Holy damage to up to {P.BURST_TARGETS} enemies within $a1 yards, causing a high '
         f'amount of threat.', instant=True, AttributesEx=ATTR1_NO_REFLECTION,
         AttributesEx3=kit.ATTR3_SUPPRESS_CASTER_PROCS, DefenseType=kit.DEFENSE_MAGIC, MaxTargets=P.BURST_TARGETS,
         ProcChance=101, SpellLevel=P.SPELL_LEVEL_BURST, SpellVisualID_1=P.VISUAL_BURST),
@@ -82,7 +82,7 @@ crimson_champion_227720 = kit.enchant_aura(
     P.SPELL_CRIMSON_CHAMPION_AURA, 'Crimson Champion',
     f'Your blocks deal {pot_text(block_damage_227721, variant="avg")} Holy damage to the attacker and give a charge, '
     f'up to {P.CHARGES}, once per second. Shield Slam or Shield of Righteousness spends {P.CHARGES} for Crimson Burst: '
-    f'{pot_text(crimson_burst_227723, variant="avg")} Holy damage to up to {P.BURST_TARGETS} enemies in combat within '
+    f'{pot_text(crimson_burst_227723, variant="avg")} Holy damage to up to {P.BURST_TARGETS} enemies within '
     f'{P.BURST_RADIUS} yards, with high threat.',
     icon=P.ICON, school=School.HOLY,
     notes='Classless enchants W7, Crimson Champion: the slotted enchant aura (hidden, never saved). Answers the '

@@ -16,11 +16,15 @@
  */
 
 #include "RogueMechanics.h"
+#include "CellImpl.h"
 #include "DataMap.h"
 #include "EnchantBloodAndGuts.h" // Custom: classless enchants W4, Disembowel in IsRogueBleed
 #include "EnchantHoplite.h" // Custom: classless enchants W11, IsHoplite in IsEnergyUser
 #include "EnchantStewardOfEternity.h" // Custom: classless enchants W10, IsSteward in IsEnergyUser
+#include "EngagementMechanics.h"
 #include "GameTime.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
 #include "Group.h"
 #include "GroupReference.h"
 #include "HeroMechanics.h"
@@ -51,6 +55,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <list>
 #include <map>
 #include <unordered_map>
 #include <utility>
@@ -952,28 +957,21 @@ namespace
         }, Milliseconds(stepMs));
     }
 
-    // Units already in combat with the rogue (its PvE and PvP combat references: the S2 IsInCombatWith convention)
-    // within radius of center, alive, attackable by the rogue, never a totem, never exclude; closest to center first,
-    // at most maxCount (0 = all).
-    std::vector<Unit*> SelectEngagedUnits(Player* rogue, WorldObject const* center, float radius, Unit const* exclude,
+    // Splash targets of the rogue (Engagement) within radius of center, alive, attackable by the rogue, never a totem,
+    // never exclude; closest to center first, at most maxCount (0 = all).
+    std::vector<Unit*> SelectSplashUnits(Player* rogue, Unit* center, float radius, Unit const* exclude,
         std::size_t maxCount)
     {
+        std::list<Unit*> nearby;
+        Acore::AnyUnfriendlyUnitInObjectRangeCheck check(center, rogue, radius);
+        Acore::UnitListSearcher<Acore::AnyUnfriendlyUnitInObjectRangeCheck> searcher(center, nearby, check);
+        Cell::VisitObjects(center, searcher, radius);
+
         std::vector<Unit*> units;
-        auto const consider = [&](Unit* unit)
-        {
-            if (!unit || unit == exclude || unit == rogue || !unit->IsInWorld() || unit->GetMap() != rogue->GetMap() ||
-                !unit->IsAlive() || unit->IsTotem() || !rogue->IsValidAttackTarget(unit) ||
-                !center->IsWithinDistInMap(unit, radius))
-                return;
-
-            if (std::find(units.begin(), units.end(), unit) == units.end())
+        for (Unit* unit : nearby)
+            if (unit != exclude && unit != rogue && unit->IsAlive() && !unit->IsTotem() &&
+                rogue->IsValidAttackTarget(unit) && Engagement::IsSplashTarget(unit, rogue, center))
                 units.push_back(unit);
-        };
-
-        for (auto const& [guid, ref] : rogue->GetCombatManager().GetPvECombatRefs())
-            consider(ref->GetOther(rogue));
-        for (auto const& [guid, ref] : rogue->GetCombatManager().GetPvPCombatRefs())
-            consider(ref->GetOther(rogue));
 
         std::sort(units.begin(), units.end(), [center](Unit const* a, Unit const* b)
         {
@@ -2873,12 +2871,12 @@ namespace Rogue
             rogue->HasAura(RogueData::SPELL_ENDURANCE_13872))
             rogue->CastSpell(rogue, RogueData::SPELL_ENDURANCE_RIPOSTE_HEAL, TRIGGERED_FULL_MASK);
 
-        // Improved Riposte's capstone: Riposte's damage on up to IMPROVED_RIPOSTE_EXTRA_TARGETS (4) more engaged
-        // enemies near the target.
+        // Improved Riposte's capstone: Riposte's damage on up to IMPROVED_RIPOSTE_EXTRA_TARGETS (4) more splash
+        // targets near the target.
         if (!target || !rogue->HasAura(RogueData::SPELL_IMPROVED_RIPOSTE_203968))
             return;
 
-        for (Unit* unit : SelectEngagedUnits(rogue, target, RogueData::IMPROVED_RIPOSTE_RADIUS_YD, target,
+        for (Unit* unit : SelectSplashUnits(rogue, target, RogueData::IMPROVED_RIPOSTE_RADIUS_YD, target,
             std::size_t(std::max<int32>(RogueData::IMPROVED_RIPOSTE_EXTRA_TARGETS, 0))))
             rogue->CastSpell(unit, RogueData::SPELL_IMPROVED_RIPOSTE_CLEAVE, TRIGGERED_FULL_MASK);
     }
@@ -2888,7 +2886,7 @@ namespace Rogue
         if (!rogue || !rogue->IsAlive())
             return;
 
-        // Deft Maneuvers (U72, R13): 3+ engaged enemies within range -> strike them all at the rank's weapon percent
+        // Deft Maneuvers (U72, R13): 3+ splash targets within range -> strike them all at the rank's weapon percent
         // and one grant of min(n, 5) points on the selection (the overflow goes to Anticipation).
         int32 const weaponPct = GetRankAmount(rogue, { RogueData::SPELL_DEFT_MANEUVERS,
             RogueData::SPELL_DEFT_MANEUVERS_203974 }, EFFECT_0);
@@ -2897,9 +2895,9 @@ namespace Rogue
 
         // S3a-REVIEW L4: only enemies the area strike can reach (it checks line of sight) count for the threshold and
         // the points.
-        std::vector<Unit*> const engaged = SelectEngagedUnits(rogue, rogue, RogueData::DEFT_MANEUVERS_RADIUS_YD,
+        std::vector<Unit*> const reached = SelectSplashUnits(rogue, rogue, RogueData::DEFT_MANEUVERS_RADIUS_YD,
             nullptr, 0);
-        std::size_t const enemies = std::size_t(std::count_if(engaged.begin(), engaged.end(), [rogue](Unit const* unit)
+        std::size_t const enemies = std::size_t(std::count_if(reached.begin(), reached.end(), [rogue](Unit const* unit)
         {
             return rogue->IsWithinLOSInMap(unit);
         }));
@@ -2941,7 +2939,7 @@ namespace Rogue
         if (copyDamage <= 0)
             return;
 
-        for (Unit* unit : SelectEngagedUnits(rogue, target, RogueData::BLADE_FLURRY_RADIUS_YD, target,
+        for (Unit* unit : SelectSplashUnits(rogue, target, RogueData::BLADE_FLURRY_RADIUS_YD, target,
             std::size_t(std::max<int32>(RogueData::BLADE_FLURRY_EXTRA_TARGETS, 0))))
             rogue->CastCustomSpell(unit, RogueData::SPELL_BLADE_FLURRY_COPY, &copyDamage, nullptr, nullptr, true);
     }

@@ -609,7 +609,7 @@ class spell_rog_rupture_carnage : public SpellScript
         nearby.remove_if([&](Unit* unit)
         {
             return unit == primary || !unit->IsAlive() || !rogue->IsValidAttackTarget(unit) ||
-                !Engagement::IsEngagedWithOwnerOrGroup(unit, rogue) ||
+                !Engagement::IsSplashTarget(unit, rogue, primary) ||
                 unit->HasAura(RogueData::SPELL_RUPTURE, rogue->GetGUID());
         });
         nearby.sort([primary](Unit const* a, Unit const* b)
@@ -637,6 +637,8 @@ class spell_rog_rupture_carnage : public SpellScript
                 copy->SetDuration(duration);
             }
 
+            // AddAura alone does not start the fight
+            Engagement::StartFight(rogue, unit);
             ++copies;
         }
     }
@@ -760,7 +762,7 @@ class spell_rog_poison_bomb : public SpellScript
     }
 };
 
-// 203836 - Shattering Vial's splash: only enemies already in combat with the rogue take it.
+// 203836 - Shattering Vial's splash: only splash targets (Engagement) take it.
 class spell_rog_shattering_vial : public SpellScript
 {
     PrepareSpellScript(spell_rog_shattering_vial);
@@ -771,11 +773,13 @@ class spell_rog_shattering_vial : public SpellScript
         if (!caster)
             return;
 
-        targets.remove_if([caster](WorldObject* object)
-        {
-            Unit* unit = object->ToUnit();
-            return !unit || !unit->IsInCombatWith(caster);
-        });
+        // Around the vial's target; the place it broke when the target is gone.
+        WorldLocation const* dest = GetExplTargetDest();
+        Unit* primary = GetExplTargetUnit();
+        if (!primary && dest)
+            Engagement::KeepSplashTargetsAt(targets, caster, *dest);
+        else
+            Engagement::KeepSplashTargets(targets, caster, primary);
     }
 
     void Register() override

@@ -20,6 +20,7 @@
 
 #include "EnchantBlockHook.h"
 #include "EnchantCrimsonChampion.h"
+#include "EngagementMechanics.h"
 #include "MysticEnchants.h"
 #include "Player.h"
 #include "ScriptMgr.h"
@@ -83,18 +84,19 @@ private:
     bool _spent = false;
 };
 
-// 227723 - Crimson Burst: only enemies in combat, so it never pulls a pack standing nearby. In combat with anyone, not
-// just the player: an enemy on the healer is one a tank wants to hit.
+// 227723 - Crimson Burst: enemies in combat with anyone, not just the player (an enemy on the healer is one a tank
+// wants to hit), and splash targets (Engagement), so it can open a fight.
 class spell_custom_crimson_burst : public SpellScript
 {
     PrepareSpellScript(spell_custom_crimson_burst);
 
     void FilterTargets(std::list<WorldObject*>& targets)
     {
-        targets.remove_if([](WorldObject* object)
+        Unit* caster = GetCaster();
+        targets.remove_if([caster](WorldObject* object)
         {
             Unit const* unit = object->ToUnit();
-            return !unit || !unit->IsInCombat();
+            return !unit || (!unit->IsInCombat() && !Engagement::IsSplashTarget(unit, caster, nullptr));
         });
     }
 

@@ -19,6 +19,7 @@
 // MysticEnchants::IsClauseActive.
 
 #include "EnchantHarbinger.h"
+#include "EngagementMechanics.h"
 #include "MysticEnchants.h"
 #include "ScriptMgr.h"
 #include "Spell.h"
@@ -128,7 +129,7 @@ class spell_enchant_harbinger_haunt : public SpellScript
     }
 };
 
-// 226344 - the burst: Haunt's target and the 5 nearest enemies, only ones in combat with the caster.
+// 226344 - the burst: Haunt's target and the 5 nearest splash targets (Engagement).
 class spell_enchant_harbinger_burst : public SpellScript
 {
     PrepareSpellScript(spell_enchant_harbinger_burst);
@@ -140,11 +141,7 @@ class spell_enchant_harbinger_burst : public SpellScript
         if (!dest)
             return;
 
-        targets.remove_if([caster](WorldObject* object)
-        {
-            Unit* unit = object->ToUnit();
-            return !unit || !unit->IsInCombatWith(caster);
-        });
+        Engagement::KeepSplashTargetsAt(targets, caster, *dest);
 
         // Haunt's target stands on the destination, so it is the first; a dead one is not in the list.
         targets.sort([dest](WorldObject const* a, WorldObject const* b)

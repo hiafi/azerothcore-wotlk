@@ -39,6 +39,7 @@
 #include "CooldownMechanics.h"
 #include "DBCStores.h"
 #include "EnchantTwins.h" // Custom: classless enchants W3 (a twin of Immolate counts as it)
+#include "EngagementMechanics.h"
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -199,7 +200,7 @@ class spell_warl_hand_of_guldan_splash : public SpellScript
             if (obj == explTarget)
                 return true;
             Unit* unit = obj->ToUnit();
-            return !unit || !unit->IsInCombatWith(caster);
+            return !unit || !Engagement::IsSplashTarget(unit, caster, explTarget);
         });
     }
 
@@ -526,7 +527,7 @@ private:
         nearby.remove_if([&](Unit* u)
         {
             return u == target || !u->IsAlive() || !player->IsValidAttackTarget(u) ||
-                   !u->IsInCombatWith(player) ||
+                   !Engagement::IsSplashTarget(u, player, target) ||
                    MysticEnchants::Twins::FindDot(u, Warlock::SPELL_IMMOLATE, player->GetGUID()) ||
                    u->HasAura(Warlock::SPELL_UNSTABLE_AFFLICTION, player->GetGUID());
         });
@@ -538,7 +539,9 @@ private:
         {
             if (placed >= 5)
                 break;
-            player->AddAura(Warlock::SPELL_IMMOLATE, u);
+            if (player->AddAura(Warlock::SPELL_IMMOLATE, u))
+                Engagement::StartFight(player, u); // AddAura alone does not start the fight
+
             ++placed;
         }
     }

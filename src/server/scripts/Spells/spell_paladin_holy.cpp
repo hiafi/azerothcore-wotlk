@@ -24,6 +24,7 @@
  * value helpers, pulses) is in PaladinMechanics.cpp.
  */
 
+#include "EngagementMechanics.h"
 #include "PaladinMechanics.h"
 #include "Generated/PaladinData.h"
 #include "Cell.h"
@@ -140,7 +141,7 @@ namespace
     }
 
     // Divine Toll target pick (HOLY §6.2 step 2). The selected unit goes first if it matches the type (exempt from
-    // the combat filter); auto-picked enemies must be in combat with the caster.
+    // the combat filter); auto-picked enemies must be splash targets (Engagement).
     std::vector<ObjectGuid> PickTollTargets(Player* caster, Paladin::ShockType type, Unit* selected)
     {
         float const range = Paladin::DIVINE_TOLL_RANGE;
@@ -186,7 +187,8 @@ namespace
         std::vector<Unit*> enemies;
         for (Unit* unit : nearby)
             if ((!selectedOk || unit != selected) && caster->IsValidAttackTarget(unit) &&
-                unit->IsInCombatWith(caster) && caster->IsWithinLOSInMap(unit))
+                Engagement::IsSplashTarget(unit, caster, selectedOk ? selected : nullptr) &&
+                caster->IsWithinLOSInMap(unit))
                 enemies.push_back(unit);
 
         std::sort(enemies.begin(), enemies.end(), [caster](Unit const* a, Unit const* b)
@@ -1177,7 +1179,8 @@ class spell_pal_exorcism_radiant : public SpellScript
 
         std::vector<Unit*> enemies;
         for (Unit* unit : nearby)
-            if (unit != target && player->IsValidAttackTarget(unit) && unit->IsInCombatWith(player))
+            if (unit != target && player->IsValidAttackTarget(unit) &&
+                Engagement::IsSplashTarget(unit, player, target))
                 enemies.push_back(unit);
 
         std::sort(enemies.begin(), enemies.end(), [target](Unit const* a, Unit const* b)

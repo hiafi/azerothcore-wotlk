@@ -22,6 +22,7 @@
  * hunter DSL never declares stay hand literals.
  */
 
+#include "EngagementMechanics.h"
 #include "HunterMechanics.h"
 #include "Pet.h"
 #include "Player.h"
@@ -327,7 +328,7 @@ class spell_hun_aspect_of_the_dragonhawk_explosion : public SpellScript
     }
 };
 
-// 201600 Glaive Toss - bounces only to enemies in combat with the caster (SHARED §B9.3)
+// 201600 Glaive Toss - bounces only to splash targets (Engagement; was SHARED §B9.3)
 class spell_hun_glaive_toss : public SpellScript
 {
     PrepareSpellScript(spell_hun_glaive_toss);
@@ -345,7 +346,7 @@ class spell_hun_glaive_toss : public SpellScript
                 return false;
 
             Unit* unit = obj->ToUnit();
-            return !unit || !unit->IsInCombatWith(caster);
+            return !unit || !Engagement::IsSplashTarget(unit, caster, explTarget);
         });
     }
 

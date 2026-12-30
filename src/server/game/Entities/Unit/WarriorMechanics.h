@@ -193,7 +193,7 @@ namespace Warrior
 
     // ---- Sweeping Strikes (D4) ----
     // The copy casts 204494 (bp = share, a FINAL value) on up to 4 units within 8 yd
-    // of mainTarget that are Engagement::IsEngagedWithOwnerOrGroup, nearest first; the stash is erased first (re-
+    // of mainTarget that are Engagement::IsSplashTarget, nearest first; the stash is erased first (re-
     // entrancy). A copy crit calls ApplyDeepWounds; a copy of a Colossus Smash hit then casts 204491 on its target.
     // Called from OnSpellDamageTakenFinal.
     void CastSweepingCopies(Player* warrior, Unit* mainTarget, SpellInfo const* spellInfo);

@@ -19,6 +19,7 @@
 // MysticEnchants::IsClauseActive.
 
 #include "EnchantWinterSolstice.h"
+#include "EngagementMechanics.h"
 #include "MysticEnchants.h"
 #include "ScriptMgr.h"
 #include "Spell.h"
@@ -136,8 +137,8 @@ class spell_custom_winter_solstice_aura : public AuraScript
     }
 };
 
-// 226642 - Comet: EFFECT_0 hits Starsurge's target, EFFECT_1 the other enemies within 8 yards of it that are in combat
-// with the caster; both are one stack's damage times the stacks spent (EFFECT_2's cast value).
+// 226642 - Comet: EFFECT_0 hits Starsurge's target, EFFECT_1 the other splash targets (Engagement) within 8 yards of
+// it; both are one stack's damage times the stacks spent (EFFECT_2's cast value).
 class spell_custom_winter_solstice_comet : public SpellScript
 {
     PrepareSpellScript(spell_custom_winter_solstice_comet);
@@ -149,7 +150,7 @@ class spell_custom_winter_solstice_comet : public SpellScript
         targets.remove_if([caster, main](WorldObject* object)
         {
             Unit* unit = object->ToUnit();
-            return !unit || unit == main || !unit->IsInCombatWith(caster);
+            return !unit || unit == main || !Engagement::IsSplashTarget(unit, caster, main);
         });
     }
 

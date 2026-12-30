@@ -20,6 +20,7 @@
 
 #include "CellImpl.h"
 #include "EnchantBloodAndGuts.h"
+#include "EngagementMechanics.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "MysticEnchants.h"
@@ -102,8 +103,8 @@ class spell_custom_blood_and_guts_execute : public SpellScript
             MysticEnchants::BloodAndGuts::SPELL_BLOOD_AND_GUTS_SPLASH });
     }
 
-    // The nearest living enemies within 8 yd of `target`, not `target`, in combat with the caster, attackable, in line
-    // of sight of `target`, and not held by a crowd control that damage breaks; up to 5.
+    // The nearest living enemies within 8 yd of `target`, not `target`, splash targets (Engagement), attackable, in
+    // line of sight of `target`, and not held by a crowd control that damage breaks; up to 5.
     static std::vector<Unit*> FindSplashTargets(Unit* caster, Unit* target)
     {
         float const radius = MysticEnchants::BloodAndGuts::SPLASH_RADIUS;
@@ -114,9 +115,9 @@ class spell_custom_blood_and_guts_execute : public SpellScript
 
         std::vector<Unit*> found;
         for (Unit* unit : nearby)
-            if (unit != target && unit != caster && unit->IsAlive() && unit->IsInCombatWith(caster) &&
-                caster->IsValidAttackTarget(unit) && !unit->HasBreakableByDamageCrowdControlAura() &&
-                target->IsWithinLOSInMap(unit))
+            if (unit != target && unit != caster && unit->IsAlive() &&
+                Engagement::IsSplashTarget(unit, caster, target) && caster->IsValidAttackTarget(unit) &&
+                !unit->HasBreakableByDamageCrowdControlAura() && target->IsWithinLOSInMap(unit))
                 found.push_back(unit);
 
         std::sort(found.begin(), found.end(), [target](Unit const* a, Unit const* b)

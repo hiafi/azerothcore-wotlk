@@ -20,6 +20,7 @@
 
 #include "EnchantFireWatch.h"
 #include "EnchantTrapDamage.h"
+#include "EngagementMechanics.h"
 #include "MysticEnchants.h"
 #include "Player.h"
 #include "ScriptMgr.h"
@@ -178,8 +179,8 @@ class spell_custom_fire_watch_charge : public AuraScript
     }
 };
 
-// 227312 - Explosive Charge, the explosion: only enemies in combat with the caster (the charged target always is, the
-// Lash hit it), as Frost Bomb's, so it never pulls a pack standing nearby.
+// 227312 - Explosive Charge, the explosion: only splash targets (Engagement) around the spot, as Frost Bomb's; the
+// charged target always is one, the Lash hit it.
 class spell_custom_fire_watch_blast : public SpellScript
 {
     PrepareSpellScript(spell_custom_fire_watch_blast);
@@ -187,11 +188,14 @@ class spell_custom_fire_watch_blast : public SpellScript
     void FilterTargets(std::list<WorldObject*>& targets)
     {
         Unit* caster = GetCaster();
-        targets.remove_if([caster](WorldObject* object)
+        WorldLocation const* dest = GetExplTargetDest();
+        if (!caster || !dest)
         {
-            Unit* unit = object->ToUnit();
-            return !unit || !caster || !unit->IsInCombatWith(caster);
-        });
+            targets.clear();
+            return;
+        }
+
+        Engagement::KeepSplashTargetsAt(targets, caster, *dest);
     }
 
     void Register() override

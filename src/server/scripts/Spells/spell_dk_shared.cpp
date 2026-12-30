@@ -101,7 +101,7 @@ class spell_dk_ams_damage_record : public AuraScript
 };
 
 // 203001 - Death's Caress. EFFECT_0 hits the explicit target; EFFECT_1 is the extra-target area around it. The area
-// keeps at most DEATHS_CARESS_EXTRA_TARGETS enemies already in combat with the Death Knight or the group, nearest to
+// keeps at most DEATHS_CARESS_EXTRA_TARGETS splash targets (Engagement), nearest to
 // the explicit target first, and never the explicit target itself (EFFECT_0 owns it) or the caster. Every unit hit by
 // either damage effect gets Blood Plague from the Death Knight, triggered; the helper is never cast at the caster.
 class spell_dk_deaths_caress : public SpellScript
@@ -128,7 +128,7 @@ class spell_dk_deaths_caress : public SpellScript
         {
             Unit* unit = object->ToUnit();
             return !unit || unit == explicitTarget || unit == player ||
-                !Engagement::IsEngagedWithOwnerOrGroup(unit, player);
+                !Engagement::IsSplashTarget(unit, player, explicitTarget);
         });
 
         targets.sort([explicitTarget](WorldObject const* a, WorldObject const* b)
@@ -198,7 +198,7 @@ class spell_dk_pestilence_rework : public SpellScript
                 return true;
 
             // The primary target is the one the player chose; it is not copied onto, so leave it alone
-            return unit != primary && !Engagement::IsEngagedWithOwnerOrGroup(unit, player);
+            return unit != primary && !Engagement::IsSplashTarget(unit, player, primary);
         });
     }
 

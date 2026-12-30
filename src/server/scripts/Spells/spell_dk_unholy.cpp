@@ -133,8 +133,8 @@ namespace
         return ghoul && !ghoul->HasAura(DeathKnightData::SPELL_DARK_TRANSFORMATION);
     }
 
-    // Engagement filter shared by every area spell here: only enemies already in combat with the Death Knight or the
-    // group are hit, so none of them ever pulls an idle pack.
+    // Engagement filter shared by the area spells the Death Knight does not aim: only enemies already in combat with
+    // the Death Knight or the group are hit, so none of them ever pulls an idle pack.
     void KeepEngagedEnemies(Player* owner, std::list<WorldObject*>& targets)
     {
         targets.remove_if([owner](WorldObject* object)
@@ -902,15 +902,20 @@ private:
 
 // 203471 - Corpse Explosion detonation. Cast by the Lesser Ghoul at itself (damage scales with the time it has left,
 // then the ghoul is destroyed) or by the Death Knight at a corpse (the minion terms are applied here: the seam only
-// sees minion casters). Only enemies in combat with the Death Knight or the group are hit.
+// sees minion casters). Only splash targets (Engagement) are hit.
 class spell_dk_corpse_explosion_detonation : public SpellScript
 {
     PrepareSpellScript(spell_dk_corpse_explosion_detonation);
 
     void FilterTargets(std::list<WorldObject*>& targets)
     {
-        if (Player* owner = ResolveOwner(GetCaster()))
-            KeepEngagedEnemies(owner, targets);
+        Player* owner = ResolveOwner(GetCaster());
+        if (!owner)
+            return;
+
+        WorldLocation const* dest = GetExplTargetDest();
+        Engagement::KeepSplashTargetsAt(targets, owner, dest ? Position(*dest) :
+            GetCaster()->GetPosition());
     }
 
     void HandleHit()

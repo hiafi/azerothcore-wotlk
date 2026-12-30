@@ -41,6 +41,7 @@
 #include "CombatManager.h"
 #include "CreatureAI.h"
 #include "CreatureScript.h"
+#include "EngagementMechanics.h"
 #include "EventMap.h"
 #include "Log.h"
 #include "MotionMaster.h"
@@ -201,7 +202,8 @@ namespace
     Unit* SelectOwnerCombatEnemy(Creature* guardian, Player* owner)
     {
         if (Unit* victim = owner->GetVictim())
-            if (victim->IsAlive() && guardian->IsValidAttackTarget(victim) && victim->IsInCombatWith(owner))
+            if (victim->IsAlive() && guardian->IsValidAttackTarget(victim) &&
+                Engagement::IsEngagedWithOwnerOrGroup(victim, owner))
                 return victim;
 
         Unit* nearest = nullptr;

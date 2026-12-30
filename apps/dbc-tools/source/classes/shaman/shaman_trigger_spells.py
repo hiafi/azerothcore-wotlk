@@ -1957,7 +1957,7 @@ elemental_weapons_16266 = _talent(
     16266, 'Elemental Weapons', 'Rank 1',
     [_mod(SpellModOp.DAMAGE, 9)], 679,
     _cap('Increases the damage of your Flametongue, Frostbrand and Windfury effects by 10%.',
-          'While Flametongue is active, your Lava Lash and Lava Burst spread your Flame Shock to up to 4 nearby enemies in combat with you.', last=False),
+          'While Flametongue is active, your Lava Lash and Lava Burst spread your Flame Shock to up to 4 nearby enemies.', last=False),
     masks={1: (m.FLAMETONGUE_ATTACK | m.FROSTBRAND_ATTACK | m.WINDFURY_ATTACK, 0, 0)},
     notes='S3a A2: imbue attacks +10% (SPELLMOD_DAMAGE on d0 b21 / b24 / b23; talent_mult effect 1, entry 1218). The stock spell-power / Earthliving clauses are gone.',
 )
@@ -2170,7 +2170,7 @@ elemental_weapons_29079 = _talent(
     29079, 'Elemental Weapons', 'Rank 2',
     [_mod(SpellModOp.DAMAGE, 19)], 679,
     _cap('Increases the damage of your Flametongue, Frostbrand and Windfury effects by 20%.',
-          'While Flametongue is active, your Lava Lash and Lava Burst spread your Flame Shock to up to 4 nearby enemies in combat with you.', last=False),
+          'While Flametongue is active, your Lava Lash and Lava Burst spread your Flame Shock to up to 4 nearby enemies.', last=False),
     masks={1: (m.FLAMETONGUE_ATTACK | m.FROSTBRAND_ATTACK | m.WINDFURY_ATTACK, 0, 0)},
     notes='S3a A2: imbue attacks +20% (SPELLMOD_DAMAGE on d0 b21 / b24 / b23; talent_mult effect 1, entry 1218). The stock spell-power / Earthliving clauses are gone.',
 )
@@ -2180,7 +2180,7 @@ elemental_weapons_29080 = _talent(
     29080, 'Elemental Weapons', 'Rank 3',
     [_mod(SpellModOp.DAMAGE, 29), _dummy(0)], 679,
     _cap('Increases the damage of your Flametongue, Frostbrand and Windfury effects by 30%.',
-          'While Flametongue is active, your Lava Lash and Lava Burst spread your Flame Shock to up to 4 nearby enemies in combat with you.', last=True),
+          'While Flametongue is active, your Lava Lash and Lava Burst spread your Flame Shock to up to 4 nearby enemies.', last=True),
     masks={1: (m.FLAMETONGUE_ATTACK | m.FROSTBRAND_ATTACK | m.WINDFURY_ATTACK, 0, 0)},
     notes='S3a A2: imbue attacks +30% (SPELLMOD_DAMAGE on d0 b21 / b24 / b23; talent_mult effect 1, entry 1218). The stock spell-power / Earthliving clauses are gone. Rank 3 eff2 is the DUMMY carrier of the spread capstone (spell_sha_enh_elemental_weapons, spell_proc 29080: Lava Lash / Lava Burst hits).',
 )

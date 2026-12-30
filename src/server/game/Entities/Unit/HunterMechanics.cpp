@@ -23,6 +23,7 @@
 #include "CooldownMechanics.h"
 #include "Creature.h"
 #include "DBCStores.h"
+#include "EngagementMechanics.h"
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -1717,8 +1718,10 @@ namespace Hunter
             if (unit == center || !unit->IsAlive() || !source->IsValidAttackTarget(unit))
                 continue;
 
-            // BM §0.4: only enemies the hunter or its pet are fighting.
-            if (!unit->IsInCombatWith(hunter) && !(pet && unit->IsInCombatWith(pet)))
+            // The hunter's own hits may open a fight; the pet's only reach enemies the hunter, the group or the pet
+            // are already fighting (BM §0.4).
+            if (source == hunter ? !Engagement::IsSplashTarget(unit, hunter, center) :
+                !Engagement::IsEngagedWithOwnerOrGroup(unit, hunter) && !(pet && unit->IsInCombatWith(pet)))
                 continue;
 
             candidates.push_back(unit);
@@ -2773,7 +2776,7 @@ namespace Hunter
             return;
 
         // Candidates: alive enemies within SHRAPNEL_RADIUS_YD of the primary (its corpse on a killing blow, the same
-        // tick) that are in combat with the hunter and in the primary's line of sight (202053 ignores LoS itself,
+        // tick) that are splash targets (Engagement) and in the primary's line of sight (202053 ignores LoS itself,
         // AttributesEx2 0x4, so the filter is from the primary, stale line 12), plus the primary while it lives
         // (brief resolution 2). Uniform pick; no candidate, no shrapnel.
         std::list<Unit*> nearby;
@@ -2790,7 +2793,7 @@ namespace Hunter
             if (unit == primary || !unit->IsAlive() || !hunter->IsValidAttackTarget(unit))
                 continue;
 
-            if (!unit->IsInCombatWith(hunter) || !primary->IsWithinLOSInMap(unit))
+            if (!Engagement::IsSplashTarget(unit, hunter, primary) || !primary->IsWithinLOSInMap(unit))
                 continue;
 
             candidates.push_back(unit);

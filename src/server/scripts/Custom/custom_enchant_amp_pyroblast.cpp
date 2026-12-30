@@ -19,6 +19,7 @@
 
 #include "CellImpl.h"
 #include "EnchantAmpPyroblast.h"
+#include "EngagementMechanics.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "MysticEnchants.h"
@@ -35,7 +36,7 @@
 // 226990 - Spreading Flame, the slotted enchant. Its spell_proc row is every landed harmful spell hit (family 0, phase
 // HIT). That proc comes after the hit's OnHit scripts (Spell::DoAllEffectOnTarget), so the burn the Pyroblast just put
 // on its target already holds its final snapshot (spell_mage_pyroblast's Hot Streak Mastery, Hot Hands' share). The
-// same aura goes on the 2 nearest other enemies within 8 yd in combat with the caster, with that per-tick amount.
+// same aura goes on the 2 nearest other splash targets (Engagement) within 8 yd, with that per-tick amount.
 class spell_custom_amp_pyroblast_enchant : public AuraScript
 {
     PrepareAuraScript(spell_custom_amp_pyroblast_enchant);
@@ -56,8 +57,8 @@ class spell_custom_amp_pyroblast_enchant : public AuraScript
         return nullptr;
     }
 
-    // The nearest living enemies within 8 yd of `target`, not `target`, in combat with the caster, attackable, in line
-    // of sight of `target`, and not held by a crowd control that damage breaks; up to 2.
+    // The nearest living enemies within 8 yd of `target`, not `target`, splash targets (Engagement), attackable, in
+    // line of sight of `target`, and not held by a crowd control that damage breaks; up to 2.
     static std::vector<Unit*> FindSpreadTargets(Unit* caster, Unit* target)
     {
         std::list<Unit*> nearby;
@@ -67,9 +68,9 @@ class spell_custom_amp_pyroblast_enchant : public AuraScript
 
         std::vector<Unit*> found;
         for (Unit* unit : nearby)
-            if (unit != target && unit != caster && unit->IsAlive() && unit->IsInCombatWith(caster) &&
-                caster->IsValidAttackTarget(unit) && !unit->HasBreakableByDamageCrowdControlAura() &&
-                target->IsWithinLOSInMap(unit))
+            if (unit != target && unit != caster && unit->IsAlive() &&
+                Engagement::IsSplashTarget(unit, caster, target) && caster->IsValidAttackTarget(unit) &&
+                !unit->HasBreakableByDamageCrowdControlAura() && target->IsWithinLOSInMap(unit))
                 found.push_back(unit);
 
         std::sort(found.begin(), found.end(), [target](Unit const* a, Unit const* b)
@@ -106,8 +107,13 @@ class spell_custom_amp_pyroblast_enchant : public AuraScript
         int32 const amount = dot->GetAmount();
         for (Unit* unit : FindSpreadTargets(caster, target))
             if (Aura* spread = caster->AddAura(spellId, unit))
+            {
                 if (AuraEffect* effect = spread->GetEffect(effIndex))
                     effect->ChangeAmount(amount);
+
+                // AddAura alone does not start the fight
+                Engagement::StartFight(caster, unit);
+            }
     }
 
     void Register() override
