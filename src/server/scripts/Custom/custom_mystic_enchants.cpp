@@ -44,7 +44,8 @@
 //   S->C LIB;<part>/<parts>;<id>:<mask>,...     the library; mask = the usable clauses, bit 0 = clause 1
 //   S->C SL;<id>,<id>,...                       always 6 entries, 0 = empty
 // LIB and SL are sent again unprompted after a build load, a level up and a library change (scroll, GM learn); LIB
-// after a slot change (a clause may need another enchant to be on), a respec, a spec swap and a focus change.
+// after a slot change (a clause may need another enchant to be on), a respec, a spec swap, a focus change and a change
+// of the worn items a clause can need (a polearm, a shield, an off-hand weapon, a cloth chest piece; breaking counts).
 //
 // MR codes (SavedBuilds::Code): 0 ok, 1 in combat, 2 a boss of this instance is dead, 3 battleground or arena in
 // progress, 4 dead, 16 on a flight path or flying, 20 busy (a build load, a far teleport, or writes 200 ms apart),
@@ -59,6 +60,7 @@
 #include "ChatCommand.h"
 #include "Config.h"
 #include "DatabaseEnv.h"
+#include "EnchantWornItems.h"
 #include "GameTime.h"
 #include "HeadlessSession.h"
 #include "HunterMechanics.h"
@@ -101,6 +103,15 @@ static bool EnchantsEnabled = true;
 
 // The library of each account with a player logged in (read at login or at first need), erased at logout.
 static std::unordered_map<uint32, std::set<uint32>> Libraries;
+
+// What the player wore for the clauses (WornItems::Worn) when it was last looked at. On the player, since its updates run
+// on the map threads.
+struct WornData : public DataMap::Base
+{
+    std::optional<uint8> worn;
+};
+
+static std::string const WORN_KEY = "MysticEnchantsWorn";
 
 // The last slot change per player, erased at logout.
 static std::unordered_map<ObjectGuid, std::chrono::steady_clock::time_point> LastWrite;
@@ -386,6 +397,25 @@ static void HandleMysticMessage(Player* player, std::string_view body)
     HandleSlotChange(player, verb, rest);
 }
 
+// Sends the clause masks when the player meets another item requirement than at the last look. A feral form hides the
+// weapons, so it is not looked at: a shift is not a change of items.
+static void SendMasksOnItemChange(Player* player)
+{
+    if (!player->IsInWorld() || player->IsInFeralForm())
+        return;
+
+    uint8 const worn = WornItems::Worn(player);
+    WornData* last = player->CustomData.GetDefault<WornData>(WORN_KEY);
+    if (last->worn == worn)
+        return;
+
+    // The first look, at login: the client asks for the library itself.
+    bool const first = !last->worn;
+    last->worn = worn;
+    if (!first)
+        SendLibrary(player);
+}
+
 // ---- the reserved load step (custom_mystic_enchants.h) ----
 
 namespace CustomMysticEnchants
@@ -434,7 +464,7 @@ public:
     Custom_MysticEnchants() : PlayerScript("Custom_MysticEnchants",
         { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_LOGOUT, PLAYERHOOK_ON_LEVEL_CHANGED,
           PLAYERHOOK_CAN_PLAYER_USE_PRIVATE_CHAT, PLAYERHOOK_ON_LOAD_FROM_DB, PLAYERHOOK_ON_FORGOT_SPELL,
-          PLAYERHOOK_ON_AFTER_SPEC_SLOT_CHANGED }) { }
+          PLAYERHOOK_ON_AFTER_SPEC_SLOT_CHANGED, PLAYERHOOK_ON_AFTER_UPDATE }) { }
 
     using PlayerScript::OnPlayerCanUseChat;
 
@@ -465,10 +495,19 @@ public:
             ScheduleRefresh(player, false);
     }
 
-    void OnPlayerLogin(Player* player) override
+    void OnPlayerAfterUpdate(Player* player, uint32 /*diff*/) override
     {
         if (IsEnchantPlayer(player))
-            RefreshEnchants(player, CurrentSlots(player));
+            SendMasksOnItemChange(player);
+    }
+
+    void OnPlayerLogin(Player* player) override
+    {
+        if (!IsEnchantPlayer(player))
+            return;
+
+        Library(player);    // read here, on the world thread: the player's updates only look it up
+        RefreshEnchants(player, CurrentSlots(player));
     }
 
     void OnPlayerLogout(Player* player) override

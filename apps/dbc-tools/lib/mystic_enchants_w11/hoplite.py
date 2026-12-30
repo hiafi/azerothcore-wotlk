@@ -9,7 +9,7 @@ Spells 228300-228319 (`reservations.mystic_enchants_4`).
 
 from __future__ import annotations
 
-from lib.mystic_enchants_types import SHIELD, AddedSpell, Clause, Enchant, all_of
+from lib.mystic_enchants_types import POLEARM, SHIELD, AddedSpell, Clause, Enchant, all_of
 
 ENCHANT_HOPLITE = 99
 SPELL_HOPLITE_AURA = 228300
@@ -29,7 +29,7 @@ ENCHANTS: tuple[Enchant, ...] = (
         id=ENCHANT_HOPLITE, name='Hoplite', item=ITEM_SCROLL_HOPLITE,
         aura=SPELL_HOPLITE_AURA, icon=TEXTURE,
         clauses=(
-            Clause('Hoplite placeholder.', all_of(BATTLE_STANCE, SHIELD)),
+            Clause('Hoplite placeholder.', all_of(BATTLE_STANCE, POLEARM, SHIELD)),
         ),
     ),
 )

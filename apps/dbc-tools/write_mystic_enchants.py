@@ -56,9 +56,9 @@ LUA_HEADER = (
     "-- clauses = { text, ... }, requires = { clause, ... } } for the Mystic tab of the Class Advancement window\n"
     "-- (classless-ui H4). A clause of requires is { group, ... } (all needed, {} = always usable), a group { need,\n"
     "-- ... } (any one is enough), a need a spell's first rank, \"offhand\" (an off-hand weapon), \"shield\"\n"
-    "-- (a shield equipped), \"enchant:<id>\" (that enchant is on) or \"focus:<aura>\" (the Hero has that stat\n"
-    "-- focus). The usable clauses come from the server (CMYS LIB masks, bit 0 = clause 1); requires is\n"
-    "-- informational.\n"
+    "-- (a shield equipped), \"polearm\" (one in the main hand), \"clothchest\" (a cloth chest piece worn),\n"
+    "-- \"enchant:<id>\" (that enchant is on) or \"focus:<aura>\" (the Hero has that stat focus). The usable\n"
+    "-- clauses come from the server (CMYS LIB masks, bit 0 = clause 1); requires is informational.\n"
 )
 
 _LUA_ESCAPES = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
@@ -139,7 +139,8 @@ def check(enchants=M.ENCHANTS, scrolls=M.SCROLLS, added=M.ADDED_SPELLS) -> list[
 def _lua_need(need) -> str:
     if need.kind == M.KIND_SPELL:
         return str(need.value)
-    words = {M.KIND_OFFHAND: "offhand", M.KIND_SHIELD: "shield"}
+    words = {M.KIND_OFFHAND: "offhand", M.KIND_SHIELD: "shield", M.KIND_POLEARM: "polearm",
+             M.KIND_CLOTH_CHEST: "clothchest"}
     prefix = "focus" if need.kind == M.KIND_FOCUS else "enchant"
     return lua_string(words.get(need.kind) or f"{prefix}:{need.value}")
 
@@ -180,7 +181,8 @@ SQL_HEADER = """\
 -- mystic_enchant_clause: per clause (1-based), what makes it usable (190A): every group must be met, any one
 -- requirement of a group meets it; a clause with no row needs nothing. kind 0: any rank of the spell `requirement`
 -- (its first rank) is owned; 1: a weapon in the off hand (`requirement` 0); 2: the enchant `requirement` is on;
--- 3: a shield is equipped (`requirement` 0); 4: the Hero has the stat focus whose aura is `requirement`.
+-- 3: a shield is equipped (`requirement` 0); 4: the Hero has the stat focus whose aura is `requirement`; 5: a polearm
+-- in the main hand (`requirement` 0); 6: a cloth chest piece is worn (`requirement` 0).
 -- mystic_enchant_clause_aura: a hidden aura of one clause, on the player while the enchant is on (and, for a clause
 -- that needs a stat focus, while that focus is on).
 -- mystic_enchant_spell: the spells an enchant adds. taught 1: known while the enchant is on, on the tab of `class`;

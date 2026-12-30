@@ -9,7 +9,7 @@ Spells 228320-228339 (`reservations.mystic_enchants_4`).
 
 from __future__ import annotations
 
-from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of
+from lib.mystic_enchants_types import CLOTH_CHEST, AddedSpell, Clause, Enchant, all_of
 
 ENCHANT_THERMAL_VOID = 100
 SPELL_THERMAL_VOID_AURA = 228320
@@ -31,9 +31,9 @@ ENCHANTS: tuple[Enchant, ...] = (
         id=ENCHANT_THERMAL_VOID, name='Thermal Void', item=ITEM_SCROLL_THERMAL_VOID,
         aura=SPELL_THERMAL_VOID_AURA, icon=TEXTURE,
         clauses=(
-            Clause('Thermal Void placeholder.', all_of(ICE_ARMOR, ROCKBITER_WEAPON)),
-            Clause('Thermal Void placeholder.', all_of(ICE_BARRIER, ROCKBITER_WEAPON)),
-            Clause('Thermal Void placeholder.', all_of(ROCKBITER_WEAPON)),
+            Clause('Thermal Void placeholder.', all_of(ICE_ARMOR, ROCKBITER_WEAPON, CLOTH_CHEST)),
+            Clause('Thermal Void placeholder.', all_of(ICE_BARRIER, ROCKBITER_WEAPON, CLOTH_CHEST)),
+            Clause('Thermal Void placeholder.', all_of(ROCKBITER_WEAPON, CLOTH_CHEST)),
         ),
     ),
 )

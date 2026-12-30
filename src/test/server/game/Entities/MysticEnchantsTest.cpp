@@ -224,6 +224,8 @@ TEST(MysticEnchantsTest, RequirementKindsAreTold)
         { { { RequirementKind::Enchant, ENCHANT_PURE_SHADOW } } },
         { { { RequirementKind::Shield, 0 } } },
         { { { RequirementKind::StatFocus, 222203 } } },
+        { { { RequirementKind::Polearm, 0 } } },
+        { { { RequirementKind::ClothChest, 0 } } },
     };
     auto const only = [&clauses](RequirementKind kind)
     {
@@ -235,6 +237,12 @@ TEST(MysticEnchantsTest, RequirementKindsAreTold)
     EXPECT_EQ(only(RequirementKind::Enchant), 0b100u);
     EXPECT_EQ(only(RequirementKind::Shield), 0b1000u);  // an off-hand weapon is not a shield
     EXPECT_EQ(only(RequirementKind::StatFocus), 0b10000u);
+    EXPECT_EQ(only(RequirementKind::Polearm), 0b100000u);
+    EXPECT_EQ(only(RequirementKind::ClothChest), 0b1000000u);
+
+    // The numbers in the table (lib/mystic_enchants_types.py KIND_POLEARM, KIND_CLOTH_CHEST).
+    EXPECT_EQ(uint8(RequirementKind::Polearm), 5);
+    EXPECT_EQ(uint8(RequirementKind::ClothChest), 6);
 }
 
 TEST(MysticEnchantsTest, OnlyAClauseAuraThatNeedsAFocusFollowsIt)

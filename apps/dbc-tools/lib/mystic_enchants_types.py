@@ -11,6 +11,8 @@ with `all_of` / `any_of`, where a bare int is the first rank of a spell:
     Clause('...', all_of(SHADOWFURY, any_of(SHADOW_BOLT, SHADOWBURN)))  # Shadowfury and one builder
     Clause('...', all_of(OFFHAND_WEAPON))                       # a weapon in the off hand
     Clause('...', all_of(SHIELD, SHIELD_SLAM))                  # a shield equipped, and Shield Slam
+    Clause('...', all_of(BATTLE_STANCE, POLEARM, SHIELD))       # Battle Stance, a polearm in the main hand, a shield
+    Clause('...', all_of(ICE_BARRIER, CLOTH_CHEST))             # Ice Barrier, and a cloth chest piece worn
     Clause('...', all_of(SPIRIT_FOCUS), aura=...)               # the Hero has Spirit Focus; its aura follows the focus
     Clause('...', all_of(enchant_on(ENCHANT_PURE_SHADOW)))      # that enchant is on too
     Clause('...')                                               # always usable
@@ -26,8 +28,10 @@ KIND_OFFHAND = 1    # a weapon in the off hand; value 0
 KIND_ENCHANT = 2    # that enchant is on; value = its id
 KIND_SHIELD = 3     # a shield in the off hand; value 0
 KIND_FOCUS = 4      # the Hero has that stat focus; value = its aura (FOCUS_AURAS)
-KINDS = (KIND_SPELL, KIND_OFFHAND, KIND_ENCHANT, KIND_SHIELD, KIND_FOCUS)
-KINDS_WITHOUT_VALUE = (KIND_OFFHAND, KIND_SHIELD)
+KIND_POLEARM = 5    # a polearm in the main hand; value 0
+KIND_CLOTH_CHEST = 6    # a cloth chest piece worn; value 0
+KINDS = (KIND_SPELL, KIND_OFFHAND, KIND_ENCHANT, KIND_SHIELD, KIND_FOCUS, KIND_POLEARM, KIND_CLOTH_CHEST)
+KINDS_WITHOUT_VALUE = (KIND_OFFHAND, KIND_SHIELD, KIND_POLEARM, KIND_CLOTH_CHEST)
 
 
 @dataclass(frozen=True, order=True)
@@ -40,6 +44,8 @@ Group = tuple[Requirement, ...]
 
 OFFHAND_WEAPON = Requirement(KIND_OFFHAND)
 SHIELD = Requirement(KIND_SHIELD)
+POLEARM = Requirement(KIND_POLEARM)
+CLOTH_CHEST = Requirement(KIND_CLOTH_CHEST)
 
 # The stat focus auras (HeroMechanics.h FOCUS_AURAS, source/world/hero_focus.py) and the one an enchant needs.
 FOCUS_AURAS = (222200, 222201, 222202, 222203, 222204)

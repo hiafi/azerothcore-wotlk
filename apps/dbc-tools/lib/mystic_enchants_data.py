@@ -61,9 +61,9 @@ from lib.mystic_enchants_w9 import (
 from lib.mystic_enchants_w10 import champion_of_justice, forbidden_technique, steward_of_eternity
 from lib.mystic_enchants_w11 import curse_of_arugal, hoplite, serpent_form, thermal_void
 from lib.mystic_enchants_types import (  # noqa: F401 - re-exported
-    FOCUS_AURAS, KINDS, KINDS_WITHOUT_VALUE, KIND_ENCHANT, KIND_FOCUS, KIND_OFFHAND, KIND_SHIELD, KIND_SPELL,
-    OFFHAND_WEAPON, SHIELD, SPIRIT_FOCUS, AddedSpell, Clause, Enchant, Requirement, all_of, any_of, enchant_on,
-    helper_spell, taught_spell,
+    CLOTH_CHEST, FOCUS_AURAS, KINDS, KINDS_WITHOUT_VALUE, KIND_CLOTH_CHEST, KIND_ENCHANT, KIND_FOCUS, KIND_OFFHAND,
+    KIND_POLEARM, KIND_SHIELD, KIND_SPELL, OFFHAND_WEAPON, POLEARM, SHIELD, SPIRIT_FOCUS, AddedSpell, Clause, Enchant,
+    Requirement, all_of, any_of, enchant_on, helper_spell, taught_spell,
 )
 
 # Spells (ids.yaml reservation mystic_enchants, 222220-222239; MysticEnchants.h MysticEnchantSpells).

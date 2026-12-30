@@ -337,6 +337,8 @@ namespace MysticEnchants
         Enchant       = 2,  // that enchant is on; value = its id
         Shield        = 3,  // a shield in the off hand, not broken or disarmed; value 0
         StatFocus     = 4,  // the Hero has that stat focus; value = its aura (Hero::FOCUS_AURAS)
+        Polearm       = 5,  // a polearm in the main hand, not broken or disarmed; value 0
+        ClothChest    = 6,  // a cloth chest piece, not broken; value 0
     };
 
     struct Requirement
