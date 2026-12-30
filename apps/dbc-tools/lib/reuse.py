@@ -176,14 +176,22 @@ class ReuseContext:
             },
         )
 
-    def range_index(self, range_yards: float | str | None) -> int:
+    def range_index(self, range_yards: float | str | tuple[float, float] | None) -> int:
+        """The SpellRange row for a spell. A number is one maximum for every target. A pair `(enemy, ally)` is a row
+        whose two maxima differ (classless enchants W10, Crusader's Justice): the core reads RangeMax_1 for a hostile
+        target and RangeMax_2 for any other, a neutral one included (`WorldObject::GetSpellMaxRangeForTarget`), and the
+        client shows and checks the same two. Flags stay 0: the melee flag would hold for both halves, so a script
+        checks real melee range. A pair of equal numbers is the plain row."""
         if range_yards == RANGE_SELF:
             return RANGE_SELF_INDEX
         if not range_yards:
             return 0
+        enemy, ally = range_yards if isinstance(range_yards, (tuple, list)) else (range_yards, range_yards)
+        if enemy <= 0 or ally <= 0:
+            raise ValueError(f"range_yards={range_yards!r}: both maxima of a pair must be above 0")
         match = {
             "RangeMin_1": 0.0, "RangeMin_2": 0.0,
-            "RangeMax_1": float(range_yards), "RangeMax_2": float(range_yards),
+            "RangeMax_1": float(enemy), "RangeMax_2": float(ally),
             "Flags": 0,
         }
 
