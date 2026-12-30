@@ -14,9 +14,10 @@
  *          refused it: R-2-S3), bound to the same stock AuraScript; the walkers keep 10255 (their addon aura).
  *          The lower door shuts and the Vault opens by the instance (slot 7).
  *   AR1    Wake the Hall: every 12 s (heroic and the hard mode 9 s) from 8 s, emote 4: statues of the wall ring lose
- *          their stone, a gold-purple beam joins each to him (SV 1843) and their lanes are drawn for 3 s; then each
- *          walks its chord at 4 yd/s to a free spot at least 90 degrees around (a statue spot it or another vacated,
- *          or a doorway gap slot; s7 #22 A) and is stone again there. The lane is a registry projectile line tracking
+ *          their stone, a gold-purple beam joins each to him (SV 1843) and their lanes are drawn for 3 s (not while
+ *          they walk: from then on the statue itself is the danger); then each walks its chord at 4 yd/s to a free
+ *          spot at least 90 degrees around (a statue spot it or another vacated, or a doorway gap slot; s7 #22 A) and
+ *          is stone again there. The lane is a registry projectile line tracking
  *          the walker (3 yd, 40% / 60%, a knockback away from the lane, never off the floor: s7 #26 (k) A). Normal 2,
  *          3 after 70%; heroic 3, plus one at every 20%; the hard mode twice heroic's (6 to 14: heroic's count of each
  *          color, user decision 2 A); no cap (rulings 36, 37; a ceiling of 40 lit or walking as the net, rule 44).
@@ -903,6 +904,7 @@ private:
             Tune::kLaneWidthYd, Ms(Tune::kLaneWarnMs));
         ref.Projectile(Tune::kMarcherSpeed).ProjectileUnit(c).Damage(pct).TankDamage(pct)
             .School(SPELL_SCHOOL_NORMAL).Spell(SPELL_MARCHER_HIT).Within(_bounds).Tag(TAG_LANE)
+            .WarningOnly()      // the lane goes when the statue steps down: from then on the statue is the danger
             .OnHit([knocks, lane](Unit* hit)
             {
                 if (hit && hit->IsPlayer())
