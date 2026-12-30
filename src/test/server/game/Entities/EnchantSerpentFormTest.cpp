@@ -18,6 +18,7 @@
 // Custom: classless enchants W11, Serpent Form - pins the pure rules (EnchantSerpentForm.h). No Player or world is
 // needed.
 
+#include "EnchantAmpChaosBolt.h"
 #include "EnchantSerpentForm.h"
 #include "MysticEnchants.h"
 #include "gtest/gtest.h"
@@ -35,6 +36,63 @@ TEST(EnchantSerpentFormTest, TheAuraStartsItsIdBlock)
 TEST(EnchantSerpentFormTest, TheFormIsTheFirstTaughtSpell)
 {
     EXPECT_EQ(SerpentForm::SPELL_SERPENT_FORM, SerpentForm::SPELL_SERPENT_FORM_AURA + 1u);
+}
+
+TEST(EnchantSerpentFormTest, OnlyTheFourAbilitiesAreSerpentAbilities)
+{
+    for (uint32 id = SerpentForm::SPELL_SERPENT_FORM_AURA; id < SerpentForm::SPELL_SERPENT_FORM_AURA + 20u; ++id)
+        EXPECT_EQ(SerpentForm::IsSerpentAbility(id),
+                  id == SerpentForm::SPELL_SERPENT_STRIKE || id == SerpentForm::SPELL_PUNCTURE ||
+                      id == SerpentForm::SPELL_SERPENT_VENOM || id == SerpentForm::SPELL_VENOMOUS_FURY) << id;
+
+    // The cat abilities themselves keep the stock rule (Physical damage only).
+    for (uint32 id : { 5221u, 1822u, 1079u, 22568u, 0u })
+        EXPECT_FALSE(SerpentForm::IsSerpentAbility(id)) << id;
+}
+
+TEST(EnchantSerpentFormTest, FiveOthersAtMostAreHit)
+{
+    EXPECT_EQ(SerpentForm::SplashCount(0), 0u);
+    EXPECT_EQ(SerpentForm::SplashCount(4), 4u);
+    EXPECT_EQ(SerpentForm::SplashCount(5), 5u);
+    EXPECT_EQ(SerpentForm::SplashCount(12), 5u);
+}
+
+TEST(EnchantSerpentFormTest, TheSplashIsHalfOfTheHit)
+{
+    float const neutral = SerpentForm::NeutralHit(1000, 1.0f, 1.0f);
+    EXPECT_EQ(SerpentForm::SplashValue(neutral, 1.0f), 500);
+}
+
+TEST(EnchantSerpentFormTest, TheMainTargetsModifiersStayOnTheMainTarget)
+{
+    // 1000 before the target: +30% taken there, +25% done against it (Shredded Defense at five stacks).
+    float const neutral = SerpentForm::NeutralHit(1625, 1.3f, 1.25f);
+    EXPECT_NEAR(neutral, 1000.0f, 0.1f);
+    EXPECT_NEAR(SerpentForm::SplashValue(neutral, 1.0f), 500, 1);
+    // Another target with its own +10% done.
+    EXPECT_NEAR(SerpentForm::SplashValue(neutral, 1.1f), 550, 1);
+}
+
+TEST(EnchantSerpentFormTest, NothingToSplash)
+{
+    EXPECT_EQ(SerpentForm::NeutralHit(0, 1.0f, 1.0f), 0.0f);
+    EXPECT_EQ(SerpentForm::NeutralHit(1000, 0.0f, 1.0f), 0.0f);     // a target that takes no damage
+    EXPECT_EQ(SerpentForm::NeutralHit(1000, 1.0f, 0.0f), 0.0f);
+    EXPECT_EQ(SerpentForm::SplashValue(0.0f, 1.0f), 0);
+}
+
+TEST(EnchantSerpentFormTest, TheBurstIsWhatThePoisonHadLeft)
+{
+    // Deadly Poison: 12 sec, a tick each 3 sec. Two ticks done, two left.
+    auto left = [](uint32 ticksDone)
+    {
+        return SerpentForm::BurstValue(AmpChaosBolt::Leftover(100, AmpChaosBolt::TicksLeft(12000, 3000, ticksDone)));
+    };
+    EXPECT_EQ(left(0), 400);
+    EXPECT_EQ(left(2), 200);
+    EXPECT_EQ(left(4), 0);
+    EXPECT_EQ(SerpentForm::BurstValue(-5), 0);
 }
 
 TEST(EnchantSerpentFormTest, TheClausesKeepTheirNumbers)

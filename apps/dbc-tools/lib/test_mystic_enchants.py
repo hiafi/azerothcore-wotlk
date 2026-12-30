@@ -40,8 +40,8 @@ ATTR0_CU_AURA_CANNOT_BE_SAVED = 0x01000000
 
 RESERVATIONS = ("mystic_enchants", "mystic_enchants_2", "mystic_enchants_3", "mystic_enchants_4")
 # The stock spell groups an enchant adds a member to (generate.py passes every live group id): Immolate's place, 1099
-# (Elemental Destruction's Elemental Immolation).
-STOCK_GROUPS = {1099}
+# (Elemental Destruction's Elemental Immolation), and Rip's, 1306 (Serpent Form's Serpent Venom).
+STOCK_GROUPS = {1099, 1306}
 PLAYER_DIR = HEADER.parent
 
 

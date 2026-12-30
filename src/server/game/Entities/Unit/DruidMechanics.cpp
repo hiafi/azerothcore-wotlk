@@ -32,7 +32,9 @@
 #include "Duration.h"
 #include "EnchantHarbinger.h" // Custom: classless enchants P1
 #include "EnchantSeedOfLife.h" // Custom: classless enchants W9
+#include "EnchantSerpentForm.h" // Custom: classless enchants W11
 #include "EnchantSolarFlare.h" // Custom: classless enchants W2
+#include "EnchantTwins.h" // Custom: classless enchants W11 - Serpent Venom counts as Rip
 #include "MysticEnchants.h" // Custom: classless enchants W2 - MysticEnchants::OriginalOf
 #include "GameTime.h"
 #include "GridNotifiers.h"
@@ -1297,8 +1299,11 @@ namespace Druid
 
             // Rend and Tear (9,1): Maul and Shred vs a target carrying the caster's Rip or Lacerate
             // (Primal Wrath's bleed counts as Rip).
-            if ((id == SPELL_MAUL || id == SPELL_SHRED) &&
-                (victim->HasAura(SPELL_RIP, casterGuid) || victim->HasAura(SPELL_PRIMAL_WRATH, casterGuid) ||
+            // Custom: classless enchants W11 - Serpent Strike counts as Shred, Serpent Venom as Rip.
+            if ((id == SPELL_MAUL || MysticEnchants::OriginalOf(id) == SPELL_SHRED) &&
+                (victim->HasAura(MysticEnchants::Twins::OwnAuraIdCountingAs(victim, casterGuid, SPELL_RIP),
+                                 casterGuid) ||
+                 victim->HasAura(SPELL_PRIMAL_WRATH, casterGuid) ||
                  victim->HasAura(SPELL_LACERATE, casterGuid)))
                 if (int32 pct = GetRankAmount(player,
                         { SPELL_REND_AND_TEAR_R3, SPELL_REND_AND_TEAR_R2, SPELL_REND_AND_TEAR_R1 }, EFFECT_0))
@@ -1314,7 +1319,9 @@ namespace Druid
 
         // Shredded Defense (Shredding Attacks r2): physical damage vs the caster's debuff - its
         // EFFECT_0 amount already includes the stacks (5% each).
-        if (schoolMask & SPELL_SCHOOL_MASK_NORMAL)
+        // Custom: classless enchants W11 - the four Serpent Form abilities (Nature) take it as their originals do.
+        if ((schoolMask & SPELL_SCHOOL_MASK_NORMAL) ||
+            (spellInfo && MysticEnchants::SerpentForm::IsSerpentAbility(spellInfo->Id)))
             if (AuraEffect const* shredded = victim->GetAuraEffect(SPELL_SHREDDED_DEFENSE, EFFECT_0, casterGuid))
                 AddPct(mult, shredded->GetAmount());
 
