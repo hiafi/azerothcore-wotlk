@@ -2022,7 +2022,7 @@ InventoryResult Player::CanEquipItem(uint8 slot, uint16& dest, Item* pItem, bool
                 }
 
                 // Custom: classless enchants W11, Hoplite wears a shield beside a polearm: past both refusals below
-                if (MysticEnchants::Hoplite::PairsOffhand(this, pProto))
+                if (MysticEnchants::Hoplite::PairsOffhand(this, pProto, !not_loading))
                 {
                     dest = ((INVENTORY_SLOT_BAG_0 << 8) | eslot);
                     return EQUIP_ERR_OK;

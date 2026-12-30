@@ -69,4 +69,48 @@ TEST(EnchantHopliteTest, NoOtherOffHandPairs)
     // A held book or orb.
     EXPECT_FALSE(Pairs(ITEM_SUBCLASS_WEAPON_POLEARM, ITEM_CLASS_ARMOR, ITEM_SUBCLASS_ARMOR_MISC));
 }
+
+// A saved pair whose player does not know Thrust while its items load goes on, so that the login check moves the shield
+// to the bags and it is not mailed.
+constexpr bool KeepsSaved(bool loading, bool classless, uint32 mainSubClass = ITEM_SUBCLASS_WEAPON_POLEARM,
+    uint32 offClass = ITEM_CLASS_ARMOR, uint32 offSubClass = ITEM_SUBCLASS_ARMOR_SHIELD)
+{
+    return Hoplite::KeepsSavedPair(loading, classless, ITEM_CLASS_WEAPON, mainSubClass, offClass, offSubClass);
+}
+
+TEST(EnchantHopliteTest, ASavedPairIsKeptOnlyWhileTheItemsLoad)
+{
+    EXPECT_TRUE(KeepsSaved(true, true));
+    EXPECT_FALSE(KeepsSaved(false, true));      // a player's own equip asks for Thrust
+    EXPECT_FALSE(KeepsSaved(true, false));      // Classic loads by the stock rules
+    EXPECT_FALSE(KeepsSaved(true, true, ITEM_SUBCLASS_WEAPON_STAFF));
+    EXPECT_FALSE(KeepsSaved(true, true, ITEM_SUBCLASS_WEAPON_POLEARM, ITEM_CLASS_ARMOR, ITEM_SUBCLASS_ARMOR_MISC));
+    EXPECT_FALSE(KeepsSaved(true, true, ITEM_SUBCLASS_WEAPON_POLEARM, ITEM_CLASS_WEAPON,
+        ITEM_SUBCLASS_WEAPON_SWORD));
+}
+
+TEST(EnchantHopliteTest, PhalanxStanceNeedsTheClauseAndTheStance)
+{
+    EXPECT_TRUE(Hoplite::InPhalanx(true, true));
+    EXPECT_FALSE(Hoplite::InPhalanx(true, false));
+    EXPECT_FALSE(Hoplite::InPhalanx(false, true));
+    EXPECT_FALSE(Hoplite::InPhalanx(false, false));
+}
+
+TEST(EnchantHopliteTest, TheRefusalNamesTheMissingItem)
+{
+    EXPECT_EQ(Hoplite::CheckAbility(true, true, true), Hoplite::Refusal::None);
+    EXPECT_EQ(Hoplite::CheckAbility(false, false, true), Hoplite::Refusal::OwnItem);
+    EXPECT_EQ(Hoplite::CheckAbility(false, true, false), Hoplite::Refusal::OtherItem);
+    EXPECT_EQ(Hoplite::CheckAbility(false, false, false), Hoplite::Refusal::OwnItem);
+    // Both are worn and the clause is off all the same (Battle Stance is not known).
+    EXPECT_EQ(Hoplite::CheckAbility(false, true, true), Hoplite::Refusal::Unavailable);
+}
+
+TEST(EnchantHopliteTest, EachPointSpentTakesTwoSecondsOffBloodrage)
+{
+    EXPECT_EQ(Hoplite::BloodrageCutMs(0), 0u);
+    EXPECT_EQ(Hoplite::BloodrageCutMs(1), 2000u);
+    EXPECT_EQ(Hoplite::BloodrageCutMs(5), 10000u);
+}
 }

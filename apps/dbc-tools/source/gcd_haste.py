@@ -36,6 +36,8 @@ EXCLUDE: dict[int, str] = {
             "stays on the full 1.5s",
     227252: "Blood Arrow (Dark Ranger enchant, a RANGED shot of the warlock family): it carries Drain Life's bit "
             "(warlock bit 3) to count as Drain Life, and the core already hastes Drain Life; stays on the full 1.5s",
+    228302: "Shield Strike (Hoplite enchant): it carries only Shield Slam's bits, which put it under the Warrior aura "
+            "with Shield Slam 23922, so its GCD is hasted once, as Shield Slam's is; it needs no entry of its own",
 }
 
 # {spell_id: "reason"}: spells the data lists as player-learnable that no player can actually cast any more

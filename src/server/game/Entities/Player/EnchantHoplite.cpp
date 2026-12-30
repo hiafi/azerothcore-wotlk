@@ -18,9 +18,12 @@
 // Custom: classless enchants W11, Hoplite: the hook functions called from other files (EnchantHoplite.h).
 
 #include "EnchantHoplite.h"
+#include "HunterMechanics.h"
 #include "Item.h"
 #include "ItemTemplate.h"
+#include "MysticEnchants.h"
 #include "Player.h"
+#include "WarriorMechanics.h"
 
 namespace MysticEnchants::Hoplite
 {
@@ -36,9 +39,14 @@ namespace MysticEnchants::Hoplite
         return item ? item->GetTemplate() : nullptr;
     }
 
-    bool PairsOffhand(Player const* player, ItemTemplate const* offhand)
+    bool PairsOffhand(Player const* player, ItemTemplate const* offhand, bool loading)
     {
-        return IsPair(player, WornIn(player, EQUIPMENT_SLOT_MAINHAND), offhand);
+        ItemTemplate const* mainhand = WornIn(player, EQUIPMENT_SLOT_MAINHAND);
+        if (IsPair(player, mainhand, offhand))
+            return true;
+
+        return loading && mainhand && offhand && KeepsSavedPair(loading, Hunter::IsClasslessRealm(), mainhand->Class,
+            mainhand->SubClass, offhand->Class, offhand->SubClass);
     }
 
     bool PairsMainhand(Player const* player, ItemTemplate const* mainhand)
@@ -49,5 +57,47 @@ namespace MysticEnchants::Hoplite
     bool IsHoplite(Player const* player)
     {
         return player && player->HasAura(SPELL_HOPLITE_AURA);
+    }
+
+    static bool IsPhalanxReady(Player const* player)
+    {
+        return IsClauseActive(player, ENCHANT_HOPLITE, CLAUSE_PHALANX);
+    }
+
+    Refusal CheckCast(Player const* player, uint32 spellId)
+    {
+        if (!IsHoplite(player))
+            return Refusal::Unavailable;
+
+        bool const polearm = WornItems::HasPolearm(player);
+        bool const shield = WornItems::HasShield(player);
+        return spellId == SPELL_THRUST ? CheckAbility(IsPhalanxReady(player), polearm, shield) :
+            CheckAbility(IsPhalanxReady(player), shield, polearm);
+    }
+
+    void Sync(Player* player)
+    {
+        if (!IsHoplite(player))
+            return;
+
+        bool const wanted = InPhalanx(IsPhalanxReady(player), player->GetShapeshiftForm() == FORM_BATTLESTANCE);
+        if (wanted == player->HasAura(SPELL_PHALANX_STANCE))
+            return;
+
+        if (wanted)
+            player->AddAura(SPELL_PHALANX_STANCE, player);
+        else
+            player->RemoveAurasDueToSpell(SPELL_PHALANX_STANCE);
+    }
+
+    void Clear(Unit* unit)
+    {
+        unit->RemoveAurasDueToSpell(SPELL_PHALANX_STANCE);
+    }
+
+    void OnShieldStrikeHit(Player* player, uint8 points)
+    {
+        if (points)
+            Warrior::ReduceCooldown(player, SPELL_BLOODRAGE, Milliseconds(BloodrageCutMs(points)));
     }
 }

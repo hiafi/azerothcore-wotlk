@@ -103,9 +103,9 @@ spell_group_rule(P.GROUP_SLICE_AND_DICE, stack_rule=2,
                  description='Slice and Dice and its twins (Slice and Ice): one per caster')
 
 # The lances and the Fingers of Frost roll: beside the stock scripts and the other enchants' bindings on these spells
-# (a landed crit of Sinister Strike, Eviscerate or a twin of either; Knight of the Eclipse's Eclipse Strike counts as
-# Sinister Strike).
-for _strike in (P.SINISTER_STRIKE, P.EVISCERATE, P.ECLIPSE_STRIKE):
+# (a landed crit of Sinister Strike, Eviscerate or a twin of either; Knight of the Eclipse's Eclipse Strike and
+# Hoplite's Thrust count as Sinister Strike).
+for _strike in (P.SINISTER_STRIKE, P.EVISCERATE, P.ECLIPSE_STRIKE, P.THRUST):
     scripted_by(_strike, 'spell_custom_white_walker_strike')
 
 # A launched Ice Lance travels: its hit enters the "launched" scope again (BeforeHit to AfterHit), so the procs of the
