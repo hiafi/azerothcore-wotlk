@@ -57,6 +57,7 @@ namespace MysticEnchants::StewardOfEternity
         SPELL_ARCANE_POTENCY_R1        = 57529,
         SPELL_ARCANE_POTENCY_R2        = 57531,
         SPELL_ARCANE_MASTERY           = 200085,    // Clearcasting's marker on an Arcane Missiles channel, damage only
+        SPELL_EMPOWERED_RENEW_HEAL     = 63544,     // Empowered Renew's instant heal
         SPELL_MAGE_T8_4P               = 64869,     // a chance to keep Missile Barrage
         SPELL_MAGE_T10_2P              = 70752,     // haste after a channel with Missile Barrage
         SPELL_MAGE_T10_2P_HASTE        = 70753,
@@ -140,6 +141,12 @@ namespace MysticEnchants::StewardOfEternity
     constexpr uint32 AsRenew(uint32 part, uint32 takenAsRenew, uint32 takenAsHot)
     {
         return takenAsHot ? uint32(std::min<uint64>(uint64(part) * takenAsRenew / takenAsHot, 0x3FFFFFFF)) : 0;
+    }
+
+    // Empowered Renew: `pct` percent of the payout's whole healing power part at once, none of the share of the damage.
+    constexpr int32 InstantHeal(uint32 healingPart, int32 pct)
+    {
+        return pct > 0 ? int32(std::min<uint64>(uint64(healingPart) * uint32(pct) / 100, 0x3FFFFFFF)) : 0;
     }
 
     // ---- the world side (EnchantStewardOfEternity.cpp) ----

@@ -118,6 +118,14 @@ TEST(EnchantStewardOfEternityTest, ThePayoutTakesTheTakenModifiersOnce)
     EXPECT_EQ(StewardOfEternity::AsRenew(1000, 0, 0), 0u);
 }
 
+TEST(EnchantStewardOfEternityTest, EmpoweredRenewHealsAPartAtOnce)
+{
+    EXPECT_EQ(StewardOfEternity::InstantHeal(4000, 25), 1000);
+    EXPECT_EQ(StewardOfEternity::InstantHeal(4000, 0), 0);      // the first two ranks
+    EXPECT_EQ(StewardOfEternity::InstantHeal(4000, -1), 0);
+    EXPECT_EQ(StewardOfEternity::InstantHeal(0, 25), 0);
+}
+
 TEST(EnchantStewardOfEternityTest, TheBondPaysAtItsTimeOnly)
 {
     EXPECT_TRUE(DamageStore::Pays(false, true));

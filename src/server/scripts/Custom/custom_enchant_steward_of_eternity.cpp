@@ -192,6 +192,12 @@ class spell_custom_steward_time_bound : public AuraScript
 {
     PrepareAuraScript(spell_custom_steward_time_bound);
 
+    bool Validate(SpellInfo const* /*spellInfo*/) override
+    {
+        return ValidateSpellInfo({ MysticEnchants::StewardOfEternity::SPELL_TIME_BIND_HOT,
+            MysticEnchants::StewardOfEternity::SPELL_EMPOWERED_RENEW_HEAL });
+    }
+
     void HandleRemove(AuraEffect const* store, AuraEffectHandleModes /*mode*/)
     {
         Unit* caster = GetCaster();

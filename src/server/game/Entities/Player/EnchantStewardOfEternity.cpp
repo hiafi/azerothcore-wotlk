@@ -27,6 +27,7 @@
 #include "MysticEnchants.h"
 #include "Player.h"
 #include "Spell.h"
+#include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
@@ -137,6 +138,23 @@ namespace MysticEnchants::StewardOfEternity
         player->CastSpell(ally, SPELL_TIME_BOUND, true);
     }
 
+    // Empowered Renew's instant heal, as spell_pri_renew casts it for a Renew: the talent's EFFECT_1 is its percent, 0
+    // below the last rank.
+    static void CastEmpoweredRenew(Unit* caster, Unit* ally, uint32 healingPart)
+    {
+        constexpr uint32 ICON_EMPOWERED_RENEW = 3021;
+        AuraEffect const* talent = caster->GetDummyAuraEffect(SPELLFAMILY_PRIEST, ICON_EMPOWERED_RENEW, EFFECT_1);
+        int32 const heal = talent ? InstantHeal(healingPart, talent->GetAmount()) : 0;
+        if (!heal)
+            return;
+
+        // The bond ends seconds after its cast. This spell needs a line of sight and the heal over time does not, so
+        // without one the ally casts it for the caster.
+        Unit* source = caster->IsWithinLOSInMap(ally, VMAP::ModelIgnoreFlags::M2) ? caster : ally;
+        source->CastCustomSpell(ally, SPELL_EMPOWERED_RENEW_HEAL, &heal, nullptr, nullptr, true, nullptr, nullptr,
+            caster->GetGUID());
+    }
+
     void PayBond(Unit* caster, Unit* ally, int32 store)
     {
         SpellInfo const* button = sSpellMgr->GetSpellInfo(SPELL_TIME_BIND);
@@ -150,8 +168,9 @@ namespace MysticEnchants::StewardOfEternity
         uint32 const healing = AsRenew(part, ally->SpellHealingBonusTaken(caster, button, part, DOT),
             ally->SpellHealingBonusTaken(caster, hot, part, DOT));
 
-        AllyHeal::HealOverTime(caster, ally, SPELL_TIME_BIND_HOT,
-            DamageStore::Share(store, TIME_BIND_STORE_PCT) + healing);
+        if (AllyHeal::HealOverTime(caster, ally, SPELL_TIME_BIND_HOT,
+            DamageStore::Share(store, TIME_BIND_STORE_PCT) + healing))
+            CastEmpoweredRenew(caster, ally, healing);
     }
 
     static void RemoveFromAllies(Unit* unit, uint32 spellId)
