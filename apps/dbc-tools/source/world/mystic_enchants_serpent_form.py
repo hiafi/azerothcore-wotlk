@@ -209,7 +209,8 @@ venomous_fury_burst_228268 = _fury_hit(
     'Deals the remaining damage of your Deadly Poison at once.',
     'the ticks the player\'s own Deadly Poison 2818 still had on the target of a landed Venomous Fury, which ends it. '
     'The passed amount holds the caster\'s bonuses already; spell_custom_serpent_form_burst applies the '
-    'target\'s taken modifiers and the rogue\'s health clause (Executioner) once, as a tick. Always hits, never crits, family 0, suppresses the caster\'s procs: no poison roll.',
+    'target\'s taken modifiers and the rogue\'s health clause (Executioner) once, as a tick. '
+    'Always hits, never crits, family 0, suppresses the caster\'s procs: no poison roll.',
     AttributesEx2=kit.ATTR2_IGNORE_LINE_OF_SIGHT | kit.ATTR2_CANT_CRIT,
     AttributesEx3=kit.ATTR3_ALWAYS_HIT | kit.ATTR3_SUPPRESS_CASTER_PROCS | kit.ATTR3_IGNORE_CASTER_MODIFIERS,
     DefenseType=kit.DEFENSE_MAGIC,
