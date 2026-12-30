@@ -142,6 +142,7 @@ void AddSC_custom_enchant_serpent_form();
 void AddSC_custom_enchant_curse_of_arugal();
 void AddSC_custom_enchant_hoplite();
 void AddSC_custom_enchant_thermal_void();
+void AddSC_custom_enchant_form_gate();
 void AddSC_custom_enchant_charges();
 void AddSC_custom_enchant_ally_marks();
 void AddSC_custom_enchant_pet_specials();
@@ -276,6 +277,7 @@ void AddCustomScripts()
     AddSC_custom_enchant_curse_of_arugal();
     AddSC_custom_enchant_hoplite();
     AddSC_custom_enchant_thermal_void();
+    AddSC_custom_enchant_form_gate();
     AddSC_custom_enchant_charges();
     AddSC_custom_enchant_ally_marks();
     AddSC_custom_enchant_pet_specials();

@@ -32,6 +32,11 @@ TEST(EnchantCurseOfArugalTest, TheAuraStartsItsIdBlock)
               228200u + 20u * (ENCHANT_CURSE_OF_ARUGAL - ENCHANT_FORBIDDEN_TECHNIQUE));
 }
 
+TEST(EnchantCurseOfArugalTest, TheFormIsTheFirstTaughtSpell)
+{
+    EXPECT_EQ(CurseOfArugal::SPELL_WORGEN_FORM, CurseOfArugal::SPELL_CURSE_OF_ARUGAL_AURA + 1u);
+}
+
 TEST(EnchantCurseOfArugalTest, TheClausesKeepTheirNumbers)
 {
     EXPECT_EQ(CurseOfArugal::CLAUSE_FORM, 1);

@@ -10,10 +10,12 @@ Spells 228280-228299 (`reservations.mystic_enchants_4`).
 
 from __future__ import annotations
 
-from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of, any_of
+from lib.mystic_enchants_kit import DRUID
+from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of, any_of, taught_spell
 
 ENCHANT_CURSE_OF_ARUGAL = 98
 SPELL_CURSE_OF_ARUGAL_AURA = 228280
+SPELL_WORGEN_FORM = 228281  # the form: Cat Form with another look
 ITEM_SCROLL_CURSE_OF_ARUGAL = 79311
 
 # The player spells the enchant names (first ranks).
@@ -39,4 +41,6 @@ ENCHANTS: tuple[Enchant, ...] = (
 
 # The spells the enchant adds: `taught_spell(enchant, spell, class_id, original)` for one the player learns,
 # `helper_spell(enchant, spell, original)` for one only cast by scripts or triggers (lib/mystic_enchants_types.py).
-ADDED_SPELLS: tuple[AddedSpell, ...] = ()
+ADDED_SPELLS: tuple[AddedSpell, ...] = (
+    taught_spell(ENCHANT_CURSE_OF_ARUGAL, SPELL_WORGEN_FORM, DRUID, original=CAT_FORM),
+)

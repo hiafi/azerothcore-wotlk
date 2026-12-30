@@ -9,10 +9,12 @@ Spells 228260-228279 (`reservations.mystic_enchants_4`).
 
 from __future__ import annotations
 
-from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of
+from lib.mystic_enchants_kit import DRUID
+from lib.mystic_enchants_types import AddedSpell, Clause, Enchant, all_of, taught_spell
 
 ENCHANT_SERPENT_FORM = 97
 SPELL_SERPENT_FORM_AURA = 228260
+SPELL_SERPENT_FORM = 228261  # the form: Cat Form with another look
 ITEM_SCROLL_SERPENT_FORM = 79310
 
 # The player spells the enchant names (first ranks).
@@ -36,4 +38,6 @@ ENCHANTS: tuple[Enchant, ...] = (
 
 # The spells the enchant adds: `taught_spell(enchant, spell, class_id, original)` for one the player learns,
 # `helper_spell(enchant, spell, original)` for one only cast by scripts or triggers (lib/mystic_enchants_types.py).
-ADDED_SPELLS: tuple[AddedSpell, ...] = ()
+ADDED_SPELLS: tuple[AddedSpell, ...] = (
+    taught_spell(ENCHANT_SERPENT_FORM, SPELL_SERPENT_FORM, DRUID, original=CAT_FORM),
+)

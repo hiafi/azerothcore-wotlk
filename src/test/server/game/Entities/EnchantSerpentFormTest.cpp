@@ -32,6 +32,11 @@ TEST(EnchantSerpentFormTest, TheAuraStartsItsIdBlock)
               228200u + 20u * (ENCHANT_SERPENT_FORM - ENCHANT_FORBIDDEN_TECHNIQUE));
 }
 
+TEST(EnchantSerpentFormTest, TheFormIsTheFirstTaughtSpell)
+{
+    EXPECT_EQ(SerpentForm::SPELL_SERPENT_FORM, SerpentForm::SPELL_SERPENT_FORM_AURA + 1u);
+}
+
 TEST(EnchantSerpentFormTest, TheClausesKeepTheirNumbers)
 {
     EXPECT_EQ(SerpentForm::CLAUSE_FORM, 1);

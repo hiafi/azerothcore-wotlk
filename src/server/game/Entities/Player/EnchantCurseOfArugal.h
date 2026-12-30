@@ -32,6 +32,7 @@ namespace MysticEnchants::CurseOfArugal
     enum Spells : uint32
     {
         SPELL_CURSE_OF_ARUGAL_AURA = 228280,
+        SPELL_WORGEN_FORM          = 228281,   // the form: Cat Form with another look (EnchantFormGate.h)
     };
 
     // The clauses, 1-based (IsClauseActive).

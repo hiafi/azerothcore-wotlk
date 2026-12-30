@@ -18,6 +18,20 @@
 // Custom: classless enchants W11, Serpent Form: the scripts (EnchantSerpentForm.h). Every effect is gated by
 // MysticEnchants::IsClauseActive.
 
+#include "EnchantSerpentForm.h"
+#include "EnchantFormGate.h"
+#include "MysticEnchants.h"
+#include "Player.h"
+
+// The clause of Serpent Form: the form is cast and its gate is open only while it is usable.
+static bool IsFormClauseActive(Player const* player)
+{
+    return MysticEnchants::IsClauseActive(player, MysticEnchants::ENCHANT_SERPENT_FORM,
+        MysticEnchants::SerpentForm::CLAUSE_FORM);
+}
+
 void AddSC_custom_enchant_serpent_form()
 {
+    MysticEnchants::FormGate::Register({ MysticEnchants::SerpentForm::SPELL_SERPENT_FORM_AURA, &IsFormClauseActive,
+        MysticEnchants::SerpentForm::SPELL_SERPENT_FORM });
 }

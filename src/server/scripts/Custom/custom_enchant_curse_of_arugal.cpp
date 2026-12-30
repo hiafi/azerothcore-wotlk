@@ -18,6 +18,20 @@
 // Custom: classless enchants W11, Curse of Arugal: the scripts (EnchantCurseOfArugal.h). Every effect is gated by
 // MysticEnchants::IsClauseActive.
 
+#include "EnchantCurseOfArugal.h"
+#include "EnchantFormGate.h"
+#include "MysticEnchants.h"
+#include "Player.h"
+
+// The clause of Worgen Form: the form is cast and its gate is open only while it is usable.
+static bool IsFormClauseActive(Player const* player)
+{
+    return MysticEnchants::IsClauseActive(player, MysticEnchants::ENCHANT_CURSE_OF_ARUGAL,
+        MysticEnchants::CurseOfArugal::CLAUSE_FORM);
+}
+
 void AddSC_custom_enchant_curse_of_arugal()
 {
+    MysticEnchants::FormGate::Register({ MysticEnchants::CurseOfArugal::SPELL_CURSE_OF_ARUGAL_AURA, &IsFormClauseActive,
+        MysticEnchants::CurseOfArugal::SPELL_WORGEN_FORM });
 }

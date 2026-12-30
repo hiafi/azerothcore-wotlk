@@ -20,6 +20,7 @@
 
 #include "MysticEnchants.h"
 #include "DatabaseEnv.h"
+#include "EnchantFormGate.h"
 #include "EnchantWornItems.h"
 #include "Field.h"
 #include "HeroAbilities.h"
@@ -418,7 +419,11 @@ namespace MysticEnchants
         if (SetTaughtSpells(player, on))
             changed = true;
 
-        return AddMissingAuras(player, wanted) || changed;
+        if (AddMissingAuras(player, wanted))
+            changed = true;
+
+        FormGate::Sync(player);     // a respec or a build change can turn a form's clause on or off in the form
+        return changed;
     }
 
     void ForceEnchant(Player* actor, Definition const& definition)

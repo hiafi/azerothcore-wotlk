@@ -15,7 +15,9 @@ Shared spell pieces of the classless enchants (`source/world/mystic_enchants*.py
   `MysticEnchants::AllyHeal`: a share of damage dealt heals the most injured allies (stage W8);
 - `charges(...)`, `recharge(...)`: a spell with N charges and a recharge timer, by `MysticEnchants::Charges` (stage
   W10);
-- `ally_mark(...)`: an aura on allies the caster can find again, by `MysticEnchants::AllyMarks` (stage W10).
+- `ally_mark(...)`: an aura on allies the caster can find again, by `MysticEnchants::AllyMarks` (stage W10);
+- `cat_form(...)`, `form_gate(...)`: Cat Form with another look on its own button, and "while in" that form, by
+  `MysticEnchants::FormGate` (stage W11).
 """
 
 from __future__ import annotations
@@ -352,3 +354,50 @@ def ally_mark(aura) -> None:
     that have it, for "each ally with your X" and for "X does not run down while you channel"
     (`MysticEnchants::AllyMarks`). The aura may bind a script of its own as well."""
     scripted_by(aura, ALLY_MARK_SCRIPT)
+
+
+# A cat form of an enchant (stage W11 WP1): Cat Form 768's row with a forced look (`EnchantFormGate.h`).
+FORM_SCRIPT = 'spell_custom_enchant_form'               # the cast, refused while the clause is not usable
+FORM_AURA_SCRIPT = 'spell_custom_enchant_form_aura'     # the form went on or off
+FORM_GATE_SCRIPT = 'spell_custom_enchant_form_gate'     # the enchant went on or off
+NPC_SERPENT_LOOK, NPC_WORGEN_LOOK = 300391, 300392      # source/world/mystic_enchants_shared.py: only their display
+FORM_CAT = 1
+MECHANIC_POLYMORPH = 17
+FAMILY_DRUID = 7
+ATTR0_NO_IMMUNITIES = 0x20000000    # on a transform: the look is forced, it wins over the form's own model
+CAT_FORM_ATTR0 = 0x50010            # with 0x10000, not while shapeshifted: the client leaves another form first
+CAT_FORM_COST_PCT = 35
+
+
+def cat_form(spell_id: int, name: str, look: int, *, text: str, aura_text: str, icon: int, notes: str = ''):
+    """A form spell that is Cat Form in all but its look and its button: form 1, Cat Form's cost, GCD, family bit
+    (cheaper and faster shifting reads it) and exclusions. `look` is a creature entry; its display is an effect of the
+    form itself (Cat Form's third effect does nothing), so it goes with the form and wins over the player's own choice
+    of a cat, which plain Cat Form keeps. The display's own scale counts, the creature row's does not.
+
+    Taught with `original=768` and put on LINE_DRUID_FERAL by the caller. Never NO_AURA_CANCEL or PASSIVE: the player
+    could not leave the form. The aura is saved like Cat Form. The C++ side registers a
+    `MysticEnchants::FormGate::Listener` with this `formSpell`; without one the form cannot be cast."""
+    form = spell(
+        id=spell_id, name=name, school=School.NORMAL, attributes=CAT_FORM_ATTR0 | ATTR0_NO_IMMUNITIES, cast_time_ms=0,
+        cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=CAT_FORM_COST_PCT, range_yards=RANGE_SELF,
+        duration_ms=-1, effects=[
+            self_aura(AuraType.MOD_SHAPESHIFT, 0, misc_value=FORM_CAT),
+            self_aura(AuraType.MECHANIC_IMMUNITY, 0, misc_value=MECHANIC_POLYMORPH),
+            self_aura(AuraType.TRANSFORM, 0, misc_value=look),
+        ], spell_icon_id=icon, notes=notes,
+        raw_overrides=kit_raw(
+            text, aura_text, instant=True, AttributesEx=0x18000, AttributesEx4=0x200000, ShapeshiftExclude=0x40000002,
+            BaseLevel=20, SpellLevel=20, ProcChance=101, DurationIndex=DURATION_INFINITE, SpellVisualID_1=4228,
+            ActiveIconID=122, NameSubtext_Lang_enUS='Shapeshift', StartRecoveryCategory=133, StartRecoveryTime=1500,
+            SpellClassSet=FAMILY_DRUID, SpellClassMask_1=0x80000000, StanceBarOrder=2),
+    )
+    scripted_by(form, FORM_SCRIPT)
+    scripted_by(form, FORM_AURA_SCRIPT)
+    return form
+
+
+def form_gate(aura) -> None:
+    """Opens and closes the form gate when the enchant is slotted or unslotted inside its form. `aura` is the aura of the
+    slotted enchant (`Listener.enchantAura`). What must be on only in the form is the listener's `formAura`."""
+    scripted_by(aura, FORM_GATE_SCRIPT)

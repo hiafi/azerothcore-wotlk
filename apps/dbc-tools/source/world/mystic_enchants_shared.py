@@ -4,6 +4,8 @@ mystic_enchants_4). C++ side: `MysticEnchants::ShadowClone` (`EnchantShadowClone
 
 - Creature 300390: the Shadow, a clone of the player (stage W10). Akaari's Echo's clone 300350 with its own entry: not
   attackable, not selectable. Its look and weapons are copied from the player at the summon.
+- Creatures 300391 and 300392: the looks of Serpent Form and Worgen Form (stage W11, `kit.cat_form`). Never spawned: the
+  form's transform reads their display only (not their scale). 90330 is the Sethrak of build_patch_f.py, 26789 stock.
 - 228340: the shadow tint on the clone, for as long as it stands (Akaari's Echo's 204163 lasts 2 sec).
 - 228341: the clone's thrown dagger. Only a missile: the player casts the real hit.
 """
@@ -55,3 +57,22 @@ shadow_300390 = creature_template(
     RegenHealth=1, flags_extra=0, npcflag=0, AIName='', ScriptName='',
 )
 creature_model(NPC_SHADOW, display_id=11686, scale=1.0, idx=0, probability=1.0)
+
+DISPLAY_SETHRAK = 90330     # data/sql/updates/pending_db_world/rev_visuals_serpent_form.sql, patch-F and patch-M
+DISPLAY_WORGEN = 26789
+
+
+def _look(entry: int, name: str, display: int):
+    # No trigger flag in flags_extra: ObjectMgr::ChooseDisplayId would give the invisible model instead.
+    row = creature_template(
+        entry, name, minlevel=60, maxlevel=60, exp=2, faction=31, speed_walk=1.0, speed_run=1.14286,
+        detection_range=20.0, DamageModifier=1.0, BaseAttackTime=2000, RangeAttackTime=2000, unit_class=1,
+        unit_flags=33554434, unit_flags2=2048, type=7, type_flags=16777216, HoverHeight=1.0, HealthModifier=0.4,
+        RegenHealth=1, flags_extra=0, npcflag=0, AIName='', ScriptName='',
+    )
+    creature_model(entry, display_id=display, scale=1.0, idx=0, probability=1.0)
+    return row
+
+
+serpent_look_300391 = _look(kit.NPC_SERPENT_LOOK, 'Serpent Form', DISPLAY_SETHRAK)
+worgen_look_300392 = _look(kit.NPC_WORGEN_LOOK, 'Worgen Form', DISPLAY_WORGEN)

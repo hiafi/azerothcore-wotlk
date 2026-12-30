@@ -32,6 +32,7 @@ namespace MysticEnchants::SerpentForm
     enum Spells : uint32
     {
         SPELL_SERPENT_FORM_AURA = 228260,
+        SPELL_SERPENT_FORM      = 228261,   // the form: Cat Form with another look (EnchantFormGate.h)
     };
 
     // The clauses, 1-based (IsClauseActive).
