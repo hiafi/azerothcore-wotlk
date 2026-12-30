@@ -67,9 +67,9 @@ ATTR2_IGNORE_LINE_OF_SIGHT = 0x4
 ATTR2_CANT_CRIT = 0x20000000
 ATTR3_IGNORE_CASTER_MODIFIERS = 0x20000000
 
-# source/ids.yaml reservations.mystic_enchants_2 and mystic_enchants_3: the spell blocks, first and last id each. The
-# two SkillLineAbility ids per spell follow one formula over both, counted from the first block's start.
-SPELL_BLOCKS = ((226200, 227699), (227700, 228199))
+# source/ids.yaml reservations.mystic_enchants_2 to mystic_enchants_4: the spell blocks, first and last id each. The
+# two SkillLineAbility ids per spell follow one formula over all of them, counted from the first block's start.
+SPELL_BLOCKS = ((226200, 227699), (227700, 228199), (228200, 228599))
 SLA_BLOCK_START = 33000
 
 # The stock class spellbook lines (write_class_advancement.SPEC_SKILL_LINES), for `taught_spell_rows`.
