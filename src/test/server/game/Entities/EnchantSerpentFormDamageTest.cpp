@@ -203,17 +203,14 @@ TEST_F(EnchantSerpentFormDamageTest, TheSplashTakesEachModifierOnce)
     EXPECT_EQ(SerpentForm::SplashHit(_druid, _other, fury, 0), 0);
 }
 
-TEST_F(EnchantSerpentFormDamageTest, TheBurstTakesTheTargetsModifiersAndExecutionerOnce)
+// Executioner cannot be tested here: its rank is read from sSpellMgr, which holds no spells in unit tests. The call is
+// guarded by lib/test_mystic_enchants_serpent_form.py.
+TEST_F(EnchantSerpentFormDamageTest, TheBurstTakesTheTargetsModifiersOnce)
 {
     GiveSavageRoar();       // the poison's own ticks do not take it, nor does the burst
     GiveNatureTaken(_target, 30);
     SpellInfo const* poison = DeadlyPoison();
     EXPECT_NEAR(SerpentForm::BurstHit(_druid, _target, poison, 1000), 1300, 1);
     EXPECT_EQ(SerpentForm::BurstHit(_druid, _target, poison, 0), 0);
-
-    Give(_druid, RogueData::SPELL_EXECUTIONER, EFFECT_0, SPELL_AURA_DUMMY, 10, 0);
-    EXPECT_NEAR(SerpentForm::BurstHit(_druid, _target, poison, 1000), 1300, 1);
-    _target->SetHealth(_target->GetMaxHealth() / 10);
-    EXPECT_NEAR(SerpentForm::BurstHit(_druid, _target, poison, 1000), 1430, 1);
 }
 }

@@ -176,6 +176,10 @@ class SerpentFormTest(unittest.TestCase):
     def test_the_taken_modifiers_are_applied_once(self):
         # The two derived hits ignore the target's modifiers in the core: the scripts put them on, through one function
         # each (EnchantSerpentFormDamageTest.cpp has the numbers).
+        # The burst takes Executioner once (EnchantSerpentFormDamageTest cannot reach it).
+        burst = HEADER.with_suffix(".cpp").read_text().split("int32 BurstHit(", 1)[1].split("\n    }\n", 1)[0]
+        self.assertEqual(burst.count("Rogue::GetHealthClauseMultiplier(caster, victim, poisonInfo)"), 1)
+        self.assertEqual(burst.count("SpellDamageBonusTaken("), 1)
         text = SCRIPT.read_text()
         self.assertNotIn("SpellDamageBonusTaken", text)
         for call in ("SerpentForm::NeutralHitOn(", "SerpentForm::SplashHit(", "SerpentForm::BurstHit("):
