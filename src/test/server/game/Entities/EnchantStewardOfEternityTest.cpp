@@ -47,6 +47,16 @@ TEST(EnchantStewardOfEternityTest, TheRegenerationGoesBelowZero)
     EXPECT_EQ(StewardOfEternity::RegenerationPct(5), 0);
     EXPECT_EQ(StewardOfEternity::RegenerationPct(6), -20);
     EXPECT_EQ(StewardOfEternity::RegenerationPct(20), -300);
+
+    // The written field: no floor at 10 per second, or the bar never drains (review B, H1)
+    auto const written = [](uint32 stacks)
+    {
+        return StewardOfEternity::EnergyRegenModifier(10.0f * StewardOfEternity::RegenerationPct(stacks) / 100.0f);
+    };
+    EXPECT_FLOAT_EQ(written(1) + 10.0f, 8.0f);
+    EXPECT_FLOAT_EQ(written(5) + 10.0f, 0.0f);
+    EXPECT_FLOAT_EQ(written(6) + 10.0f, -2.0f);
+    EXPECT_FLOAT_EQ(written(20) + 10.0f, -30.0f);
 }
 
 TEST(EnchantStewardOfEternityTest, AlignOnTheTimeBoundAllyAddsTwoStacks)

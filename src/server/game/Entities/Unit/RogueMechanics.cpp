@@ -1454,6 +1454,13 @@ namespace Rogue
         return rank->Effects[eff].CalcValue();
     }
 
+    void GrantPremeditation(Player* rogue)
+    {
+        int32 const points = GetRankAmount(rogue, { RogueData::SPELL_PREMEDITATION_204153 }, EFFECT_0);
+        if (points > 0)
+            GainComboPoints(rogue, nullptr, int8(points));
+    }
+
     void OnSpellCast(Player* rogue, Spell const* spell)
     {
         if (!rogue || !spell || spell->IsTriggered())
@@ -1522,10 +1529,7 @@ namespace Rogue
         if (spellInfo->Id == RogueData::SPELL_SHADOW_DANCE ||
             spellInfo->GetFirstRankSpell()->Id == RogueData::SPELL_VANISH)
         {
-            int32 const points = GetRankAmount(rogue, { RogueData::SPELL_PREMEDITATION_204153 }, EFFECT_0);
-            if (points > 0)
-                GainComboPoints(rogue, nullptr, int8(points));
-
+            GrantPremeditation(rogue);
             return;
         }
 

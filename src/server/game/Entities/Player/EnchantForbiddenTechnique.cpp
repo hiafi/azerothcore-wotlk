@@ -25,6 +25,7 @@
 #include "Item.h"
 #include "MysticEnchants.h"
 #include "Player.h"
+#include "RogueMechanics.h"
 #include "Spell.h"
 #include "SpellAuras.h"
 #include "SpellInfo.h"
@@ -80,7 +81,8 @@ namespace MysticEnchants::ForbiddenTechnique
             player->CastSpell(target, SPELL_AMBUSH_TELEPORT, TRIGGERED_FULL_MASK) == SPELL_CAST_OK;
         if (started)
         {
-            player->CastSpell(player, SPELL_SHADOW_DANCE, TRIGGERED_FULL_MASK);
+            if (player->CastSpell(player, SPELL_SHADOW_DANCE, TRIGGERED_FULL_MASK) == SPELL_CAST_OK)
+                Rogue::GrantPremeditation(player);
             player->CastSpell(player, SPELL_FORBIDDEN_DANCE, TRIGGERED_FULL_MASK);
         }
 
@@ -112,7 +114,7 @@ namespace MysticEnchants::ForbiddenTechnique
             return;
 
         ShadowClone::Dismiss(player);
-        // Another teleport is under way (a boss moves the player): ours would replace it
+        // Another teleport is under way (a boss moves the player, or a Shadowstep): ours would replace it
         if (died || player->IsBeingTeleported())
             SafeReturn::Forget(player);
         else

@@ -124,6 +124,8 @@ namespace Rogue
     // points not yet spent). Skips triggered casts. Finisher branch: Ruthlessness, Fleet Footed, Shattering Vial, Cut
     // Throat. Also stamps the cast of Fan of Knives, Mutilate and Kingsbane for the once-per-cast resolvers.
     void OnSpellCast(Player* rogue, Spell const* spell);
+    // Premeditation's combo points: OnSpellCast skips triggered casts, so a triggered Shadow Dance calls this itself
+    void GrantPremeditation(Player* rogue);
 
     // Membership tests every clause uses. Bleeds: Rupture, Garrote, the Doomblade bleed and tick (S2 adds Hemorrhage).
     // Poison damage: family 8, d1 b19 (POISON_GROUP), with a damage effect.

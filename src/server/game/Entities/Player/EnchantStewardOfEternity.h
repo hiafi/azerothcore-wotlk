@@ -93,6 +93,13 @@ namespace MysticEnchants::StewardOfEternity
         return 100 - int32(stacks) * DISTORTION_REGEN_PCT;
     }
 
+    // What Player::UpdateEnergyRegen writes under Temporal Distortion for a rate of `perSecond`: Player::Regenerate and
+    // the client add 10 to it. It may be below -10, which drains the bar.
+    constexpr float EnergyRegenModifier(float perSecond)
+    {
+        return perSecond - 10.0f;
+    }
+
     // The stacks one cast adds: 2 for Align on the Time-bound ally, none while Eternity runs.
     constexpr uint32 StacksFor(bool isAlign, bool onTimeBoundAlly, bool eternityUp)
     {

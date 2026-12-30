@@ -269,7 +269,8 @@ eternity_228251 = spell(
     raw_overrides=kit_raw(
         'A wave of healing from beyond time.',
         f'Every $t1 sec, a wave heals injured allies within {P.ETERNITY_RANGE_YARDS} yds and restores '
-        f'{P.ETERNITY_MANA_PCT}% of your missing mana. More than {P.SYNC_FULL_ALLIES} allies share the total.\n\n'
+        f'{P.ETERNITY_MANA_PCT}% of your missing mana. More than {P.SYNC_FULL_ALLIES} allies share the total. '
+        'Your heals add no Temporal Distortion.\n\n'
         'Energy regeneration increased by $s2%. Casting speed '
         'increased by $s3%.', instant=True, AttributesEx=kit.ATTR1_NO_THREAT,
         AttributesEx3=kit.ATTR3_SUPPRESS_CASTER_PROCS, SpellVisualID_1=VISUAL_PRESENCE_OF_MIND),

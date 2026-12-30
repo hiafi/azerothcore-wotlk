@@ -22,6 +22,7 @@
 #include "DatabaseEnv.h"
 #include "DBCStores.h"
 #include "DruidMechanics.h"
+#include "EnchantBearGate.h"
 #include "HeroAbilities.h"
 #include "HeroPets.h"
 #include "Log.h"
@@ -463,6 +464,8 @@ namespace Hero
         effects.back()->HandleShapeshiftBoosts(unit, true);
         // The Druid hook skips a removal while another form aura is up (druid_hooks.cpp)
         Druid::OnFeralFormChanged(unit->ToPlayer(), true);
+        // An enchant slotted while the form was covered
+        MysticEnchants::BearGate::Sync(unit->ToPlayer());
     }
 
     bool IsTankNow(Player const* hero)
