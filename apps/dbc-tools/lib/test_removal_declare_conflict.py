@@ -54,6 +54,7 @@ def _removal_inputs() -> tuple[dict, dict]:
                 source_dir / "world", ids_cfg=ids_cfg, trainer_index=trainer_index, live_data=live_data,
                 existing_group_ids=kwargs["existing_group_ids"],
                 existing_creature_rows=kwargs["existing_creature_rows"], creature_columns=kwargs["creature_columns"],
+                creature_defaults=kwargs["creature_defaults"],
             ),
             "source/world/",
         )
