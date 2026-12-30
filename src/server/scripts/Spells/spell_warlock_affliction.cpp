@@ -539,10 +539,13 @@ class spell_warl_life_tap_affliction : public SpellScript
             { Warlock::SPELL_IMPROVED_LIFE_TAP_R3, Warlock::SPELL_IMPROVED_LIFE_TAP_R2,
               Warlock::SPELL_IMPROVED_LIFE_TAP_R1 });
         if (rankAmount)
+        {
             AddPct(mana, rankAmount);
 
-        if (caster->GetPower(POWER_MANA) < caster->GetMaxPower(POWER_MANA) / 2)
-            mana = int32(float(mana) * 1.5f);
+            // Improved Life Tap, every rank: 50% more mana when used below 50% mana
+            if (caster->GetPower(POWER_MANA) < caster->GetMaxPower(POWER_MANA) / 2)
+                mana = int32(float(mana) * 1.5f);
+        }
 
         caster->CastCustomSpell(target, SPELL_LIFE_TAP_ENERGIZE, &mana, nullptr, nullptr, false);
 
