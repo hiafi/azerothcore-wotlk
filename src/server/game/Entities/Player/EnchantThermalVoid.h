@@ -56,7 +56,7 @@ namespace MysticEnchants::ThermalVoid
     // The clauses, 1-based (IsClauseActive).
     enum Clauses : uint8
     {
-        CLAUSE_CLOTH       = 1,    // the cloth armor, under Ice Armor
+        CLAUSE_CLOTH       = 1,    // the cloth armor, under Ice Armor, not in a bear form or Dark Apotheosis
         CLAUSE_STORM       = 2,    // Snowstorm, Clad in Frost and Ice Barrier's recast
         CLAUSE_FROST_BLAST = 3,    // Frost Blast
     };
@@ -116,8 +116,8 @@ namespace MysticEnchants::ThermalVoid
     // The amount of 228321 now, 0 when it must not be on.
     int32 WantedClothArmor(Player const* player);
 
-    // On every update of a player with the enchant: the cloth armor follows the items, Ice Armor and Rockbiter Weapon,
-    // and the storm and Clad in Frost end with what they need.
+    // On every update of a player with the enchant: the cloth armor follows the items, Ice Armor, Rockbiter
+    // Weapon and the form, and the storm and Clad in Frost end with what they need.
     void Sync(Player* player);
 
     // The enchant went off.

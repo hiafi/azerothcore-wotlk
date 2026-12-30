@@ -211,6 +211,14 @@ namespace MysticEnchants
             AddedSpells.size());
     }
 
+    void SetDefinitionsForTest(std::vector<Definition> definitions)
+    {
+        Definitions = std::move(definitions);
+        DefinitionIndex.clear();
+        for (std::size_t index = 0; index < Definitions.size(); ++index)
+            DefinitionIndex.emplace(Definitions[index].id, index);
+    }
+
     Definition const* FindDefinition(uint32 id)
     {
         return MutableDefinition(id);

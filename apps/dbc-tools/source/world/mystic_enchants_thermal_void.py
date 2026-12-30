@@ -39,12 +39,14 @@ VISUAL_BLIZZARD_HIT = 9487              # Blizzard's damage 42208
 VISUAL_FROST_ARMOR = 7834               # Frost Armor 31256: a sheet of ice on the chest
 
 cloth_armor_228321 = kit.enchant_aura(
-    P.SPELL_CLOTH_ARMOR, 'Thermal Void', f'The armor of your cloth items is increased by {P.CLOTH_ARMOR_PCT}%.',
+    P.SPELL_CLOTH_ARMOR, 'Thermal Void',
+    f'The armor of your cloth items is increased by {P.CLOTH_ARMOR_PCT}%. {P.FORMS_TEXT}',
     icon=P.ICON, school=School.FROST,
     effects=[kit.self_aura(AURA_MOD_RESISTANCE_EXCLUSIVE, 0, misc_value=SCHOOL_MASK_NORMAL)],
     notes='Classless enchants W11, Thermal Void: clause 1. The amount is the script\'s '
           '(spell_custom_thermal_void_armor): three times the armor of the worn cloth. On only with Ice Armor 7302, '
-          'Rockbiter Weapon 8017 and a cloth chest; compared on every update of the player.',
+          'Rockbiter Weapon 8017 and a cloth chest, not in form 5, 8 or 23, which multiply item armor themselves; '
+          'compared on every update of the player.',
 )
 scripted_by(cloth_armor_228321, 'spell_custom_thermal_void_armor')
 

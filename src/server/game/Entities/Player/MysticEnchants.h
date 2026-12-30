@@ -523,6 +523,9 @@ namespace MysticEnchants
     // Reads the mystic_enchant* tables (world thread, at startup); afterwards read-only.
     void LoadDefinitions();
 
+    // Unit tests: these instead of the tables; empty takes them away.
+    void SetDefinitionsForTest(std::vector<Definition> definitions);
+
     Definition const* FindDefinition(uint32 id);
     Definition const* FindDefinitionByItem(uint32 item);
     std::vector<Definition> const& AllDefinitions();

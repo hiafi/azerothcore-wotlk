@@ -19,6 +19,7 @@
 
 #include "EnchantThermalVoid.h"
 #include "DBCStores.h"
+#include "DruidMechanics.h"
 #include "Item.h"
 #include "MysticEnchants.h"
 #include "Player.h"
@@ -26,6 +27,7 @@
 #include "Spell.h"
 #include "SpellAuraEffects.h"
 #include "SpellInfo.h"
+#include "WarlockMechanics.h"
 #include "WarriorMechanics.h"
 
 namespace MysticEnchants::ThermalVoid
@@ -66,6 +68,10 @@ namespace MysticEnchants::ThermalVoid
     int32 WantedClothArmor(Player const* player)
     {
         if (!player || !player->HasAura(SPELL_ICE_ARMOR) || !IsReady(player, CLAUSE_CLOTH))
+            return 0;
+
+        // These forms multiply item armor themselves. Bestial Fury too: its form is FORM_BEAR, with 1178's +370%.
+        if (Druid::IsInBearForm(player) || Warlock::IsInDarkApotheosis(player))
             return 0;
 
         uint32 clothArmor = 0;

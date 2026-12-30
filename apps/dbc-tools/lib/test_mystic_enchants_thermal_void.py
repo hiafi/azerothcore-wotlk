@@ -178,6 +178,11 @@ class ThermalVoidTest(unittest.TestCase):
             self.assertIn("cloth chest piece", clause.text)
         self.assertIn("Ice Armor", cloth.text)
         self.assertIn("300%", cloth.text)
+        # The forms that multiply item armor themselves.
+        for text in (cloth.text, self.raw(self.cloth, "AuraDescription_Lang_enUS")):
+            self.assertIn("Does not work in Bear Form or Dark Apotheosis.", text)
+        for clause in (storm, blast):
+            self.assertNotIn("Bear Form", clause.text)
         self.assertIn("Counts as Frost Shock", blast.text)
         tooltip = self.raw(self.blast, "Description_Lang_enUS")
         for part in ("Rockbiter Weapon", "cloth chest piece", "Counts as Frost Shock", "Stoneskin"):
