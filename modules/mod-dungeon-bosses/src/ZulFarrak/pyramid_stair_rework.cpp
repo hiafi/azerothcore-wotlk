@@ -15,9 +15,10 @@
  *                 10 s after its last troll, wave 2 (24) does the same; wave 2's last troll wins the stage
  *                 (DATA_PYRAMID_COMPLETE 2). Every climber carries the bots' landing hold (strict bounds: the landing
  *                 and the top).
- *   PY4 Barrels   every 15 s (heroic 12 s) Weegli yells line 3 and a barrel is lit at the lip; the lane (the stair from
- *                 y 1227 to 1259 at its true width) is drawn for 3 s (four strips up the slope; eleven telegraph-only
- *                 tiles steer the bots); then the barrel slides down and goes off at the foot: players on the lane
+ *   PY4 Barrels   every 15 s (heroic 12 s) Weegli yells line 3 and a barrel is lit at the lip; the lane (one band down
+ *                 the stair's west or east half at random, y 1227 to 1259; the other half is safe) is drawn for
+ *                 3 s (eleven telegraph-only tiles end to end, each at its own height on the slope); then the barrel
+ *                 slides down and goes off at the foot: players on the lane
  *                 take 40% (heroic 50%) Fire, Weakened and a 2 s Knockdown; trolls on it lose 50% of their health and
  *                 are knocked down the stair.
  *   PY5 Crew      Bly at the lip, Raven, Oro and Murta on the landing's platform, Weegli by the lip (CR walks them).
@@ -564,9 +565,12 @@ struct npc_zf_weegli_barrel : public NullCreatureAI
     {
         if (action != ACTION_BARREL_ROLL)
             return;
+        // Straight down the lane it was lit on.
+        LaneSide const side = me->GetPositionX() > (LaneCenterX(LaneSide::West) + LaneCenterX(LaneSide::East)) / 2.f
+            ? LaneSide::East : LaneSide::West;
         me->GetMotionMaster()->Clear();
-        me->GetMotionMaster()->MovePoint(kBarrelPoint, ToPos(kBarrelFoot), FORCED_MOVEMENT_RUN, Tune::kBarrelSlideSpeed,
-            false);
+        me->GetMotionMaster()->MovePoint(kBarrelPoint, ToPos(BarrelFoot(side)), FORCED_MOVEMENT_RUN,
+            Tune::kBarrelSlideSpeed, false);
     }
 
     void MovementInform(uint32 type, uint32 id) override
@@ -1034,6 +1038,7 @@ private:
         _barrelAt = _now + Tune::kBarrelEveryMs.Get(_heroic);
         _barrelResolveAt = _now + Tune::kBarrelWarnMs;
         ++_barrels;
+        _barrelSide = urand(0, 1) ? LaneSide::East : LaneSide::West;
         bool yelled = false;
         if (Creature* weegli = CrewCreature(Instance(), CREW_WEEGLI))
             if (weegli->IsAlive() && weegli->IsAIEnabled && weegli->AI())
@@ -1044,21 +1049,21 @@ private:
         Creature* stalker = Stalker();
         if (!stalker)
             return;
-        if (Creature* barrel = stalker->SummonCreature(NPC_ZF_WEEGLI_BARREL, ToPos(kBarrelLit),
+        if (Creature* barrel = stalker->SummonCreature(NPC_ZF_WEEGLI_BARREL, ToPos(BarrelLit(_barrelSide)),
             TEMPSUMMON_TIMED_DESPAWN, Tune::kBarrelLifeMs))
             _barrel = barrel->GetGUID();
-        for (LaneTile const& t : LaneTiles())
+        for (LaneTile const& t : LaneTiles(_barrelSide))
         {
             MechanicRef ref = Mechanic::Line(stalker, ToPos(t.from), ToPos(t.to), t.width,
                 Milliseconds(Tune::kBarrelWarnMs));
-            ref.ZTolerance(Tune::kTileZToleranceYd).Tag(TAG_BARREL_TILE);
-            if (!t.drawn)
-                ref.NoTelegraph();
+            // No growing fill: each tile would grow its own, and the lane would read as bars across the stair.
+            ref.ZTolerance(Tune::kTileZToleranceYd).NoFillTimer().Tag(TAG_BARREL_TILE);
             if (ref.IsValid())
                 _tiles.push_back(ref.Handle());
         }
-        StairLog("barrel", Acore::StringFormat("n={} yelled={} tiles={} warn={} next_in={} heroic={}", _barrels,
-            yelled ? 1 : 0, _tiles.size(), Tune::kBarrelWarnMs, _barrelAt - _now, _heroic ? 1 : 0));
+        StairLog("barrel", Acore::StringFormat("n={} side={} yelled={} tiles={} warn={} next_in={} heroic={}", _barrels,
+            _barrelSide == LaneSide::East ? "east" : "west", yelled ? 1 : 0, _tiles.size(), Tune::kBarrelWarnMs,
+            _barrelAt - _now, _heroic ? 1 : 0));
     }
 
     // The barrel rolls: the players on the lane take the hit, the trolls on it lose half their health and go down
@@ -1074,7 +1079,8 @@ private:
         {
             Player* player = ref.GetSource();
             if (!LivingPlayer(player)
-                || !InBarrelLane(player->GetPositionX(), player->GetPositionY(), player->GetPositionZ()))
+                || !InBarrelLane(_barrelSide, player->GetPositionX(), player->GetPositionY(),
+                    player->GetPositionZ()))
                 continue;
             players.insert(player->GetGUID());
             names += (names.empty() ? "" : ",") + player->GetName();
@@ -1095,12 +1101,13 @@ private:
         Creature* barrel = _barrel.IsEmpty() ? nullptr : GetMap()->GetCreature(_barrel);
         Unit* source = barrel ? static_cast<Unit*>(barrel) : static_cast<Unit*>(stalker);
         SpellInfo const* trollSpell = sSpellMgr->GetSpellInfo(SPELL_BARREL_TROLL);
+        Vec2 const knock = KnockSource(_barrelSide);
         uint32 trolls = 0;
         for (Climber& c : _climbers)
         {
             Creature* unit = c.state == ClimberState::Gone ? nullptr : GetMap()->GetCreature(c.guid);
             if (!unit || !unit->IsAlive()
-                || !InBarrelLane(unit->GetPositionX(), unit->GetPositionY(), unit->GetPositionZ()))
+                || !InBarrelLane(_barrelSide, unit->GetPositionX(), unit->GetPositionY(), unit->GetPositionZ()))
                 continue;
             ++trolls;
             uint32 const damage = uint32(TrollBarrelDamage(float(unit->GetMaxHealth())));
@@ -1111,7 +1118,7 @@ private:
                     /*durabilityLoss*/ false, /*allowGM*/ false, /*spell*/ nullptr, /*skipCombat*/ true);
             if (unit->IsAlive())
             {
-                unit->KnockbackFrom(kKnockSource.x, kKnockSource.y, Tune::kTrollKnockXY, Tune::kTrollKnockZ);
+                unit->KnockbackFrom(knock.x, knock.y, Tune::kTrollKnockXY, Tune::kTrollKnockZ);
                 ResetClimb(c.watch);    // knocked down the stair: its climb starts over, it is not stuck
             }
         }
@@ -1166,6 +1173,7 @@ private:
     uint32 _nextWaveAt = 0;
     uint32 _barrelAt = 0;
     uint32 _barrelResolveAt = 0;
+    LaneSide _barrelSide = LaneSide::West;     // the lit barrel's lane
     uint32 _barrels = 0;
     uint32 _stuckReturns = 0;
     uint32 _stuckRemoved = 0;

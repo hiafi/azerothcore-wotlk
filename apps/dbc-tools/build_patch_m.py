@@ -16,6 +16,9 @@ these files (see patch_mage_vfx_models.py) - packing an asset the DBCs don't ref
 harmless (just unused bytes in the archive), but a DBC row referencing a file that ISN'T packed here
 leaves the client with a model path pointing at nothing.
 
+The flat ground discs (target_*_state_projected.m2) are edited as they are packed, so creatures can wear them: see
+lib/m2_state_disc.py.
+
 The working copy used to live at client/AscensionFiles/enUS/DBFilesClient/ - a full extracted
 client copy, multiple GB, kept around solely so these two scripts had loose .dbc files to read.
 That's wasteful for the ~7 files (a few MB total) actually touched here, and it's what got deleted
@@ -66,6 +69,7 @@ import argparse
 import shutil
 from pathlib import Path
 
+from lib.m2_state_disc import hold_stand, is_state_disc
 from lib.mpq_writer import write_mpq
 from lib.rf_overlay import refresh_after_deploy
 
@@ -109,7 +113,8 @@ def main() -> None:
     files = {f"DBFilesClient\\{p.name}": p.read_bytes() for p in dbc_files}
 
     spell_files = sorted(p for p in args.spells.iterdir() if p.is_file()) if args.spells.is_dir() else []
-    files.update({f"SPELLS\\{p.name}": p.read_bytes() for p in spell_files})
+    files.update({f"SPELLS\\{p.name}": hold_stand(p.read_bytes()) if is_state_disc(p.name) else p.read_bytes()
+                  for p in spell_files})
 
     sound_files = sorted(p for p in args.sounds.iterdir() if p.is_file()) if args.sounds.is_dir() else []
     files.update({f"Sound\\Spells\\{p.name}": p.read_bytes() for p in sound_files})

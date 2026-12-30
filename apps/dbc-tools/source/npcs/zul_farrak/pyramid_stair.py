@@ -192,10 +192,11 @@ def _look(spell_id: int, name: str, visual: int, icon: int, notes: str):
 
 barrel_hit_213990 = resolve_copy(
     213990, "Weegli's Barrel", School.FIRE, 'A barrel of blasting powder rolls down the stair.',
-    f'{_PY}, PY4: every 15 s (heroic 12 s) Weegli yells line 3 and a barrel is lit at the lip; the lane (the stair '
-    'from y 1227 to 1259 at its true width, s7 #31 A) is drawn for 3 s, then the barrel rolls: every player on it '
-    'takes 40% (heroic 50%) of the reference row (the tank row on the tank) with Weakened (ruling 23, both '
-    'difficulties) and the Knockdown rider (213991), through the kit\'s RegistryHit (the script judges the lane). '
+    f'{_PY}, PY4: every 15 s (heroic 12 s) Weegli yells line 3 and a barrel is lit at the lip; the lane (one band '
+    'down the stair\'s west or east half at random, y 1227 to 1259) is drawn for 3 s, then the barrel '
+    'rolls: every player on it takes 40% (heroic 50%) of the reference row (the tank row on the tank) '
+    'with Weakened (ruling 23, both difficulties) and the Knockdown rider (213991), through the '
+    'kit\'s RegistryHit (the script judges the lane). '
     'Copy of the resolve spell 205003 (Fire). The blast (SV 889) on every player hit.',
     icon=_ICON_EXPLODE, visual=PY_BARREL_BLAST,
 )
