@@ -125,8 +125,8 @@ namespace MysticEnchants::SafeReturn
     // Drops the point: the enchant went off.
     void Forget(Player* player);
 
-    // Brings `player` back to the noted point if CanReturn allows it, and drops the point either way. Combat, target and
-    // pet stay. Returns why not, or Refusal::None. Safe to call from an aura's remove hook.
+    // Brings `player` back to the noted point if CanReturn allows it, and drops the point either way. Combat, target
+    // and pet stay. Returns why not, or Refusal::None. Safe to call from an aura's remove hook.
     Refusal Return(Player* player);
 }
 

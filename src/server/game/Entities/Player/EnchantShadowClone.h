@@ -21,7 +21,8 @@
 // Custom: classless enchants W10, the Shadow (census-w10/WP1-REPORT.md): a clone of the player with its look, its melee
 // weapons and a shadow tint. It stands where it is put, fights nobody and cannot be targeted. Its throw is only a look:
 // the player casts the real hit, since weapon damage cast by the clone would read the clone's weapon. The shape is
-// Akaari's Echo's (RogueMechanics.cpp FireAkaariEcho). The rows are apps/dbc-tools/source/world/mystic_enchants_shared.py.
+// Akaari's Echo's (RogueMechanics.cpp FireAkaariEcho). The rows:
+// apps/dbc-tools/source/world/mystic_enchants_shared.py.
 
 #include "Define.h"
 #include "Duration.h"

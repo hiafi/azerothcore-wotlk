@@ -12,7 +12,9 @@ Shared spell pieces of the classless enchants (`source/world/mystic_enchants*.py
 - `self_heal(...)`: the combat log row of a heal by `MysticEnchants::SelfHeal` (stage W7);
 - `bear_gate(...)`: "while in Bear Form or Dire Bear Form" for `MysticEnchants::BearGate` (stage W7);
 - `ally_heal(...)`, `ally_hot(...)`: the combat log row of an instant heal, and the heal over time, by
-  `MysticEnchants::AllyHeal`: a share of damage dealt heals the most injured allies (stage W8).
+  `MysticEnchants::AllyHeal`: a share of damage dealt heals the most injured allies (stage W8);
+- `charges(...)`, `recharge(...)`: a spell with N charges and a recharge timer, by `MysticEnchants::Charges` (stage
+  W10).
 """
 
 from __future__ import annotations
@@ -297,3 +299,45 @@ def bear_gate(aura) -> None:
     is another `enchant_aura` of the enchant: on the player only in Bear Form or Dire Bear Form. Never a Stances mask on
     an enchant aura: the next form change would take it off for good."""
     scripted_by(aura, BEAR_GATE_SCRIPT)
+
+
+# Spell charges with a recharge timer (stage W10 WP1), the rows of `EnchantCharges.h`.
+RECHARGE_SCRIPT = 'spell_custom_enchant_recharge'
+
+
+def _charge_buff(spell_id: int, name: str, text: str, effect: Effect, duration_ms: int, school: School, icon: int,
+                 notes: str, **raw):
+    """What both rows are: a visible buff on the player that it cannot cancel, that no dispel or arena takes, that
+    stays through death and that is never saved (the enchant aura gives full charges again at login)."""
+    buff = spell(
+        id=spell_id, name=name, school=school, attributes=ATTR0_NO_AURA_CANCEL, cast_time_ms=0, cooldown_ms=0,
+        category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF, duration_ms=duration_ms,
+        effects=[effect], spell_icon_id=icon, notes=notes,
+        raw_overrides=kit_raw(text, text, instant=True, AttributesEx=ATTR1_NO_THREAT,
+                              AttributesEx2=ATTR2_ALLOW_DEAD_TARGET,
+                              AttributesEx3=ATTR3_ALLOW_AURA_WHILE_DEAD | ATTR3_SUPPRESS_CASTER_PROCS,
+                              AttributesEx4=ATTR4_ALLOW_ENTERING_ARENA, **raw),
+    )
+    custom_attr(buff, ATTR0_CU_AURA_CANNOT_BE_SAVED)
+    return buff
+
+
+def charges(spell_id: int, name: str, text: str, *, maximum: int, school: School = School.ARCANE,
+            icon: int = ICON_PLACEHOLDER, notes: str = ''):
+    """The charges of a spell, one stack each, `maximum` at most, until spent. The spell takes
+    `CasterAuraSpell=spell_id`, so the client grays it without a charge, and its script spends one in OnCast
+    (`MysticEnchants::Charges::Spend`)."""
+    if maximum < 2:
+        raise ValueError(f'charges({spell_id}): {maximum} charges are a plain cooldown')
+    return _charge_buff(spell_id, name, text, self_aura(AuraType.DUMMY, 0), -1, school, icon, notes,
+                        DurationIndex=DURATION_INFINITE, CumulativeAura=maximum)
+
+
+def recharge(spell_id: int, name: str, text: str, *, charges_spell: int, duration_ms: int,
+             school: School = School.ARCANE, icon: int = ICON_PLACEHOLDER, notes: str = ''):
+    """The recharge timer of `charges_spell` (its row is `charges`): each time it runs out, one charge comes back and it
+    starts again until all are there. No haste shortens it. The C++ functions take this row's id."""
+    timer = _charge_buff(spell_id, name, text, self_aura(AuraType.DUMMY, 0, misc_value=charges_spell), duration_ms,
+                         school, icon, notes)
+    scripted_by(timer, RECHARGE_SCRIPT)
+    return timer
