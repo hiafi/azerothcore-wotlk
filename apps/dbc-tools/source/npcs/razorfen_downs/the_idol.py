@@ -64,7 +64,7 @@ Stoke the Oven, all kickable (InterruptFlags 15, PreventionType 1). The Chef's t
   221623  Bloodlust          ID5 heroic the buff: attacks and casts 30% faster until the unit dies (Magic)
   221624  Hungry             ID1 heroic a walking Patron's mark (the bots' control target)
   221625  Oven Flare         ID2 the oven flares at each new Heat stack (look)
-  221626  Flame Spit         ID3 the spit from the mouth (look, V ID_FIREBALL)
+  221626  Flame Spit         ID3 the spit from the mouth (look, V ID_FLAME_SPIT)
   221627  Putrid Belch       ID6 the cloud round him at the hit (look, V ID_BELCH_BURST)
   221628-221699 spare.
 
@@ -133,6 +133,7 @@ from ._visuals import (
     ID_CAPTAIN_FLAG,
     ID_DEVOUR,
     ID_FIREBALL,
+    ID_FLAME_SPIT,
     ID_HOOK,
     ID_PATRON_GLOW,
     ID_STRIKE,
@@ -208,6 +209,7 @@ COMMAND_AURA_MS = 2500              # Tune::kCommandAuraMs: refreshed every 1 s 
 GLUTTED_PCT = 10                    # Tune::kGluttedPct
 STENCH_MS = 10000                   # Tune::kStenchMs
 STENCH_STAT_PCT = 10                # Tune::kStenchStatPct
+SPIT_SPEED = 25.0                   # Tune::kSpitMissileSpeed (yd/s)
 BREATH_MARK_MS = 2500               # outlasts the 2 s warning (Tune::kBreathWarnMs); the hit ends the threat
 BELCH_MARK_MS = 2500                # outlasts the 2 s cast (Tune::kBelchCastMs)
 STACK_LIMIT = 255                   # CumulativeAura: the client's counter (no design cap: heroic Glutted)
@@ -218,6 +220,8 @@ LEVEL_CHEF = 37
 _INTERRUPT_FLAGS_KICKABLE = 15      # movement, pushback, interrupt, auto attack (the stock 9532 value)
 _PREVENTION_SILENCE = 1
 _ATTR2_DO_NOT_RESET_COMBAT_TIMERS = 0x00020000
+_TARGET_DEST_DEST = 87
+_TARGET_FLAG_DEST_LOCATION = 0x40
 _AURA_INTERRUPT_CHANGE_MAP = 0x00080000
 _CU_AURA_CANNOT_BE_SAVED = 0x01000000   # SpellInfo.h SPELL_ATTR0_CU_AURA_CANNOT_BE_SAVED
 _DISPEL_MAGIC = 1
@@ -455,10 +459,17 @@ spit_fat_221602 = resolve_copy(
     icon=_ICON_FIREBALL,
 )
 
-spit_look_221626 = _aimed_look(
-    SPELL_SPIT_LOOK, 'Flame Spit', ID_FIREBALL,
-    f'{_D1}: the spit from the mouth trigger at each Flame Spit player as the circles are drawn. V ID_FIREBALL (SV '
-    '516, Fireball_Missile_High). Look only.', icon=_ICON_FIREBALL, school=School.FIRE,
+spit_look_221626 = spell(
+    id=SPELL_SPIT_LOOK, name='Flame Spit', school=School.FIRE, attributes=ATTR0_DO_NOT_DISPLAY | ATTR0_DO_NOT_LOG,
+    cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=100.0,
+    duration_ms=0, effects=[Effect(type=EffectType.DUMMY, implicit_target_a=_TARGET_DEST_DEST)],
+    spell_icon_id=_ICON_FIREBALL,
+    notes=f'{_D1}: the fireball from the mouth trigger, cast (triggered) at each circle\'s center and launched so it '
+          'bursts as the 2 s warning ends (SpitLaunchDelayMs). V ID_FLAME_SPIT (SV 94153: the Fireball missile, Fire '
+          'Blast\'s burst where it lands) at SPIT_SPEED. Look only (the hit is 221601).',
+    raw_overrides=kit_raw(instant=True, SpellVisualID_1=ID_FLAME_SPIT, Speed=SPIT_SPEED,
+                          Targets=_TARGET_FLAG_DEST_LOCATION, AttributesEx=ATTR1_NO_THREAT,
+                          AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT, AttributesEx4=ATTR4_NO_CAST_LOG),
 )
 
 # --- ID4 The Idol's Breath --------------------------------------------------------------------------------------------
@@ -472,8 +483,9 @@ breath_221605 = resolve_copy(
 
 breath_look_221606 = self_visual(
     SPELL_BREATH_LOOK, "The Idol's Breath", ID_BREATH,
-    f'{_D1}: the flame from the mouth trigger (faced along the cone) as the cone lands. V ID_BREATH (SV 94141, the '
-    'minted Flame Breath at about 40 yd; never SV 1483 unscaled). Visual only.', icon=_ICON_FLAME_BREATH,
+    f'{_D1}: the flame from the mouth trigger (faced along the cone), kBreathLookLeadMs before the cone lands. V '
+    'ID_BREATH (SV 94141, the minted Flame Breath at about 40 yd, pitched down onto the floor; never SV 1483 '
+    'unscaled). Visual only.', icon=_ICON_FLAME_BREATH,
     school=School.FIRE,
 )
 

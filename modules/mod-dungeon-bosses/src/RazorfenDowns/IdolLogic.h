@@ -332,11 +332,14 @@ namespace Idol
         inline constexpr std::uint32_t kFatTickMs = 1000;
         inline constexpr std::uint32_t kFatWarnMs = 500;            // the fat shows, then burns
         inline constexpr float kFatPct = 2.f;
+        inline constexpr float kSpitMissileSpeed = 25.f;            // the_idol.py SPIT_SPEED
+        inline constexpr float kSpitBurstUpYd = 1.5f;               // the burst's model reaches as far below its point
 
         // ID4 The Idol's Breath (section 7 #20 A: 40 yd)
         inline constexpr std::uint32_t kBreathFirstMs = 40000;
         inline constexpr RazorfenDownsRework::NH<std::uint32_t> kBreathEveryMs{ 20000, 15000 };
         inline constexpr std::uint32_t kBreathWarnMs = 2000;
+        inline constexpr std::uint32_t kBreathLookLeadMs = 1000;    // the flame flies about 10 yd/s: it starts early
         inline constexpr float kBreathAngleDeg = 30.f;
         inline constexpr float kBreathLengthYd = 40.f;
         inline constexpr float kBreathZToleranceYd = 10.f;          // the mouth is 11 yd up; the room's relief 8.5
@@ -407,6 +410,7 @@ namespace Idol
         && Tune::kHookWindMs >= Tune::kWarnFloorMs && Tune::kCleaverWindMs >= Tune::kWarnFloorMs
         && Tune::kBelchCastMs >= Tune::kWarnFloorMs && Tune::kStrikeCastMs >= Tune::kWarnFloorMs,
         "rule 7: every hit's warning is at least the floor");
+    static_assert(Tune::kBreathLookLeadMs <= Tune::kBreathWarnMs, "the flame starts inside the Breath's warning");
 
     constexpr std::uint32_t WaveDueMs(std::uint32_t index)
     {
@@ -424,6 +428,13 @@ namespace Idol
     constexpr std::uint64_t WalkersDueMs(std::uint32_t n)
     {
         return std::uint64_t(Tune::kWalkersFirstMs) + std::uint64_t(n) * Tune::kWalkersEveryMs;
+    }
+
+    // ID3: when to launch the spit's fireball so it bursts as the warning ends (at once when it cannot).
+    constexpr std::uint32_t SpitLaunchDelayMs(float distanceYd)
+    {
+        float const flightMs = distanceYd / Tune::kSpitMissileSpeed * 1000.f;
+        return flightMs < float(Tune::kSpitWarnMs) ? Tune::kSpitWarnMs - std::uint32_t(flightMs) : 0u;
     }
 
     // ID7: the wipe end (rule 112).

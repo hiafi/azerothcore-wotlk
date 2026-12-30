@@ -66,8 +66,9 @@ SV_DECAY = 94148                # Death and Decay State on a stalker: the runes 
 SV_FROST_NOVA_8 = 94149         # the spectre's Frost Nova: SV 17 at 0.62 (about an 8 yd radius), no big State
 SV_SHADOW_BURST = 94150         # the shadow burst at 0.65 (about 8 yd): Ragglesnout's and the shadow spectre's nova
 SV_FROST_ARMOR = 94151          # Frost Armor with a lasting State: an ice tint plus the head frost
+SV_FLAME_SPIT = 94153           # Flame Spit: SV 516's fireball at a point, Fire Blast's burst (5 yd) where it lands
 MINTED_SPELL_VISUALS = (SV_STRIKE, SV_BREATH, SV_BELCH_BURST, SV_BONE_BURST, SV_STRAND, SV_POUNCE, SV_STORM_6,
-                        SV_STORM_5, SV_DECAY, SV_FROST_NOVA_8, SV_SHADOW_BURST, SV_FROST_ARMOR)
+                        SV_STORM_5, SV_DECAY, SV_FROST_NOVA_8, SV_SHADOW_BURST, SV_FROST_ARMOR, SV_FLAME_SPIT)
 MINTED_CREATURE_DISPLAYS = ()   # every wave unit and the end NPC are stock displays (VR headline 1)
 MINTED_GAMEOBJECT_DISPLAYS = ()  # ruling #36 A: the Phylactery is stock GODI 8365 (else 8122)
 
@@ -123,6 +124,7 @@ DISPLAY_PLAGUEMAW = 6124                # zombie x1.5, at PLAGUEMAW_SCALE
 DISPLAY_BELNISTRASZ = 7851              # HumanMale ext 5372 (stock)
 ID_STRIKE = SV_STRIKE                   # Flame Strike (circle 5 yd; the BM Circle draws it)
 ID_BREATH = SV_BREATH                   # Flame Breath from the idol's mouth (stalker at the mouth with facing)
+ID_FLAME_SPIT = SV_FLAME_SPIT           # the spit: a fireball that bursts at the circle's center
 ID_HOOK = 11055                         # Scourge Hook 50335: anim 107 (absent on quilboars: fine) plus chain 502
 ID_DEVOUR = 10890                       # Consume 49380 (DemoralizingShout ring plus shadow chest impact)
 ID_BELCH = 7335                         # Noxious Breath 24818: the 12 yd acid stream (never SV 118)

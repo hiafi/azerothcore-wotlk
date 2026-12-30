@@ -18,6 +18,7 @@ Run directly:
 from __future__ import annotations
 
 import importlib.util
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -30,7 +31,8 @@ from lib import source  # noqa: E402
 
 IDS = source.load_ids(TOOL_ROOT / "source" / "ids.yaml")
 VISUALS_FILE = TOOL_ROOT / "source" / "npcs" / "razorfen_downs" / "_visuals.py"
-REV_FILE = TOOL_ROOT.parents[1] / "data" / "sql" / "updates" / "pending_db_world" / "rev_visuals_razorfen_downs.sql"
+PENDING_DIR = TOOL_ROOT.parents[1] / "data" / "sql" / "updates" / "pending_db_world"
+REV_FILE = PENDING_DIR / "rev_visuals_razorfen_downs_idol_fire.sql"
 
 # Looks the research had wrong (HANDOFF s3.10 "never wired", VISUALS-REPORT headlines): none of these may be any
 # SpellVisual constant except the named ones in ALLOWED_BY_NAME.
@@ -93,11 +95,12 @@ class IdBlockTest(unittest.TestCase):
 
     @NEEDS_DBC
     def test_the_row_ids(self):
-        self.assertEqual([r["ID"] for r in patch.build_spellvisual_rows()], list(range(94140, 94152)))
-        kits = [94140, 94141, 94142, 94143, 94144, 94146, 94147, 94148, 94149, 94150, 94151]
+        self.assertEqual([r["ID"] for r in patch.build_spellvisual_rows()], [*range(94140, 94152), 94153])
+        kits = [94140, 94141, 94142, 94143, 94144, 94146, 94147, 94148, 94149, 94150, 94151, 94153]
         self.assertEqual([r["ID"] for r in patch.build_kit_rows()], kits)
         self.assertEqual([r["ID"] for r in patch.build_effect_name_rows()],
                          [94140, 94141, 94142, 94143, 94146, 94147, 94148, 94149, 94150])
+        self.assertEqual([r["ID"] for r in patch.build_model_attach_rows()], [94141])
 
     def test_no_display_game_object_or_sound_row_is_minted(self):
         """Every wave unit is a stock display (VR headline 1), the Phylactery is stock GODI 8365 (ruling #36 A) and the
@@ -112,7 +115,7 @@ class IdBlockTest(unittest.TestCase):
     def test_the_optional_row_is_not_minted_and_the_spare_ids_stay_free(self):
         """94152 (Frenzy State, optional) is not minted: the stock SV 870 is the Ravenous look."""
         minted = {r["ID"] for _f, _t, builder, _b in patch._BUILDERS for r in builder()}
-        self.assertFalse({i for i in minted if i >= 94152})
+        self.assertEqual({i for i in minted if i >= 94152}, {94153})
         for filename, table in (("CreatureModelData.dbc", patch.dbcfmt.CREATUREMODELDATA),
                                 ("CreatureDisplayInfo.dbc", patch.dbcfmt.CREATUREDISPLAYINFO)):
             rows = [r["ID"] for r in patch.dbcfile.read_dbc(patch.DBC_DIR / filename, table)
@@ -153,11 +156,28 @@ class RowTest(unittest.TestCase):
         self.assertEqual(row["CastKit"], 94141)
         self.assertEqual(row["StateKit"], 0)
         self.assertEqual(self.stock_sv[1483]["StateKit"], 235)
-        self.assertEqual(self.kit[94141]["SpecialEffect_1"], 94141)
+        # The invisible stalker's model has no attachment 23 (SpecialEffect_1): the breath hangs on its base (19),
+        # pitched down so its axis meets the floor inside the 40 yd cone.
+        self.assertEqual(self.kit[94141]["SpecialEffect_1"], 0)
+        attach = _by_id(patch.build_model_attach_rows())[94141]
+        self.assertEqual((attach["ParentSpellVisualKitID"], attach["SpellVisualEffectNameID"], attach["AttachmentID"]),
+                         (94141, 94141, 19))
+        reach = (64.26 - 52.8) / math.tan(attach["Pitch"])                         # RazorfenDownsRework.h kIdolMouth
+        self.assertTrue(15.0 < reach < 30.0, reach)
         self.assertEqual(self.kit[94141]["AnimID"], self.stock_kit[4450]["AnimID"])
         self.assertEqual(self.kit[94141]["SoundID"], self.stock_kit[4450]["SoundID"])
         self._scaled(94141, 2382, 0.38)
         self.assertAlmostEqual(104.0 * 0.38, 40.0, delta=1.0)                      # ruling #20: 40 yd
+
+    def test_the_flame_spit_is_a_fireball_that_lands_as_a_fire_blast(self):
+        row, fireball = self.sv[94153], self.stock_sv[516]
+        self.assertEqual((row["HasMissile"], row["MissileModel"]), (1, fireball["MissileModel"]))
+        self.assertEqual(self._slots(row), {"ImpactAreaKit": 94153})
+        self.assertEqual(self.kit[94153]["WorldEffect"], 3841)
+        fire_blast = self.stock_kit[self.stock_sv[143]["ImpactKit"]]                # Fire Blast 2136
+        self.assertEqual(self.stock_effect[3841]["FileName"].lower(),
+                         self.stock_effect[fire_blast["ChestEffect"]]["FileName"].lower())
+        self.assertEqual(self.kit[94153]["SoundID"], fire_blast["SoundID"])
 
     def test_the_bursts_are_instant_area_copies(self):
         for sv, effect, source_effect, scale in ((94142, 94142, 3031, 0.5), (94143, 94143, 714, 0.45),
@@ -243,7 +263,7 @@ class SqlTest(unittest.TestCase):
     @NEEDS_DBC
     def test_the_pending_sql_holds_the_server_table_and_the_patron_model_info(self):
         sql = patch.build_pending_sql()
-        self.assertIn("DELETE FROM `spellvisual_dbc` WHERE `ID` BETWEEN 94140 AND 94151;", sql)
+        self.assertIn("DELETE FROM `spellvisual_dbc` WHERE `ID` BETWEEN 94140 AND 94153;", sql)
         self.assertNotIn("ON DUPLICATE KEY UPDATE", sql)
         for table in ("spellvisualkit", "spellvisualeffectname", "soundentries", "gameobjectdisplayinfo_dbc",
                       "creaturedisplayinfo_dbc", "creaturemodeldata_dbc"):
@@ -297,7 +317,7 @@ class ConstantsTest(unittest.TestCase):
         for name in MINTED_SV_NAMES:
             with self.subTest(name=name):
                 self.assertEqual(getattr(self.v, name), getattr(patch, name))
-        self.assertEqual(set(self.v.MINTED_SPELL_VISUALS), set(range(94140, 94152)))
+        self.assertEqual(set(self.v.MINTED_SPELL_VISUALS), {*range(94140, 94152), 94153})
         self.assertEqual(self.v.MINTED_CREATURE_DISPLAYS, ())
         self.assertEqual(self.v.MINTED_GAMEOBJECT_DISPLAYS, ())
 

@@ -252,6 +252,11 @@ namespace
         CHECK(Tune::kSpitCount.normal == 2 && Tune::kSpitCount.heroic == 3 && Tune::kSpitRadiusYd == 5.f);
         CHECK(Tune::kSpitPct.normal == 30.f && Tune::kSpitPct.heroic == 50.f && Tune::kFatPct == 2.f);
         CHECK(Tune::kFatMs == 8000 && Tune::kFatTickMs == 1000);
+        // The fireball bursts as the warning ends: 25 yd is a 1 s flight; past the warning's reach it goes at once.
+        CHECK(SpitLaunchDelayMs(0.f) == Tune::kSpitWarnMs && SpitLaunchDelayMs(25.f) == 1000);
+        CHECK(SpitLaunchDelayMs(50.f) == 0 && SpitLaunchDelayMs(90.f) == 0);
+        // Every spot of the room box is inside that reach (the mouth is 11.5 yd up; the corners about 40 yd off).
+        CHECK(SpitLaunchDelayMs(42.f) > 0);
         CHECK(Tune::kBreathAngleDeg == 30.f && Tune::kBreathLengthYd == 40.f && Tune::kBreathWarnMs == 2000);
         CHECK(Tune::kBreathPct.normal == 40.f && Tune::kBreathPct.heroic == 60.f);
         CHECK(Tune::kStrikePct.normal == 30.f && Tune::kStrikeCastMs == 2000 && Tune::kStrikeEveryMs == 8000);
