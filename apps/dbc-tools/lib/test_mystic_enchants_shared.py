@@ -11,6 +11,7 @@ from pathlib import Path
 TOOL_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOL_ROOT))
 
+from lib import mystic_enchants_kit as kit  # noqa: E402
 from lib import source, spell_tables  # noqa: E402
 from lib.dsl import registry  # noqa: E402
 
@@ -72,6 +73,13 @@ class SharedRowsTest(unittest.TestCase):
         self.assertEqual(creature["entry"], 300390)
         self.assertEqual(creature["unit_flags"], UNIT_FLAGS_UNTARGETABLE)
         self.assertEqual([m["CreatureID"] for m in self.reg.creature_template_models], [300390])
+
+    def test_the_kit_scripts_exist(self):
+        # A name in spell_script_names without its C++ class is only a line in the server's log.
+        scripts = TOOL_ROOT.parents[1] / "src" / "server" / "scripts" / "Custom"
+        for name, file in ((kit.RECHARGE_SCRIPT, "custom_enchant_charges.cpp"),
+                           (kit.ALLY_MARK_SCRIPT, "custom_enchant_ally_marks.cpp")):
+            self.assertIn(f"RegisterSpellScript({name});", (scripts / file).read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

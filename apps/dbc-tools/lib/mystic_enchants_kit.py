@@ -14,7 +14,8 @@ Shared spell pieces of the classless enchants (`source/world/mystic_enchants*.py
 - `ally_heal(...)`, `ally_hot(...)`: the combat log row of an instant heal, and the heal over time, by
   `MysticEnchants::AllyHeal`: a share of damage dealt heals the most injured allies (stage W8);
 - `charges(...)`, `recharge(...)`: a spell with N charges and a recharge timer, by `MysticEnchants::Charges` (stage
-  W10).
+  W10);
+- `ally_mark(...)`: an aura on allies the caster can find again, by `MysticEnchants::AllyMarks` (stage W10).
 """
 
 from __future__ import annotations
@@ -341,3 +342,13 @@ def recharge(spell_id: int, name: str, text: str, *, charges_spell: int, duratio
                          school, icon, notes)
     scripted_by(timer, RECHARGE_SCRIPT)
     return timer
+
+
+ALLY_MARK_SCRIPT = 'spell_custom_enchant_ally_mark'
+
+
+def ally_mark(aura) -> None:
+    """Makes `aura` (an aura spell cast on allies, on its first effect) a mark: the caster keeps a list of the allies
+    that have it, for "each ally with your X" and for "X does not run down while you channel"
+    (`MysticEnchants::AllyMarks`). The aura may bind a script of its own as well."""
+    scripted_by(aura, ALLY_MARK_SCRIPT)
