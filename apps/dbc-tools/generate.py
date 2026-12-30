@@ -1490,6 +1490,7 @@ def _run(
             SOURCE_DIR / "world", ids_cfg=ids_cfg, trainer_index=trainer_index, live_data=live_data,
             existing_group_ids=existing_group_ids, existing_creature_rows=existing_creature_rows,
             creature_columns=spell_tables.CREATURE_TEMPLATE_COLUMNS,
+            creature_defaults=spell_tables.CREATURE_TEMPLATE_DEFAULTS,
         )
         _merge_npc_declarations(dsl_classes, dsl_world, "source/world/")
         # source/items/*.py: item() declarations with their loot ladders (item variants IV1), loaded as one package so

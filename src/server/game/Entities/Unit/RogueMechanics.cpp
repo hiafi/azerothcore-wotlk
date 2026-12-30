@@ -18,6 +18,7 @@
 #include "RogueMechanics.h"
 #include "DataMap.h"
 #include "EnchantBloodAndGuts.h" // Custom: classless enchants W4, Disembowel in IsRogueBleed
+#include "EnchantStewardOfEternity.h" // Custom: classless enchants W10, IsSteward in IsEnergyUser
 #include "GameTime.h"
 #include "Group.h"
 #include "GroupReference.h"
@@ -1050,7 +1051,8 @@ namespace Rogue
         // The one Classless change point (PLAN 1D.14): rogues and druids (Cat Form spends energy) regenerate faster.
         // A Classless Hero answers both pairs from its kit: a rogue energy spell or a druid form (HeroMechanics.h).
         return player->IsClass(CLASS_ROGUE, CLASS_CONTEXT_ABILITY) ||
-            player->IsClass(CLASS_DRUID, CLASS_CONTEXT_ABILITY);
+            player->IsClass(CLASS_DRUID, CLASS_CONTEXT_ABILITY) ||
+            MysticEnchants::StewardOfEternity::IsSteward(player); // Custom: classless enchants W10, its heals use energy
     }
 
     int32 GetEnergyHastePct(Unit const* unit)
@@ -1452,6 +1454,13 @@ namespace Rogue
         return rank->Effects[eff].CalcValue();
     }
 
+    void GrantPremeditation(Player* rogue)
+    {
+        int32 const points = GetRankAmount(rogue, { RogueData::SPELL_PREMEDITATION_204153 }, EFFECT_0);
+        if (points > 0)
+            GainComboPoints(rogue, nullptr, int8(points));
+    }
+
     void OnSpellCast(Player* rogue, Spell const* spell)
     {
         if (!rogue || !spell || spell->IsTriggered())
@@ -1520,10 +1529,7 @@ namespace Rogue
         if (spellInfo->Id == RogueData::SPELL_SHADOW_DANCE ||
             spellInfo->GetFirstRankSpell()->Id == RogueData::SPELL_VANISH)
         {
-            int32 const points = GetRankAmount(rogue, { RogueData::SPELL_PREMEDITATION_204153 }, EFFECT_0);
-            if (points > 0)
-                GainComboPoints(rogue, nullptr, int8(points));
-
+            GrantPremeditation(rogue);
             return;
         }
 

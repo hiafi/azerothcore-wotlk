@@ -20,9 +20,11 @@
 
 #include "EnchantAtonement.h"
 #include "EnchantCauterizingFlames.h"
+#include "EnchantChampionOfJustice.h"
 #include "EnchantCryotherapist.h"
 #include "EnchantDarkSurgeon.h"
 #include "EnchantGroveRanger.h"
+#include "EnchantStewardOfEternity.h"
 #include "EnchantVampireLord.h"
 #include "HeroMechanics.h"
 #include "SharedDefines.h"
@@ -461,6 +463,8 @@ TEST(HeroMechanicsTest, AHealFromDamageEnchantMakesAHealerUnlessItTanks)
         MysticEnchants::VampireLord::SPELL_VAMPIRE_LORD_AURA,
         MysticEnchants::GroveRanger::SPELL_GROVE_RANGER_AURA,
         MysticEnchants::DarkSurgeon::SPELL_DARK_SURGEON_AURA,
+        MysticEnchants::ChampionOfJustice::SPELL_CHAMPION_OF_JUSTICE_AURA,
+        MysticEnchants::StewardOfEternity::SPELL_STEWARD_OF_ETERNITY_AURA,
     };
     std::set<uint32> const listed(std::begin(Hero::HEAL_FROM_DAMAGE_AURAS), std::end(Hero::HEAL_FROM_DAMAGE_AURAS));
     EXPECT_EQ(listed, expected);
@@ -795,6 +799,24 @@ TEST(HeroMechanicsTest, TheDefaultFocusIsStrength)
     // 99C: a Hero that never picked reads Strength (the Warrior chain and rows)
     EXPECT_EQ(Hero::DEFAULT_STAT_FOCUS, Hero::StatFocus::Strength);
     EXPECT_EQ(Hero::FocusAuraSpell(Hero::DEFAULT_STAT_FOCUS), uint32(Hero::SPELL_FOCUS_STRENGTH));
+}
+
+TEST(HeroMechanicsTest, AnEndingStealthFormGivesTheCoveredFormBack)
+{
+    std::vector<ShapeshiftForm> const none;
+    std::vector<ShapeshiftForm> const stance = { FORM_BATTLESTANCE };
+    std::vector<ShapeshiftForm> const cat = { FORM_CAT };
+    // Stealth ends inside a Shadow Dance started from Battle Stance: the Dance is the newer one and still holds
+    std::vector<ShapeshiftForm> const stanceAndDance = { FORM_BATTLESTANCE, FORM_STEALTH };
+
+    EXPECT_EQ(Hero::CoveredForm(true, FORM_STEALTH, stance), FORM_BATTLESTANCE);
+    EXPECT_EQ(Hero::CoveredForm(true, FORM_STEALTH, cat), FORM_CAT);
+    EXPECT_EQ(Hero::CoveredForm(true, FORM_STEALTH, stanceAndDance), FORM_STEALTH);
+    // Nothing covered: the stock reset already set no form
+    EXPECT_EQ(Hero::CoveredForm(true, FORM_STEALTH, none), FORM_NONE);
+    // Another form ending, or a stock class: stock only
+    EXPECT_EQ(Hero::CoveredForm(true, FORM_CAT, stance), FORM_NONE);
+    EXPECT_EQ(Hero::CoveredForm(false, FORM_STEALTH, stance), FORM_NONE);
 }
 
 }

@@ -36,6 +36,7 @@
 #include "CooldownMechanics.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
+#include "MysticEnchants.h" // Custom: classless enchants W10, OriginalOf (Align, Time-bind)
 #include "Player.h"
 #include "PriestMechanics.h"
 #include "SpellAuraEffects.h"
@@ -719,7 +720,7 @@ class spell_pri_serendipity : public AuraScript
         if (!procSpell)
             return false;
 
-        switch (procSpell->Id)
+        switch (MysticEnchants::OriginalOf(procSpell->Id)) // Custom: classless enchants W10, Align, Time-bind
         {
             case SPELL_PRIEST_BINDING_HEAL:
             case SPELL_PRIEST_FLASH_HEAL:
@@ -782,7 +783,7 @@ class spell_pri_holy_word_engine : public SpellScript
 
         uint32 holyWord = 0;
         int32 ms = 0;
-        switch (m_scriptSpellId)
+        switch (MysticEnchants::OriginalOf(m_scriptSpellId)) // Custom: classless enchants W10, Align, Time-bind
         {
             case SPELL_PRIEST_GREATER_HEAL:
                 holyWord = SPELL_PRIEST_HOLY_WORD_SERENITY;

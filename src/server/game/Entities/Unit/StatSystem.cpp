@@ -18,6 +18,7 @@
 #include "Config.h"
 #include "Creature.h"
 #include "DruidMechanics.h" // Custom: weapon scaling (Moonkin form AP)
+#include "EnchantStewardOfEternity.h" // Custom: classless enchants (energy regeneration below zero)
 #include "HeroMechanics.h" // Custom: Classless Hero HC3 (Mental Quickness sheet refresh)
 #include "Pet.h"
 #include "Player.h"
@@ -993,6 +994,14 @@ void Player::UpdateEnergyRegen()
 
     SetStatFloatValue(UNIT_FIELD_POWER_REGEN_FLAT_MODIFIER + AsUnderlyingType(POWER_ENERGY), regenPerSecond - 10.f);
     SetStatFloatValue(UNIT_FIELD_POWER_REGEN_INTERRUPTED_FLAT_MODIFIER + AsUnderlyingType(POWER_ENERGY), regenPerSecond - 10.f);
+
+    // Custom: SetStatFloatValue stops at 0, so 10 per second is a floor. Temporal Distortion goes below it.
+    if (HasAura(MysticEnchants::StewardOfEternity::SPELL_TEMPORAL_DISTORTION))
+    {
+        float const modifier = MysticEnchants::StewardOfEternity::EnergyRegenModifier(regenPerSecond);
+        SetFloatValue(UNIT_FIELD_POWER_REGEN_FLAT_MODIFIER + AsUnderlyingType(POWER_ENERGY), modifier);
+        SetFloatValue(UNIT_FIELD_POWER_REGEN_INTERRUPTED_FLAT_MODIFIER + AsUnderlyingType(POWER_ENERGY), modifier);
+    }
 }
 
 void Player::UpdateRuneRegen(RuneType rune)

@@ -103,7 +103,7 @@ EXPLOSIVE_TRAP_EFFECT_D2 = 0x4000    # trap-activation key
 SCATTER_SHOT = 0x8000
 RAPTOR_STRIKE = 0x10000
 IMMOLATION_TRAP_EFFECT = 0x20000     # trap-activation key
-FROST_TRAP_63487 = 0x40000
+FROST_TRAP_63487 = 0x40000            # 63487's own flags are zeroed: Forbidden Technique's bit since W10
 MASTERS_CALL_TRIGGERS = 0x80000
 CALL_STABLED_PET = 0x100000
 COMMAND_PRESS = 0x200000             # S1
@@ -157,19 +157,19 @@ STEADY_AIMED = (AIMED_SHOT, 0, STEADY_SHOT)                                   # 
 # Arcane, Multi, Aimed (+ricochet/bounce), Silencing/Scatter, Kill Shot, Chimera, marks, Steady; since classless
 # enchants W5 also the taught shots Arcane Bullet (d0 b29), Burst Shot (d0 b31) and Locust Shot (d1 b2), the former
 # backup bits TAMED_PET_PASSIVE_05 / _07 / _08 (aliases ARCANE_BULLET, BURST_SHOT, LOCUST_SHOT at the end of the file);
-# since W8 also Blooming Shot (d1 b4, TAMED_PET_PASSIVE_10)
+# since W8 also Blooming Shot (d1 b4, TAMED_PET_PASSIVE_10); since W10 Forbidden Technique (d2 b18, FROST_TRAP_63487)
 HUNTER_SHOTS = (
     ARCANE_SHOT | MULTI_SHOT | AIMED_SHOT | SCATTER_SILENCING | TAMED_PET_PASSIVE_05 | TAMED_PET_PASSIVE_07,
     KILL_SHOT | TAMED_PET_PASSIVE_08 | TAMED_PET_PASSIVE_10,
-    CHIMERA_SHOT | MARK_PRESS | STEADY_SHOT,
-)                                                                             # (0xA0061800, 0x800014, 0x28000001)
-RWS_SHOTS = (HUNTER_SHOTS[0] | AUTO_SHOT, HUNTER_SHOTS[1], HUNTER_SHOTS[2])  # (0xA0061801, 0x800014, 0x28000001)
+    CHIMERA_SHOT | MARK_PRESS | STEADY_SHOT | FROST_TRAP_63487,
+)                                                                             # (0xA0061800, 0x800014, 0x28040001)
+RWS_SHOTS = (HUNTER_SHOTS[0] | AUTO_SHOT, HUNTER_SHOTS[1], HUNTER_SHOTS[2])  # (0xA0061801, 0x800014, 0x28040001)
 # HUNTER_SHOTS + Volley tick, Explosive Shot + tick, Glaive Toss, Chimera - Serpent, half Volley, mark DoTs
 MORTAL_SHOTS_MASK = (
     HUNTER_SHOTS[0] | VOLLEY,
     HUNTER_SHOTS[1] | EXPLOSIVE_SHOT,
     HUNTER_SHOTS[2] | EXPLOSIVE_SHOT_TICK | GLAIVE_TOSS | CHIMERA_SERPENT | HALF_VOLLEY | MARK_DOT,
-)                                                                             # (0xA0063800, 0x80800014, 0x78000A41)
+)                                                                             # (0xA0063800, 0x80800014, 0x78040A41)
 RAPID_KILLING_BUFF = (AIMED_SHOT | ARCANE_SHOT, KILL_SHOT, CHIMERA_SHOT)      # (0x20800, 0x800000, 0x1)
 IMPROVED_STINGS_MASK = (SERPENT_STING, 0, MARK_DOT)                           # (0x4000, 0, 0x10000000)
 VOLLEY_DAMAGE = (VOLLEY, 0, HALF_VOLLEY)                                      # (0x2000, 0, 0x40000000)
@@ -252,3 +252,11 @@ BLOOMING_SHOT = TAMED_PET_PASSIVE_10                                            
 MEDICINAL_STING = TAMED_PET_PASSIVE_02                                           # d0 0x4000000
 BLOOMING_SHOT_MASK = (0, BLOOMING_SHOT, 0)
 MEDICINAL_STING_MASK = (MEDICINAL_STING, 0, 0)
+
+# --- classless enchants W10 (census-w10/CENSUS-W10-F.md 3, WP2-REPORT.md): Forbidden Technique's shot, enchant 94 ---
+# d2 b18 was carried by 63487 alone, the spell the Frost Trap object casts (no damage: it only triggers 67035 and
+# 13810); its flags are zeroed in source/spells/npc.csv. Its only reader was Point of No Escape 202058 (every bit). It
+# is outside the trap activation keys (d2 0x24000) and no spell_proc row of family 9 holds it. In HUNTER_SHOTS, as the
+# W5 shots are.
+FORBIDDEN_TECHNIQUE = FROST_TRAP_63487                                           # d2 0x40000
+FORBIDDEN_TECHNIQUE_MASK = (0, 0, FORBIDDEN_TECHNIQUE)

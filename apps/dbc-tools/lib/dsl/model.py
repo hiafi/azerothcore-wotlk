@@ -248,7 +248,8 @@ class Spell:
     power_type: int = 0
     mana_cost: int | None = None
     mana_cost_pct: int | None = None
-    range_yards: float | str | None = None  # or constants.RANGE_SELF
+    # or constants.RANGE_SELF; a pair is (enemy, ally) maxima - see ReuseContext.range_index
+    range_yards: float | str | tuple[float, float] | None = None
     radius_yards: float | None = None
     duration_ms: int | None = None
     effects: list[Effect | None] = field(default_factory=list)

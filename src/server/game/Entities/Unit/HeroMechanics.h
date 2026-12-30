@@ -393,6 +393,22 @@ namespace Hero
     // A shapeshift moves a Hero in or out of the Druid rows (106A): its crit and dodge are recomputed.
     void RefreshFormRows(Unit* unit);
 
+    // ---- the form left when a Stealth form ends (W10) ----
+
+    // A Shadow Dance, Stealth or Vanish (all FORM_STEALTH) does not remove the stance or form it is used in
+    // (HandleAuraModShapeshift spares the rogue family), and stock resets the form only when no form aura is left. So a
+    // Hero kept the Stealth form, and its Ambush, after the end. `stillUp` is the form of every form aura still up,
+    // oldest first; the newest is the form the player is back in. FORM_NONE: nothing to restore, stock already did it
+    // (also for every other class, and for any other ending form).
+    constexpr ShapeshiftForm CoveredForm(bool hero, ShapeshiftForm ended, std::span<ShapeshiftForm const> stillUp)
+    {
+        return hero && ended == FORM_STEALTH && !stillUp.empty() ? stillUp.back() : FORM_NONE;
+    }
+
+    // Puts a Hero back in CoveredForm, with that form's passives. HandleAuraModShapeshift, on a form aura's removal,
+    // before Player::InitDataForForm and RefreshFormRows.
+    void RestoreCoveredForm(Unit* unit, ShapeshiftForm ended);
+
     // ---- the stored focus (HC12 rulings 96B, 97A, 98, 99C) ----
 
     // Focus ids on the wire (the CABL "FOCUS" message) and in characters.character_hero_focus.focus are the enum
@@ -597,6 +613,8 @@ namespace Hero
         227820,     // Vampire Lord
         227840,     // Grove Ranger
         227860,     // Dark Surgeon
+        228220,     // Champion of Justice
+        228240,     // Steward of Eternity
     };
 
     constexpr bool HealsByEnchant(bool enchanted, bool tank)

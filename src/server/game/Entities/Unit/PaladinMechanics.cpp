@@ -24,6 +24,7 @@
 #include "HealMechanics.h"
 #include "HeroMechanics.h"
 #include "Log.h"
+#include "MysticEnchants.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "Random.h"
@@ -843,7 +844,7 @@ namespace Paladin
         // grants 2. Wake of Ashes is never a source.
         if (crit && player->HasAura(PaladinData::SPELL_CONVICTION_20119))
         {
-            if (sourceSpellId == PaladinData::SPELL_CRUSADER_STRIKE
+            if (MysticEnchants::OriginalOf(sourceSpellId) == PaladinData::SPELL_CRUSADER_STRIKE // Custom: W10, a twin
                 || sourceSpellId == PaladinData::SPELL_HAMMER_OF_WRATH
                 || sourceSpellId == PaladinData::SPELL_EXORCISM
                 || sourceSpellId == PaladinData::SPELL_DIVINE_STORM)

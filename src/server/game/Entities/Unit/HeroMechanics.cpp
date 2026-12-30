@@ -21,6 +21,8 @@
 #include "Chat.h"
 #include "DatabaseEnv.h"
 #include "DBCStores.h"
+#include "DruidMechanics.h"
+#include "EnchantBearGate.h"
 #include "HeroAbilities.h"
 #include "HeroPets.h"
 #include "Log.h"
@@ -437,6 +439,33 @@ namespace Hero
         Player* player = unit->ToPlayer();
         player->UpdateAllCritPercentages();
         player->UpdateDodgePercentage();
+    }
+
+    void RestoreCoveredForm(Unit* unit, ShapeshiftForm ended)
+    {
+        if (!IsHero(unit) || !unit->IsInWorld() || unit->IsDuringRemoveFromWorld())
+            return;
+
+        // The ending effect is already off this list. Copied: the form's passives are cast below.
+        std::vector<AuraEffect const*> effects;
+        std::vector<ShapeshiftForm> forms;
+        for (AuraEffect const* effect : unit->GetAuraEffectsByType(SPELL_AURA_MOD_SHAPESHIFT))
+        {
+            effects.push_back(effect);
+            forms.push_back(ShapeshiftForm(effect->GetMiscValue()));
+        }
+
+        ShapeshiftForm const covered = CoveredForm(true, ended, forms);
+        if (covered == FORM_NONE)
+            return;
+
+        unit->SetShapeshiftForm(covered);
+        // The removal has just stripped every passive bound to a form
+        effects.back()->HandleShapeshiftBoosts(unit, true);
+        // The Druid hook skips a removal while another form aura is up (druid_hooks.cpp)
+        Druid::OnFeralFormChanged(unit->ToPlayer(), true);
+        // An enchant slotted while the form was covered
+        MysticEnchants::BearGate::Sync(unit->ToPlayer());
     }
 
     bool IsTankNow(Player const* hero)

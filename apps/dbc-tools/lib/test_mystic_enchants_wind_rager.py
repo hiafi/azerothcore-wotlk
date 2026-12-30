@@ -187,7 +187,11 @@ class WindRagerTest(unittest.TestCase):
         for path in sorted(WORLD.glob("mystic_enchants_*.py")):
             if path == SOURCE:
                 continue
-            reg = registry.load_class_file(path, ids_cfg=IDS, existing_group_ids=id_blocks._AnySet())
+            reg = registry.load_class_file(
+                path, ids_cfg=IDS, existing_group_ids=id_blocks._AnySet(),
+                existing_creature_rows=id_blocks._AnyRows(),
+                creature_columns=spell_tables.CREATURE_TEMPLATE_COLUMNS,
+                creature_defaults=spell_tables.CREATURE_TEMPLATE_DEFAULTS)
             for spell in reg.spells:
                 raw = spell.get("raw_overrides") or {}
                 if raw.get("SpellClassSet") != 4:

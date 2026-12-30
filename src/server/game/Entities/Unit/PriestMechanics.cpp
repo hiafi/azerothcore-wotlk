@@ -18,6 +18,7 @@
 #include "PriestMechanics.h"
 #include "Creature.h"
 #include "GameTime.h"
+#include "MysticEnchants.h" // Custom: classless enchants W10, OriginalOf (Align)
 #include "Player.h"
 #include "ProcChanceCooldown.h" // Custom: gear-scaling GS2
 #include "Random.h"
@@ -219,7 +220,7 @@ namespace
         // PLAN sec 1 (resolved design call): "Flash Heal, Greater Heal, Binding Heal, Prayer of
         // Healing, Penance heal bolts. Not Renew, PoM, CoH, Divine Hymn, Halo, Divine Star, Holy
         // Nova, Holy Words, Desperate Prayer."
-        switch (spellId)
+        switch (MysticEnchants::OriginalOf(spellId)) // Custom: classless enchants W10, Align is a Flash Heal
         {
             case SPELL_PRIEST_FLASH_HEAL:
             case SPELL_PRIEST_GREATER_HEAL:
@@ -450,7 +451,8 @@ namespace Priest
         // Inner Focus (2,1): "Flash Heal: increases critical strike chance to 100%"
         // (docs/reworks/priest-disc-rework.md). *To*, not *by* - an absolute override, and the
         // charge itself is consumed by the normal SpellMod path on the same cast.
-        if (spellProto->Id == SPELL_PRIEST_FLASH_HEAL && caster->HasAura(SPELL_PRIEST_INNER_FOCUS))
+        if (MysticEnchants::OriginalOf(spellProto->Id) == SPELL_PRIEST_FLASH_HEAL && // Custom: W10, Align too
+            caster->HasAura(SPELL_PRIEST_INNER_FOCUS))
             critChance = 100.0f;
 
         // Desperate Prayer (2,0): "Below 50% health it is a guaranteed critical heal"

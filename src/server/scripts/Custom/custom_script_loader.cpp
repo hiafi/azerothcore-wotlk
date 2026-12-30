@@ -135,6 +135,11 @@ void AddSC_custom_enchant_low_tide();
 void AddSC_custom_enchant_blooming_growth();
 void AddSC_custom_enchant_mending_tide();
 void AddSC_custom_enchant_tidecaller();
+void AddSC_custom_enchant_forbidden_technique();
+void AddSC_custom_enchant_champion_of_justice();
+void AddSC_custom_enchant_steward_of_eternity();
+void AddSC_custom_enchant_charges();
+void AddSC_custom_enchant_ally_marks();
 void AddSC_custom_enchant_pet_specials();
 void AddSC_custom_enchant_trap_damage();
 
@@ -260,6 +265,11 @@ void AddCustomScripts()
     AddSC_custom_enchant_blooming_growth();
     AddSC_custom_enchant_mending_tide();
     AddSC_custom_enchant_tidecaller();
+    AddSC_custom_enchant_forbidden_technique();
+    AddSC_custom_enchant_champion_of_justice();
+    AddSC_custom_enchant_steward_of_eternity();
+    AddSC_custom_enchant_charges();
+    AddSC_custom_enchant_ally_marks();
     AddSC_custom_enchant_pet_specials();
     AddSC_custom_enchant_trap_damage();
 }

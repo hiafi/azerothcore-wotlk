@@ -35,6 +35,7 @@
  * literals that the data side would have to be kept in sync with.
  */
 
+#include "MysticEnchants.h" // Custom: classless enchants W10, OriginalOf (Align)
 #include "Player.h"
 #include "SpellAuraEffects.h"
 #include "SpellHistory.h"
@@ -124,7 +125,7 @@ class spell_pri_reprieve : public AuraScript
 
     static int32 GetReductionFor(uint32 spellId)
     {
-        switch (spellId)
+        switch (MysticEnchants::OriginalOf(spellId)) // Custom: classless enchants W10, Align is a Flash Heal
         {
             case SPELL_PRIEST_FLASH_HEAL:
             case SPELL_PRIEST_PENANCE_HEAL_BOLT:

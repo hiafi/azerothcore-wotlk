@@ -177,6 +177,10 @@ namespace MysticEnchants
         ENCHANT_BLOOMING_GROWTH         = 91,
         ENCHANT_MENDING_TIDE            = 92,
         ENCHANT_TIDECALLER              = 93,
+        // Classless enchants W10 (apps/dbc-tools/lib/mystic_enchants_w10/): the first of the hard seven, three engines
+        ENCHANT_FORBIDDEN_TECHNIQUE     = 94,
+        ENCHANT_CHAMPION_OF_JUSTICE     = 95,
+        ENCHANT_STEWARD_OF_ETERNITY     = 96,
     };
 
     // The Evoker's clauses (1-based, the order of the definitions and of the mask bits).
