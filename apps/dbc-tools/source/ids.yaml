@@ -399,8 +399,8 @@ spellcategory:
 #                 the working-copy DBCs (shared checkout, boss-mechanics-m1 and -markers worktrees), no
 #                 spellvisual_dbc row and no spell_dbc.SpellVisualID_1/_2 in 90370-90999 in the live DB, no
 #                 constant or SQL above 90344 in any checkout's patch scripts, source/ or pending SQL.
-#   - creaturedisplayinfo / creaturemodeldata: used 90001-90321 / 90001-90310 (mage 90001-90003, the shapeshift
-#                 appearances 90100-90399 of build_patch_f.py), and the boss mechanics markers 91000-91893,
+#   - creaturedisplayinfo / creaturemodeldata: used 90001-90330 (mage 90001-90003, the shapeshift
+#                 appearances and Serpent Form 90100-90399, build_patch_f.py), the boss mechanics markers 91000-91893,
 #                 92000-92856 and 93000-93856 (plus the opt-in diagnostics 91990-91995 and line-render probes
 #                 93990-93999, client DBCs only and not in the default build; patch_bossmechanics_markers.py).
 #   - gameobjectdisplayinfo: used 90001 (client patch-M).

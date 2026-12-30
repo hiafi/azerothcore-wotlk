@@ -34,12 +34,19 @@ sibling, each display's TextureVariation .blp files, and every hardcoded texture
 own texture table (particle/reflection maps). A path found in no Ascension archive fails the run
 unless it's listed in STOCK_CLIENT_FILES.
 
+The Sethrak (classless enchant 97, Serpent Form: a cat form that no gossip menu offers) is the one look that is not
+shipped as mined. Its model carries four outfits, a helmet and a tail blade as separate geosets, and the 3.3.5a client
+draws all of them at once when CreatureGeosetData is 0 (Wow.exe 0x4e7790: only a non-zero nibble hides anything). So
+OWN_COPIES ships it under a name of ours with the unwanted geosets cut from its .skin, the kept ones renumbered to 0
+(always drawn), and the row fields that Ascension got wrong for our client replaced.
+
 This script owns patch-F.mpq only. The two DBCs it edits live in the shared working copy that
 build_patch_m.py packs into patch-M.mpq, so run build_patch_m.py afterwards to ship them.
 
-IDs, in both tables: 90100-90199 Bear Form, 90200-90299 Cat Form, 90300-90399 Moonkin Form
-(90001-90004 are the Mage / Priest VFX rows). The display IDs are mirrored in src/server/scripts/
-Custom/custom_shapeshift_appearance.cpp - keep the two in sync. --sql-out always emits the whole
+IDs, in both tables: 90100-90199 Bear Form, 90200-90299 Cat Form, 90300-90329 and
+90340-90399 Moonkin Form, 90330-90339 Serpent Form (90001-90004 are the Mage / Priest VFX rows). The Bear, Cat and
+Moonkin display IDs are mirrored in src/server/scripts/Custom/custom_shapeshift_appearance.cpp - keep the two in sync;
+90330 is named by the Serpent Form creature row. --sql-out always emits the whole
 ID_RANGE, so the newest generated migration is the complete state.
 
 Usage:
@@ -60,6 +67,7 @@ import shutil
 import struct
 import subprocess
 import tempfile
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from lib import dbcfile, dbcfmt
@@ -133,6 +141,38 @@ MODELS = {
     5927: 90308,   # tindralmoonkin\purple_tindralmoonkin
     5928: 90309,   # tindralmoonkin\red_tindralmoonkin
     5929: 90310,   # tindralmoonkin\yellow_tindralmoonkin
+
+    402214: 90330,  # sethrak_melee_cat_incarnation, shipped as our own copy (OWN_COPIES)
+}
+
+
+@dataclass(frozen=True)
+class OwnCopy:
+    """A mined model shipped under our own name, with a cut .skin and corrected rows."""
+    model: str                       # path without extension; the folder name is as long as the source's, because the
+                                     # .m2's own texture paths are patched in place
+    geosets: frozenset[int]          # submesh ids that stay; all others are cut
+    model_fields: dict = field(default_factory=dict)
+    display_fields: dict = field(default_factory=dict)
+
+
+# Our CreatureModelData ID -> how its copy differs from Ascension's.
+OWN_COPIES = {
+    90330: OwnCopy(
+        model="Creature\\sethrak_druid\\sethrak_druid",
+        geosets=frozenset({0, 103}),
+        model_fields={
+            "SoundID": 309,  # stock Naga; Ascension's 5834 is a custom row our client does not have
+            # Ascension's row has the .m2's 2.03 yd collision height in the width field. The stock druid cat's pair:
+            "CollisionWidth": 0.6111119985580444,
+            "CollisionHeight": 2.031280040740967,
+        },
+        display_fields={
+            "TextureVariation_1": "sethrak_green",
+            "TextureVariation_2": "sethrak_melee_brown",
+            "CreatureModelScale": 0.8500000238418579,  # 2.5 yd at 1.0; 2.1 yd is a human male
+        },
+    ),
 }
 
 # Ascension CreatureModelData ID -> the stock client model it duplicates. Displays on these keep
@@ -210,6 +250,9 @@ DISPLAYS = (
     (90316, 48920),
     # Tindral Sageswift: Blue, Green, Purple, Red, Gold (one model per colour)
     (90317, 110039), (90318, 110040), (90319, 110041), (90320, 110042), (90321, 110043),
+
+    # --- Serpent Form (classless enchant 97) ---
+    (90330, 200004),
 )
 
 ID_RANGE = {"start": 90100, "end": 90399}
@@ -270,6 +313,70 @@ def m2_hardcoded_textures(m2: bytes) -> list[str]:
     return names
 
 
+def cut_skin(skin: bytes, keep: frozenset[int]) -> bytes:
+    """Drop every submesh whose id is not in `keep`, with its texture units, and give the kept ones id 0. The vertex
+    and index tables stay whole: submeshes address them by absolute start, and unused vertices are never drawn."""
+    if skin[:4] != b"SKIN":
+        raise SystemExit("not a WotLK .skin")
+    sub_size, unit_size = 48, 24
+    n_sub, o_sub, n_unit, o_unit = struct.unpack_from("<4I", skin, 28)
+    if o_unit != o_sub + n_sub * sub_size or len(skin) != o_unit + n_unit * unit_size:
+        raise SystemExit("unexpected .skin layout: submeshes and texture units are not the last two tables")
+    subs = [skin[o_sub + i * sub_size:o_sub + (i + 1) * sub_size] for i in range(n_sub)]
+    missing = keep - {struct.unpack_from("<H", s)[0] for s in subs}
+    if missing:
+        raise SystemExit(f".skin has no geoset {sorted(missing)}")
+    kept = [i for i, s in enumerate(subs) if struct.unpack_from("<H", s)[0] in keep]
+    new_index = {old: new for new, old in enumerate(kept)}
+    units = []
+    for i in range(n_unit):
+        unit = bytearray(skin[o_unit + i * unit_size:o_unit + (i + 1) * unit_size])
+        section, geoset = struct.unpack_from("<2H", unit, 4)
+        if section != geoset:
+            raise SystemExit(f"texture unit {i}: skinSectionIndex {section} != geosetIndex {geoset}")
+        if section in new_index:
+            struct.pack_into("<2H", unit, 4, new_index[section], new_index[section])
+            units.append(bytes(unit))
+    out = bytearray(skin[:o_sub])
+    struct.pack_into("<4I", out, 28, len(kept), o_sub, len(units), o_sub + len(kept) * sub_size)
+    return bytes(out) + b"".join(b"\0\0" + subs[i][2:] for i in kept) + b"".join(units)
+
+
+def retarget_m2_textures(m2: bytes, old_folder: str, new_folder: str) -> bytes:
+    """Point the .m2's hardcoded texture paths under old_folder at new_folder (same length, so nothing moves)."""
+    if len(old_folder) != len(new_folder):
+        raise SystemExit(f"{new_folder!r} must be as long as {old_folder!r}")
+    out = bytearray(m2)
+    count, offset = struct.unpack_from("<II", m2, 80)
+    for i in range(count):
+        tex_type, _flags, _length, name_offset = struct.unpack_from("<IIII", m2, offset + 16 * i)
+        end = name_offset + len(old_folder)
+        if tex_type == 0 and m2[name_offset:end].decode("latin1").lower() == old_folder.lower():
+            out[name_offset:end] = new_folder.encode("latin1")
+    return bytes(out)
+
+
+def make_own_copy(files: dict[str, bytes], source_model: str, copy: OwnCopy) -> dict[str, bytes]:
+    """`files` with everything in source_model's folder moved to the copy's folder and name."""
+    source = os.path.splitext(source_model.lower())[0]
+    old_folder, new_folder = (p[:p.rindex("\\") + 1] for p in (source, copy.model))
+    out = {}
+    for path, data in files.items():
+        lower = path.lower()
+        if lower.startswith(source) and lower[len(source)] in ".0123456789":
+            path = copy.model + lower[len(source):]
+            if lower.endswith(".m2"):
+                data = retarget_m2_textures(data, old_folder, new_folder)
+            elif lower.endswith(".skin"):
+                data = cut_skin(data, copy.geosets)
+        elif lower.startswith(old_folder):
+            path = new_folder + lower[len(old_folder):]
+        out[path] = data
+    if len(out) != len(files):
+        raise SystemExit(f"{copy.model}: two files got the same name")
+    return out
+
+
 def build_rows(asc_dir: Path) -> tuple[list[dict], list[dict], dict[int, str]]:
     """Returns (model rows, display rows, ModelName by model ID) - the last also covers the stock
     models STOCK_MODELS displays sit on, since their textures live next to that model."""
@@ -282,7 +389,8 @@ def build_rows(asc_dir: Path) -> tuple[list[dict], list[dict], dict[int, str]]:
     for our_id, asc_id in DISPLAYS:
         row = asc_displays[asc_id]
         model_id = MODELS.get(row["ModelID"]) or STOCK_MODELS[row["ModelID"]]
-        display_rows.append({**row, "ID": our_id, "ModelID": model_id})
+        own = OWN_COPIES[model_id].display_fields if model_id in OWN_COPIES else {}
+        display_rows.append({**row, "ID": our_id, "ModelID": model_id, **own})
     return model_rows, display_rows, model_names
 
 
@@ -341,7 +449,8 @@ def _signed(value):
 
 
 def build_pending_sql(model_rows: list[dict], display_rows: list[dict]) -> str:
-    sql_display_rows = [{k: _signed(v) for k, v in r.items()} for r in display_rows]
+    # The empty texture and portrait names are NULL in the live rows; keep them so.
+    sql_display_rows = [{k: None if v == "" else _signed(v) for k, v in r.items()} for r in display_rows]
     blocks = [
         _table_block(dbcfmt.CREATUREMODELDATA, ID_RANGE, model_rows, []),
         _table_block(dbcfmt.CREATUREDISPLAYINFO, ID_RANGE, sql_display_rows, []),
@@ -366,6 +475,10 @@ def main() -> None:
         index = index_archives()
         paths = asset_paths(index, model_rows, display_rows, model_names, workdir / "m2")
         files = extract(index, paths, workdir / "assets")
+        for model in model_rows:
+            if copy := OWN_COPIES.get(model["ID"]):
+                files = make_own_copy(files, model["ModelName"], copy)
+                model.update({"ModelName": copy.model + ".mdx", **copy.model_fields})
 
     changed = _merge(WORKING_DBC_DIR / "CreatureModelData.dbc", dbcfmt.CREATUREMODELDATA, model_rows)
     changed |= _merge(WORKING_DBC_DIR / "CreatureDisplayInfo.dbc", dbcfmt.CREATUREDISPLAYINFO, display_rows)
