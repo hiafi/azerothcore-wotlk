@@ -67,10 +67,11 @@ namespace GnomerFallout
     std::uint32_t constexpr SPELL_FROST_IMMUNITY = 7940;
 
     // WP-V's picks (_visuals.py; the DT test pins them): the geiger click (VF_CLICK, SoundEntries, stock) and the pool
-    // disc (VF_POOL_DISC = DISPLAY_NATURE_DISC on the pool stalker 301130, scale = radius / DISC_QUAD_RADIUS).
+    // cloud (VF_POOL_CLOUD = DISPLAY_POOL_CLOUD on the pool stalker 301130, scale = radius / POOL_CLOUD_RADIUS).
     std::uint32_t constexpr kSoundGeiger = 11757;
-    std::uint32_t constexpr kDisplayPoolDisc = 90850;
-    float constexpr kDiscQuadRadius = 4.8f;
+    std::uint32_t constexpr kDisplayPoolCloud = 90857;
+    float constexpr kPoolCloudRadius = 7.f;
+    float constexpr kDiscQuadRadius = 4.8f;     // the nature disc (Thermaplugg's Wandering Puddle)
 
     // Registry tags: the build spec's VF numbers in BM's Gnomeregan drill block (MechanicDrill.h kGnTag*, Fallout
     // 20-39; LESSONS A.3 #4: the drill and the live code keep one table, diffed by the host test and at WP close).
@@ -570,7 +571,13 @@ namespace GnomerFallout
         return castMs > 0 ? std::uint32_t(castMs) : Tune::kHalfLifeCastMs;
     }
 
-    // The pool disc's object scale for a radius (the nature disc is a 9.6 yd quad at scale 1).
+    // The pool cloud's object scale for a radius.
+    constexpr float CloudScale(float radiusYd)
+    {
+        return radiusYd / kPoolCloudRadius;
+    }
+
+    // A nature disc's object scale for a radius (a 9.6 yd quad at scale 1).
     constexpr float DiscScale(float radiusYd)
     {
         return radiusYd / kDiscQuadRadius;

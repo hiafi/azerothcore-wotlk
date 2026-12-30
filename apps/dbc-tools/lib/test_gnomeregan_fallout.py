@@ -153,8 +153,9 @@ class FalloutDeclarationTest(unittest.TestCase):
         self.assertEqual(stalker["unit_flags"] & (UNIT_FLAG_NON_ATTACKABLE | UNIT_FLAG_NOT_SELECTABLE),
                          UNIT_FLAG_NON_ATTACKABLE | UNIT_FLAG_NOT_SELECTABLE)
         self.assertEqual(stalker.get("difficulty_entry_1", 0), 0)       # a helper: no heroic template
-        self.assertEqual([int(m["CreatureDisplayID"]) for m in self.models], [visuals.DISPLAY_NATURE_DISC])
-        self.assertEqual(int(_header_const("kDisplayPoolDisc")), visuals.DISPLAY_NATURE_DISC)
+        self.assertEqual([int(m["CreatureDisplayID"]) for m in self.models], [visuals.DISPLAY_POOL_CLOUD])
+        self.assertEqual(int(_header_const("kDisplayPoolCloud")), visuals.DISPLAY_POOL_CLOUD)
+        self.assertEqual(_header_const("kPoolCloudRadius"), visuals.POOL_CLOUD_RADIUS)
         self.assertEqual(_header_const("kDiscQuadRadius"), visuals.DISC_QUAD_RADIUS)
         self.assertEqual(int(_header_const("kSoundGeiger")), visuals.VF_CLICK)
         for script in ("boss_viscous_fallout_rework", "npc_gnomer_pool_stalker"):

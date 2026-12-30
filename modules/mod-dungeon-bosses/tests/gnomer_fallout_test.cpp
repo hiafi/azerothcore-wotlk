@@ -246,6 +246,7 @@ namespace
         CHECK(DungeonKit::RefFlatValue(kReferenceHeroic.nonTank, kReferenceHeroic.tank, Tune::kPoolPct, false) == 330);
         // Normal hits fit the ladder (40% at a 2 s warning).
         CHECK(Tune::kOozePct.normal <= 40.f && Tune::kOozeWarnMs >= 2000);
+        CHECK(Near(CloudScale(7.f), 1.f) && Near(CloudScale(4.f), 4.f / 7.f) && Near(CloudScale(12.f), 12.f / 7.f));
         CHECK(Near(DiscScale(4.8f), 1.f));
         CHECK(Near(DiscScale(7.f), 7.f / 4.8f));
         CHECK(GlobLaunchDelayMs(0.f) == 2000);

@@ -164,8 +164,9 @@ class IdBlockTest(unittest.TestCase):
         self.assertEqual(sorted(r["ID"] for r in patch.build_spellvisual_rows()), [90750, 90751, 90752, 90753])
         self.assertEqual(sorted(r["ID"] for r in patch.build_kit_rows()), [90751, 90752, 90753])
         self.assertEqual(sorted(r["ID"] for r in patch.build_effect_name_rows()), [90751])
-        self.assertEqual([r["ID"] for r in patch.build_creature_model_rows()], [90850, 90853, 90854, 90855, 90856])
-        self.assertEqual([r["ID"] for r in patch.build_creature_display_rows()], list(range(90850, 90857)))
+        self.assertEqual([r["ID"] for r in patch.build_creature_model_rows()], [90850, 90853, 90854, 90855, 90856,
+                                                                              90857])
+        self.assertEqual([r["ID"] for r in patch.build_creature_display_rows()], list(range(90850, 90858)))
         self.assertEqual([r["ID"] for r in patch.build_sound_rows()], [90151, 90152])
 
     def test_the_script_names_no_gameobject_display_rows(self):
@@ -367,13 +368,58 @@ class NumeralTest(unittest.TestCase):
         self.assertAlmostEqual(v.numeral_scale(1.6), 1.0)
 
 
+@unittest.skipIf(_backup_listing("common-2") is None, "Ascension common-2 not readable here")
+class PoolCloudTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source, _ = patch._pool_cloud_source()
+        cls.built = patch.build_pool_cloud(cls.source)
+
+    def _stand(self, data, track, width):
+        import struct
+        ofs = struct.unpack_from("<I", data, track + 16)[0]
+        count, keys = struct.unpack_from("<II", data, ofs)
+        return [struct.unpack_from(f"<{width}f", data, keys + 4 * width * i) for i in range(count)]
+
+    def _bone_scales(self, data, bone):
+        import struct
+        bones = struct.unpack_from("<I", data, patch.M2_BONES + 4)[0]
+        return self._stand(data, bones + patch.BONE_SIZE * bone + patch.BONE_SCALE_TRACK, 3)
+
+    def _rates(self, data, emitter):
+        import struct
+        emitters = struct.unpack_from("<I", data, patch.M2_EMITTERS + 4)[0]
+        return self._stand(data, emitters + patch.EMITTER_SIZE * emitter + patch.EMITTER_RATE_TRACK, 1)
+
+    def test_the_stock_cloud_grows_and_ours_does_not(self):
+        for i in range(3):
+            with self.subTest(bone=i):
+                self.assertGreater(len(set(self._bone_scales(self.source, i))), 1)
+                self.assertEqual(len(set(self._bone_scales(self.built, i))), 1)
+                self.assertEqual(len(set(self._rates(self.built, i))), 1)
+        self.assertEqual(set(self._rates(self.built, 3)), {(0.0,)})
+
+    def test_the_rim_is_the_drawn_radius(self):
+        # the outer ring is 0.3056 yd per bone scale, plus half a 1.22 yd puff
+        rim = 0.3056 * self._bone_scales(self.built, 1)[0][0] + 0.61
+        self.assertAlmostEqual(rim, patch.POOL_CLOUD_RADIUS, delta=0.1)
+
+    def test_only_numbers_changed(self):
+        self.assertEqual(len(self.built), len(self.source))
+        self.assertEqual(_texture_names(self.built), _texture_names(self.source))
+
+    def test_another_file_is_refused(self):
+        with self.assertRaises(SystemExit):
+            patch.build_pool_cloud(self.source[:-1] + b"x")
+
+
 @NEEDS_DBC
 class SqlTest(unittest.TestCase):
     def test_the_pending_sql_covers_the_spans_of_the_three_server_tables(self):
         sql = patch.build_pending_sql()
         self.assertIn("DELETE FROM `spellvisual_dbc` WHERE `ID` BETWEEN 90750 AND 90753;", sql)
-        self.assertIn("DELETE FROM `creaturemodeldata_dbc` WHERE `ID` BETWEEN 90850 AND 90856;", sql)
-        self.assertIn("DELETE FROM `creaturedisplayinfo_dbc` WHERE `ID` BETWEEN 90850 AND 90856;", sql)
+        self.assertIn("DELETE FROM `creaturemodeldata_dbc` WHERE `ID` BETWEEN 90850 AND 90857;", sql)
+        self.assertIn("DELETE FROM `creaturedisplayinfo_dbc` WHERE `ID` BETWEEN 90850 AND 90857;", sql)
         for table in ("spellvisualkit", "spellvisualeffectname", "gameobjectdisplayinfo", "soundentries"):
             self.assertNotIn(table, sql)
         self.assertEqual(sql.count("\n(9075"), 4)
@@ -381,8 +427,8 @@ class SqlTest(unittest.TestCase):
     def test_the_model_info_rows_are_flat_for_the_discs_and_bomb_sized_for_the_bombs(self):
         sql = patch.build_pending_sql()
         self.assertIn("DELETE FROM `creature_model_info` WHERE `DisplayID` IN (90850, 90851, 90852, 90853, 90854, "
-                      "90855, 90856);", sql)
-        for display in (90850, 90853, 90854, 90855, 90856):
+                      "90855, 90856, 90857);", sql)
+        for display in (90850, 90853, 90854, 90855, 90856, 90857):
             self.assertIn(f"({display}, 0.5, 0.5, 2, 0)", sql)
         for display in (90851, 90852):
             self.assertIn(f"({display}, 0.75, 1.0, 2, 0)", sql)
@@ -431,7 +477,7 @@ class ConstantsTest(unittest.TestCase):
         self.assertEqual((v.DISPLAY_NUMERAL_1, v.DISPLAY_NUMERAL_2, v.DISPLAY_NUMERAL_3, v.DISPLAY_LIGHT_CONE),
                          (patch.CDI_NUMERAL_1, patch.CDI_NUMERAL_2, patch.CDI_NUMERAL_3, patch.CDI_LIGHT_CONE))
         self.assertEqual(set(v.MINTED_SPELL_VISUALS), {90750, 90751, 90752, 90753})
-        self.assertEqual(set(v.MINTED_CREATURE_DISPLAYS), set(range(90850, 90857)))
+        self.assertEqual(set(v.MINTED_CREATURE_DISPLAYS), set(range(90850, 90858)))
         self.assertEqual(set(v.MINTED_SOUNDS), {90151, 90152})
         self.assertEqual(v.BOMB_MODEL_INFO, patch.BOMB_MODEL_INFO[0][1:])
 
@@ -445,6 +491,8 @@ class ConstantsTest(unittest.TestCase):
         v = self.v
         self.assertEqual((v.VF_GLOB, v.EL_VOLTAGE_ALT, v.TB_SAFE_MODE_STATE_ALT, v.CP_PUNCH_POSE, v.MA_ALARM_PULSE),
                          (90750, 90751, 90751, 90752, 90753))
+        self.assertEqual((v.VF_POOL_CLOUD, patch.CDI_POOL_CLOUD), (90857, 90857))
+        self.assertEqual(v.POOL_CLOUD_RADIUS, patch.POOL_CLOUD_RADIUS)
         self.assertEqual((v.VF_POOL_DISC, v.MT_PUDDLE, v.MT_LEAK), (90850, 90850, 90850))
         self.assertEqual((v.DISPLAY_BOMB_RADIO, v.DISPLAY_BOMB_FROST, v.DISPLAY_BOMB_FROST_ALT), (90851, 90852, 21209))
         self.assertEqual(v.MT_NUMERALS, (90853, 90854, 90855))
