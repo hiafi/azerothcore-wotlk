@@ -65,10 +65,11 @@ namespace AvatarOfHakkar
         SPELL_AV_CAUSE_INSANITY     = kSpellSlice.first + 14,   // heroic, third flame: hostile to friends (Magic)
         SPELL_AV_SPAT_POOL          = kSpellSlice.first + 15,   // heroic, the pools' hit (resolve copy, Shadow)
         SPELL_AV_FEED_LOOK          = kSpellSlice.first + 16,   // a Bloodkeeper pours its blood at a flame (SV 7270)
+        SPELL_AV_DRAIN_LINE         = kSpellSlice.first + 17,   // a stalker's 2 s line to a player drunk (SV 12655)
     };
-    inline constexpr std::uint32_t kSpellsUsed = 17;
-    static_assert(SPELL_AV_FEED_LOOK == kSpellSlice.first + kSpellsUsed - 1, "kSpellsUsed counts every spell");
-    static_assert(SPELL_AV_FEED_LOOK <= kSpellSlice.last, "the spells stay inside the slice");
+    inline constexpr std::uint32_t kSpellsUsed = 18;
+    static_assert(SPELL_AV_DRAIN_LINE == kSpellSlice.first + kSpellsUsed - 1, "kSpellsUsed counts every spell");
+    static_assert(SPELL_AV_DRAIN_LINE <= kSpellSlice.last, "the spells stay inside the slice");
 
     // ----------------------------------------------------------------------------------------------------------------
     // Creatures and the start object
@@ -77,8 +78,9 @@ namespace AvatarOfHakkar
     {
         NPC_AV_BLOODKEEPER  = kCreatureSlice.first + 0,     // 302150 npc_hakkari_bloodkeeper_rework (walks to a flame)
         NPC_AV_POOL         = kCreatureSlice.first + 1,     // 302151 the spat pool's look carrier (a kit helper)
+        NPC_AV_DRAIN_LINE   = kCreatureSlice.first + 2,     // 302152 the stalker at his jaws, one a player drunk
     };
-    static_assert(NPC_AV_POOL <= kCreatureSlice.last, "the creatures stay inside the slice");
+    static_assert(NPC_AV_DRAIN_LINE <= kCreatureSlice.last, "the creatures stay inside the slice");
 
     inline constexpr std::uint32_t GO_AV_FOCUS = kGameObjectSlice.first;     // 301620 go_sunk_avatar_focus
     static_assert(GO_AV_FOCUS == SunkenTempleRework::GO_AVATAR_FOCUS, "the header's start object");
@@ -101,6 +103,8 @@ namespace AvatarOfHakkar
     namespace Visuals
     {
         inline constexpr std::uint32_t AV_CARRIER = 90554;          // SHIPPED_RED_STATE on a carrier
+        inline constexpr std::uint32_t AV_DRAIN_BREATH = 94231;     // SV_DRAIN_BLOOD (the bar's drip, his breath)
+        inline constexpr std::uint32_t AV_DRAIN_LINE = 12655;       // Drain Life's beam
         inline constexpr std::uint32_t AV_SIPHON = 7269;            // the drink's beam
         inline constexpr std::uint32_t AV_SIPHON_ALT = 7270;        // a Bloodkeeper's pour at its flame
         inline constexpr std::uint32_t AV_BLOOD_NOVA = 15283;
@@ -198,6 +202,8 @@ namespace AvatarOfHakkar
         inline constexpr std::uint32_t kSoakLeadMs = 1000;          // the carriers' claim window (BM-MA1)
         inline constexpr std::uint32_t kSoakStayMs = 500;
         inline constexpr float kTankHoldYd = 2.f;                   // the tank's Spot: where it stood at the bar
+        inline constexpr std::uint32_t kDrainLineMs = 2000;         // the lines to the players drunk (a look)
+        inline constexpr float kDrainLineUpYd = 5.f;                // their stalkers: at his jaws, about 6 yd up
         inline constexpr std::uint32_t kCureDelayMs = 1000;         // after the bar: the Frontal has resolved
 
         // Blood Nova
@@ -208,12 +214,12 @@ namespace AvatarOfHakkar
         inline constexpr std::uint32_t kKeeperEveryMs = 30000;
         inline constexpr NH<std::uint32_t> kKeepersPerWave{ 1, 2 };
         inline constexpr NH<std::uint32_t> kKeeperHealth = SunkenTempleRework::Health::kBloodkeeper;
-        // R-1 #7 A (HANDOFF section 10): a Bloodkeeper enters at the mouth of its door's alcove, 40 yd from the focus
-        // on the door axis (the flames' outer ring, about 42 yd; inside AvatarArena, whose box ends at 41), not at the
-        // door (51 yd): its walk to the nearest flame (28.4 to 28.9 yd) stays 38 to 42.5 yd from the middle, and the
-        // heroic pair enters 80 yd apart, not 102. The speed keeps the spec's 15 s walk (KeeperWalkMs pins it).
-        inline constexpr float kKeeperSpawnYd = 40.f;
-        inline constexpr float kKeeperSpeed = 1.9f;             // yd/s: the spawn to the nearest flame in about 15 s
+        // User 2026-12-30: a Bloodkeeper rises in the middle and walks out to a flame, so the group reaches it without
+        // crossing the room (from the alcoves, R-1 #7 A, 0 of 8 died in the playtest). It rises this far from the focus
+        // toward its door, so the heroic pair does not stand in one spot, and still takes that door's flame. The speed
+        // keeps the spec's 15 s walk (KeeperWalkMs pins it).
+        inline constexpr float kKeeperSpawnYd = 3.f;
+        inline constexpr float kKeeperSpeed = 2.7f;             // yd/s: the spawn to its door's flame in about 15 s
         inline constexpr float kKeeperReachYd = 2.f;
         inline constexpr std::uint32_t kKeeperWindowMs = 15000;
         inline constexpr std::uint32_t kKeeperCorpseMs = 1500;
@@ -457,7 +463,7 @@ namespace AvatarOfHakkar
         return door == Door::North ? SunkenTempleRework::kAvatarDoorNorth : SunkenTempleRework::kAvatarDoorSouth;
     }
 
-    // Where a Bloodkeeper from `door` enters (R-1 #7 A): kKeeperSpawnYd from the focus toward that door.
+    // Where a Bloodkeeper of `door` rises: kKeeperSpawnYd from the focus toward that door.
     inline SunkenTempleRework::Point3 KeeperSpawn(Door door)
     {
         SunkenTempleRework::Point3 const& focus = SunkenTempleRework::kAvatarFocus;
@@ -476,7 +482,8 @@ namespace AvatarOfHakkar
         return std::uint32_t(yd / Tune::kKeeperSpeed * 1000.f);
     }
 
-    // A wave's doors: normal one, alternating north then south from the first wave; heroic one from each door.
+    // A wave's sides, named by the doors (they pick the flames): normal one, alternating north then south from the
+    // first wave; heroic one from each door.
     inline std::vector<Door> WaveDoors(std::uint32_t wave, bool heroic)
     {
         if (heroic)
@@ -490,9 +497,9 @@ namespace AvatarOfHakkar
         bool reserved = false;      // a living Bloodkeeper walks to it
     };
 
-    // The flame a Bloodkeeper from `from` walks to: the nearest unfed one nobody walks to; heroic (no cap) with every
-    // flame fed or taken, the least-fed one nobody walks to (nearest among equals). None: normal with every flame fed
-    // or taken (the wave sends nobody), or every flame taken.
+    // The flame a Bloodkeeper walks to, measured from `from` (its door): the nearest unfed one nobody walks to; heroic
+    // (no cap) with every flame fed or taken, the least-fed one nobody walks to (nearest among equals). None: normal
+    // with every flame fed or taken (the wave sends nobody), or every flame taken.
     inline std::optional<std::uint32_t> PickFlame(SunkenTempleRework::Vec2 from,
         std::array<FlameState, Tune::kFlames> const& flames, bool heroic)
     {

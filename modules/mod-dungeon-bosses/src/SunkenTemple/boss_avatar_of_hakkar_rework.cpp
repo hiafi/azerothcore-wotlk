@@ -30,12 +30,11 @@
  *             cone Soak (tag 1492, eligibility the carriers, ClaimWindow) sends the bots in. The bot tank plants its
  *             feet for the bar (a Spot where it stands, tag 1500) and leaves the plague's Spread until the cure, or the
  *             carriers running in would push it off and swing the cone away from them.
- *   10 s, +30 Hakkari Bloodkeepers (302150, 12,000 / 20,000): one by a door (alternating north then south) on
- *             normal, one by each door on heroic, entering at the alcove's mouth 40 yd from the focus (R-1 #7 A: the
- *             flames' outer ring, not the door at 51 yd); each walks at 1.9 yd/s (about 15 s) to the nearest unfed
- *             flame (heroic: no cap, the least-fed) and feeds it: he heals 5% and deals 10% more for the fight (a
- *             visible stack). Normal four at most. Ranged kill them first (target priority). Tag 1493 (a log line
- *             live).
+ *   10 s, +30 Hakkari Bloodkeepers (302150, 12,000 / 20,000): one on normal (its side alternates north
+ *             then south), one a side on heroic, rising 3 yd from the focus (user 2026-12-30); each walks at 2.7 yd/s
+ *             (about 15 s) to its side's nearest unfed flame (heroic: no cap, the least-fed) and feeds it: he heals 5%
+ *             and deals 10% more for the fight (a visible stack). Normal four at most. Ranged kill them first (target
+ *             priority). Tag 1493 (a log line live).
  *   Fed bonus decision 59: normal grows his melee, the plague and Blood Nova; heroic grows every avoidable hit
  *             (BuffedPct, rule 148; ceiling 20 feedings, logged, RB-121).
  *   Heroic    the first feeding returns Curse of Tongues (1 s of each cycle, every player within 20 yd, casting 50%
@@ -767,6 +766,7 @@ private:
                 continue;
             }
             drunk.insert(p->GetGUID());
+            DrainLine(p);
             if (carrier)
                 carriers.push_back(p);
             else
@@ -807,12 +807,26 @@ private:
             drunk.size(), carriers.size(), missed, pct, cures ? "yes" : "no", uint32(TAG_AV_DRINK)));
     }
 
+    // The look of the drink: a stalker at his jaws channels a line at the player (one stalker each).
+    void DrainLine(Player* p)
+    {
+        Position at = me->GetPosition();
+        at.m_positionZ += Tune::kDrainLineUpYd;
+        Creature* s = me->SummonCreature(NPC_AV_DRAIN_LINE, at, TEMPSUMMON_TIMED_DESPAWN, Tune::kDrainLineMs + 500);
+        if (!s)
+            return;
+        s->SetReactState(REACT_PASSIVE);
+        s->SetDisableGravity(true);
+        s->CastSpell(p, SPELL_AV_DRAIN_LINE, true);
+    }
+
     // A clean player hit by the Frontal (the registry's onHit) heals him 1% (heroic 3%).
     void CleanDrunk(Player* p)
     {
         if (!p || !me->IsAlive())
             return;
         ++_cleanDrunk;
+        DrainLine(p);
         HealHim(DrinkFor(false, false, _feeds, _heroic).healsHimPct, SPELL_AV_CLEAN_BLOOD);
     }
 
@@ -864,8 +878,8 @@ private:
         std::array<FlameState, Tune::kFlames> flames = FlameStates();
         for (Door door : WaveDoors(wave, _heroic))
         {
-            Point3 const from = KeeperSpawn(door);     // R-1 #7 A: the alcove's mouth, 40 yd from the focus
-            std::optional<uint32> const flame = PickFlame(from.XY(), flames, _heroic);
+            Point3 const from = KeeperSpawn(door);     // the middle of the room
+            std::optional<uint32> const flame = PickFlame(DoorPoint(door).XY(), flames, _heroic);
             if (!flame)
             {
                 Log("keeper-none", Acore::StringFormat("wave={} door={} (every flame fed or taken)", wave,

@@ -12,10 +12,11 @@ reuses chain 30 through a copy of stock kit 7568).
 
 ID blocks (ids.yaml reservation `sunken_temple`): SpellVisual / SpellVisualKit / SpellVisualEffectName /
 SpellVisualKitModelAttach 94210-94259, one number space. SpellVisual 94210-94226 (the 17 rows of VISUALS-REPORT Part 2,
-the three optional ones included: the block is not tight) and 94230. Kit, EffectName and ModelAttach numbers equal the
-SpellVisual's where the look has one; the extra rows take the spare numbers 94227-94229. 94231-94259 stay free. No
-creature or game object display is minted (the block 90430-90439 stays spare); the only server row besides SpellVisual
-is the `creature_model_info` row of the stock translucent drake twin CDI 12820 (no row, so a 0 radius: RB-10).
+the three optional ones included: the block is not tight), 94230 and 94231. Kit, EffectName and ModelAttach numbers
+equal the SpellVisual's where the look has one; the extra rows take the spare numbers 94227-94229. 94232-94259 stay
+free. No creature or game object display is minted (the block 90430-90439 stays spare); the only server row besides
+SpellVisual is the `creature_model_info` row of the stock translucent drake twin CDI 12820 (no row, so a 0 radius:
+RB-10).
 
 What it mints (every look unconfirmed until seen in game; scales are first guesses, one number each):
 - 94210 Wing Buffet: SV 4961 without its CastKit 13377 (a tranquility_area x0.5 healing ring of 18 yd, VR flag 8); the
@@ -39,6 +40,8 @@ What it mints (every look unconfirmed until seen in game; scales are first guess
 - 94226 Acid Breath lane: SV 2619 with its acidliquidbreath at 0.6 (17.6 x 9.6 yd at x1).
 - 94230 Holy Nova zone: the shipped 6 yd holyzone (EN 90507) as a PersistentAreaKit, the look of a dynamic object (a
   State such as SV 90511 shows only on a unit).
+- 94231 Drain Blood: the Avatar's 3 s bar drips red (the stock kit 13127), then he breathes the red liquid breath
+  (stock kit 13126, Molten Spew 66821) at 0.5: he is drawn at x2.5 (17.8 yd at x1, so about 22 yd for the 20 yd cone).
 - EN 94227 / 94228: FeatherBigBlue / FeatherBigBrown at x1 (stock has only the x2 ones).
 
 SpellVisual is server-loaded, so `--sql-out PATH` (or `--sql-only PATH`, which writes the SQL without touching the
@@ -86,6 +89,7 @@ SV_ACID_GOO_4 = 94224
 SV_ACID_GOO_3 = 94225
 SV_ACID_BREATH = 94226
 SV_HOLY_NOVA_ZONE = 94230
+SV_DRAIN_BLOOD = 94231
 MARKER_COUNT = 6
 
 # --- SpellVisualKit ids ---
@@ -101,6 +105,7 @@ KIT_ACID_GOO_4 = 94224
 KIT_ACID_GOO_3 = 94225
 KIT_ACID_BREATH = 94226
 KIT_HOLY_NOVA_ZONE = 94230
+KIT_DRAIN_BLOOD = 94231
 
 # --- SpellVisualEffectName ids ---
 EFFECT_DREAM_CLOUD = 94212
@@ -111,6 +116,7 @@ EFFECT_ACID_GOO_3 = 94225
 EFFECT_ACID_BREATH = 94226
 EFFECT_FEATHER_BLUE = 94227
 EFFECT_FEATHER_BROWN = 94228
+EFFECT_DRAIN_BLOOD = 94231
 
 # --- SpellVisualKitModelAttach ids ---
 ATTACH_DREAM_CLOUD_FOG = 94212
@@ -126,6 +132,7 @@ GOO_QUAD_YARDS = 47.8                   # goo_flow_state at scale 1 (mesh bounds
 GOO_MODEL = "SPELLS\\goo_flow_state.mdx"
 ACID_GOO_4_YARDS = 4.0
 ACID_GOO_3_YARDS = 6.0                  # the heroic Acid Pool is a 3 yd RADIUS circle
+DRAIN_BLOOD_SCALE = 0.5                 # acidliquidbreathred: 17.8 yd at 1.0, on a creature drawn at x2.5
 ACID_BREATH_SCALE = 0.6                 # acidliquidbreath: 17.6 x 9.6 yd at 1.0 (VR)
 FEATHER_SCALE = 1.0
 ANIM_TROLL_CAST = 16                    # the only cast-like anim on TrollDire (VR)
@@ -143,6 +150,8 @@ STOCK_SV_TAIL_SWEEP = 3879              # Cast 3509 (anim 180), Impact 4930 (ani
 STOCK_SV_TREMOR = 858                   # Cast 894 (anim 32, shake 7, sound 1485), Impact 348
 STOCK_SV_BREATH = 2619                  # Cast 2373 (anim 53, breath 2980), Impact 805, State 784
 STOCK_KIT_LANCE_CHANNEL = 7568
+STOCK_KIT_RED_DRIP = 13127              # Molten Spew's precast: the red breath x0.1 at the mouth
+STOCK_KIT_RED_BREATH = 13126            # its cast: anim 32 (his skeletal serpent has it), sound 5056
 SHIPPED_EFFECT_HOLYZONE_6 = 90507       # patch_stratholme_vfx_models.py EFFECT_HOLYZONE_6 (holyzone x1.8)
 STOCK_KIT_SCREAM_CAST = 389
 STOCK_KIT_TREMOR_CAST = 894
@@ -166,7 +175,8 @@ STOCK_EFFECTS = {                       # SVEN id -> lowercase FileName
 STOCK_SOURCE_VISUALS = (STOCK_SV_WING_BUFFET, STOCK_SV_LANCE, STOCK_SV_SCREAM, STOCK_SV_WAKING_NIGHTMARE,
                         STOCK_SV_TAIL_SWEEP, STOCK_SV_TREMOR, STOCK_SV_BREATH)
 STOCK_SOURCE_KITS = (STOCK_KIT_LANCE_CHANNEL, STOCK_KIT_SCREAM_CAST, STOCK_KIT_TREMOR_CAST, STOCK_KIT_BREATH_CAST,
-                     STOCK_KIT_CAST_NIGHTMARE)
+                     STOCK_KIT_CAST_NIGHTMARE,
+                     STOCK_KIT_RED_DRIP, STOCK_KIT_RED_BREATH)
 
 # The six markers' feathers (EffectName ids; red x1 / red x2 / blue x1 / blue x2 / brown x1 / brown x2).
 MARKER_FEATHERS = (3410, 3413, EFFECT_FEATHER_BLUE, 3429, EFFECT_FEATHER_BROWN, 3428)
@@ -208,6 +218,7 @@ def _effect_rows() -> list[tuple[int, str, str, float, float]]:
         (EFFECT_ACID_GOO_4, "Acid Goo 4 yd State", GOO_MODEL, round(ACID_GOO_4_YARDS / GOO_QUAD_YARDS, 4), 0.0),
         (EFFECT_ACID_GOO_3, "Acid Goo 6 yd State", GOO_MODEL, round(ACID_GOO_3_YARDS / GOO_QUAD_YARDS, 4), 0.0),
         (EFFECT_ACID_BREATH, "Acid Breath Lane", "spells\\acidliquidbreath.mdx", ACID_BREATH_SCALE, 1.0),
+        (EFFECT_DRAIN_BLOOD, "Drain Blood Breath", "spells\\acidliquidbreathred.mdx", DRAIN_BLOOD_SCALE, 1.0),
         (EFFECT_FEATHER_BLUE, "Feather (Blue) - 1.00", "World\\Generic\\PassiveDoodads\\Feathers\\FeatherBigBlue.mdx",
          FEATHER_SCALE, 1.0),
         (EFFECT_FEATHER_BROWN, "Feather (Brown) - 1.00",
@@ -239,6 +250,7 @@ def build_kit_rows() -> list[dict]:
         _kit_row(KIT_ACID_GOO_3, BaseEffect=EFFECT_ACID_GOO_3),
         _copy_kit(stock[STOCK_KIT_BREATH_CAST], KIT_ACID_BREATH, BreathEffect=EFFECT_ACID_BREATH),
         _kit_row(KIT_HOLY_NOVA_ZONE, WorldEffect=SHIPPED_EFFECT_HOLYZONE_6),
+        _copy_kit(stock[STOCK_KIT_RED_BREATH], KIT_DRAIN_BLOOD, BreathEffect=EFFECT_DRAIN_BLOOD),
     ]
     rows += [_kit_row(KIT_MARKER_FIRST + i) for i in range(MARKER_COUNT)]
     return sorted(rows, key=lambda r: r["ID"])
@@ -260,6 +272,8 @@ def build_spellvisual_rows() -> list[dict]:
         _state_visual(SV_ACID_GOO_3, KIT_ACID_GOO_3),
         _copy_visual(stock[STOCK_SV_BREATH], SV_ACID_BREATH, CastKit=KIT_ACID_BREATH),
         _row(dbcfmt.SPELLVISUAL, SV_HOLY_NOVA_ZONE, MissileAttachment=NOFIELD, PersistentAreaKit=KIT_HOLY_NOVA_ZONE),
+        _row(dbcfmt.SPELLVISUAL, SV_DRAIN_BLOOD, MissileAttachment=NOFIELD, PrecastKit=STOCK_KIT_RED_DRIP,
+             CastKit=KIT_DRAIN_BLOOD),
     ]
     rows += [_state_visual(SV_MARKER_FIRST + i, KIT_MARKER_FIRST + i) for i in range(MARKER_COUNT)]
     return sorted(rows, key=lambda r: r["ID"])

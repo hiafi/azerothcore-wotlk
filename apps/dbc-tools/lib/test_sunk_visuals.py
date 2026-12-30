@@ -60,7 +60,7 @@ WRONG_DISPLAYS = {7804: "Eranikus the Chained: a Rabbit x0.01", 181: "Wanderer: 
 WRONG_DISPLAY_EXCEPTIONS = {181: "SH_HM_WANDERER_CDI"}
 MINTED_SV_NAMES = ("SV_WING_BUFFET", "SV_DREAM_LANCE", "SV_DREAM_CLOUD", "SV_PSYCHIC_SCREAM", "SV_WAKING_NIGHTMARE",
                    "SV_TAIL_SWEEP", "SV_SLEEP", "SV_GROUND_TREMOR", "SV_MARKERS", "SV_ACID_GOO_4", "SV_ACID_GOO_3",
-                   "SV_ACID_BREATH", "SV_HOLY_NOVA_ZONE")
+                   "SV_ACID_BREATH", "SV_HOLY_NOVA_ZONE", "SV_DRAIN_BLOOD")
 
 
 def _visuals():
@@ -102,11 +102,11 @@ class IdBlockTest(unittest.TestCase):
 
     @NEEDS_DBC
     def test_the_row_ids(self):
-        self.assertEqual([r["ID"] for r in patch.build_spellvisual_rows()], [*range(94210, 94227), 94230])
+        self.assertEqual([r["ID"] for r in patch.build_spellvisual_rows()], [*range(94210, 94227), 94230, 94231])
         kits = [94211, 94212, 94213, 94214, 94215, 94216, 94217, 94218, 94219, 94220, 94221, 94222, 94223, 94224,
-                94225, 94226, 94230]
+                94225, 94226, 94230, 94231]
         self.assertEqual([r["ID"] for r in patch.build_kit_rows()], kits)
-        effects = [94212, 94213, 94217, 94224, 94225, 94226, 94227, 94228]
+        effects = [94212, 94213, 94217, 94224, 94225, 94226, 94227, 94228, 94231]
         self.assertEqual([r["ID"] for r in patch.build_effect_name_rows()], effects)
         attaches = [94212, 94218, 94219, 94220, 94221, 94222, 94223, 94229]
         self.assertEqual([r["ID"] for r in patch.build_model_attach_rows()], attaches)
@@ -114,7 +114,7 @@ class IdBlockTest(unittest.TestCase):
     @NEEDS_DBC
     def test_the_spare_ids_stay_free(self):
         minted = {r["ID"] for _f, _t, builder, _b in patch._BUILDERS for r in builder()}
-        self.assertFalse({i for i in minted if i > 94230})
+        self.assertFalse({i for i in minted if i > 94231})
 
     def test_no_display_or_sound_table_is_touched(self):
         names = {b[0] for b in patch._BUILDERS}
@@ -245,6 +245,16 @@ class RowTest(unittest.TestCase):
         self.assertEqual(self._slots(self.sv[94230]), {"PersistentAreaKit": 94230})
         self.assertEqual(self.kit[94230]["WorldEffect"], 90507)
 
+    def test_drain_blood_drips_then_breathes_red(self):
+        self.assertEqual(self._slots(self.sv[94231]), {"PrecastKit": 13127, "CastKit": 94231})
+        kit, original = self.kit[94231], self.stock_kit[13126]
+        self.assertEqual((kit["AnimID"], kit["BreathEffect"]), (32, 94231))          # his model has anim 32, not 53
+        for key in original:
+            if key not in ("ID", "BreathEffect"):
+                self.assertEqual(kit[key], original[key], key)
+        self.assertEqual(self.effect[94231]["FileName"].lower(), self.stock_effect[5706]["FileName"].lower())
+        self.assertAlmostEqual(17.8 * 2.5 * self.effect[94231]["Scale"], 20.0, delta=3.0)     # the 20 yd cone
+
     def test_the_effect_rows_have_a_valid_scale_range(self):
         for row in self.effect.values():
             self.assertGreater(row["Scale"], 0)
@@ -305,7 +315,7 @@ class SqlTest(unittest.TestCase):
 
     def test_the_sql_is_a_range_delete_over_the_minted_visuals(self):
         sql = patch.build_pending_sql()
-        self.assertIn("DELETE FROM `spellvisual_dbc` WHERE `ID` BETWEEN 94210 AND 94230;", sql)
+        self.assertIn("DELETE FROM `spellvisual_dbc` WHERE `ID` BETWEEN 94210 AND 94231;", sql)
         self.assertFalse([line for line in sql.split("\n") if len(line) > 120])
         self.assertNotIn("4294967295", sql)                                           # signed columns
 
@@ -329,6 +339,7 @@ class ConstantsTest(unittest.TestCase):
         self.assertEqual(v.SV_ACID_GOO_3, patch.SV_ACID_GOO_3)
         self.assertEqual(v.SV_ACID_BREATH, patch.SV_ACID_BREATH)
         self.assertEqual(v.SV_HOLY_NOVA_ZONE, patch.SV_HOLY_NOVA_ZONE)
+        self.assertEqual(v.SV_DRAIN_BLOOD, patch.SV_DRAIN_BLOOD)
 
     def test_the_minted_tuple_is_every_sv_name(self):
         flat = []
@@ -336,7 +347,7 @@ class ConstantsTest(unittest.TestCase):
             value = getattr(self.v, name)
             flat.extend(value if isinstance(value, tuple) else [value])
         self.assertEqual(sorted(flat), sorted(self.v.MINTED_SPELL_VISUALS))
-        self.assertEqual(sorted(flat), [*range(94210, 94227), 94230])
+        self.assertEqual(sorted(flat), [*range(94210, 94227), 94230, 94231])
         sv_names = {n for n in dir(self.v) if n.startswith("SV_") and type(getattr(self.v, n)) in (int, tuple)}
         self.assertEqual(sv_names, set(MINTED_SV_NAMES))
 

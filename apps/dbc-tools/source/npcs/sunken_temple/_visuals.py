@@ -75,10 +75,11 @@ SV_ACID_GOO_4 = 94224           # green goo, 4 yd across (State)
 SV_ACID_GOO_3 = 94225           # green goo, 6 yd across (State): the heroic Acid Pool's 3 yd radius
 SV_ACID_BREATH = 94226          # Acid Breath lane: SV 2619 with the breath at x0.6
 SV_HOLY_NOVA_ZONE = 94230       # Holy Nova's zone: the 6 yd holyzone as a PersistentAreaKit (a dynamic object's look)
+SV_DRAIN_BLOOD = 94231          # Drain Blood: a red drip through the bar, then the red liquid breath (x0.5 on him)
 MINTED_SPELL_VISUALS = (
     SV_WING_BUFFET, SV_DREAM_LANCE, SV_DREAM_CLOUD, SV_PSYCHIC_SCREAM, SV_WAKING_NIGHTMARE, SV_TAIL_SWEEP, SV_SLEEP,
     SV_GROUND_TREMOR, *SV_MARKERS, SV_ACID_GOO_4, SV_ACID_GOO_3, SV_ACID_BREATH,
-    SV_HOLY_NOVA_ZONE,
+    SV_HOLY_NOVA_ZONE, SV_DRAIN_BLOOD,
 )
 
 # Creature displays: none minted (90430-90439 stay spare). Game object displays: none.
@@ -207,6 +208,8 @@ AV_POOL_CDI = 90980                         # blood quad 10.08 x 9.94 yd: object
 AV_POOL_QUAD_HALF_YARDS = 5.04
 AV_CARRIER = SHIPPED_RED_STATE              # Corrupted Blood's carrier marker (SV 7273 is a one-shot missile)
 AV_CARRIER_ALT = 870                        # the enrage red tint
+AV_DRAIN_BREATH = SV_DRAIN_BLOOD            # his bar and breath
+AV_DRAIN_LINE = 12655                       # Drain Life 689: the beam (chain 719) to everyone he drinks
 AV_SIPHON = 7269                            # visible drink beam (chain 8 + Banish chest); Blood Siphon SV 7271 has none
 AV_SIPHON_ALT = 7270                        # the clean bloodbolt chest
 AV_BLOOD_NOVA = 15283

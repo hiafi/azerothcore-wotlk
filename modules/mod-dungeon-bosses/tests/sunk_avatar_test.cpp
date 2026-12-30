@@ -115,11 +115,12 @@ namespace
     void TestIds()
     {
         CHECK(SPELL_AV_DRAIN_BAR == kSpellSlice.first);
-        CHECK(SPELL_AV_FEED_LOOK == kSpellSlice.first + kSpellsUsed - 1);
+        CHECK(SPELL_AV_DRAIN_LINE == kSpellSlice.first + kSpellsUsed - 1);
         CHECK(kCreatureSlice.Contains(NPC_AV_BLOODKEEPER) && kCreatureSlice.Contains(NPC_AV_POOL));
         CHECK(kGameObjectSlice.Contains(GO_AV_FOCUS));
         CHECK(GO_DOOR_SOUTH == 149432 && GO_DOOR_NORTH == 149433);
-        CHECK(JoinsHisFight(NPC_AV_BLOODKEEPER) && !JoinsHisFight(NPC_AV_POOL));
+        CHECK(JoinsHisFight(NPC_AV_BLOODKEEPER) && !JoinsHisFight(NPC_AV_POOL)
+            && !JoinsHisFight(NPC_AV_DRAIN_LINE));
     }
 
     void TestBeats()
@@ -225,34 +226,27 @@ namespace
         CHECK(Near(DoorPoint(Door::North).x, R::kAvatarDoorNorth.x) && Near(DoorPoint(Door::South).x,
             R::kAvatarDoorSouth.x));
 
-        // R-1 #7 A: the Bloodkeepers enter at the alcove's mouth, about 42 yd out (the flames' ring), inside the arena;
-        // the walk to the door's nearest flame stays near 15 s (the rule 20 window) and 38 to 42.5 yd from the middle.
+        // The Bloodkeepers rise in the middle (user 2026-12-30); the walk to their door's nearest flame stays near 15 s
+        // (the rule 20 window), and to any flame under 17 s.
         auto const arena = R::AvatarArena();
         for (Door door : { Door::North, Door::South })
         {
             R::Point3 const at = KeeperSpawn(door);
             float const out = DungeonKit::Distance(at.XY(), R::kAvatarFocus.XY());
-            CHECK(Near(out, Tune::kKeeperSpawnYd, 0.05f) && out <= 42.5f);
+            CHECK(Near(out, Tune::kKeeperSpawnYd, 0.05f) && out <= 5.f);
             CHECK(arena.Contains(at.XY(), at.z));
-            CHECK(DungeonKit::Distance(at.XY(), DoorPoint(door).XY()) > 10.f);     // not at the door any more
             std::array<FlameState, Tune::kFlames> const none{};
-            std::optional<std::uint32_t> const flame = PickFlame(at.XY(), none, false);
+            std::optional<std::uint32_t> const flame = PickFlame(DoorPoint(door).XY(), none, false);
             CHECK(flame.has_value());
             if (!flame)
                 continue;
             std::uint32_t const ms = KeeperWalkMs(at.XY(), *flame);
             CHECK(ms >= 14500 && ms <= 15500);
-            R::Vec2 const f = R::kAvatarFlames[*flame].XY();
-            for (int i = 0; i <= 20; ++i)
-            {
-                float const t = float(i) / 20.f;
-                R::Vec2 const p{ at.x + (f.x - at.x) * t, at.y + (f.y - at.y) * t };
-                float const r = DungeonKit::Distance(p, R::kAvatarFocus.XY());
-                CHECK(r >= 38.f && r <= 42.6f);
-            }
+            for (std::uint32_t f = 0; f < Tune::kFlames; ++f)
+                CHECK(KeeperWalkMs(at.XY(), f) >= 14500 && KeeperWalkMs(at.XY(), f) <= 17000);
         }
-        // The heroic pair (one by each door) enters 80 yd apart, not the doors' 102.
-        CHECK(Near(DungeonKit::Distance(KeeperSpawn(Door::North).XY(), KeeperSpawn(Door::South).XY()), 80.f, 0.1f));
+        // The heroic pair rises side by side, not in one spot.
+        CHECK(Near(DungeonKit::Distance(KeeperSpawn(Door::North).XY(), KeeperSpawn(Door::South).XY()), 6.f, 0.1f));
 
         std::array<FlameState, Tune::kFlames> flames{};
         // From the north door (east, x -416) the nearest flames are 0 and 3 (x -435).
