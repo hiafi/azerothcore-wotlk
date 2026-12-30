@@ -477,6 +477,9 @@ class spell_warl_nightfall_affliction : public AuraScript
 // ===========================================================================================
 namespace
 {
+    // Share of Shadow spell power added to Life Tap's mana. The tooltip of 1454 (dbc-tools) states the same number.
+    constexpr float LIFE_TAP_SPELL_POWER_COEF = 0.3f;
+
     // §4.1 item 7 / §11 Q16: SpellInfoCorrections.cpp zeroes the runtime SpellInfo's
     // RealPointsPerLevel for 1454 every boot, so the *loaded* SpellInfo can't be used to compute
     // the level-scaled base. sSpellStore is the raw spell_dbc row, loaded once and never touched
@@ -526,7 +529,8 @@ class spell_warl_life_tap_affliction : public SpellScript
             return;
 
         int32 const base = CalculateLifeTapBase(caster->GetLevel());
-        int32 mana = base + int32(caster->SpellBaseDamageBonusDone(SPELL_SCHOOL_MASK_SHADOW) * 0.5f);
+        int32 mana = base + int32(caster->SpellBaseDamageBonusDone(SPELL_SCHOOL_MASK_SHADOW) *
+            LIFE_TAP_SPELL_POWER_COEF);
 
         // Shouldn't appear in the combat log (stock comment kept).
         target->ModifyHealth(-base);
