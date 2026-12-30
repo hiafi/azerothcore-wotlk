@@ -397,12 +397,13 @@ bosses:
       feeds on the blood of prisoners, and Nekrum Gutchewer, an undead troll who feeds on everyone else.
     overview: >-
       The rest of the Pyramid. Hold the landing at the top of the stair through two waves of trolls. Barrels roll down
-      the stair, so never fight on it. Then go down to the plaza and fight Sezz'ziz and Nekrum together. Interrupt Blood
-      Offering, or a prisoner dies and Sezz'ziz heals and grows stronger. You win when both are dead.
+      the stair, on a random side each time, so step off the marked lane. Then go down to the plaza and fight Sezz'ziz
+      and Nekrum together. Interrupt Blood Offering, or a prisoner dies and Sezz'ziz heals and grows
+      stronger. You win when both are dead.
     heroic_overview: >-
-      The rest of the Pyramid. Hold the landing through two waves of trolls, and never fight on the stair, where the
-      barrels roll. Then fight Sezz'ziz and Nekrum on the plaza. Interrupt every Blood Offering: its strength is
-      permanent. Close every Grievous Wound at once, or all of them hit harder.
+      The rest of the Pyramid. Hold the landing through two waves of trolls, and never stand in the barrels'
+      marked lane on the stair. Then fight Sezz'ziz and Nekrum on the plaza. Interrupt every Blood Offering: its
+      strength is permanent. Close every Grievous Wound at once, or all of them hit harder.
     roles:
       tank: Hold the trolls on the landing, never on the stair. On the plaza take Nekrum and the trolls.
       healer: Heal the bleeding from the Berserkers' charges. Step out of the circle for Psychic Scream.
@@ -416,9 +417,9 @@ bosses:
             spell: 213990
             tags: [weakened]
             text: >-
-              Weegli yells, the whole stair is marked, and a barrel rolls down it. It throws the trolls back and costs
-              them half their health. Players on the stair take heavy damage and Weakened and are knocked down for two
-              seconds. The landing is safe.
+              Weegli yells, a lane down one side of the stair, picked at random, is marked, and a barrel rolls down
+              it. It throws the trolls back and costs them half their health. Players in the lane take heavy
+              damage and Weakened and are knocked down for two seconds. The other side and the landing are safe.
           - name: Sandfury Witch Doctor
             spell: 17843
             tags: [interrupt]

@@ -107,7 +107,7 @@ namespace ZfStair
         inline constexpr NH<float> kBarrelPct{ 40.f, 50.f };
         float constexpr kBarrelTrollPct = 50.f;
         std::uint32_t constexpr kKnockdownMs = 2000;
-        // The troll's knock down the stair: away from kKnockSource, kTrollKnockXY yd/s across, kTrollKnockZ up.
+        // The troll's knock down the stair: away from KnockSource, kTrollKnockXY yd/s across, kTrollKnockZ up.
         float constexpr kTrollKnockXY = 14.f;
         float constexpr kTrollKnockZ = 6.f;
         // The barrel slides from the lip to the foot at this speed (yd/s) once the lane resolves; gone after the
@@ -116,11 +116,14 @@ namespace ZfStair
         std::uint32_t constexpr kBarrelLifeMs = 10000;
         // The lane's judge: a point on the stair within this much of the stair's slope height.
         float constexpr kLaneZBandYd = 5.f;
-        // The lane's tiles: kLaneTiles strips from y kStairLaneYMin to kStairLaneYMax at the stair's true width, each
-        // a telegraph-only registry Line (the bots' hazard); four of them draw (section 7 #31 A: four strips up the
-        // slope; one wide marker on a 39 degree slope breaks into floating slabs).
+        // The lane: one straight band down one half of the stair, west or east at random for each barrel; the other
+        // half is safe. The climbers' path (81553, x 1884.9 to 1887.4) is on the west half.
+        inline constexpr std::array<float, 2> kLaneCenterX{ { 1884.65f, 1890.4f } };    // by LaneSide
+        // Drawn and judged as kLaneTiles telegraph-only registry Lines end to end (the bots' hazard too), each low
+        // enough to lie on the slope; a line has no rim on its ends, so they read as one lane. The width puts each
+        // tile on a step of the marker's aspect ladder (32 / 11 / 6.919 = 2^-1.25), so the pieces meet exactly.
         std::size_t constexpr kLaneTiles = 11;
-        inline constexpr std::array<std::size_t, 4> kDrawnTiles{ { 1, 4, 7, 10 } };
+        float constexpr kLaneWidthYd = 6.919f;
         float constexpr kTileZToleranceYd = 4.f;
 
         // The bots' hold (handoff appendix B "Landing hold"): every climber carries a hard-bounds Spot with no spots,
@@ -281,20 +284,35 @@ namespace ZfStair
     }
 
     // ----------------------------------------------------------------------------------------------------------------
-    // The barrel lane (PY4, section 3.8, section 7 #31 A): the stair from y kStairLaneYMin (1227) to kStairLaneYMax
-    // (1259) at its true width (kStairPolygon's two edges), on its slope (z 13.7 at y 1227 to 40.0 at y 1262); the
-    // landing (y 1260 on) is never hit. The side ledges are off the stair's edges.
+    // The barrel lane (PY4): one half of the stair (LaneSide) from y kStairLaneYMin (1227) to kStairLaneYMax
+    // (1259), on its slope; the landing (y 1260 on) is never hit.
     // ----------------------------------------------------------------------------------------------------------------
-    float constexpr kStairSlopeY0 = 1227.f;
-    float constexpr kStairSlopeZ0 = 13.7f;
-    float constexpr kStairSlopeY1 = 1262.f;
-    float constexpr kStairSlopeZ1 = 40.0f;
+    enum class LaneSide : std::uint8_t
+    {
+        West = 0,
+        East = 1
+    };
 
-    // The stair's floor height at `y` (linear on the run; clamped at both ends).
+    constexpr float LaneCenterX(LaneSide side) { return Tune::kLaneCenterX[static_cast<std::size_t>(side)]; }
+
+    // The stair's floor (y, z) along its run, read from the navmesh: a gentle foot, then the run.
+    inline constexpr std::array<Vec2, 5> kStairProfile{ {
+        { 1227.f, 10.4f }, { 1230.f, 11.6f }, { 1245.f, 25.0f }, { 1259.f, 38.9f }, { 1262.f, 41.6f },
+    } };
+
+    // The stair's floor height at `y` (clamped at both ends).
     constexpr float StairZAt(float y)
     {
-        float const t = (std::clamp(y, kStairSlopeY0, kStairSlopeY1) - kStairSlopeY0) / (kStairSlopeY1 - kStairSlopeY0);
-        return kStairSlopeZ0 + t * (kStairSlopeZ1 - kStairSlopeZ0);
+        if (y <= kStairProfile.front().x)
+            return kStairProfile.front().y;
+        for (std::size_t i = 1; i < kStairProfile.size(); ++i)
+            if (y <= kStairProfile[i].x)
+            {
+                Vec2 const a = kStairProfile[i - 1];
+                Vec2 const b = kStairProfile[i];
+                return a.y + (y - a.x) / (b.x - a.x) * (b.y - a.y);
+            }
+        return kStairProfile.back().y;
     }
 
     // The stair's two edges at a height y (kStairPolygon in ZulFarrakRework.h: its first six points are the low-x
@@ -331,29 +349,27 @@ namespace ZfStair
         return { EdgeAt(left, y), EdgeAt(right, y) };
     }
 
-    // On the lane now: on the stair's run between the lane's ends, within its width, near its slope.
-    constexpr bool InBarrelLane(float x, float y, float z)
+    // On the lane now: between the lane's ends, within its width, near the stair's slope.
+    constexpr bool InBarrelLane(LaneSide side, float x, float y, float z)
     {
         if (y < ZulFarrakRework::kStairLaneYMin || y > ZulFarrakRework::kStairLaneYMax)
             return false;
-        StairEdges const e = StairEdgesAt(y);
-        if (x < e.left || x > e.right)
+        float const off = x - LaneCenterX(side);
+        if (off < -Tune::kLaneWidthYd / 2.f || off > Tune::kLaneWidthYd / 2.f)
             return false;
         float const dz = z - StairZAt(y);
         return dz >= -Tune::kLaneZBandYd && dz <= Tune::kLaneZBandYd;
     }
 
-    // One tile of the lane: a line along +y from `from` to `to` (each at the slope's height) of `width`, centered on
-    // the stair at the tile's foot (the stair narrows going up, so the foot's width covers the whole tile).
+    // One tile of the lane: a line along +y from `from` to `to` (each at the slope's height) of `width`.
     struct LaneTile
     {
         Point3 from;
         Point3 to;
         float width = 0.f;
-        bool drawn = false;
     };
 
-    inline std::array<LaneTile, Tune::kLaneTiles> LaneTiles()
+    inline std::array<LaneTile, Tune::kLaneTiles> LaneTiles(LaneSide side)
     {
         std::array<LaneTile, Tune::kLaneTiles> tiles{};
         float const span = (ZulFarrakRework::kStairLaneYMax - ZulFarrakRework::kStairLaneYMin)
@@ -362,24 +378,20 @@ namespace ZfStair
         {
             float const y0 = ZulFarrakRework::kStairLaneYMin + span * float(i);
             float const y1 = y0 + span;
-            StairEdges const e = StairEdgesAt(y0);
-            float const cx = (e.left + e.right) / 2.f;
-            tiles[i].from = { cx, y0, StairZAt(y0), 0.f };
-            tiles[i].to = { cx, y1, StairZAt(y1), 0.f };
-            tiles[i].width = e.right - e.left;
-            tiles[i].drawn = std::find(Tune::kDrawnTiles.begin(), Tune::kDrawnTiles.end(), i)
-                != Tune::kDrawnTiles.end();
+            tiles[i].from = { LaneCenterX(side), y0, StairZAt(y0), 0.f };
+            tiles[i].to = { LaneCenterX(side), y1, StairZAt(y1), 0.f };
+            tiles[i].width = Tune::kLaneWidthYd;
         }
         return tiles;
     }
 
-    // Where the barrel is lit (the lip, on the stair's axis) and where it goes off (the foot); bearing 270 (-y) is
+    // Where the barrel is lit (the lip, on the lane's axis) and where it goes off (the foot); bearing 270 (-y) is
     // down the stair.
     float constexpr kDownTheStair = 4.712f;
-    Point3 constexpr kBarrelLit{ 1887.5f, 1260.5f, 40.0f, kDownTheStair };
-    Point3 constexpr kBarrelFoot{ 1888.0f, 1226.5f, 13.4f, kDownTheStair };
+    constexpr Point3 BarrelLit(LaneSide side) { return { LaneCenterX(side), 1260.5f, 40.5f, kDownTheStair }; }
+    constexpr Point3 BarrelFoot(LaneSide side) { return { LaneCenterX(side), 1226.5f, 10.4f, kDownTheStair }; }
     // The knockback's source for a troll on the lane: up the stair from the lip, so every troll flies downhill.
-    Point3 constexpr kKnockSource{ 1887.5f, 1275.0f, 42.0f };
+    constexpr Vec2 KnockSource(LaneSide side) { return { LaneCenterX(side), 1275.0f }; }
     // The lane stalker (D4a's 301019 entry): the Stair's registry owner and descriptor, at the lip.
     Point3 constexpr kLaneStalker{ 1887.5f, 1262.0f, 41.0f, kDownTheStair };
 

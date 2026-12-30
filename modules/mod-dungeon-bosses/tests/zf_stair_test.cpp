@@ -123,7 +123,7 @@ namespace
     void TestLane()
     {
         using namespace ZfStair;
-        CHECK(Near(StairZAt(1227.f), 13.7f) && Near(StairZAt(1262.f), 40.f) && Near(StairZAt(1200.f), 13.7f));
+        CHECK(Near(StairZAt(1227.f), 10.4f) && Near(StairZAt(1262.f), 41.6f) && Near(StairZAt(1200.f), 10.4f));
         CHECK(StairZAt(1240.f) > StairZAt(1230.f));
         // the true width: 28 at the foot to 12 at the lip (section 3.8)
         StairEdges const foot = StairEdgesAt(1226.f);
@@ -135,62 +135,76 @@ namespace
         Arena const landing = LandingArena();
         Arena const top = PyramidTopArena();
         Arena const hold = HoldArena();
-        std::array<LaneTile, Tune::kLaneTiles> const tiles = LaneTiles();
         std::uint32_t inLane = 0;
-        for (float y = 1227.f; y <= 1259.f; y += 0.5f)
+        for (LaneSide const side : { LaneSide::West, LaneSide::East })
         {
-            StairEdges const e = StairEdgesAt(y);
-            for (float f = 0.02f; f < 1.f; f += 0.12f)
+            std::array<LaneTile, Tune::kLaneTiles> const tiles = LaneTiles(side);
+            float const west = LaneCenterX(side) - Tune::kLaneWidthYd / 2.f;
+            float const east = LaneCenterX(side) + Tune::kLaneWidthYd / 2.f;
+            for (float y = 1227.f; y <= 1259.f; y += 0.5f)
             {
-                float const x = e.left + f * (e.right - e.left);
+                StairEdges const e = StairEdgesAt(y);
                 float const z = StairZAt(y);
-                CHECK(InBarrelLane(x, y, z));
-                ++inLane;
-                // on the stair's arena, never on the landing or the bots' hold
-                CHECK(stair.Contains({ x, y }, z));
-                CHECK(!hold.Contains({ x, y }, z));
-                // some tile covers it
-                bool covered = false;
-                for (LaneTile const& t : tiles)
-                    if (y >= t.from.y - 0.01f && y <= t.to.y + 0.01f
-                        && std::fabs(x - t.from.x) <= t.width / 2.f + 0.01f)
-                        covered = true;
-                CHECK(covered);
+                for (float f = 0.02f; f < 1.f; f += 0.12f)
+                {
+                    float const x = west + f * Tune::kLaneWidthYd;
+                    CHECK(InBarrelLane(side, x, y, z));
+                    ++inLane;
+                    // on the stair's arena (it starts at kStairZMin, just above the foot), never on the bots' hold
+                    CHECK(z < ZulFarrakRework::kStairZMin || stair.Contains({ x, y }, z));
+                    CHECK(!hold.Contains({ x, y }, z));
+                    // some tile covers it
+                    bool covered = false;
+                    for (LaneTile const& t : tiles)
+                        if (y >= t.from.y - 0.01f && y <= t.to.y + 0.01f
+                            && std::fabs(x - t.from.x) <= t.width / 2.f + 0.01f)
+                            covered = true;
+                    CHECK(covered);
+                }
+                // the lane is on the stair, and the other half is safe with room to stand
+                CHECK(west >= e.left && east <= e.right);
+                CHECK((side == LaneSide::West ? e.right - east : west - e.left) >= 5.f);
+                for (float x = e.left - 1.f; x <= e.right + 1.f; x += 0.5f)
+                    if (x < west - 0.01f || x > east + 0.01f)
+                        CHECK(!InBarrelLane(side, x, y, z));
+                CHECK(!InBarrelLane(side, LaneCenterX(side), y, z + Tune::kLaneZBandYd + 1.f));
             }
-            // beside the run (the side ledges) and off the slope's height: not on the lane
-            CHECK(!InBarrelLane(e.left - 1.f, y, StairZAt(y)));
-            CHECK(!InBarrelLane(e.right + 1.f, y, StairZAt(y)));
-            CHECK(!InBarrelLane((e.left + e.right) / 2.f, y, StairZAt(y) + Tune::kLaneZBandYd + 1.f));
-        }
-        CHECK(inLane > 400);
-        // the lane's ends: the landing from y 1260 is never hit; the plaza below the foot neither
-        CHECK(!InBarrelLane(1887.5f, 1260.f, 40.f) && !InBarrelLane(1887.5f, 1259.1f, StairZAt(1259.1f)));
-        CHECK(!InBarrelLane(1888.f, 1226.9f, 13.7f) && !InBarrelLane(1888.f, 1215.f, 9.3f));
-        CHECK(!InBarrelLane(kLanding.x, kLanding.y, kLanding.z));
-        CHECK(landing.Contains(kLanding.XY(), kLanding.z) && !InBarrelLane(kTotemLip.x, kTotemLip.y, kTotemLip.z));
+            // the lane's ends: the landing from y 1260 is never hit; the plaza below the foot neither
+            float const cx = LaneCenterX(side);
+            CHECK(!InBarrelLane(side, cx, 1260.f, 40.f) && !InBarrelLane(side, cx, 1259.1f, StairZAt(1259.1f)));
+            CHECK(!InBarrelLane(side, cx, 1226.9f, 10.4f) && !InBarrelLane(side, cx, 1215.f, 9.3f));
+            CHECK(!InBarrelLane(side, kLanding.x, kLanding.y, kLanding.z));
+            CHECK(!InBarrelLane(side, kTotemLip.x, kTotemLip.y, kTotemLip.z));
 
-        // the tiles: contiguous from 1227 to 1259, narrowing up the stair, four drawn
-        CHECK(Near(tiles.front().from.y, kStairLaneYMin) && Near(tiles.back().to.y, kStairLaneYMax, 0.05f));
-        std::uint32_t drawn = 0;
-        for (std::size_t i = 0; i < tiles.size(); ++i)
-        {
-            if (i + 1 < tiles.size())
+            // the tiles: one straight band, end to end, each on a step of the marker's aspect ladder
+            CHECK(Near(tiles.front().from.y, kStairLaneYMin) && Near(tiles.back().to.y, kStairLaneYMax, 0.05f));
+            for (std::size_t i = 0; i < tiles.size(); ++i)
             {
-                CHECK(Near(tiles[i].to.y, tiles[i + 1].from.y));
-                CHECK(tiles[i].width >= tiles[i + 1].width);
+                if (i + 1 < tiles.size())
+                {
+                    CHECK(Near(tiles[i].to.y, tiles[i + 1].from.y));
+                    CHECK(Near(tiles[i].from.x, tiles[i + 1].from.x) && Near(tiles[i].width, tiles[i + 1].width));
+                }
+                CHECK(Near(tiles[i].from.x, tiles[i].to.x) && tiles[i].to.z > tiles[i].from.z);
+                CHECK(tiles[i].to.z - tiles[i].from.z < Tune::kTileZToleranceYd);
+                CHECK(Near((tiles[i].to.y - tiles[i].from.y) / tiles[i].width, std::exp2(-1.25f), 0.001f));
+                CHECK(tiles[i].to.y - tiles[i].from.y < 3.f);       // each strip under 3 yd up the slope
             }
-            CHECK(tiles[i].to.z > tiles[i].from.z && tiles[i].width >= 12.f && tiles[i].width <= 28.f);
-            CHECK(tiles[i].to.y - tiles[i].from.y < 3.f);       // each strip under 3 yd up the slope
-            drawn += tiles[i].drawn ? 1 : 0;
+
+            // the barrel: lit at the lip on the landing's edge, off at the foot of the same lane
+            CHECK(BarrelLit(side).y > kStairLaneYMax && BarrelFoot(side).y < kStairLaneYMin);
+            CHECK(Near(BarrelLit(side).x, BarrelFoot(side).x) && KnockSource(side).y > kStairLaneYMax);
         }
-        CHECK(drawn == 4);
+        CHECK(inLane > 800);
+        CHECK(landing.Contains(kLanding.XY(), kLanding.z));
 
         // the stock wave points: none on the lane (a barrel never hits a troll still waiting); the eight on the ramp's
         // foot are short of the stair's polygon too (S0's note: they sit 2.3 to 4.3 yd up the ramp, kept as they are)
         std::uint32_t rampFoot = 0;
         for (WaveSpawn const& w : kWaveSpawns)
         {
-            CHECK(!InBarrelLane(w.at.x, w.at.y, w.at.z));
+            CHECK(!InBarrelLane(LaneSide::West, w.at.x, w.at.y, w.at.z));
+            CHECK(!InBarrelLane(LaneSide::East, w.at.x, w.at.y, w.at.z));
             CHECK(w.at.y < kStairLaneYMin);
             if (w.at.z > 11.f)
             {
@@ -200,10 +214,8 @@ namespace
         }
         CHECK(rampFoot > 0);
 
-        // the barrel: lit at the lip on the landing's edge, off at the foot; the lane stalker on the top
-        CHECK(kBarrelLit.y > kStairLaneYMax && kBarrelFoot.y < kStairLaneYMin);
+        // the lane stalker is on the top
         CHECK(top.Contains(kLaneStalker.XY(), kLaneStalker.z));
-        CHECK(kKnockSource.y > kStairLaneYMax);
         CHECK(Near(TrollBarrelDamage(5346.f), 2673.f));
         CHECK(Tune::kBarrelPct.normal == 40.f && Tune::kBarrelPct.heroic == 50.f);
         CHECK(Tune::kBarrelEveryMs.Get(false) == 15000 && Tune::kBarrelEveryMs.Get(true) == 12000);
@@ -232,7 +244,8 @@ namespace
             Point3 const p = kCrewStairSpots[m] ? *kCrewStairSpots[m] : kCrewStairPoints[m];
             CHECK(landing.Contains(p.XY(), p.z));
             CHECK(hold.Contains(p.XY(), p.z));
-            CHECK(!InBarrelLane(p.x, p.y, p.z) && p.y > Tune::kCrewLeashY);
+            CHECK(!InBarrelLane(LaneSide::West, p.x, p.y, p.z) && !InBarrelLane(LaneSide::East, p.x, p.y, p.z));
+            CHECK(p.y > Tune::kCrewLeashY);
         }
         CHECK(!kCrewStairSpots[CREW_BLY] && !kCrewStairSpots[CREW_WEEGLI]);
         CHECK(kCrewStairSpots[CREW_RAVEN] && kCrewStairSpots[CREW_ORO] && kCrewStairSpots[CREW_MURTA]);
