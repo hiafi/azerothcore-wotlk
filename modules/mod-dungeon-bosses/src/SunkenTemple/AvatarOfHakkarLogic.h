@@ -7,7 +7,7 @@
  *   Spells    the WP's ids, inside kSpellsAvatar (223960-224059), declared in apps/dbc-tools
  *             source/npcs/sunken_temple/avatar_of_hakkar.py
  *   Tags      the WP's drill and registry tags, inside kDrillTagsAvatar (1490-1509): 1490-1496 the numbers G1
- *             registers for the same mechanics (G1-TAGS-READY, D5 block), 1497-1499 this WP's own live-only tags
+ *             registers for the same mechanics (G1-TAGS-READY, D5 block), 1497-1500 this WP's own live-only tags
  *   Tune      every percent and cadence (rule 24)
  *   Rules     the pure rules the host test pins: the 20 s cycle's beats, the heroic unlocks, the drink, the fed bonus
  *             and its ceiling, the plague's jumps, the Bloodkeepers' doors, spawns and flames, the pool look's scale,
@@ -149,8 +149,9 @@ namespace AvatarOfHakkar
         TAG_AV_DRINK            = kTagBlock.first + 7,  // 1497 the drink on the tank and the carriers (RegistryHit)
         TAG_AV_DRAIN_BAR        = kTagBlock.first + 8,  // 1498 the Drain Blood bar's BarLatch id
         TAG_AV_PLAGUE_TICK      = kTagBlock.first + 9,  // 1499 the plague's 2 s hit and its jumps (log tag)
+        TAG_AV_TANK_HOLD        = kTagBlock.first + 10, // 1500 the tank's Spot on its own feet while the bar runs
     };
-    static_assert(TAG_AV_PLAGUE_TICK <= kTagBlock.last, "the tags stay inside the block");
+    static_assert(TAG_AV_TANK_HOLD <= kTagBlock.last, "the tags stay inside the block");
 
     // ----------------------------------------------------------------------------------------------------------------
     // Tune
@@ -196,6 +197,7 @@ namespace AvatarOfHakkar
         inline constexpr std::uint32_t kHealBlockMs = 5000;         // SPELL_AV_DRAINED's duration (DT)
         inline constexpr std::uint32_t kSoakLeadMs = 1000;          // the carriers' claim window (BM-MA1)
         inline constexpr std::uint32_t kSoakStayMs = 500;
+        inline constexpr float kTankHoldYd = 2.f;                   // the tank's Spot: where it stood at the bar
         inline constexpr std::uint32_t kCureDelayMs = 1000;         // after the bar: the Frontal has resolved
 
         // Blood Nova

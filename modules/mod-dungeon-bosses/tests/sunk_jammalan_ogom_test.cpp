@@ -45,7 +45,7 @@ namespace
         CHECK(kSpellSlice.first == 223860 && kSpellSlice.last == 223959);
         CHECK(R::kSpellsReservation.Contains(kSpellSlice.first) && R::kSpellsReservation.Contains(kSpellSlice.last));
         CHECK(kSpellsUsed <= kSpellSlice.Size());
-        CHECK(kSpellsUsed == 28 && SPELL_SMITE_BAR == 223860 && SPELL_OGOM_LIGHT == 223887);
+        CHECK(kSpellsUsed == 29 && SPELL_SMITE_BAR == 223860 && SPELL_PENANCE_BOLT == 223888);
         CHECK(kTagBlock.first == 1470 && kTagBlock.last == 1489);
         CHECK(R::kDrillTagBlock.Contains(kTagBlock.first) && R::kDrillTagBlock.Contains(kTagBlock.last));
         // G1-TAGS-READY row 4: the same number for the same mechanic.

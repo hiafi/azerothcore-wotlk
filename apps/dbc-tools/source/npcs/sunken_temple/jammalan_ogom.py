@@ -27,7 +27,7 @@ AuraEffect::ChangeAmount):
   223861  Smite                 the landed hit, 25% (heroic 60%) of the tank row, Holy
   223862  Holy Nova             the 6 yd circle's impact, 40% (heroic 50%), Weakened, Holy
   223863  Holy Nova             the lasting circle's burst, 10% every 2 s for 12 s, Holy
-  223864  Holy Nova             the lasting circle's look: holyzone 90509, 14 s (a dynamic object, visual only)
+  223864  Holy Nova             the lasting circle's look: holyzone SV 94230, 14 s (a dynamic object, visual only)
   223865  Holy Fire             12 s Magic DoT, 4% (heroic 6%) every 2 s (SV 3400 + gold tint 90803)
   223866  Shadow Bolt           Ogom's 2 s kickable bar on a random player, every 4 s (the kick a reward)
   223867  Shadow Bolt           the landed bolt, 10%, Shadow
@@ -51,7 +51,8 @@ AuraEffect::ChangeAmount):
   223885  Devoured              heroic: 20% more damage done a stack, no design cap (counter 255)
   223886  Shadowform            Jammal'an's stage 2 look (SV 3619)
   223887  Light of the Prophet  Ogom's stage 2 look (gold tint 90803)
-  223888-223959 spare.
+  223888  Mass Penance          a pulse's holy bolt from Jammal'an to each player (SV 10982, look only)
+  223889-223959 spare.
 
 Visual ids are the VISUALS-REPORT picks (VR "Jammal'an and Ogom"; JammalanOgomLogic.h Look), imported from ._visuals
 (JO_*). The Psychic Scream fear carries no visual (SV 247 is on the do-not-wire list; the fear itself shows).
@@ -82,8 +83,8 @@ from ._common import (
 )
 from ._visuals import (
     JO_CANNIBALIZE, JO_CONSECRATION, JO_CURSE_OF_AGONY, JO_DIVINE_STORM, JO_DRAIN_SOUL, JO_HAMMER_OF_JUSTICE,
-    JO_HOLY_FIRE, JO_HOLY_FIRE_TINT, JO_NOVA_ZONE, JO_OGOM_TINT, JO_PENANCE, JO_PSYCHIC_SCREAM, JO_SHADOW_WORD_PAIN,
-    JO_SHADOWFORM, JO_SMITE,
+    JO_HOLY_FIRE, JO_HOLY_FIRE_TINT, JO_NOVA_ZONE, JO_OGOM_TINT, JO_PENANCE, JO_PENANCE_BOLT, JO_PSYCHIC_SCREAM,
+    JO_SHADOW_WORD_PAIN, JO_SHADOWFORM, JO_SMITE,
 )
 
 JAMMALAN = 5710
@@ -124,7 +125,8 @@ SPELL_HAMMER = 223884
 SPELL_DEVOURED = 223885
 SPELL_SHADOWFORM = 223886
 SPELL_OGOM_LIGHT = 223887
-SPELLS_USED = 28
+SPELL_PENANCE_BOLT = 223888
+SPELLS_USED = 29
 
 # --- numbers (JammalanOgomLogic.h Tune; lib/test_sunk_jammalan_ogom.py pins each against the header) ---------------
 
@@ -149,6 +151,7 @@ SERMON_HUNDREDTHS_HEROIC = 600      # Tune::kSermonHundredths heroic (6%)
 SCREAM_CAST_MS = 2500               # Tune::kScreamCastMs
 SCREAM_FEAR_MS = 2000               # Tune::kScreamFearMs
 PENANCE_MS = 3000                   # Tune::kPenanceMs
+PENANCE_BOLT_SPEED = 40.0           # the stock bolt's (Penance 47666)
 HOLY_STRIKE_MS = 30000              # Tune::kHolyStrikeMs
 HOLY_STRIKE_TAKEN_PCT = 50          # Tune::kHolyStrikeTakenPct
 HOLY_STRIKE_WEAPON_PCT = 100        # Tune::kHolyStrikeWeaponPct
@@ -339,8 +342,9 @@ nova_burst_223863 = resolve_copy(
 nova_zone_223864 = _ground_look(
     SPELL_NOVA_ZONE, 'Holy Nova', NOVA_RADIUS_YD, NOVA_LOOK_MS, JO_NOVA_ZONE, _ICON_HOLY_NOVA,
     f'{_D4}: the circle\'s look, cast by the boss (triggered) at the circle\'s spot as it is registered: a dynamic '
-    'object with the shipped holyzone State SV 90509 (x1.2, VR pick; SV 3643 is a one-shot and on the do-not-wire '
-    'list) for the 2 s warning and the 12 s circle. Visual only.',
+    'object with SV 94230, the shipped 6 yd holyzone as a PersistentAreaKit (a State such as 90509 never shows on a '
+    'dynamic object; SV 3643 is a one-shot and on the do-not-wire list) for the 2 s warning and the 12 s circle. '
+    'Visual only.',
 )
 
 # --- Holy Fire (Jammal'an, stage 1; heroic both stage 2s) -------------------------------------------------------------
@@ -460,7 +464,7 @@ penance_223876 = spell(
     spell_icon_id=_ICON_PENANCE,
     notes=f'{_D4}: his 3 s channel at 20 s of his cycle (boss emote line 3): the script hits everyone each second, 10% '
           '(heroic 15%) of the reference row (223877; the third pulse with the channel\'s end). Not kickable '
-          '(InterruptFlags 0, ChannelInterruptFlags 0). SV 10980 (the hands; no beam).',
+          '(InterruptFlags 0, ChannelInterruptFlags 0). SV 10980 (the hands; the bolts are 223888).',
     raw_overrides=kit_raw('Channels holy light over all enemies.', aura_text('Channeling a Mass Penance.'),
                           CastingTimeIndex=1, InterruptFlags=0, ChannelInterruptFlags=0, PreventionType=0,
                           SpellVisualID_1=JO_PENANCE, AttributesEx=_ATTR1_IS_CHANNELED | ATTR1_NO_THREAT,
@@ -472,6 +476,19 @@ penance_hit_223877 = resolve_copy(
     f'{_D4}: a Mass Penance pulse on everyone: 10% (heroic 15%) of the reference row (the tank row on the tank) times '
     'Devoured, three a channel. Tag 1477. Resolve copy (Holy).',
     icon=_ICON_PENANCE,
+)
+
+penance_bolt_223888 = spell(
+    id=SPELL_PENANCE_BOLT, name='Mass Penance', school=School.HOLY, dispel=0, mechanic=0,
+    attributes=ATTR0_DO_NOT_DISPLAY | ATTR0_DO_NOT_LOG, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0,
+    mana_cost=0, mana_cost_pct=0, range_yards=100.0, duration_ms=0,
+    effects=[Effect(type=EffectType.DUMMY, implicit_target_a=TARGET_UNIT_TARGET_ANY)],
+    spell_icon_id=_ICON_PENANCE,
+    notes=f'{_D4}: with each Mass Penance pulse he casts one at every player (triggered): SV 10982 (Penance 47666: the '
+          'holy bolt and its chest impact). Look only: the damage is 223877.',
+    raw_overrides=kit_raw(instant=True, SpellVisualID_1=JO_PENANCE_BOLT, Speed=PENANCE_BOLT_SPEED,
+                          AttributesEx=ATTR1_NO_THREAT,
+                          AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT, AttributesEx4=ATTR4_NO_CAST_LOG),
 )
 
 # --- Holy Strike (Ogom's stage 2, 2 s of the 20 s cycle) --------------------------------------------------------------

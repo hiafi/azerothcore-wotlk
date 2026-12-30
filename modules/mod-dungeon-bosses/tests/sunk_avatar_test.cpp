@@ -108,7 +108,8 @@ namespace
         CHECK(TAG_AV_DRINK == 1497);
         CHECK(TAG_AV_DRAIN_BAR == 1498);
         CHECK(TAG_AV_PLAGUE_TICK == 1499);
-        CHECK(kTagBlock.Contains(TAG_AV_PLAGUE) && kTagBlock.Contains(TAG_AV_PLAGUE_TICK));
+        CHECK(TAG_AV_TANK_HOLD == 1500);
+        CHECK(kTagBlock.Contains(TAG_AV_PLAGUE) && kTagBlock.Contains(TAG_AV_TANK_HOLD));
     }
 
     void TestIds()
@@ -300,7 +301,8 @@ namespace
         CHECK(Has(text, "void Cleanup()"));
         CHECK(Has(text, "LogSummary(me, kKey"));
         for (char const* tag : { "TAG_AV_PLAGUE)", "TAG_AV_DRAIN)", "TAG_AV_DRAIN_SOAK)", "TAG_AV_KEEPER_FED)",
-            "TAG_AV_POOL)", "TAG_AV_AIM)", "TAG_AV_NOVA)", "TAG_AV_DRINK)", "TAG_AV_PLAGUE_TICK)" })
+            "TAG_AV_POOL)", "TAG_AV_AIM)", "TAG_AV_NOVA)", "TAG_AV_DRINK)", "TAG_AV_PLAGUE_TICK)",
+            "TAG_AV_TANK_HOLD)" })
             CHECK(Has(text, tag));
         CHECK(Has(text, ".tag = TAG_AV_DRAIN_BAR"));
         // R-1 GB m1 / N-1 / #7 A: the tick reads the cure list, a pool's new carrier refreshes the bots' view, and the

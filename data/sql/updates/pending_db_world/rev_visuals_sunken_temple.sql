@@ -1,4 +1,4 @@
-DELETE FROM `spellvisual_dbc` WHERE `ID` BETWEEN 94210 AND 94226;
+DELETE FROM `spellvisual_dbc` WHERE `ID` BETWEEN 94210 AND 94230;
 INSERT INTO `spellvisual_dbc` (`ID`, `PrecastKit`, `CastKit`, `ImpactKit`, `StateKit`, `StateDoneKit`, `ChannelKit`,
     `HasMissile`, `MissileModel`, `MissilePathType`, `MissileDestinationAttachment`, `MissileSound`,
     `AnimEventSoundID`, `Flags`, `CasterImpactKit`, `TargetImpactKit`, `MissileAttachment`,
@@ -25,7 +25,8 @@ INSERT INTO `spellvisual_dbc` (`ID`, `PrecastKit`, `CastKit`, `ImpactKit`, `Stat
 (94224, 0, 0, 0, 94224, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
 (94225, 0, 0, 0, 94225, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
 (94226, 0, 94226, 805, 784, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0,
-    0.0);
+    0.0),
+(94230, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 94230, 0, 0, 0, 0, 0, 0);
 
 -- Display 12820 is also stock creature 12898 Phantim Illusion's, which has no spawn on any map, so the new
 -- radius and reach (Morphaz's dream body must be hittable, RB-10) are inert for it.

@@ -60,7 +60,7 @@ WRONG_DISPLAYS = {7804: "Eranikus the Chained: a Rabbit x0.01", 181: "Wanderer: 
 WRONG_DISPLAY_EXCEPTIONS = {181: "SH_HM_WANDERER_CDI"}
 MINTED_SV_NAMES = ("SV_WING_BUFFET", "SV_DREAM_LANCE", "SV_DREAM_CLOUD", "SV_PSYCHIC_SCREAM", "SV_WAKING_NIGHTMARE",
                    "SV_TAIL_SWEEP", "SV_SLEEP", "SV_GROUND_TREMOR", "SV_MARKERS", "SV_ACID_GOO_4", "SV_ACID_GOO_3",
-                   "SV_ACID_BREATH")
+                   "SV_ACID_BREATH", "SV_HOLY_NOVA_ZONE")
 
 
 def _visuals():
@@ -102,9 +102,9 @@ class IdBlockTest(unittest.TestCase):
 
     @NEEDS_DBC
     def test_the_row_ids(self):
-        self.assertEqual([r["ID"] for r in patch.build_spellvisual_rows()], list(range(94210, 94227)))
+        self.assertEqual([r["ID"] for r in patch.build_spellvisual_rows()], [*range(94210, 94227), 94230])
         kits = [94211, 94212, 94213, 94214, 94215, 94216, 94217, 94218, 94219, 94220, 94221, 94222, 94223, 94224,
-                94225, 94226]
+                94225, 94226, 94230]
         self.assertEqual([r["ID"] for r in patch.build_kit_rows()], kits)
         effects = [94212, 94213, 94217, 94224, 94225, 94226, 94227, 94228]
         self.assertEqual([r["ID"] for r in patch.build_effect_name_rows()], effects)
@@ -114,7 +114,7 @@ class IdBlockTest(unittest.TestCase):
     @NEEDS_DBC
     def test_the_spare_ids_stay_free(self):
         minted = {r["ID"] for _f, _t, builder, _b in patch._BUILDERS for r in builder()}
-        self.assertFalse({i for i in minted if i >= 94230})
+        self.assertFalse({i for i in minted if i > 94230})
 
     def test_no_display_or_sound_table_is_touched(self):
         names = {b[0] for b in patch._BUILDERS}
@@ -240,6 +240,11 @@ class RowTest(unittest.TestCase):
         self.assertEqual(self.effect[94226]["FileName"].lower(), self.stock_effect[2980]["FileName"].lower())
         self.assertAlmostEqual(self.effect[94226]["Scale"], 0.6, places=5)
 
+    def test_the_holy_nova_zone_is_an_area_look(self):
+        # a dynamic object draws only the PersistentAreaKit: a StateKit left the zone as a bare drawn circle
+        self.assertEqual(self._slots(self.sv[94230]), {"PersistentAreaKit": 94230})
+        self.assertEqual(self.kit[94230]["WorldEffect"], 90507)
+
     def test_the_effect_rows_have_a_valid_scale_range(self):
         for row in self.effect.values():
             self.assertGreater(row["Scale"], 0)
@@ -298,9 +303,9 @@ class SqlTest(unittest.TestCase):
         self.assertTrue(REV_FILE.is_file(), REV_FILE)
         self.assertEqual(REV_FILE.read_text(), patch.build_pending_sql())
 
-    def test_the_sql_is_a_range_delete_of_exactly_the_minted_visuals(self):
+    def test_the_sql_is_a_range_delete_over_the_minted_visuals(self):
         sql = patch.build_pending_sql()
-        self.assertIn("DELETE FROM `spellvisual_dbc` WHERE `ID` BETWEEN 94210 AND 94226;", sql)
+        self.assertIn("DELETE FROM `spellvisual_dbc` WHERE `ID` BETWEEN 94210 AND 94230;", sql)
         self.assertFalse([line for line in sql.split("\n") if len(line) > 120])
         self.assertNotIn("4294967295", sql)                                           # signed columns
 
@@ -323,6 +328,7 @@ class ConstantsTest(unittest.TestCase):
         self.assertEqual(v.SV_ACID_GOO_4, patch.SV_ACID_GOO_4)
         self.assertEqual(v.SV_ACID_GOO_3, patch.SV_ACID_GOO_3)
         self.assertEqual(v.SV_ACID_BREATH, patch.SV_ACID_BREATH)
+        self.assertEqual(v.SV_HOLY_NOVA_ZONE, patch.SV_HOLY_NOVA_ZONE)
 
     def test_the_minted_tuple_is_every_sv_name(self):
         flat = []
@@ -330,7 +336,7 @@ class ConstantsTest(unittest.TestCase):
             value = getattr(self.v, name)
             flat.extend(value if isinstance(value, tuple) else [value])
         self.assertEqual(sorted(flat), sorted(self.v.MINTED_SPELL_VISUALS))
-        self.assertEqual(sorted(flat), list(range(94210, 94227)))
+        self.assertEqual(sorted(flat), [*range(94210, 94227), 94230])
         sv_names = {n for n in dir(self.v) if n.startswith("SV_") and type(getattr(self.v, n)) in (int, tuple)}
         self.assertEqual(sv_names, set(MINTED_SV_NAMES))
 
@@ -369,7 +375,7 @@ class ConstantsTest(unittest.TestCase):
         self.assertEqual(v.MH_FLAME, 90651)
         self.assertEqual(v.MH_SHELL, 94118)
         self.assertEqual(v.JO_PSYCHIC_SCREAM, 94213)
-        self.assertEqual(v.JO_NOVA_ZONE, 90509)
+        self.assertEqual(v.JO_NOVA_ZONE, 94230)
         self.assertEqual(v.AV_SIPHON, 7269)
         self.assertEqual(v.AV_CARRIER, 90554)
         self.assertEqual(v.SH_CLOUD, 94212)

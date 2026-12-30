@@ -74,9 +74,11 @@ SV_MARKERS = (94218, 94219, 94220, 94221, 94222, 94223)   # six Defender power m
 SV_ACID_GOO_4 = 94224           # green goo, 4 yd across (State)
 SV_ACID_GOO_3 = 94225           # green goo, 6 yd across (State): the heroic Acid Pool's 3 yd radius
 SV_ACID_BREATH = 94226          # Acid Breath lane: SV 2619 with the breath at x0.6
+SV_HOLY_NOVA_ZONE = 94230       # Holy Nova's zone: the 6 yd holyzone as a PersistentAreaKit (a dynamic object's look)
 MINTED_SPELL_VISUALS = (
     SV_WING_BUFFET, SV_DREAM_LANCE, SV_DREAM_CLOUD, SV_PSYCHIC_SCREAM, SV_WAKING_NIGHTMARE, SV_TAIL_SWEEP, SV_SLEEP,
     SV_GROUND_TREMOR, *SV_MARKERS, SV_ACID_GOO_4, SV_ACID_GOO_3, SV_ACID_BREATH,
+    SV_HOLY_NOVA_ZONE,
 )
 
 # Creature displays: none minted (90430-90439 stay spare). Game object displays: none.
@@ -178,8 +180,8 @@ MH_WAKE_ALT = 7402                          # Moonbeam
 JO_JAMMALAN_CDI = 6708
 JO_OGOM_CDI = 6709
 JO_SMITE = 128
-JO_NOVA_ZONE = SHIPPED_HOLY_ZONE            # Holy Nova's persistent zone (SV 3643 is a one-shot)
-JO_NOVA_ZONE_ALT = SHIPPED_HOLY_ZONE_ALT
+JO_NOVA_ZONE = SV_HOLY_NOVA_ZONE            # Holy Nova's zone is a dynamic object: it needs a PersistentAreaKit
+JO_NOVA_ZONE_ALT = (SHIPPED_HOLY_ZONE, *SHIPPED_HOLY_ZONE_ALT)  # States: only for a stalker that wears them
 JO_HOLY_FIRE = 3400                         # a 23 yd column one-shot, with the gold tint as the second visual
 JO_HOLY_FIRE_TINT = SHIPPED_GOLD_TINT
 JO_CURSE_OF_AGONY = 824
@@ -188,6 +190,7 @@ JO_CANNIBALIZE = 5724                       # the eating anim 203 (Maraudon's do
 JO_SHADOW_WORD_PAIN = 71
 JO_PSYCHIC_SCREAM = SV_PSYCHIC_SCREAM       # the 15 yd ring; the copy carries the target Fear State
 JO_PENANCE = 10980                          # channel hands only; no beam
+JO_PENANCE_BOLT = 10982                     # Penance 47666: the holy bolt and its impact, one a player a pulse
 JO_CONSECRATION = 5600                      # consecration_impact_base 23.2 yd (10 yd radius fits)
 JO_DIVINE_STORM = 12006                     # 6.7 x 6.8 x 16.7 yd
 JO_HAMMER_OF_JUSTICE = 322

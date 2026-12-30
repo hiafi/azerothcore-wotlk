@@ -27,7 +27,9 @@
  *             (heroic 50%), Weakened, and heals him 1% (heroic 3%). As the bar lands the tank and every carrier in the
  *             cone are drunk (tag 1497): 20% (heroic 30%); a clean tank heals him 1% (3%), a carrier hurts him 1% and
  *             is cured 1 s later (after the Frontal's resolve). Everyone drunk cannot be healed for 5 s. The carriers'
- *             cone Soak (tag 1492, eligibility the carriers, ClaimWindow) sends the bots in.
+ *             cone Soak (tag 1492, eligibility the carriers, ClaimWindow) sends the bots in. The bot tank plants its
+ *             feet for the bar (a Spot where it stands, tag 1500) and leaves the plague's Spread until the cure, or the
+ *             carriers running in would push it off and swing the cone away from them.
  *   10 s, +30 Hakkari Bloodkeepers (302150, 12,000 / 20,000): one by a door (alternating north then south) on
  *             normal, one by each door on heroic, entering at the alcove's mouth 40 yd from the focus (R-1 #7 A: the
  *             flames' outer ring, not the door at 51 yd); each walks at 1.9 yd/s (about 15 s) to the nearest unfed
@@ -74,6 +76,7 @@
 #include <list>
 #include <map>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 using namespace Acore::ChatCommands;
@@ -565,6 +568,8 @@ private:
     // Contagion (CLEAR2, STAGE-CLEAR2-DIAG-AVATAR-REPORT): the plague only jumps to clean players, so a carrier does
     // not hold its spot while it carries (it chases and kills the Bloodkeepers) and carriers ignore each other's
     // circles (they share the Drain cone).
+    // While Drain Blood runs (to the cure) the planted tank is not eligible: it neither backs off from the carriers
+    // running into the cone nor keeps them off itself. The jump rule (PlagueJumps) does not change.
     void RefreshSpread()
     {
         if (_spread)
@@ -572,9 +577,20 @@ private:
         _spread = MechanicHandle();
         if (!CarrierCount())
             return;
+        BossMechanics::Eligibility eligible;
+        if (!_planted.IsEmpty())
+        {
+            for (Player* p : RoomPlayers(me))
+                if (p->GetGUID() != _planted)
+                    eligible.carriers.insert(p->GetGUID());
+            if (eligible.carriers.empty())      // an empty list means everyone
+                return;
+        }
         MechanicRef ref = Mechanic::Spread(me, Tune::kJumpYd(_heroic), Ms(Tune::kSpreadWarnMs));
         if (!ref.IsValid())
             return;
+        if (!_planted.IsEmpty())
+            ref.Eligible(eligible);
         ref.SelfTrigger(SPELL_AV_CORRUPTED_BLOOD, 1).Contagion().NoTelegraph().Within(FloorBounds(SLOT_AVATAR))
             .Tag(TAG_AV_PLAGUE);
         _spread = ref.Handle();
@@ -659,15 +675,44 @@ private:
                 _soak = soak.Handle();
             }
         }
-        Log("drain", Acore::StringFormat("n={} carriers={} soak={} cures={} clean-pct={:.1f} drink-pct={:.1f} "
-            "tags={}/{}", _drains, carriers, _soak ? 1 : 0, cures ? "yes" : "no", clean,
+        PlantTank();
+        Log("drain", Acore::StringFormat("n={} carriers={} soak={} hold={} cures={} clean-pct={:.1f} drink-pct={:.1f} "
+            "tags={}/{}", _drains, carriers, _soak ? 1 : 0, _tankHold ? 1 : 0, cures ? "yes" : "no", clean,
             HitPct(Hit::Drink, _feeds, _heroic), uint32(TAG_AV_DRAIN), uint32(TAG_AV_DRAIN_SOAK)));
+    }
+
+    // The tank holds the spot it stands on until the bar lands, so the cone stays still for the carriers.
+    void PlantTank()
+    {
+        Unit* victim = me->GetVictim();
+        Player* tank = victim ? victim->ToPlayer() : nullptr;
+        if (!tank)
+            return;
+        std::unordered_map<ObjectGuid, Position> spots;
+        spots[tank->GetGUID()] = tank->GetPosition();
+        MechanicRef ref = Mechanic::Spot(me, spots, Ms(Tune::kDrainCastMs), Tune::kTankHoldYd);
+        if (!ref.IsValid())
+            return;
+        ref.HoldTankFacing().NoTelegraph().Within(FloorBounds(SLOT_AVATAR)).Tag(TAG_AV_TANK_HOLD);
+        _tankHold = ref.Handle();
+        _planted = tank->GetGUID();
+        RefreshSpread();
+    }
+
+    // The tank is back in the plague's Spread.
+    void ReleaseTank()
+    {
+        if (_planted.IsEmpty())
+            return;
+        _planted = ObjectGuid::Empty;
+        RefreshSpread();
     }
 
     // An interrupted or lost bar ends its markers (rule 13); a landed one leaves them to resolve on their own timer.
     void ClearDrain()
     {
-        for (MechanicHandle* h : { &_frontal, &_soak })
+        _planted = ObjectGuid::Empty;
+        for (MechanicHandle* h : { &_frontal, &_soak, &_tankHold })
         {
             if (*h)
                 Mechanic::Cancel(me, *h);
@@ -687,6 +732,7 @@ private:
             return;
         }
         ClearDrain();
+        RefreshSpread();
         me->StopMoving();
         if (r.retryMs)
             _drainRetryAt = _fightMs + r.retryMs;
@@ -698,6 +744,7 @@ private:
     {
         _frontal = MechanicHandle();    // both resolve at their own timer
         _soak = MechanicHandle();
+        _tankHold = MechanicHandle();
         Unit const* victim = me->GetVictim();
         Vec2 const at = DungeonKit::PlaneOf(me);
         float const facing = me->GetOrientation();
@@ -754,6 +801,8 @@ private:
             ++_cleanDrunk;
         if (!_toCure.empty())
             _cureAt = _fightMs + Tune::kCureDelayMs;
+        else
+            ReleaseTank();
         Log("drink", Acore::StringFormat("drunk={} carriers={} missed-carriers={} pct={:.1f} cures={} tag={}",
             drunk.size(), carriers.size(), missed, pct, cures ? "yes" : "no", uint32(TAG_AV_DRINK)));
     }
@@ -782,6 +831,7 @@ private:
                 }
         _toCure.clear();
         _cured += cured;
+        _planted = ObjectGuid::Empty;
         RefreshSpread();
         Describe();
         Log("cure", Acore::StringFormat("cured={} carriers={}", cured, CarrierCount()));
@@ -1126,6 +1176,8 @@ private:
     MechanicHandle _spread;
     MechanicHandle _frontal;
     MechanicHandle _soak;
+    MechanicHandle _tankHold;               // the tank's Spot while the bar runs
+    ObjectGuid _planted;                    // the tank Drain Blood planted (out of the Spread until the cure)
     MechanicHandle _poolSet;
     float _poolSetPct = 0.f;
     uint64 _fightMs = 0;                    // ms since the pull: every timer of the fight

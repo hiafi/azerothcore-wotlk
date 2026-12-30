@@ -53,7 +53,7 @@ namespace JammalanOgom
         SPELL_SMITE_HIT         = kSpellSlice.first + 1,    // the landed Smite (resolve copy, Holy)
         SPELL_NOVA_HIT          = kSpellSlice.first + 2,    // Holy Nova's impact, 6 yd (resolve copy, Holy)
         SPELL_NOVA_BURST        = kSpellSlice.first + 3,    // the lasting circle's burst every 2 s (resolve copy)
-        SPELL_NOVA_ZONE         = kSpellSlice.first + 4,    // the lasting circle's look (holyzone 90509, 14 s)
+        SPELL_NOVA_ZONE         = kSpellSlice.first + 4,    // the lasting circle's look (holyzone 94230, 14 s)
         SPELL_HOLY_FIRE         = kSpellSlice.first + 5,    // Holy Fire: 12 s Magic DoT (SV 3400 + gold tint)
         SPELL_BOLT_BAR          = kSpellSlice.first + 6,    // Shadow Bolt: 2 s kickable bar on a random player
         SPELL_BOLT_HIT          = kSpellSlice.first + 7,    // the landed bolt (resolve copy, Shadow)
@@ -77,10 +77,11 @@ namespace JammalanOgom
         SPELL_DEVOURED          = kSpellSlice.first + 25,   // heroic: 20% more damage done a stack, no design cap
         SPELL_SHADOWFORM        = kSpellSlice.first + 26,   // Jammal'an's stage 2 look (SV 3619)
         SPELL_OGOM_LIGHT        = kSpellSlice.first + 27,   // Ogom's stage 2 look (gold tint 90803)
+        SPELL_PENANCE_BOLT      = kSpellSlice.first + 28,   // a pulse's bolt at each player (SV 10982, look only)
     };
-    inline constexpr std::uint32_t kSpellsUsed = 28;
-    static_assert(SPELL_OGOM_LIGHT <= kSpellSlice.last, "Jammal'an's spells overflow kSpellsJammalan");
-    static_assert(SPELL_OGOM_LIGHT == kSpellSlice.first + kSpellsUsed - 1, "kSpellsUsed counts the enum");
+    inline constexpr std::uint32_t kSpellsUsed = 29;
+    static_assert(SPELL_PENANCE_BOLT <= kSpellSlice.last, "Jammal'an's spells overflow kSpellsJammalan");
+    static_assert(SPELL_PENANCE_BOLT == kSpellSlice.first + kSpellsUsed - 1, "kSpellsUsed counts the enum");
 
     // TAG_<NAME> = kTagBlock.first + n: G1-TAGS-READY's numbers (one tag per mechanic on both difficulties).
     enum JammalanOgomTags : std::uint32_t
@@ -108,7 +109,7 @@ namespace JammalanOgom
     namespace Look
     {
         inline constexpr std::uint32_t kSmite = 128;
-        inline constexpr std::uint32_t kNovaZone = 90509;           // SHIPPED_HOLY_ZONE
+        inline constexpr std::uint32_t kNovaZone = 94230;           // SV_HOLY_NOVA_ZONE (an area look)
         inline constexpr std::uint32_t kHolyFire = 3400;
         inline constexpr std::uint32_t kGoldTint = 90803;           // SHIPPED_GOLD_TINT (Holy Fire's second, Ogom)
         inline constexpr std::uint32_t kCurse = 824;
@@ -117,6 +118,7 @@ namespace JammalanOgom
         inline constexpr std::uint32_t kShadowWordPain = 71;
         inline constexpr std::uint32_t kScreamRing = 94213;         // SV_PSYCHIC_SCREAM
         inline constexpr std::uint32_t kPenance = 10980;
+        inline constexpr std::uint32_t kPenanceBolt = 10982;
         inline constexpr std::uint32_t kConsecration = 5600;
         inline constexpr std::uint32_t kDivineStorm = 12006;
         inline constexpr std::uint32_t kHammer = 322;
