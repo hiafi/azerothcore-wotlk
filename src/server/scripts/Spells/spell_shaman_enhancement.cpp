@@ -683,7 +683,7 @@ class spell_sha_enh_frozen_power : public AuraScript
         if (!target || !target->IsAlive())
             return false;
 
-        switch (spellInfo->Id)
+        switch (MysticEnchants::OriginalOf(spellInfo->Id)) // Custom: W11, Frost Blast counts as Frost Shock
         {
             case ShamanData::SPELL_FROST_SHOCK:
                 return Shaman::RollProcChance(player, float(GetAuraDummyAmount(GetAura())));
@@ -706,7 +706,7 @@ class spell_sha_enh_frozen_power : public AuraScript
         if (!player || !target || !spellInfo)
             return;
 
-        if (spellInfo->Id == ShamanData::SPELL_FROST_SHOCK)
+        if (MysticEnchants::OriginalOf(spellInfo->Id) == ShamanData::SPELL_FROST_SHOCK) // Custom: W11, Frost Blast
         {
             player->CastSpell(target, SPELL_FROZEN_POWER_ROOT, true);
             return;
