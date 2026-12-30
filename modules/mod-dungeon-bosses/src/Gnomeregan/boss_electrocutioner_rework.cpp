@@ -19,7 +19,7 @@
  *              start toward a random player (tank included; heroic two cones at two players), 40% / 60% and
  *              Weakened, +1 V (heroic +2) per player hit. HoldTankFacing: the bot tank never walks round him for it.
  *   EL4        Chain Bolt: first at 3 s, then every 20 s, a 2.5 s Nature cast (kickable: the descriptor's interrupt) at
- *              a random player, a registry Spread of 6 yd (heroic 10) for the bots meanwhile; when it lands the script
+ *              a random player, an undrawn Spread of 6 yd (heroic 10) for the bots meanwhile; when it lands the script
  *              jumps it (ChainOrder: the nearest unstruck player within 6 / 10 yd of the last, at most 2 jumps; heroic
  *              no limit), 20% each (heroic 40%, each jump 25% more), +1 V a jump. A kick stops it whole.
  *   EL5        Shock: first at 6 s, then every 8 s, an instant Nature cast at a random player within 20 yd, 10% / 15%
@@ -472,9 +472,10 @@ private:
         ++_chainBolts;
         _chainTarget = target->GetGUID();
         _chainName = target->GetName();
-        // The bots spread for the jumps while the bar runs (no damage of its own: the script strikes).
+        // The bots spread for the jumps while the bar runs (no damage of its own: the script strikes). No markers: the
+        // circles read as a hit on everyone, and nothing lands on most of them (playtest 2026-12-29).
         MechanicRef ref = Mechanic::Spread(me, Tune::kChainJumpYd(_heroic), Ms(Tune::kChainCastMs));
-        ref.Within(_bounds).Tag(_heroic ? TAG_CHAIN_BOLT : TAG_CHAIN_BOLT_NORMAL);
+        ref.NoTelegraph().Within(_bounds).Tag(_heroic ? TAG_CHAIN_BOLT : TAG_CHAIN_BOLT_NORMAL);
         _chainSpread = ref.Handle();
         Track(_chainSpread);
         Mechanic::NoteNextCastIn(me, SPELL_CHAIN_BOLT, Ms(_chainAt - _now));
