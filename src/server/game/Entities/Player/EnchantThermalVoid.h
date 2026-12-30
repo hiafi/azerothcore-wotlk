@@ -56,7 +56,7 @@ namespace MysticEnchants::ThermalVoid
     // The clauses, 1-based (IsClauseActive).
     enum Clauses : uint8
     {
-        CLAUSE_CLOTH       = 1,    // the cloth armor, under Ice Armor, not in a bear form or Dark Apotheosis
+        CLAUSE_CLOTH       = 1,    // the cloth armor, under Ice Armor, not in a form that raises armor itself
         CLAUSE_STORM       = 2,    // Snowstorm, Clad in Frost and Ice Barrier's recast
         CLAUSE_FROST_BLAST = 3,    // Frost Blast
     };

@@ -262,7 +262,8 @@ TEST_F(EnchantThermalVoidArmorTest, NothingWithoutTheEnchant)
 
 TEST_F(EnchantThermalVoidArmorTest, NothingInAFormThatMultipliesItemArmor)
 {
-    for (ShapeshiftForm form : { FORM_BEAR, FORM_DIREBEAR, FORM_DARK_APOTHEOSIS })
+    for (ShapeshiftForm form : { FORM_BEAR, FORM_DIREBEAR, FORM_DARK_APOTHEOSIS, FORM_METAMORPHOSIS, FORM_MOONKIN,
+        FORM_TREE })
     {
         _player->SetShapeshiftForm(form);
         EXPECT_EQ(Wanted(), 0) << "form " << uint32(form);

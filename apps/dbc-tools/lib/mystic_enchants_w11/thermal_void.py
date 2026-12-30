@@ -52,7 +52,7 @@ ICON_CLAD_IN_FROST = 119            # Spell_Frost_FrostArmor
 ICON_FROST_BLAST = 56               # Spell_Frost_FreezingBreath
 
 # Each of these forms multiplies item armor itself (the review's L1).
-FORMS_TEXT = 'Does not work in Bear Form or Dark Apotheosis.'
+FORMS_TEXT = 'Does not work in Bear, Moonkin or Tree of Life Form, Metamorphosis or Dark Apotheosis.'
 
 CLOTH_TEXT = (
     f'While Ice Armor is on you and Rockbiter Weapon is on your weapon, the armor of your cloth items is increased by '

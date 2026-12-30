@@ -71,7 +71,9 @@ namespace MysticEnchants::ThermalVoid
             return 0;
 
         // These forms multiply item armor themselves. Bestial Fury too: its form is FORM_BEAR, with 1178's +370%.
-        if (Druid::IsInBearForm(player) || Warlock::IsInDarkApotheosis(player))
+        ShapeshiftForm const form = player->GetShapeshiftForm();
+        if (Druid::IsInBearForm(player) || Warlock::IsInDarkApotheosis(player) || form == FORM_METAMORPHOSIS ||
+            form == FORM_MOONKIN || form == FORM_TREE)
             return 0;
 
         uint32 clothArmor = 0;
