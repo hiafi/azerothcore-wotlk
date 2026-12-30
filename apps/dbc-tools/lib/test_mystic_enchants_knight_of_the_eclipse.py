@@ -120,7 +120,11 @@ class KnightOfTheEclipseTest(unittest.TestCase):
         for path in WORLD.glob("mystic_enchants_*.py"):
             if path == SOURCE:
                 continue
-            reg = registry.load_class_file(path, ids_cfg=IDS, existing_group_ids=id_blocks._AnySet())
+            reg = registry.load_class_file(
+                path, ids_cfg=IDS, existing_group_ids=id_blocks._AnySet(),
+                existing_creature_rows=id_blocks._AnyRows(),
+                creature_columns=spell_tables.CREATURE_TEMPLATE_COLUMNS,
+                creature_defaults=spell_tables.CREATURE_TEMPLATE_DEFAULTS)
             enchant_scripts |= {r["ScriptName"] for r in reg.spell_script_names if r["spell_id"] == P.SINISTER_STRIKE}
         mine = {name for spell_id, name in self.scripts if spell_id == P.SPELL_ECLIPSE_STRIKE}
         self.assertTrue(set(P.SINISTER_STRIKE_SCRIPTS) <= mine)

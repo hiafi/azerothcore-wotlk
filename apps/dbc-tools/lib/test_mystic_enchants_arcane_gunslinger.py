@@ -18,7 +18,7 @@ TOOL_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = TOOL_ROOT.parent.parent
 sys.path.insert(0, str(TOOL_ROOT))
 
-from lib import hero_abilities, source  # noqa: E402
+from lib import hero_abilities, source, spell_tables  # noqa: E402
 from lib import mystic_enchants_types as T  # noqa: E402
 from lib import test_id_blocks as id_blocks  # noqa: E402
 from lib.dsl import registry  # noqa: E402
@@ -200,7 +200,11 @@ class ArcaneGunslingerTest(unittest.TestCase):
         for path in sorted(WORLD.glob("mystic_enchants_*.py")):
             if path == SOURCE:
                 continue
-            reg = registry.load_class_file(path, ids_cfg=IDS, existing_group_ids=id_blocks._AnySet())
+            reg = registry.load_class_file(
+                path, ids_cfg=IDS, existing_group_ids=id_blocks._AnySet(),
+                existing_creature_rows=id_blocks._AnyRows(),
+                creature_columns=spell_tables.CREATURE_TEMPLATE_COLUMNS,
+                creature_defaults=spell_tables.CREATURE_TEMPLATE_DEFAULTS)
             for spell in reg.spells:
                 raw = spell.get("raw_overrides") or {}
                 if raw.get("SpellClassSet") == FAMILY_HUNTER:
