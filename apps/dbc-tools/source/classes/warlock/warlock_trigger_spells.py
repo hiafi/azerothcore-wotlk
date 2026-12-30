@@ -22,11 +22,12 @@ life_tap_1454 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.DUMMY, base_points=26, points_per_level=26.66216216216216, implicit_target_a=1, radius_yards=50000.0),
+        Effect(type=EffectType.DUMMY, base_points=15, points_per_level=15.9973, implicit_target_a=1, radius_yards=50000.0),
     ],
     spell_icon_id=208,
-    notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 6); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 8 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80',
-    raw_overrides={'AttributesEx': 1024, 'AttributesEx2': 33554432, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 6, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Converts ${$m1+$SPI*1.5} health into ${$m1*$<mult>+$SPS*.5*$<mult>} mana.  Spell power increases the amount of mana returned.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 8, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_1': 262144, 'SpellClassSet': 5, 'SpellDescriptionVariableID': 175, 'SpellLevel': 6, 'SpellVisualID_1': 1225, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
+    notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 6); RealPointsPerLevel from rank1->covers-60-overridden(undershoot-vs-top-rank) (anchor rank 8 @ level 80); coefficient/cast_time_ms/mana_cost_pct from max rank; MaxLevel set to 80'
+          ' Health cost and mana gain x0.60 (2026-12-30, user ruling: Life Tap -40%): base 27 -> 16, per level 26.6622 -> 15.9973, and the mana spell power share 0.5 -> 0.3 (LIFE_TAP_SPELL_POWER_COEF in spell_warlock_affliction.cpp, stated in the tooltip). Tooltip health is $m1: the script never charged the stock $SPI*1.5 extra.',
+    raw_overrides={'AttributesEx': 1024, 'AttributesEx2': 33554432, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 6, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Converts $m1 health into ${$m1*$<mult>+$SPS*.3*$<mult>} mana.  Spell power increases the amount of mana returned.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 8, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_1': 262144, 'SpellClassSet': 5, 'SpellDescriptionVariableID': 175, 'SpellLevel': 6, 'SpellVisualID_1': 1225, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 scripted_by(life_tap_1454, 'spell_warl_life_tap_affliction')
 unbind_script(-1454, 'spell_warl_life_tap')
@@ -66,12 +67,13 @@ hellfire_effect_5857 = spell(
     mana_cost_pct=0,
     range_yards=0.0,
     effects=[
-        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=105.7327, potency_kind='direct', implicit_target_a=18, implicit_target_b=16, radius_yards=10.0),
+        Effect(type=EffectType.SCHOOL_DAMAGE, sp_potency=42.2931, potency_kind='direct', implicit_target_a=18, implicit_target_b=16, radius_yards=10.0),
     ],
     spell_icon_id=937,
     notes='pulled from existing data; single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 30). Potency system P4 (warlock pilot): converted to sp_potency=114.0 (user-reviewed, mismatched row).'
           ' Effect 1 sp_potency 114.0 -> 89.604 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Destruction x0.786).'
-          ' Effect 1 sp_potency 89.604 -> 105.7327 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18).',
+          ' Effect 1 sp_potency 89.604 -> 105.7327 (2026-11-22, level60-stat-curve round S23, user ruling 14: Destruction x1.18).'
+          ' Effect 1 sp_potency 105.7327 -> 42.2931 (x0.40) (2026-12-30, user report: a tick hit harder than a Shadow Bolt).',
     raw_overrides={'AttributesEx': 136, 'AttributesEx2': 1610612736, 'AttributesEx3': 33554432, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Ignites the area surrounding the caster, causing $1949s2 Fire damage to $ghimself:herself; and {pot1} Fire damage to all nearby enemies every $1949t2 sec.  Lasts $1949d.', 'EffectBonusMultiplier_2': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassMask_1': 64, 'SpellClassSet': 5, 'SpellLevel': 30, 'SpellVisualID_1': 781},
 )
 
@@ -2722,7 +2724,7 @@ shadow_and_flame_30288 = spell(
     ],
     spell_icon_id=1986,
     notes='warlock-rework DESTRUCTION §6 (7,1): eff0 bp 3/7/11 -> 6/13/19 (7/14/20%), mask -> SHADOW_AND_FLAME_SPELLS (Hand of Guldan removed). New eff1 ADD_FLAT_MODIFIER COOLDOWN bp -2001/-4001/-6001 (-2/-4/-6s), B_2 = SHADOWFLAME (0x10000, its own 15s category CD).',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the spell damage scaling of your Shadow Bolt, Shadowburn, Chaos Bolt, Shadowfury, Soul Fire, Incinerate and Shadowflame by $s1%. Reduces the cooldown of Shadowflame by $/-1000;s2 sec.', 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': m.SHADOW_AND_FLAME_SPELLS[0], 'EffectSpellClassMaskA_2': m.SHADOW_AND_FLAME_SPELLS[1], 'EffectSpellClassMaskA_3': m.SHADOW_AND_FLAME_SPELLS[2], 'EffectSpellClassMaskB_2': m.SHADOWFLAME, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the spell damage scaling of your Shadow Bolt, Shadowburn, Chaos Bolt, Shadowfury, Soul Fire, Incinerate and Shadowflame by $s1%. Reduces the cooldown of Shadowflame by $/-1000;s2 sec.\n\n|cFF9D9D9DCapstone Bonus: Your Chaos Bolt and Conflagrate damage is increased by 75% of your Mastery.|r', 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': m.SHADOW_AND_FLAME_SPELLS[0], 'EffectSpellClassMaskA_2': m.SHADOW_AND_FLAME_SPELLS[1], 'EffectSpellClassMaskA_3': m.SHADOW_AND_FLAME_SPELLS[2], 'EffectSpellClassMaskB_2': m.SHADOWFLAME, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -2743,7 +2745,7 @@ shadow_and_flame_30289 = spell(
     ],
     spell_icon_id=1986,
     notes='warlock-rework DESTRUCTION §6 (7,1): see rank 1s note.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the spell damage scaling of your Shadow Bolt, Shadowburn, Chaos Bolt, Shadowfury, Soul Fire, Incinerate and Shadowflame by $s1%. Reduces the cooldown of Shadowflame by $/-1000;s2 sec.', 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': m.SHADOW_AND_FLAME_SPELLS[0], 'EffectSpellClassMaskA_2': m.SHADOW_AND_FLAME_SPELLS[1], 'EffectSpellClassMaskA_3': m.SHADOW_AND_FLAME_SPELLS[2], 'EffectSpellClassMaskB_2': m.SHADOWFLAME, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the spell damage scaling of your Shadow Bolt, Shadowburn, Chaos Bolt, Shadowfury, Soul Fire, Incinerate and Shadowflame by $s1%. Reduces the cooldown of Shadowflame by $/-1000;s2 sec.\n\n|cFF9D9D9DCapstone Bonus: Your Chaos Bolt and Conflagrate damage is increased by 75% of your Mastery.|r', 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': m.SHADOW_AND_FLAME_SPELLS[0], 'EffectSpellClassMaskA_2': m.SHADOW_AND_FLAME_SPELLS[1], 'EffectSpellClassMaskA_3': m.SHADOW_AND_FLAME_SPELLS[2], 'EffectSpellClassMaskB_2': m.SHADOWFLAME, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 
@@ -2763,8 +2765,8 @@ shadow_and_flame_30290 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=-6001, implicit_target_a=1, apply_aura=107, misc_value=11),
     ],
     spell_icon_id=1986,
-    notes='warlock-rework DESTRUCTION §6 (7,1): r3 final rank, see rank 1s note.',
-    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the spell damage scaling of your Shadow Bolt, Shadowburn, Chaos Bolt, Shadowfury, Soul Fire, Incinerate and Shadowflame by $s1%. Reduces the cooldown of Shadowflame by $/-1000;s2 sec.', 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': m.SHADOW_AND_FLAME_SPELLS[0], 'EffectSpellClassMaskA_2': m.SHADOW_AND_FLAME_SPELLS[1], 'EffectSpellClassMaskA_3': m.SHADOW_AND_FLAME_SPELLS[2], 'EffectSpellClassMaskB_2': m.SHADOWFLAME, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
+    notes='warlock-rework DESTRUCTION §6 (7,1): r3 final rank, see rank 1s note. Capstone: Mastery on Chaos Bolt (and its copies) and Conflagrate, applied by spell_warl_chaos_bolt_mastery and spell_warl_conflagrate (2026-12-30, user ruling; was baked into the two spells).',
+    raw_overrides={'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the spell damage scaling of your Shadow Bolt, Shadowburn, Chaos Bolt, Shadowfury, Soul Fire, Incinerate and Shadowflame by $s1%. Reduces the cooldown of Shadowflame by $/-1000;s2 sec.\n\nCapstone Bonus: Your Chaos Bolt and Conflagrate damage is increased by 75% of your Mastery.', 'EffectBonusMultiplier_1': 1.0, 'EffectBonusMultiplier_2': 1.0, 'EffectBonusMultiplier_3': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_1': m.SHADOW_AND_FLAME_SPELLS[0], 'EffectSpellClassMaskA_2': m.SHADOW_AND_FLAME_SPELLS[1], 'EffectSpellClassMaskA_3': m.SHADOW_AND_FLAME_SPELLS[2], 'EffectSpellClassMaskB_2': m.SHADOWFLAME, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 101, 'RangeIndex': 1, 'SpellClassSet': 5},
 )
 
 

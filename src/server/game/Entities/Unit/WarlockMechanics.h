@@ -147,8 +147,8 @@ namespace Warlock
     // the warlock's Mastery. All three tooltips state "150% of your Mastery" (GS5 M3 x1.5).
     constexpr float DEMONOLOGY_MASTERY_PCT = 150.0f;
 
-    // Destruction capstones (Conflagrate, Chaos Bolt): damage is increased by this percent of the warlock's Mastery.
-    // Both tooltips state "75% of your Mastery" (GS5 M3 x0.75).
+    // Destruction capstone (Shadow and Flame r3): Chaos Bolt and Conflagrate damage is increased by this percent of the
+    // warlock's Mastery. The tooltip states "75% of your Mastery" (GS5 M3 x0.75).
     constexpr float DESTRUCTION_MASTERY_PCT = 75.0f;
 
     // Chaotic Resonance r3 capstone: chance per Chaos Bolt cast and per Chaos Rift bolt to fire a Chaos Echo, before
