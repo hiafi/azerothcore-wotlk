@@ -57,8 +57,8 @@ class spell_custom_hoplite : public AuraScript
     }
 };
 
-// 228301 Thrust, 228302 Shield Strike: what the row cannot ask for, the second item and the enchant itself. The core has
-// checked the row's stance and its own item before this.
+// 228301 Thrust, 228302 Shield Strike: what the row cannot ask for, the second item and the enchant itself. The core
+// has checked the row's stance and its own item before this.
 class spell_custom_hoplite_ability : public SpellScript
 {
     PrepareSpellScript(spell_custom_hoplite_ability);

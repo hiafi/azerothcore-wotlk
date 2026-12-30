@@ -66,9 +66,9 @@ namespace MysticEnchants::Hoplite
     }
 
     // Pure: whether a saved pair may be put on while the items load, although Thrust is not known then: enchants turned
-    // off, a slot above the level, an enchants column that cannot be read, or the character logged in as a bot. Refused,
-    // the shield would be mailed at each such login. Put on, AutoUnequipOffhandIfNeed moves it to the bags at the first
-    // zone update of the same login. Only the classless realm can have saved the pair.
+    // off, a slot above the level, an enchants column that cannot be read, or the character logged in as a bot.
+    // Refused, the shield would be mailed at each such login. Put on, AutoUnequipOffhandIfNeed moves it to the bags at
+    // the first zone update of the same login. Only the classless realm can have saved the pair.
     constexpr bool KeepsSavedPair(bool loading, bool classlessRealm, uint32 mainClass, uint32 mainSubClass,
         uint32 offClass, uint32 offSubClass)
     {
