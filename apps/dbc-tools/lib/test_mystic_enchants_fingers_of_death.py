@@ -91,9 +91,9 @@ class FingersOfDeathTest(unittest.TestCase):
         self.assertEqual(effect["base_points"] + effect["die_sides"], P.TOUCH_BONUS_PCT)
         # Family 6, dword 1 bit 0x400: Vampiric Touch 34914 alone holds it (live spell_dbc scan, 2026-12-25).
         self.assertEqual(raw["SpellClassSet"], 6)
-        self.assertEqual(raw["EffectSpellClassMaskB_1"], 0x400)
-        self.assertEqual(raw.get("EffectSpellClassMaskA_1", 0), 0)
-        self.assertEqual(raw.get("EffectSpellClassMaskC_1", 0), 0)   # Holy Fire holds dword 2 0x400
+        # A is effect 1 and _2 its dword 1. An empty mask on the effect in use would reach every priest spell.
+        self.assertEqual({k: v for k, v in raw.items() if k.startswith("EffectSpellClassMask") and v},
+                         {"EffectSpellClassMaskA_2": 0x400})
 
     def test_shadow_lance_is_family_zero_shadow(self):
         lance = self.spells[P.SPELL_SHADOW_LANCE]
