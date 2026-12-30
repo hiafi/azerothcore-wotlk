@@ -66,8 +66,8 @@ DIVINE_JUSTICE_TEXT = (
 )
 CRUSADERS_JUSTICE_TEXT = (
     f'Teaches you Crusader\'s Justice. It strikes an enemy for {STRIKE_WEAPON_PCT}% weapon damage and heals your '
-    f'bonded ally for {BOND_HEAL_PCT}% of the damage, or heals an ally and bonds you to them for {BOND_DURATION_S} sec. It '
-    f'spends a charge of Justice: each Crusader Strike hit grants one, up to {JUSTICE_MAX}.'
+    f'bonded ally for {BOND_HEAL_PCT}% of the damage, or heals an ally and bonds you to them for {BOND_DURATION_S} sec. '
+    f'It spends a charge of Justice: each Crusader Strike hit grants one, up to {JUSTICE_MAX}.'
 )
 
 # 1-based, the order of the clauses (EnchantChampionOfJustice.h Clauses).

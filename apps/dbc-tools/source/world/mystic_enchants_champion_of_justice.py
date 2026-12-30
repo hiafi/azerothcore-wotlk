@@ -167,9 +167,9 @@ crusaders_justice_228222 = spell(
     effects=[Effect(type=EffectType.DUMMY, die_sides=0, implicit_target_a=TARGET_UNIT_TARGET_ANY)],
     spell_icon_id=P.ICON_CRUSADERS_JUSTICE,
     notes='Classless enchants W10, Champion of Justice: taught while the enchant is on. Holy Shock\'s shape: a dummy '
-          'on any unit, from which spell_custom_crusaders_justice casts the strike or the heal and the bond. DefenseType '
-          'none and family 0, so the button itself is no strike. The script asks for the clause, and for melee range, '
-          'facing and a melee weapon against an enemy, before any cost.',
+          'on any unit, from which spell_custom_crusaders_justice casts the strike or the heal and the bond. '
+          'DefenseType none and family 0, so the button itself is no strike. The script asks for the clause, and for melee '
+          'range, facing and a melee weapon against an enemy, before any cost.',
     raw_overrides=kit_raw(
         f'Strikes an enemy in melee range for ${P.SPELL_CRUSADERS_JUSTICE_STRIKE}s2% weapon damage. If it hits, it '
         f'heals your bonded ally within {P.BOND_HEAL_RANGE} yards for {P.BOND_HEAL_PCT}% of the damage dealt and '
