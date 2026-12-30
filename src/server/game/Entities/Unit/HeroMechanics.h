@@ -613,6 +613,8 @@ namespace Hero
         227820,     // Vampire Lord
         227840,     // Grove Ranger
         227860,     // Dark Surgeon
+        228220,     // Champion of Justice
+        228240,     // Steward of Eternity
     };
 
     constexpr bool HealsByEnchant(bool enchanted, bool tank)

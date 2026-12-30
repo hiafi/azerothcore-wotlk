@@ -20,9 +20,11 @@
 
 #include "EnchantAtonement.h"
 #include "EnchantCauterizingFlames.h"
+#include "EnchantChampionOfJustice.h"
 #include "EnchantCryotherapist.h"
 #include "EnchantDarkSurgeon.h"
 #include "EnchantGroveRanger.h"
+#include "EnchantStewardOfEternity.h"
 #include "EnchantVampireLord.h"
 #include "HeroMechanics.h"
 #include "SharedDefines.h"
@@ -461,6 +463,8 @@ TEST(HeroMechanicsTest, AHealFromDamageEnchantMakesAHealerUnlessItTanks)
         MysticEnchants::VampireLord::SPELL_VAMPIRE_LORD_AURA,
         MysticEnchants::GroveRanger::SPELL_GROVE_RANGER_AURA,
         MysticEnchants::DarkSurgeon::SPELL_DARK_SURGEON_AURA,
+        MysticEnchants::ChampionOfJustice::SPELL_CHAMPION_OF_JUSTICE_AURA,
+        MysticEnchants::StewardOfEternity::SPELL_STEWARD_OF_ETERNITY_AURA,
     };
     std::set<uint32> const listed(std::begin(Hero::HEAL_FROM_DAMAGE_AURAS), std::end(Hero::HEAL_FROM_DAMAGE_AURAS));
     EXPECT_EQ(listed, expected);
