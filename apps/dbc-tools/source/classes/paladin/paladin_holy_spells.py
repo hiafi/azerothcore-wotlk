@@ -304,7 +304,7 @@ divine_toll_201203 = spell(
     raw_overrides=_raw(
         "Instantly casts Holy Shock 10 times, divided among up to 5 targets within 30 yards. Each target's first "
         "Holy Shock is at full strength and places Glimmer of Light on it; the others are at 50% strength. Heals "
-        "allies if your last Holy Shock healed, otherwise damages enemies in combat with you.",
+        "allies if your last Holy Shock healed, otherwise damages nearby enemies.",
         level=60, PreventionType=1, StartRecoveryCategory=133, StartRecoveryTime=1500, SpellVisualID_1=90041,
     ),
 )

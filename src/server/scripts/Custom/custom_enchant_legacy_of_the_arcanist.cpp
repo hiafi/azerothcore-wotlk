@@ -19,6 +19,7 @@
 // gated by MysticEnchants::IsClauseActive.
 
 #include "EnchantLegacyOfTheArcanist.h"
+#include "EngagementMechanics.h"
 #include "MysticEnchants.h"
 #include "Player.h"
 #include "ScriptMgr.h"
@@ -106,8 +107,8 @@ class spell_custom_legacy_of_the_arcanist_missile : public SpellScript
     }
 };
 
-// 226881-226884 - the Meteors: EFFECT_0 hits the target, EFFECT_1 up to 4 other enemies within 8 yards of it that are
-// in combat with the caster, the nearest first.
+// 226881-226884 - the Meteors: EFFECT_0 hits the target, EFFECT_1 up to 4 other splash targets (Engagement) within
+// 8 yards of it, the nearest first.
 class spell_custom_legacy_of_the_arcanist_meteor : public SpellScript
 {
     PrepareSpellScript(spell_custom_legacy_of_the_arcanist_meteor);
@@ -119,7 +120,7 @@ class spell_custom_legacy_of_the_arcanist_meteor : public SpellScript
         targets.remove_if([caster, main](WorldObject* object)
         {
             Unit* unit = object->ToUnit();
-            return !unit || unit == main || !caster || !unit->IsInCombatWith(caster);
+            return !unit || unit == main || !Engagement::IsSplashTarget(unit, caster, main);
         });
 
         if (main)
@@ -133,8 +134,16 @@ class spell_custom_legacy_of_the_arcanist_meteor : public SpellScript
             targets.resize(limit);
     }
 
+    // The Meteors carry NO_THREAT, so a hit does not start the fight
+    void HandleBeforeHit(SpellMissInfo missInfo)
+    {
+        if (missInfo == SPELL_MISS_NONE)
+            Engagement::StartFight(GetCaster(), GetHitUnit());
+    }
+
     void Register() override
     {
+        BeforeHit += BeforeSpellHitFn(spell_custom_legacy_of_the_arcanist_meteor::HandleBeforeHit);
         OnObjectAreaTargetSelect += SpellObjectAreaTargetSelectFn(
             spell_custom_legacy_of_the_arcanist_meteor::FilterSplash, EFFECT_1, TARGET_UNIT_DEST_AREA_ENEMY);
     }

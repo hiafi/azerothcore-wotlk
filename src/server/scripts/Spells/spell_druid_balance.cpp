@@ -42,6 +42,7 @@
 #include "EnchantAstralBomber.h" // Custom: classless enchants W2
 #include "EnchantEclipse.h" // Custom: classless enchants W2
 #include "EnchantHarbinger.h" // Custom: classless enchants P1
+#include "EngagementMechanics.h"
 #include "GameTime.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -497,7 +498,8 @@ class spell_dru_swarming_rot : public AuraScript
 
         nearby.remove_if([caster](Unit* unit)
         {
-            return !unit->IsInCombatWith(caster) || !caster->IsValidAttackTarget(unit) ||
+            return !Engagement::IsEngagedWithOwnerOrGroup(unit, caster->ToPlayer()) ||
+                !caster->IsValidAttackTarget(unit) ||
                 unit->HasAura(Druid::SPELL_INSECT_SWARM, caster->GetGUID()) ||
                 unit->HasAura(Druid::SPELL_INSECT_SWARM_COPY, caster->GetGUID()) ||
                 MysticEnchants::Harbinger::HasPlague(unit, caster->GetGUID());

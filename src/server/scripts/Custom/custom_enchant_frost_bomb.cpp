@@ -19,6 +19,7 @@
 // MysticEnchants::IsClauseActive.
 
 #include "EnchantFrostBomb.h"
+#include "EngagementMechanics.h"
 #include "MysticEnchants.h"
 #include "Player.h"
 #include "ScriptMgr.h"
@@ -205,8 +206,8 @@ class spell_enchant_frost_bomb_wave : public SpellScript
     }
 };
 
-// 226542 the wave, 226543 the explosion: only enemies in combat with the caster (the wave's own target always), as
-// Snowblind and Harbinger, so neither pulls a pack standing nearby. Each enemy hit gives a haste stack and cuts Summon
+// 226542 the wave, 226543 the explosion: only splash targets (Engagement; the wave's own target always), as
+// Snowblind and Harbinger. Each enemy hit gives a haste stack and cuts Summon
 // Water Elemental's cooldown, up to 10 cuts per bomb: the wave counts them on its bomb (EFFECT_0), the explosion gets
 // the bomb's remainder in EFFECT_1.
 class spell_enchant_frost_bomb_damage : public SpellScript
@@ -225,12 +226,17 @@ class spell_enchant_frost_bomb_damage : public SpellScript
     void FilterTargets(std::list<WorldObject*>& targets)
     {
         Unit* caster = GetCaster();
-        Unit const* bombTarget = GetSpellInfo()->Id == SPELL_FROST_BOMB_WAVE ? GetExplTargetUnit() : nullptr;
-        targets.remove_if([caster, bombTarget](WorldObject* object)
+        if (GetSpellInfo()->Id == SPELL_FROST_BOMB_WAVE)
         {
-            Unit* unit = object->ToUnit();
-            return !unit || (unit != bombTarget && (!caster || !unit->IsInCombatWith(caster)));
-        });
+            Engagement::KeepSplashTargets(targets, caster, GetExplTargetUnit());
+            return;
+        }
+
+        WorldLocation const* dest = GetExplTargetDest();
+        if (dest && caster)
+            Engagement::KeepSplashTargetsAt(targets, caster, *dest);
+        else
+            Engagement::KeepSplashTargets(targets, caster, GetExplTargetUnit());
     }
 
     void HandleHit(SpellEffIndex /*effIndex*/)

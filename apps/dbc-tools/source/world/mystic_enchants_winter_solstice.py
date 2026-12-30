@@ -10,7 +10,7 @@ definitions: `lib/mystic_enchants_w2/winter_solstice.py`. Shared pieces: `lib/my
   Winter Sky away.
 - 226641 Winter Sky: the visible stacks, up to 5 for 15 sec. Not saved.
 - 226642 Comet: 30% Frost + Arcane per stack to Starsurge's target and 15% per stack to the other enemies within 8
-  yards of it, in combat with the caster. Family 0, triggered, and it suppresses the caster's procs: it never adds a
+  yards of it, splash targets (Engagement) only. Family 0, triggered, and it suppresses the caster's procs: it never adds a
   stack, spends Fingers of Frost or feeds another engine.
 """
 
@@ -48,7 +48,7 @@ comet_226642 = spell(
           'spell_custom_winter_solstice_aura. EFFECT_0 and EFFECT_1 are one stack\'s damage (to the target; to the '
           'other enemies within 8 yards of it); EFFECT_2 carries the stacks spent (a cast value), and '
           'spell_custom_winter_solstice_comet multiplies by it, keeps the target out of EFFECT_1 and keeps only '
-          'enemies in combat with the caster. Class set 0, triggered, SUPPRESS_CASTER_PROCS: no Mage or Druid '
+          'splash targets (Engagement). Class set 0, triggered, SUPPRESS_CASTER_PROCS: no Mage or Druid '
           'modifier, Fingers of Frost spend or engine sees it. Never icon 186. Not an added spell.',
     raw_overrides=kit_raw(
         'Calls down a Comet, dealing {pot1} Frost and Arcane damage to the target and {pot2} Frost and Arcane damage '

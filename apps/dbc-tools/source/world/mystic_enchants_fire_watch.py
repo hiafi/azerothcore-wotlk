@@ -8,7 +8,7 @@ section 4 batch 5, Fire Watch). Ids, numbers and definitions: `lib/mystic_enchan
   caster, 3 sec. It explodes when it expires or its target dies (spell_custom_fire_watch_charge); a new Lash on a
   charged target explodes the old charge first. No dispel type.
 - 227312 Explosive Charge: the explosion at the charge's place: 40% melee attack power as Fire (ruled A) to the
-  enemies within 8 yd that are in combat with the caster. Family 0 with no class mask (no shaman or Lava Lash
+  splash targets (Engagement) within 8 yd. Family 0 with no class mask (no shaman or Lava Lash
   modifier reaches it), melee class with no active defense (each target rolls its own hit; it can miss, never be
   dodged or parried), suppresses the caster's procs.
 - 227313 Fire Watch: the hunter's stacks, up to 5 for 15 sec. The trap damage hook (MysticEnchants::TrapDamage) gives
@@ -46,7 +46,7 @@ explosive_charge_blast_227312 = spell(
     spell_icon_id=P.ICON_EXPLOSIVE_CHARGE,
     notes='Classless enchants W5, Fire Watch: the explosion of an Explosive Charge, cast by the shaman at the '
           'charge\'s place when it expires or its target dies. 40% melee attack power as Fire (ruled A) to the '
-          'enemies within 8 yd that are in combat with the caster (spell_custom_fire_watch_blast). Family 0 with no '
+          'splash targets (Engagement) within 8 yd (spell_custom_fire_watch_blast). Family 0 with no '
           'class mask, melee class with NO_ACTIVE_DEFENSE (each target rolls its own hit, never a dodge or parry), '
           'suppresses the caster\'s procs. SpellLevel is Lava Lash\'s (the potency anchor).',
     raw_overrides=kit_raw(

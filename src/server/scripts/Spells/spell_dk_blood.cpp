@@ -210,7 +210,8 @@ class spell_dk_gorefiends_grasp : public SpellScript
             return;
         }
 
-        targets.remove_if([player](WorldObject* object)
+        Unit* center = GetExplTargetUnit();
+        targets.remove_if([player, center](WorldObject* object)
         {
             Unit* unit = object->ToUnit();
             if (!unit || unit == player || !unit->IsAlive() || !player->IsValidAttackTarget(unit))
@@ -220,7 +221,7 @@ class spell_dk_gorefiends_grasp : public SpellScript
                 if (creature->isWorldBoss() || creature->IsDungeonBoss())
                     return true;
 
-            return !Engagement::IsEngagedWithOwnerOrGroup(unit, player);
+            return !Engagement::IsSplashTarget(unit, player, center);
         });
 
         for (WorldObject* object : targets)

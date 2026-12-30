@@ -28,6 +28,7 @@
  * AFFLICTION-WP-BRIEF.md checklist.
  */
 
+#include "EngagementMechanics.h"
 #include "WarlockMechanics.h"
 #include "Cell.h"
 #include "CellImpl.h"
@@ -148,7 +149,7 @@ class spell_warl_corruption_affliction : public AuraScript
         for (Unit* unit : nearby)
         {
             if (unit == target || !unit->IsAlive() || !caster->IsValidAttackTarget(unit) ||
-                !unit->IsInCombatWith(caster))
+                !Engagement::IsEngagedWithOwnerOrGroup(unit, caster->ToPlayer()))
                 continue;
 
             // §11 Q21: skip a unit that already carries the caster's Corruption - AddAura on an
@@ -290,14 +291,16 @@ class spell_warl_bane_of_agony : public SpellScript
         nearby.remove_if([caster, target](Unit* unit)
         {
             return unit == target || !unit->IsAlive() || !caster->IsValidAttackTarget(unit) ||
-                   !unit->IsInCombatWith(caster) || unit->HasAura(Warlock::SPELL_BANE_OF_AGONY, caster->GetGUID());
+                   !Engagement::IsSplashTarget(unit, caster, target) ||
+                   unit->HasAura(Warlock::SPELL_BANE_OF_AGONY, caster->GetGUID());
         });
 
         if (nearby.empty())
             return;
 
         nearby.sort(Acore::ObjectDistanceOrderPred(target));
-        caster->AddAura(Warlock::SPELL_BANE_OF_AGONY, nearby.front());
+        if (caster->AddAura(Warlock::SPELL_BANE_OF_AGONY, nearby.front()))
+            Engagement::StartFight(caster, nearby.front()); // AddAura alone does not start the fight
     }
 
     void Register() override
@@ -837,7 +840,7 @@ class spell_warl_seed_of_corruption_soulburn : public SpellScript
         candidates.remove_if([&](Unit* unit)
         {
             return unit == primary || !unit->IsAlive() || !caster->IsValidAttackTarget(unit) ||
-                   !unit->IsInCombatWith(caster) || !caster->IsWithinLOSInMap(unit) ||
+                   !Engagement::IsSplashTarget(unit, caster, primary) || !caster->IsWithinLOSInMap(unit) ||
                    unit->HasAura(Warlock::SPELL_SEED_OF_CORRUPTION_DOT, caster->GetGUID());
         });
 
@@ -853,8 +856,11 @@ class spell_warl_seed_of_corruption_soulburn : public SpellScript
             if (placed >= 2)
                 break;
 
-            // AddAura, not a cast - no proc rolls, no mana, no Nightfall charge (G15).
-            caster->AddAura(Warlock::SPELL_SEED_OF_CORRUPTION_DOT, unit);
+            // AddAura, not a cast - no proc rolls, no mana, no Nightfall charge (G15). It does not start the fight
+            // either, so that is a separate call.
+            if (caster->AddAura(Warlock::SPELL_SEED_OF_CORRUPTION_DOT, unit))
+                Engagement::StartFight(caster, unit);
+
             ++placed;
         }
     }
@@ -1325,7 +1331,7 @@ class spell_warl_phantom_singularity_damage : public SpellScript
                 return false;
 
             Unit const* unit = obj->ToUnit();
-            return !unit || !unit->IsInCombatWith(caster);
+            return !unit || !Engagement::IsSplashTarget(unit, caster, explicitTarget);
         });
     }
 

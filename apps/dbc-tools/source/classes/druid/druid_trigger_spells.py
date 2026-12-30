@@ -5188,7 +5188,7 @@ swarming_rot_200330 = spell(
     ],
     spell_icon_id=1468,
     notes='NEW (druid-rework BALANCE §6 row 3,1; talent 60027 minted)',
-    raw_overrides={'SpellClassSet': 7, 'ProcChance': 101, 'EquippedItemClass': -1, 'EffectSpellClassMaskA_1': INSECT_SWARM, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Insect Swarm by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Each time your Insect Swarm deals damage, it also applies Insect Swarm to one enemy within 8 yards that is already in combat with you and not already afflicted. Copies do not spread further.|r', 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
+    raw_overrides={'SpellClassSet': 7, 'ProcChance': 101, 'EquippedItemClass': -1, 'EffectSpellClassMaskA_1': INSECT_SWARM, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Insect Swarm by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Each time your Insect Swarm deals damage, it also applies Insect Swarm to one enemy within 8 yards that is already in combat with you or your group and not already afflicted. Copies do not spread further.|r', 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 
 
@@ -5209,7 +5209,7 @@ swarming_rot_200331 = spell(
     ],
     spell_icon_id=1468,
     notes='NEW (druid-rework BALANCE §6 row 3,1)',
-    raw_overrides={'SpellClassSet': 7, 'ProcChance': 101, 'EquippedItemClass': -1, 'EffectSpellClassMaskA_1': INSECT_SWARM, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Insect Swarm by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Each time your Insect Swarm deals damage, it also applies Insect Swarm to one enemy within 8 yards that is already in combat with you and not already afflicted. Copies do not spread further.|r', 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
+    raw_overrides={'SpellClassSet': 7, 'ProcChance': 101, 'EquippedItemClass': -1, 'EffectSpellClassMaskA_1': INSECT_SWARM, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Insect Swarm by $s1%.\n\n|cFF9D9D9DCapstone Bonus: Each time your Insect Swarm deals damage, it also applies Insect Swarm to one enemy within 8 yards that is already in combat with you or your group and not already afflicted. Copies do not spread further.|r', 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 
 
@@ -5230,7 +5230,7 @@ swarming_rot_200332 = spell(
     ],
     spell_icon_id=1468,
     notes='NEW (druid-rework BALANCE §6 row 3,1): final rank, carries the propagation capstone (procs_on(200332, ...) in druid_talents.py, spell_dru_swarming_rot casts 200352 on original-5570 ticks only, WP-B)',
-    raw_overrides={'SpellClassSet': 7, 'ProcChance': 101, 'EquippedItemClass': -1, 'EffectSpellClassMaskA_1': INSECT_SWARM, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Insect Swarm by $s1%.\n\nCapstone Bonus: Each time your Insect Swarm deals damage, it also applies Insect Swarm to one enemy within 8 yards that is already in combat with you and not already afflicted. Copies do not spread further.', 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
+    raw_overrides={'SpellClassSet': 7, 'ProcChance': 101, 'EquippedItemClass': -1, 'EffectSpellClassMaskA_1': INSECT_SWARM, 'Name_Lang_Mask': 16712190, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases the damage of your Insect Swarm by $s1%.\n\nCapstone Bonus: Each time your Insect Swarm deals damage, it also applies Insect Swarm to one enemy within 8 yards that is already in combat with you or your group and not already afflicted. Copies do not spread further.', 'AuraDescription_Lang_Mask': 16712188, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0},
 )
 
 

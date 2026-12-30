@@ -21,6 +21,7 @@
 #include "CellImpl.h"
 #include "EnchantRighteousFlames.h"
 #include "EnchantTwins.h"
+#include "EngagementMechanics.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "MysticEnchants.h"
@@ -73,8 +74,8 @@ class spell_custom_righteous_flames_enchant : public AuraScript
         return target && target != caster ? target : nullptr;
     }
 
-    // The nearest living enemies within 8 yd of `target`, not `target`, in combat with the caster, attackable, in line
-    // of sight of `target`, and not held by a crowd control that damage breaks; up to 5.
+    // The nearest living enemies within 8 yd of `target`, not `target`, splash targets (Engagement), attackable, in
+    // line of sight of `target`, and not held by a crowd control that damage breaks; up to 5.
     static std::vector<Unit*> FindBlazeTargets(Unit* caster, Unit* target)
     {
         float const radius = MysticEnchants::RighteousFlames::BLAZE_RADIUS;
@@ -85,9 +86,9 @@ class spell_custom_righteous_flames_enchant : public AuraScript
 
         std::vector<Unit*> found;
         for (Unit* unit : nearby)
-            if (unit != target && unit != caster && unit->IsAlive() && unit->IsInCombatWith(caster) &&
-                caster->IsValidAttackTarget(unit) && !unit->HasBreakableByDamageCrowdControlAura() &&
-                target->IsWithinLOSInMap(unit))
+            if (unit != target && unit != caster && unit->IsAlive() &&
+                Engagement::IsSplashTarget(unit, caster, target) && caster->IsValidAttackTarget(unit) &&
+                !unit->HasBreakableByDamageCrowdControlAura() && target->IsWithinLOSInMap(unit))
                 found.push_back(unit);
 
         std::sort(found.begin(), found.end(), [target](Unit const* a, Unit const* b)
@@ -156,7 +157,11 @@ class spell_custom_righteous_flames_enchant : public AuraScript
         std::vector<Unit*> victims = FindBlazeTargets(caster, target);
         victims.insert(victims.begin(), target);
         for (Unit* victim : victims)
+        {
+            // The spell carries NO_THREAT, so it does not start the fight
+            Engagement::StartFight(caster, victim);
             caster->CastSpell(victim, MysticEnchants::RighteousFlames::SPELL_RIGHTEOUS_BLAZE, true);
+        }
     }
 
     void HandleRemove(AuraEffect const* /*aurEff*/, AuraEffectHandleModes /*mode*/)

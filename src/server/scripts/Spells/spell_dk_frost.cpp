@@ -226,17 +226,6 @@ namespace
         if (KnowsDeathchill(dk))
             GrantDeathchillCharge(dk);
     }
-
-    // Engagement filter shared by Hungering Cold's tick and Glacial Advance's eruptions: only enemies already in combat
-    // with the Death Knight or the group, so neither ever pulls an idle pack.
-    void KeepEngagedEnemies(Player* dk, std::list<WorldObject*>& targets)
-    {
-        targets.remove_if([dk](WorldObject* object)
-        {
-            Unit* unit = object->ToUnit();
-            return !unit || !unit->IsAlive() || !Engagement::IsEngagedWithOwnerOrGroup(unit, dk);
-        });
-    }
 }
 
 // 203054 - Obliterate. A Killing Machine stack turns the cast into Frost damage (school switched in OnCast, so the
@@ -1006,8 +995,8 @@ class spell_dk_hungering_cold_storm : public AuraScript
     }
 };
 
-// 203316 - Hungering Cold tick (8 yd around the Death Knight, Frost). Only enemies already in combat with the Death
-// Knight or the group are hit (never pulls). Each hit adds a slow stack; a second stack freezes (OnHungeringColdHit
+// 203316 - Hungering Cold tick (8 yd around the Death Knight, Frost). Only splash targets (Engagement,
+// measured from the Death Knight) are hit. Each hit adds a slow stack; a second stack freezes (OnHungeringColdHit
 // owns the stun-immunity check and the per-enemy lockout).
 class spell_dk_hungering_cold_tick : public SpellScript
 {
@@ -1016,7 +1005,7 @@ class spell_dk_hungering_cold_tick : public SpellScript
     void FilterTargets(std::list<WorldObject*>& targets)
     {
         if (Player* dk = GetPlayerCaster(GetCaster()))
-            KeepEngagedEnemies(dk, targets);
+            Engagement::KeepSplashTargets(targets, dk, nullptr);
     }
 
     void HandleHit()
@@ -1109,8 +1098,9 @@ class spell_dk_glacial_advance : public SpellScript
     }
 };
 
-// 203274 - Glacial Eruption (3 yd around a spike). Only engaged enemies, and each enemy once per Glacial Advance cast
-// (the hit set is on the Death Knight). The damage takes the Frost multiplier (Glacier Rot and its Mastery capstone).
+// 203274 - Glacial Eruption (3 yd around a spike). Only splash targets (Engagement), and each enemy once per Glacial
+// Advance cast (the hit set is on the Death Knight). The damage takes the Frost multiplier (Glacier Rot and its Mastery
+// capstone).
 class spell_dk_glacial_eruption : public SpellScript
 {
     PrepareSpellScript(spell_dk_glacial_eruption);
@@ -1121,7 +1111,12 @@ class spell_dk_glacial_eruption : public SpellScript
         if (!dk)
             return;
 
-        KeepEngagedEnemies(dk, targets);
+        // The line leaves the Death Knight, so an enemy outside combat counts near the selected enemy, else near him.
+        Unit* selected = dk->GetSelectedUnit();
+        if (selected && !dk->IsValidAttackTarget(selected))
+            selected = nullptr;
+
+        Engagement::KeepSplashTargets(targets, dk, selected);
 
         std::unordered_set<ObjectGuid>& hit = dk->CustomData.GetDefault<GlacialAdvanceHits>(GLACIAL_HITS_KEY)->hit;
         targets.remove_if([&hit](WorldObject* object)

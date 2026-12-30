@@ -464,7 +464,7 @@ def _burst(spell_id: int, name: str, school, effect_description: str, icon: int,
               ' Magic bursts sp_potency 142.5245 -> 116.8701, Wind Burst ap_potency 195.239 -> 160.096 (x0.820) (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Enhancement x0.820 on its own spells; the rows the Enhancement tank kit shares stay)'
               '. Area targets as Fire Nova 8349 (A 87 DEST_DEST, B 16, radius 5 yd = BURST_RADIUS_YD) so the caster picks the '
               'centre by the cast target (the shaman\'s current target, else the shaman); spell_sha_enh_burst filters to '
-              'enemies in combat with the shaman or the group and keeps the BURST_TARGETS nearest (Q16). Triggered with no '
+              'splash targets (Engagement) and keeps the BURST_TARGETS nearest (Q16). Triggered with no '
               'NOT_A_PROC and AttributesEx3 SUPPRESS_CASTER_PROCS: it rolls nothing and no proc row accepts a triggered '
               'cast; it can crit. range_yards 50000 (L6).',
         raw_overrides=raw,
@@ -1295,7 +1295,7 @@ ils_stormstrike_cleave_202449 = spell(
     spell_icon_id=ICON_STORMSTRIKE,
     notes=NOTE + S1_NOTE + 'Improved Lightning Shield\'s Stormstrike cleave (Revision 3): while the shaman\'s own Lightning Shield 324 has '
           'a charge, a Stormstrike that lands on its target also strikes up to ILS_SS_CLEAVE_TARGETS (4) other enemies within '
-          'ILS_SS_CLEAVE_RADIUS_YD (8 yd) of the target, in combat with the shaman, for the rank\'s share of the landed damage; '
+          'ILS_SS_CLEAVE_RADIUS_YD (8 yd) of the target, splash targets (Engagement), for the rank\'s share of the landed damage; '
           'enemies the Frost / Elemental Ascendance cleave already struck are skipped (they took that cleave\'s full copy). Any '
           'imbue. Physical SCHOOL_DAMAGE, DmgClass melee, script-sized (potency_excluded). SpellClassSet 0 and no bits (no shaman '
           'SpellMod stacks onto the share). AttributesEx3 IGNORE_CASTER_MODIFIERS (the amount already carries every done bonus) | '

@@ -415,7 +415,7 @@ seal_fate_haste_203834 = spell(
 # Nature PERIODIC_DAMAGE 1000 ms x 2 s on every enemy within 8 yd of the target's position (A 53 dest at the target /
 # B 16, the Spore Cloud shape), ap_potency 15 per tick (30 over the 2 s) [tune], SpellLevel 30, Dispel none (it never
 # counts for Mutilate's per-poison bonus), Ex3 SUPPRESS_CASTER_PROCS, hidden. d1 b19 + d2 b13 (not in HfB's mask).
-# spell_rog_shattering_vial keeps units IsInCombatWith(caster) (U29).
+# spell_rog_shattering_vial keeps Engagement::IsSplashTarget (U29).
 shattering_vial_splash_203836 = spell(
     id=203836, name='Shattering Vial', school=School.NATURE, attributes=_ATTR0_DO_NOT_DISPLAY,
     cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, power_type=PowerType.ENERGY, mana_cost=0, mana_cost_pct=0,
@@ -430,7 +430,7 @@ shattering_vial_splash_203836 = spell(
           '(5% per combo point on Envenom / Rupture). Nature PERIODIC_DAMAGE 1 s x 2 s, ap_potency 15 per tick (30 '
           'over 2 s) [tune], SpellLevel 30, 8 yd (A 53 dest at the target / B 16), Dispel none, Ex3 '
           'SUPPRESS_CASTER_PROCS, hidden. d1 b19 + d2 b13 (m.SHATTERING_VIAL; not in Hunger for Blood\'s mask). '
-          'spell_rog_shattering_vial filters targets to those in combat with the caster (U29).',
+          'spell_rog_shattering_vial filters targets to splash targets (Engagement) (U29).',
     raw_overrides={
         'SpellClassSet': _SPELLFAMILY_ROGUE, 'SpellClassMask_2': m.POISON_GROUP, 'SpellClassMask_3': m.SHATTERING_VIAL,
         'EquippedItemClass': -1, 'CastingTimeIndex': 1, 'SpellLevel': 30, 'DefenseType': 1,
@@ -862,7 +862,7 @@ toxic_blade_203817 = _toxic_blade(203817, 2)
 def _carnage(spell_id, rank):
     return _rank(
         spell_id, 'Indiscriminate Carnage', rank, _ROW_CARNAGE, [_dummy(2 * rank - 1)], _ICON_CARNAGE,
-        'Your Rupture also applies to $s1 additional nearby $lenemy:enemies; already in combat with you or your group.',
+        'Your Rupture also applies to $s1 additional nearby $lenemy:enemies;.',
         notes=f'DUMMY {2 * rank} (extra enemies; the radius is INDISCRIMINATE_CARNAGE_RADIUS_YD). DUMMY {rank} -> '
               f'{2 * rank} (2026-11-16, AoE round 3 on the Normal-tier kits, user ruling: the bleed pack build reaches '
               'the 2,500-2,800 5-target band).')

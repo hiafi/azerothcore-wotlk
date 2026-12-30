@@ -318,7 +318,7 @@ class spell_warr_devastate : public SpellScript
     void FilterTargets(std::list<WorldObject*>& targets)
     {
         if (Player* player = GetCaster()->ToPlayer())
-            RemoveNotEngaged(targets, player);
+            Engagement::KeepSplashTargets(targets, player, GetExplTargetUnit());
     }
 
     // AfterHit runs only for a landed target.
@@ -481,7 +481,7 @@ class spell_warr_revenge : public SpellScript
     void FilterTargets(std::list<WorldObject*>& targets)
     {
         if (Player* player = GetCaster()->ToPlayer())
-            RemoveNotEngaged(targets, player);
+            Engagement::KeepSplashTargets(targets, player, GetExplTargetUnit());
     }
 
     void HandleCast()

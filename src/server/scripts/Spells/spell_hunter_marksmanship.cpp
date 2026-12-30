@@ -22,6 +22,7 @@
  * constants below. Every per-cast value (marks read, helper amounts) lives in the SpellScript instance (M14).
  */
 
+#include "EngagementMechanics.h"
 #include "HunterMechanics.h"
 #include "CellImpl.h"
 #include "DynamicObject.h"
@@ -126,8 +127,8 @@ namespace
     }
 
     // The Aimed Shot pack search (§5.2 steps 7-8, S2b B3): alive, attackable enemies within `radius` of `origin`
-    // (the primary; its corpse on a killing blow, the same tick), in combat with the hunter himself (not "or pet":
-    // the BM §0.4 filter of Hunter::CollectBmSplashTargets doesn't apply), never `origin`, never in `exclude`,
+    // (the primary; its corpse on a killing blow, the same tick), splash targets of the hunter
+    // (Engagement), never `origin`, never in `exclude`,
     // holding at least one of the hunter's marks when `requireMark`, in line of sight of `origin` (the ricochet and
     // bounce spells ignore LoS themselves, AttributesEx2 0x4, so a marked add behind a wall is never picked);
     // nearest to `origin` first, at most `maxTargets`. Local on purpose (no new Hunter:: signature).
@@ -148,7 +149,7 @@ namespace
             if (unit == origin || !unit->IsAlive() || exclude.count(unit->GetGUID()))
                 continue;
 
-            if (!player->IsValidAttackTarget(unit) || !unit->IsInCombatWith(player))
+            if (!player->IsValidAttackTarget(unit) || !Engagement::IsSplashTarget(unit, player, origin))
                 continue;
 
             if (requireMark && !HasAnyMark(player, unit))
@@ -1166,7 +1167,8 @@ class spell_hun_multi_shot_mm : public SpellScript
         if (!player || !unit || unit->GetGUID() == _primaryGuid || !_marks.Count())
             return;
 
-        if (!player->HasAura(HunterData::SPELL_TRICK_SHOTS) || !unit->IsAlive() || !unit->IsInCombatWith(player))
+        if (!player->HasAura(HunterData::SPELL_TRICK_SHOTS) || !unit->IsAlive() ||
+            !Engagement::IsSplashTarget(unit, player, ObjectAccessor::GetUnit(*player, _primaryGuid)))
             return;
 
         int32 const elapsed = int32(uint32(GameTime::GetGameTimeMS().count()) - _snapshotMs);
@@ -1311,7 +1313,7 @@ class spell_hun_convergence : public SpellScript
         });
     }
 
-    // eff1: never the centre, in combat with the hunter only, in line of sight of the dest (the centre's position,
+    // eff1: never the centre, splash targets (Engagement) only, in line of sight of the dest (the centre's position,
     // like the pack shots: the spell ignores LoS itself, AttributesEx2 0x4), the nearest CONVERGENCE_MAX_TARGETS
     void FilterSplash(std::list<WorldObject*>& targets)
     {
@@ -1321,10 +1323,11 @@ class spell_hun_convergence : public SpellScript
         targets.remove_if([player, centre, dest](WorldObject const* object)
         {
             Unit const* unit = object ? object->ToUnit() : nullptr;
-            if (!player || !unit || unit->GetGUID() == centre || !unit->IsInCombatWith(player))
+            if (!player || !unit || unit->GetGUID() == centre || !dest ||
+                !Engagement::IsSplashTargetAt(unit, player, *dest))
                 return true;
 
-            return dest && !unit->IsWithinLOS(dest->GetPositionX(), dest->GetPositionY(), dest->GetPositionZ());
+            return !unit->IsWithinLOS(dest->GetPositionX(), dest->GetPositionY(), dest->GetPositionZ());
         });
 
         std::size_t const maxTargets = CONVERGENCE_MAX_TARGETS;
@@ -1558,8 +1561,8 @@ private:
     bool _hasCentre = false;
 };
 
-// 201937 Volley (half, tick) - in-combat enemies only (MARKSMANSHIP §5.5, S2b B6). Built eff0: SCHOOL_DAMAGE,
-// TargetA 87 / TargetB 16 (TARGET_UNIT_DEST_AREA_ENEMY), radius 8.
+// 201937 Volley (half, tick) - splash targets (Engagement) around the spot only (MARKSMANSHIP §5.5, S2b B6). Built
+// eff0: SCHOOL_DAMAGE, TargetA 87 / TargetB 16 (TARGET_UNIT_DEST_AREA_ENEMY), radius 8.
 class spell_hun_half_volley_tick : public SpellScript
 {
     PrepareSpellScript(spell_hun_half_volley_tick);
@@ -1573,11 +1576,14 @@ class spell_hun_half_volley_tick : public SpellScript
     void FilterTargets(std::list<WorldObject*>& targets)
     {
         Unit* caster = GetCaster();
-        targets.remove_if([caster](WorldObject const* object)
+        WorldLocation const* dest = GetExplTargetDest();
+        if (!caster || !dest)
         {
-            Unit const* unit = object ? object->ToUnit() : nullptr;
-            return !caster || !unit || !unit->IsInCombatWith(caster);
-        });
+            targets.clear();
+            return;
+        }
+
+        Engagement::KeepSplashTargetsAt(targets, caster, *dest);
     }
 
     void Register() override

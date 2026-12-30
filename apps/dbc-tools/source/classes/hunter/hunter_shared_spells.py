@@ -36,7 +36,7 @@ glaive_toss_201600 = spell(
                    'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500, 'FacingCasterFlags': 1,
                    'EffectChainAmplitude_1': 1.0, 'EquippedItemClass': -1,
                    'SpellVisualID_1': 90090, 'Speed': 40.0,   # patch_hunter_vfx_models.py: stock SV 9044 (39635 "Throw Glaive") with the twilight-glaive missile model; Speed 40 so it flies
-                   'Description_Lang_enUS': 'Throw a glaive that strikes the target and bounces to ${$x1-1} nearby enemies in combat with you, dealing {pot1*igt} Physical damage to each.'},
+                   'Description_Lang_enUS': 'Throw a glaive that strikes the target and bounces to ${$x1-1} nearby enemies, dealing {pot1*igt} Physical damage to each.'},
 )
 
 aspect_of_the_dragonhawk_explosion_201601 = spell(

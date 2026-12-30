@@ -7,7 +7,7 @@ Scripts: `src/server/scripts/Custom/custom_enchant_legacy_of_the_arcanist.cpp`.
 - 226880: the hidden aura of the slotted enchant, and the proc: a family-0 row on every direct spell hit (no ticks, no
   triggered spells); spell_custom_legacy_of_the_arcanist_aura reads the hit's schools.
 - 226881-226884 the Arcane, Fire, Frost and Nature Meteors: 40 potency to the target (EFFECT_0) and to up to 4 more
-  enemies within 8 yards of it in combat with the caster (EFFECT_1). Family 0, triggered, suppress caster procs.
+  enemies within 8 yards of it splash targets (Engagement) (EFFECT_1). Family 0, triggered, suppress caster procs.
 """
 
 from lib import mystic_enchants_kit as kit
@@ -44,7 +44,7 @@ def _meteor(spell_id: int, name: str, school_mask: int, icon: int, visual: int):
         notes=f'Classless enchants W3, Legacy of the Arcanist: the {school_name} Meteor, called down on the target by '
               f'spell_custom_legacy_of_the_arcanist_aura (or the Arcane Missile script). {P.METEOR_POTENCY:g} potency '
               f'[start] to the target (EFFECT_0) and to up to {P.METEOR_NEARBY} more enemies within '
-              f'{P.METEOR_RADIUS} yards of it that are in combat with the caster (EFFECT_1, filtered by '
+              f'{P.METEOR_RADIUS} yards of it that are splash targets (Engagement) (EFFECT_1, filtered by '
               'spell_custom_legacy_of_the_arcanist_meteor). Class set 0, triggered, SUPPRESS_CASTER_PROCS: no class '
               'modifier, Hot Streak, Eclipse or engine sees it, and it calls no Meteor. Stock look. Not an added '
               'spell.',

@@ -21,6 +21,7 @@
 #include "CellImpl.h"
 #include "DataMap.h"
 #include "EnchantAmpLightningBolt.h"
+#include "EngagementMechanics.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "MysticEnchants.h"
@@ -82,7 +83,7 @@ class spell_custom_amp_lightning_bolt_bolt : public SpellScript
 
 // 227010 - Forked Bolt, the slotted enchant. Its spell_proc row is every landed harmful spell hit (family 0, phase
 // HIT); Lightning Bolt, or a spell that counts as it, forks the copy 227011 to the nearest other enemy within 8 yd of
-// its target that is in combat with the caster. A triggered cast never procs.
+// its target that is a splash target (Engagement). A triggered cast never procs.
 class spell_custom_amp_lightning_bolt_enchant : public AuraScript
 {
     PrepareAuraScript(spell_custom_amp_lightning_bolt_enchant);
@@ -92,8 +93,8 @@ class spell_custom_amp_lightning_bolt_enchant : public AuraScript
         return ValidateSpellInfo({ MysticEnchants::AmpLightningBolt::SPELL_FORK });
     }
 
-    // The nearest living enemy within 8 yd of `target`, not `target`, in combat with the caster, attackable, in line
-    // of sight of `target`, and not held by a crowd control that damage breaks. Null when there is none.
+    // The nearest living enemy within 8 yd of `target`, not `target`, a splash target (Engagement), attackable, in
+    // line of sight of `target`, and not held by a crowd control that damage breaks. Null when there is none.
     static Unit* FindForkTarget(Unit* caster, Unit* target)
     {
         float const radius = MysticEnchants::AmpLightningBolt::FORK_RADIUS;
@@ -106,7 +107,8 @@ class spell_custom_amp_lightning_bolt_enchant : public AuraScript
         float bestDist = 0.0f;
         for (Unit* unit : nearby)
         {
-            if (unit == target || unit == caster || !unit->IsAlive() || !unit->IsInCombatWith(caster) ||
+            if (unit == target || unit == caster || !unit->IsAlive() ||
+                !Engagement::IsSplashTarget(unit, caster, target) ||
                 !caster->IsValidAttackTarget(unit) || unit->HasBreakableByDamageCrowdControlAura() ||
                 !target->IsWithinLOSInMap(unit))
                 continue;
@@ -150,8 +152,12 @@ class spell_custom_amp_lightning_bolt_enchant : public AuraScript
         // The share rides in effect 2's value (the fork has no effect 2); 0 falls back to the fork's own potency (a
         // spell that counts as Lightning Bolt but is not bound to the bolt script).
         if (Unit* forkTarget = FindForkTarget(caster, boltTarget))
+        {
+            // The spell carries NO_THREAT, so it does not start the fight
+            Engagement::StartFight(caster, forkTarget);
             caster->CastCustomSpell(MysticEnchants::AmpLightningBolt::SPELL_FORK, SPELLVALUE_BASE_POINT1, forkDamage,
                                     forkTarget, true);
+        }
     }
 
     void Register() override

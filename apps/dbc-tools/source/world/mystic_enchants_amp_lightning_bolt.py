@@ -7,7 +7,7 @@ definitions: `lib/mystic_enchants_w3/amp_lightning_bolt.py`. Shared pieces: `lib
 - 227010: the hidden aura of the slotted enchant. Its `spell_proc` row is every landed harmful spell hit (family 0,
   phase HIT, normal or crit); the script takes Lightning Bolt and any spell that counts as it
   (`MysticEnchants::OriginalOf`: Energy Bolt) and forks the bolt to the nearest other enemy within 8 yards of its
-  target that is in combat with the caster. Triggered casts never proc, so neither the fork nor a Lightning Overload
+  target that is a splash target (Engagement). Triggered casts never proc, so neither the fork nor a Lightning Overload
   copy forks.
 - 227011 Forked Bolt: the copy. Its damage is 30% of the bolt's hit before crit (passed in effect 2's value by the
   bolt's own binding); it rolls its own crit. Family 0 and no class mask, so no Lightning Bolt proc row (Lightning

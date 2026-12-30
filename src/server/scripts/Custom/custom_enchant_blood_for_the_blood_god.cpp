@@ -20,6 +20,7 @@
 
 #include "EnchantBleeds.h"
 #include "EnchantBloodForTheBloodGod.h"
+#include "EngagementMechanics.h"
 #include "MysticEnchants.h"
 #include "Player.h"
 #include "RogueMechanics.h"
@@ -181,7 +182,7 @@ class spell_enchant_blood_for_the_blood_god_spend : public SpellScript
     }
 };
 
-// 227152 - Favor of the Soulflayer: only enemies in combat with the caster, so it never pulls a pack standing nearby.
+// 227152 - Favor of the Soulflayer: only splash targets (Engagement), measured from the caster.
 // Its potency is one stack's worth; OnHit (after the done and taken bonuses, before the crit and armor, which apply to
 // the whole hit) multiplies it by the stacks spent.
 class spell_enchant_favor_of_the_soulflayer : public SpellScript
@@ -199,11 +200,7 @@ class spell_enchant_favor_of_the_soulflayer : public SpellScript
     void FilterTargets(std::list<WorldObject*>& targets)
     {
         Unit* caster = GetCaster();
-        targets.remove_if([caster](WorldObject* object)
-        {
-            Unit* unit = object->ToUnit();
-            return !unit || !caster || !unit->IsInCombatWith(caster);
-        });
+        Engagement::KeepSplashTargets(targets, caster, nullptr);
     }
 
     void HandleHit()

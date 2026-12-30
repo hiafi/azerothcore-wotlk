@@ -23,6 +23,7 @@
 
 #include "AreaDefines.h"
 #include "Containers.h"
+#include "EngagementMechanics.h"
 #include "LeapMechanics.h" // Custom: warrior-rework W0b
 #include "MotionMaster.h"
 #include "MovementTypedefs.h"
@@ -276,7 +277,7 @@ class spell_rog_blade_flurry_rework : public SpellScript
     }
 };
 
-// 203992 - Deft Maneuvers' strike, centred on the rogue: every enemy already fighting the rogue takes it (R13: no
+// 203992 - Deft Maneuvers' strike, centred on the rogue: every splash target (Engagement) takes it (R13: no
 // target cap), never a totem. The weapon percent is the cast's base points (Rogue::OnBladeFlurryCast).
 class spell_rog_deft_maneuvers_strike : public SpellScript
 {
@@ -291,7 +292,7 @@ class spell_rog_deft_maneuvers_strike : public SpellScript
         targets.remove_if([caster](WorldObject* object)
         {
             Unit* unit = object->ToUnit();
-            return !unit || unit->IsTotem() || !unit->IsInCombatWith(caster);
+            return !unit || unit->IsTotem() || !Engagement::IsSplashTarget(unit, caster, nullptr);
         });
     }
 
@@ -335,7 +336,7 @@ class spell_rog_blade_rush : public SpellScript
         targets.remove_if([caster, primary](WorldObject* object)
         {
             Unit* unit = object->ToUnit();
-            return !unit || (unit != primary && !unit->IsInCombatWith(caster));
+            return !unit || !Engagement::IsSplashTarget(unit, caster, primary);
         });
     }
 
@@ -568,12 +569,12 @@ class spell_rog_killing_spree_rework : public SpellScript
         if (!caster || !caster->IsPlayer())
             return;
 
-        // Only enemies already fighting the rogue within the hop range, awake and visible. The range counts both
+        // Only splash targets (Engagement) within the hop range, awake and visible. The range counts both
         // object sizes (combat reach), so large bosses stay valid while the rogue stands in their melee range.
         targets.remove_if([caster](WorldObject* object)
         {
             Unit* unit = object->ToUnit();
-            return !unit || !unit->IsAlive() || !unit->IsInCombatWith(caster) ||
+            return !unit || !unit->IsAlive() || !Engagement::IsSplashTarget(unit, caster, nullptr) ||
                 !caster->IsValidAttackTarget(unit) || unit->HasStealthAura() || unit->HasInvisibilityAura() ||
                 !caster->IsWithinDistInMap(unit, RogueData::KILLING_SPREE_HOP_RANGE_YD);
         });

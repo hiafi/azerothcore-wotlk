@@ -34,6 +34,25 @@ namespace
         return target && target->IsAlive() && target->IsInMap(summon) && summon->IsValidAttackTarget(target) &&
             summon->IsWithinDistInMap(target, range) && Engagement::IsEngagedWithOwnerOrGroup(target, owner);
     }
+
+    // Everything MayOpenOn reads except the reach. Without a main enemy the player's selected one tells whether the
+    // fight is against neutral units.
+    Engagement::OpeningSigns ReadSigns(Unit const* target, Player const* player, Unit const* main)
+    {
+        if (!main || main == player)
+            main = player->GetSelectedUnit();
+
+        Creature const* creature = target->ToCreature();
+        Engagement::OpeningSigns signs;
+        signs.attackable = player->IsValidAttackTarget(target);
+        signs.playerSide = target->IsControlledByPlayer();
+        signs.critterOrTotem = target->IsCritter() || target->IsTotem();
+        signs.evading = creature && creature->IsInEvadeMode();
+        signs.hostile = target->IsHostileTo(player);
+        signs.mainIsNeutral = main && !main->IsHostileTo(player) && player->IsValidAttackTarget(main);
+        signs.breakableControl = target->HasBreakableByDamageCrowdControlAura();
+        return signs;
+    }
 }
 
 namespace Engagement
@@ -93,5 +112,75 @@ namespace Engagement
         }
 
         return nearest;
+    }
+
+    bool IsSplashTarget(Unit const* target, Unit const* attacker, Unit const* main)
+    {
+        if (!target || !attacker)
+            return false;
+
+        if (target == main && main != attacker)
+            return true;
+
+        Player const* player = attacker->GetCharmerOrOwnerPlayerOrPlayerItself();
+        if (!player)
+            return target->IsInCombatWith(attacker);
+
+        if (IsEngagedWithOwnerOrGroup(target, player))
+            return true;
+
+        // In combat, but with neither the player nor the group: somebody else's fight.
+        if (target->IsInCombat())
+            return false;
+
+        Unit const* center = main ? main : attacker;
+        if (!center->IsWithinDistInMap(target, OPENING_RADIUS_YD))
+            return false;
+
+        OpeningSigns signs = ReadSigns(target, player, main);
+        signs.inReach = center->IsWithinLOSInMap(target);
+        return MayOpenOn(signs);
+    }
+
+    bool IsSplashTargetAt(Unit const* target, Unit const* attacker, Position const& center)
+    {
+        if (!target || !attacker)
+            return false;
+
+        Player const* player = attacker->GetCharmerOrOwnerPlayerOrPlayerItself();
+        if (!player)
+            return target->IsInCombatWith(attacker);
+
+        if (IsEngagedWithOwnerOrGroup(target, player))
+            return true;
+
+        if (target->IsInCombat() || !target->IsWithinDist3d(&center, OPENING_RADIUS_YD))
+            return false;
+
+        OpeningSigns signs = ReadSigns(target, player, nullptr);
+        signs.inReach = target->IsWithinLOS(center.GetPositionX(), center.GetPositionY(), center.GetPositionZ());
+        return MayOpenOn(signs);
+    }
+
+    void StartFight(Unit* attacker, Unit* target)
+    {
+        if (attacker && target && target->IsAlive() && !target->IsInCombatWith(attacker))
+            attacker->AtTargetAttacked(target, true);
+    }
+
+    void KeepSplashTargets(std::list<WorldObject*>& targets, Unit const* attacker, Unit const* main)
+    {
+        targets.remove_if([attacker, main](WorldObject const* object)
+        {
+            return !object || !IsSplashTarget(object->ToUnit(), attacker, main);
+        });
+    }
+
+    void KeepSplashTargetsAt(std::list<WorldObject*>& targets, Unit const* attacker, Position const& center)
+    {
+        targets.remove_if([attacker, &center](WorldObject const* object)
+        {
+            return !object || !IsSplashTargetAt(object->ToUnit(), attacker, center);
+        });
     }
 }

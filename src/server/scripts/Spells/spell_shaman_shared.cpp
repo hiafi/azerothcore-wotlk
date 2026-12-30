@@ -714,7 +714,7 @@ class spell_sha_earth_shock_rockbiter : public SpellScript
 
     // Earthen Power capstone (rank 2, DPS balance pass 1031 T1): Earth Shock's attack speed slow (its effect 0 with the
     // caster's SPELLMOD_EFFECT1, Earthen Power's own clause) lands as 202440 on every other enemy within
-    // EARTHEN_POWER_SLOW_RADIUS_YD of the shaman. Only enemies engaged with the shaman or the group (never pulls), in
+    // EARTHEN_POWER_SLOW_RADIUS_YD of the shaman. Only splash targets (Engagement, measured from the shaman), in
     // line of sight, and never one already slowed by this shaman's Earth Shock (the two auras would stack).
     void SpreadEarthenPowerSlow(Player* player)
     {
@@ -734,7 +734,7 @@ class spell_sha_earth_shock_rockbiter : public SpellScript
         for (Unit* enemy : nearby)
         {
             if (enemy == primary || !enemy->IsAlive() || !player->IsValidAttackTarget(enemy, slowInfo) ||
-                !player->IsWithinLOSInMap(enemy) || !Engagement::IsEngagedWithOwnerOrGroup(enemy, player) ||
+                !player->IsWithinLOSInMap(enemy) || !Engagement::IsSplashTarget(enemy, player, nullptr) ||
                 enemy->HasAura(ShamanData::SPELL_EARTH_SHOCK, player->GetGUID()))
                 continue;
 

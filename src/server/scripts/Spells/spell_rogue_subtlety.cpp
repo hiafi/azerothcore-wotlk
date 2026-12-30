@@ -24,6 +24,7 @@
 #include "Cell.h"
 #include "CellImpl.h"
 #include "CooldownMechanics.h"
+#include "EngagementMechanics.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "Player.h"
@@ -102,8 +103,7 @@ class spell_rog_death_from_above : public SpellScript
 };
 
 // 204169 - Death from Above's area hit, 8 yd around Death from Above's target (the area spell's explicit target, cast
-// at it by spell_rog_death_from_above). Only that target and enemies already fighting the rogue take it: it never
-// pulls a sleeping pack, whatever the rogue has selected.
+// at it by spell_rog_death_from_above). Only that target and splash targets (Engagement) take it.
 class spell_rog_death_from_above_area : public SpellScript
 {
     PrepareSpellScript(spell_rog_death_from_above_area);
@@ -118,7 +118,7 @@ class spell_rog_death_from_above_area : public SpellScript
         targets.remove_if([caster, primary](WorldObject* object)
         {
             Unit* unit = object->ToUnit();
-            return !unit || (unit != primary && !unit->IsInCombatWith(caster));
+            return !unit || !Engagement::IsSplashTarget(unit, caster, primary);
         });
     }
 
@@ -223,7 +223,7 @@ class spell_rog_deadly_throw_subtlety : public SpellScript
         nearby.remove_if([rogue, primary](Unit* unit)
         {
             return unit == primary || !unit->IsAlive() || !rogue->IsValidAttackTarget(unit) ||
-                !unit->IsInCombatWith(rogue) || !rogue->IsWithinLOSInMap(unit);
+                !Engagement::IsSplashTarget(unit, rogue, primary) || !rogue->IsWithinLOSInMap(unit);
         });
         nearby.sort([primary](Unit const* a, Unit const* b)
         {
@@ -336,7 +336,7 @@ class spell_rog_hemorrhage : public AuraScript
 };
 
 // 204165 - Sinister Calling's volley (centred on the finisher's target). The explicit target is always kept, then up
-// to SINISTER_CALLING_MAX_TARGETS - 1 other enemies already fighting the rogue, the ones closest to it first.
+// to SINISTER_CALLING_MAX_TARGETS - 1 other splash targets (Engagement), the ones closest to it first.
 class spell_rog_sinister_calling_volley : public SpellScript
 {
     PrepareSpellScript(spell_rog_sinister_calling_volley);
@@ -351,7 +351,7 @@ class spell_rog_sinister_calling_volley : public SpellScript
         targets.remove_if([caster, primary](WorldObject* object)
         {
             Unit* unit = object->ToUnit();
-            return !unit || (unit != primary && !unit->IsInCombatWith(caster));
+            return !unit || !Engagement::IsSplashTarget(unit, caster, primary);
         });
 
         if (primary)

@@ -20,6 +20,7 @@
 #include "DBCStores.h"
 #include "EnchantFrozenChaos.h" // Custom: classless enchants P1
 #include "EnchantTwins.h" // Custom: classless enchants W5 (Dark Ranger)
+#include "EngagementMechanics.h"
 #include "GameTime.h"
 #include "ObjectAccessor.h"
 #include "ObjectGuid.h"
@@ -1050,9 +1051,10 @@ namespace Warlock
                     return preferredUnit;
         }
 
-        // §11 Q10: no pulling - only follow onto a target the owner is already fighting.
+        // §11 Q10: no pulling - only follow onto a target the owner or the group is already fighting.
         if (Unit* current = ObjectAccessor::GetUnit(*owner, owner->GetTarget()))
-            if (current->IsAlive() && owner->IsValidAttackTarget(current) && current->IsInCombatWith(owner))
+            if (current->IsAlive() && owner->IsValidAttackTarget(current) &&
+                Engagement::IsEngagedWithOwnerOrGroup(current, owner))
                 return current;
 
         return nullptr;

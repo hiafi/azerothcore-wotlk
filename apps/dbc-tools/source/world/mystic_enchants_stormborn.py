@@ -33,7 +33,7 @@ raging_gale_227493 = spell(
     spell_icon_id=P.ICON,
     notes='Classless enchants W6, Stormborn: the cone a landed Stormstrike sends while Shamanistic Rage is active '
           f'(clause 3). {P.CONE_AP_POTENCY:g} attack power potency as Nature [start], no spell power (decision 2), to '
-          f'enemies in combat with the shaman in an {P.CONE_RADIUS_YARDS:g} yd cone in front. Past '
+          f'splash targets (Engagement) in an {P.CONE_RADIUS_YARDS:g} yd cone in front. Past '
           f'{P.CONE_FULL_TARGETS} targets each takes {P.CONE_FULL_TARGETS}/N (spell_custom_stormborn_gale). Family 0 '
           'with no class mask: no shaman talent or proc row reads it; magic, so each target rolls its own hit and '
           'crit. Suppresses the caster\'s procs, no GCD. SpellLevel is Stormstrike\'s (the potency anchor).',

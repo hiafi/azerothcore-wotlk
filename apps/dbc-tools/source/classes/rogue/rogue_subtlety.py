@@ -305,7 +305,7 @@ death_from_above_area_204169 = spell(
           'spell_rog_death_from_above at the DUMMY hit. Physical SCHOOL_DAMAGE, cp_ap_potency 38.64 per combo point '
           '(193.2 at 5; M2c +15%, M2a 24 / 120, was 8 / 40) [tune], base_potency 0 (cp-only effect), SpellLevel 60, cast at the DfA target: A 53 '
           'TARGET_DEST_TARGET_ENEMY / B 16 TARGET_UNIT_DEST_AREA_ENEMY radius 8 around it (S2a-REVIEW L8; '
-          'spell_rog_death_from_above_area keeps the explicit target + units in combat with the rogue), DefenseType 2 '
+          'spell_rog_death_from_above_area keeps the explicit target + splash targets (Engagement)), DefenseType 2 '
           '(melee crit, dodgeable like Eviscerate), RangeIndex 6 (100 yd), FacingCasterFlags 0, no combo attributes '
           '(R12), EquippedItemClass -1, hidden. d2 b7 | d2 b18 (m.DEATH_FROM_ABOVE_CLASS), never d0 b17. '
           'cp_ap_potency 27.6 -> 38.64 (2026-11-01, DPS balance pass 1031, user ruling: Death from Above +40%). The castable tooltip '
@@ -615,7 +615,7 @@ sinister_calling_volley_204165 = spell(
     notes='rogue-rework S2a A3, subtlety doc "Sinister Calling" (Known-hard 12, R11, R12): the capstone volley cast at '
           'the finisher\'s target by the dispatcher. SchoolMask 0x21 (Shadowstrike), ap_potency 90 direct per target (M2a, was 30) '
           '[tune] at SpellLevel 47, A 53 TARGET_DEST_TARGET_ENEMY / B 16 TARGET_UNIT_DEST_AREA_ENEMY radius 8 '
-          '(spell_rog_sinister_calling_volley keeps the explicit target + units in combat with the rogue, at most 3), '
+          '(spell_rog_sinister_calling_volley keeps the explicit target + splash targets (Engagement), at most 3), '
           'RangeIndex 6, FacingCasterFlags 0, DefenseType 2 (melee table, judgement call: the brief leaves it open), '
           'no combo attributes, Fan of Knives\' visual 12317, Ex3 SUPPRESS_CASTER_PROCS, hidden. d2 b17 '
           '(m.SINISTER_CALLING_VOLLEY_CLASS).',
