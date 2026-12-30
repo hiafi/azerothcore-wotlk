@@ -92,7 +92,8 @@ ETERNITY_TEXT = (
     f'Align, Time-bind and Synchronize add a stack of Temporal Distortion, up to {DISTORTION_MAX}. Each stack lowers '
     f'your energy regeneration by {DISTORTION_REGEN_PCT}%: at 5 stacks it stops, and from 6 stacks your energy drains '
     'by itself. When your energy reaches 0, whatever emptied it, all stacks are spent to release Eternity: waves that '
-    'heal injured allies around you and restore your mana, stronger and longer with more stacks.'
+    'heal injured allies around you and restore your mana, stronger and longer with more stacks. '
+    f'More than {SYNC_FULL_ALLIES} allies share the total.'
 )
 
 # 1-based, the order of the clauses (EnchantStewardOfEternity.h Clauses).

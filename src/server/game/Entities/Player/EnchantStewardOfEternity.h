@@ -124,10 +124,16 @@ namespace MysticEnchants::StewardOfEternity
         return mana < maxMana ? uint32(uint64(maxMana - mana) * uint32(ETERNITY_MANA_PCT) / 100) : 0;
     }
 
-    // The percent of its full heal each of `allies` gets from one tick of Synchronize.
+    // The percent of its full heal each of `allies` gets from one tick of Synchronize or one wave of Eternity.
     constexpr int32 SharePct(uint32 allies)
     {
         return allies > SYNCHRONIZE_FULL ? int32(100 * SYNCHRONIZE_FULL / allies) : 100;
+    }
+
+    // The percent of its potency one wave of Eternity heals each of the `allies` it heals.
+    constexpr int32 WavePct(int32 bonusPct, uint32 allies)
+    {
+        return (100 + bonusPct) * SharePct(allies) / 100;
     }
 
     // `heal` times `pct` percent; 0 is a carrier that was not passed.
@@ -163,7 +169,7 @@ namespace MysticEnchants::StewardOfEternity
     // One tick of Synchronize.
     void Synchronize(Player* player);
 
-    // One wave of Eternity, healing `bonusPct` percent more.
+    // One wave of Eternity, healing `bonusPct` percent more. More than 5 injured allies share the total.
     void EternityWave(Player* player, int32 bonusPct);
 
     // Time-bind on `ally`: the running bond ends and pays, then the new one begins.

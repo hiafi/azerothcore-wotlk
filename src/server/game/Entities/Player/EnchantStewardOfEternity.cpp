@@ -115,9 +115,12 @@ namespace MysticEnchants::StewardOfEternity
 
     void EternityWave(Player* player, int32 bonusPct)
     {
-        for (Unit* ally : AllyHeal::Pick(player, player, ETERNITY_RANGE, std::numeric_limits<uint32>::max(),
-            SPELL_ETERNITY_WAVE))
-            player->CastCustomSpell(SPELL_ETERNITY_WAVE, SPELLVALUE_BASE_POINT1, 100 + bonusPct, ally, true);
+        // Injured allies only, so these are the ones the wave heals.
+        std::vector<Unit*> const allies = AllyHeal::Pick(player, player, ETERNITY_RANGE,
+            std::numeric_limits<uint32>::max(), SPELL_ETERNITY_WAVE);
+        int32 const pct = WavePct(bonusPct, uint32(allies.size()));
+        for (Unit* ally : allies)
+            player->CastCustomSpell(SPELL_ETERNITY_WAVE, SPELLVALUE_BASE_POINT1, pct, ally, true);
 
         if (uint32 const mana = ManaPerWave(player->GetPower(POWER_MANA), player->GetMaxPower(POWER_MANA)))
             player->EnergizeBySpell(player, SPELL_ETERNITY, mana, POWER_MANA);

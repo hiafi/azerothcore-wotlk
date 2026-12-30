@@ -102,6 +102,15 @@ TEST(EnchantStewardOfEternityTest, MoreThanFiveAlliesShareTheTotal)
     EXPECT_EQ(StewardOfEternity::SharePct(0), 100);
 }
 
+TEST(EnchantStewardOfEternityTest, AWaveSharesLikeSynchronize)
+{
+    EXPECT_EQ(StewardOfEternity::WavePct(25, 1), 125);
+    EXPECT_EQ(StewardOfEternity::WavePct(500, 5), 600);
+    EXPECT_EQ(StewardOfEternity::WavePct(500, 6), 498);
+    EXPECT_EQ(StewardOfEternity::WavePct(500, 10), 300);
+    EXPECT_EQ(StewardOfEternity::WavePct(500, 20), 150);
+}
+
 TEST(EnchantStewardOfEternityTest, AHealWithoutAPercentIsWhole)
 {
     EXPECT_EQ(StewardOfEternity::ScaleHeal(1000, 0), 1000);

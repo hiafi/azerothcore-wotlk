@@ -89,6 +89,12 @@ class StewardOfEternityTest(unittest.TestCase):
         distortion = self.spells[P.SPELL_TEMPORAL_DISTORTION]["raw_overrides"]["AuraDescription_Lang_enUS"]
         self.assertIn("from 6 your energy drains by itself", distortion)
 
+    def test_the_tooltips_tell_who_shares(self):
+        share = "More than 5 allies share the total."
+        self.assertIn(share, self.spells[P.SPELL_SYNCHRONIZE]["raw_overrides"]["Description_Lang_enUS"])
+        self.assertIn(share, self.spells[P.SPELL_ETERNITY]["raw_overrides"]["AuraDescription_Lang_enUS"])
+        self.assertIn(share, P.ETERNITY_TEXT)
+
     def test_the_clauses(self):
         (enchant,) = P.ENCHANTS
         self.assertEqual([c.requires for c in enchant.clauses], [T.all_of(52795)] * 2)

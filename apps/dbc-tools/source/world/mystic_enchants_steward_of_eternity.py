@@ -251,7 +251,7 @@ custom_attr(temporal_distortion_228250, kit.ATTR0_CU_AURA_CANNOT_BE_SAVED | ATTR
 eternity_wave_228252 = _shared_heal(
     P.SPELL_ETERNITY_WAVE, 'Eternity', P.ETERNITY_POTENCY, 'Heals an ally for {pot1}.', P.ICON_ETERNITY,
     'Classless enchants W10, Steward of Eternity: the heal of one ally in one wave of Eternity 228251, 40% spell power '
-    '[start], 25% more per stack spent.',
+    '[start], 25% more per stack spent. More than 5 allies share the total (user ruling 2026-12-29).',
 )
 
 eternity_228251 = spell(
@@ -269,7 +269,8 @@ eternity_228251 = spell(
     raw_overrides=kit_raw(
         'A wave of healing from beyond time.',
         f'Every $t1 sec, a wave heals injured allies within {P.ETERNITY_RANGE_YARDS} yds and restores '
-        f'{P.ETERNITY_MANA_PCT}% of your missing mana.\n\nEnergy regeneration increased by $s2%. Casting speed '
+        f'{P.ETERNITY_MANA_PCT}% of your missing mana. More than {P.SYNC_FULL_ALLIES} allies share the total.\n\n'
+        'Energy regeneration increased by $s2%. Casting speed '
         'increased by $s3%.', instant=True, AttributesEx=kit.ATTR1_NO_THREAT,
         AttributesEx3=kit.ATTR3_SUPPRESS_CASTER_PROCS, SpellVisualID_1=VISUAL_PRESENCE_OF_MIND),
 )
