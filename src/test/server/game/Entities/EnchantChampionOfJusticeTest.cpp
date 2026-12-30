@@ -38,4 +38,39 @@ TEST(EnchantChampionOfJusticeTest, TheClausesKeepTheirNumbers)
     EXPECT_EQ(ChampionOfJustice::CLAUSE_DIVINE_JUSTICE, 2);
     EXPECT_EQ(ChampionOfJustice::CLAUSE_CRUSADERS_JUSTICE, 3);
 }
+
+TEST(EnchantChampionOfJusticeTest, OnlyAPressedCrusaderStrikeGrantsJustice)
+{
+    using namespace ChampionOfJustice;
+    EXPECT_TRUE(GrantsJustice(SPELL_CRUSADER_STRIKE, false));
+    EXPECT_FALSE(GrantsJustice(SPELL_CRUSADER_STRIKE, true));
+    // The button's strike counts as Crusader Strike, but never pays for the next one.
+    EXPECT_FALSE(GrantsJustice(SPELL_CRUSADERS_JUSTICE_STRIKE, true));
+    EXPECT_FALSE(GrantsJustice(SPELL_CRUSADERS_JUSTICE_STRIKE, false));
+    EXPECT_FALSE(GrantsJustice(SPELL_CRUSADERS_JUSTICE, false));
+}
+
+TEST(EnchantChampionOfJusticeTest, AStrikeIsRefusedForItsFirstReason)
+{
+    using namespace ChampionOfJustice;
+    EXPECT_EQ(CheckStrike(true, true, true, true), StrikeRefusal::None);
+    EXPECT_EQ(CheckStrike(false, false, false, false), StrikeRefusal::BadTarget);
+    EXPECT_EQ(CheckStrike(true, false, false, false), StrikeRefusal::OutOfRange);
+    EXPECT_EQ(CheckStrike(true, true, false, false), StrikeRefusal::NotInFront);
+    EXPECT_EQ(CheckStrike(true, true, true, false), StrikeRefusal::NoWeapon);
+}
+
+TEST(EnchantChampionOfJusticeTest, TheBondHealsForTwiceTheDamage)
+{
+    EXPECT_EQ(ChampionOfJustice::BondHeal(0), 0u);
+    EXPECT_EQ(ChampionOfJustice::BondHeal(500), 1000u);
+    EXPECT_EQ(ChampionOfJustice::BondHeal(0xFFFFFFFF), 0x7FFFFFFFu);
+}
+
+TEST(EnchantChampionOfJusticeTest, DivineJusticeHealsThreeTicks)
+{
+    EXPECT_EQ(ChampionOfJustice::DivineJusticeTotal(100), 300u);
+    EXPECT_EQ(ChampionOfJustice::DivineJusticeTotal(0), 0u);
+    EXPECT_EQ(ChampionOfJustice::DivineJusticeTotal(-5), 0u);
+}
 }
