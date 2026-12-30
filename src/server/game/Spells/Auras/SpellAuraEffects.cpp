@@ -2289,6 +2289,8 @@ void AuraEffect::HandleAuraModShapeshift(AuraApplication const* aurApp, uint8 mo
     // adding/removing linked auras
     // add/remove the shapeshift aura's boosts
     HandleShapeshiftBoosts(target, apply);
+    if (!apply)
+        Hero::RestoreCoveredForm(target, form); // Custom: Classless Hero, back in the form Stealth or the Dance covered
 
     if (target->IsPlayer())
         target->ToPlayer()->InitDataForForm();
