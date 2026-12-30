@@ -1506,7 +1506,7 @@ reservations:
     spell: {start: 221600, end: 222199}
     creature: {start: 301970, end: 302019}
     gameobject: {start: 301590, end: 301599}
-    spellvisual: {start: 94140, end: 94169}  # SpellVisual, Kit and EffectName
+    spellvisual: {start: 94140, end: 94169}  # SpellVisual, Kit, EffectName and KitModelAttach
     creaturedisplayinfo: {start: 90400, end: 90419}
     creaturemodeldata: {start: 90400, end: 90419}
   # Maraudon gear stage (WP-0, 2026-12-16; .agents/plans/maraudon-gear/ HANDOFF s5): its own core PR off

@@ -308,10 +308,12 @@ class IdolDeclarationTest(unittest.TestCase):
         for spell_id, name in ((BREATH_LOOK, "ID_BREATH"), (BATTLE_COMMAND, "ID_CAPTAIN_FLAG"),
                                (COMMANDED, "ID_PATRON_GLOW"), (HOOK_LOOK, "ID_HOOK"), (DEVOUR_LOOK, "ID_DEVOUR"),
                                (BELCH_BAR, "ID_BELCH"), (BELCH_BURST, "ID_BELCH_BURST"), (STRIKE, "ID_STRIKE"),
-                               (LUST, "ID_BLOODLUST"), (LUST_BAR, "ID_BLOODLUST"), (SPIT_LOOK, "ID_FIREBALL")):
+                               (LUST, "ID_BLOODLUST"), (LUST_BAR, "ID_BLOODLUST"), (SPIT_LOOK, "ID_FLAME_SPIT")):
             self.assertEqual(_raw(self.spells[spell_id], "SpellVisualID_1"), _visual(name), name)
         self.assertEqual(_visual("ID_STRIKE"), 94140)
         self.assertEqual(_visual("ID_BREATH"), 94141)
+        self.assertEqual(int(_effect(self.spells[SPIT_LOOK])["implicit_target_a"]), 87)       # TARGET_DEST_DEST
+        self.assertEqual(float(_raw(self.spells[SPIT_LOOK], "Speed")), float(_header_number("kSpitMissileSpeed")))
         for s in self.spells.values():
             self.assertNotIn(_raw(s, "SpellVisualID_1"), WRONG_SVS)
 

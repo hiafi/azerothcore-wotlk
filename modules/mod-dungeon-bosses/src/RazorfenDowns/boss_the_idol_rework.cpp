@@ -928,6 +928,12 @@ private:
         Position pos;
     };
 
+    struct PendingSpit
+    {
+        uint64 at;
+        Position pos;
+    };
+
     struct PendingBreath
     {
         uint64 at;
@@ -1007,6 +1013,7 @@ private:
         _spitAt = Tune::kSpitFirstMs;
         _breathAt = Tune::kBreathFirstMs;
         _fats.clear();
+        _spits.clear();
         _breaths.clear();
         _units.Clear();
         _summons.clear();
@@ -1210,7 +1217,9 @@ private:
             MechanicRef ref = Mechanic::Circle(mouth, at, Tune::kSpitRadiusYd, Ms(Tune::kSpitWarnMs));
             ref.Damage(pct).TankDamage(pct).School(SPELL_SCHOOL_FIRE).Spell(SPELL_FLAME_SPIT).Weakened()
                 .Within(FloorBounds(SLOT_IDOL)).Tag(SpitTag(_heroic));
-            mouth->CastSpell(target, SPELL_SPIT_LOOK, true);
+            Position burst = at;
+            burst.m_positionZ += Tune::kSpitBurstUpYd;
+            _spits.push_back({ _now + SpitLaunchDelayMs(mouth->GetExactDist(&burst)), burst });
             _fats.push_back({ _now + Tune::kSpitWarnMs, at });
             names += (names.empty() ? "" : ",") + target->GetName();
         }
@@ -1237,17 +1246,29 @@ private:
             Tune::kBreathLengthYd), Ms(Tune::kBreathWarnMs));
         ref.Damage(pct).TankDamage(pct).School(SPELL_SCHOOL_FIRE).Spell(SPELL_BREATH).Weakened()
             .ZTolerance(Tune::kBreathZToleranceYd).Within(FloorBounds(SLOT_IDOL)).Tag(BreathTag(_heroic));
-        _breaths.push_back({ _now + Tune::kBreathWarnMs, facing });
+        mouth->SetFacingTo(facing);
+        _breaths.push_back({ _now + Tune::kBreathWarnMs - Tune::kBreathLookLeadMs, facing });
         Log("breath", Acore::StringFormat("why={} mark={} facing={:.2f} pct={:.0f}", why, target->GetName(), facing,
             pct));
     }
 
-    // The fat after each spit, and the Breath's look at its hit (the controller's own clock).
+    // Each spit's fireball, the fat after it, and the Breath's look (the controller's own clock).
     void RunPending()
     {
         Creature* mouth = Mouth();
         if (!mouth)
             return;
+        for (std::size_t i = 0; i < _spits.size();)
+        {
+            if (_now < _spits[i].at)
+            {
+                ++i;
+                continue;
+            }
+            Position const& pos = _spits[i].pos;
+            mouth->CastSpell(pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ(), SPELL_SPIT_LOOK, true);
+            _spits.erase(_spits.begin() + std::ptrdiff_t(i));
+        }
         for (std::size_t i = 0; i < _fats.size();)
         {
             if (_now < _fats[i].at)
@@ -1317,6 +1338,7 @@ private:
         _plaguemaw.Clear();
         _summons.clear();
         _fats.clear();
+        _spits.clear();
         _breaths.clear();
         _mouth.Clear();
         _oven.Clear();
@@ -1348,6 +1370,7 @@ private:
     RazorfenDownsShared::SummonSet _units;  // every wave unit and walker
     RazorfenDownsShared::SummonSet _plaguemaw;
     std::vector<PendingFat> _fats;
+    std::vector<PendingSpit> _spits;
     std::vector<PendingBreath> _breaths;
     ObjectGuid _mouth;
     ObjectGuid _oven;
