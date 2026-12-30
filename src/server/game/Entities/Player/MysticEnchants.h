@@ -181,6 +181,11 @@ namespace MysticEnchants
         ENCHANT_FORBIDDEN_TECHNIQUE     = 94,
         ENCHANT_CHAMPION_OF_JUSTICE     = 95,
         ENCHANT_STEWARD_OF_ETERNITY     = 96,
+        // Classless enchants W11 (apps/dbc-tools/lib/mystic_enchants_w11/): the last four of the hard seven
+        ENCHANT_SERPENT_FORM            = 97,
+        ENCHANT_CURSE_OF_ARUGAL         = 98,
+        ENCHANT_HOPLITE                 = 99,
+        ENCHANT_THERMAL_VOID            = 100,
     };
 
     // The Evoker's clauses (1-based, the order of the definitions and of the mask bits).
@@ -332,6 +337,8 @@ namespace MysticEnchants
         Enchant       = 2,  // that enchant is on; value = its id
         Shield        = 3,  // a shield in the off hand, not broken or disarmed; value 0
         StatFocus     = 4,  // the Hero has that stat focus; value = its aura (Hero::FOCUS_AURAS)
+        Polearm       = 5,  // a polearm in the main hand, not broken or disarmed; value 0
+        ClothChest    = 6,  // a cloth chest piece, not broken; value 0
     };
 
     struct Requirement
@@ -515,6 +522,9 @@ namespace MysticEnchants
 
     // Reads the mystic_enchant* tables (world thread, at startup); afterwards read-only.
     void LoadDefinitions();
+
+    // Unit tests: these instead of the tables; empty takes them away.
+    void SetDefinitionsForTest(std::vector<Definition> definitions);
 
     Definition const* FindDefinition(uint32 id);
     Definition const* FindDefinitionByItem(uint32 item);

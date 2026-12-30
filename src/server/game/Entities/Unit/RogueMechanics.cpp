@@ -18,6 +18,7 @@
 #include "RogueMechanics.h"
 #include "DataMap.h"
 #include "EnchantBloodAndGuts.h" // Custom: classless enchants W4, Disembowel in IsRogueBleed
+#include "EnchantHoplite.h" // Custom: classless enchants W11, IsHoplite in IsEnergyUser
 #include "EnchantStewardOfEternity.h" // Custom: classless enchants W10, IsSteward in IsEnergyUser
 #include "GameTime.h"
 #include "Group.h"
@@ -1052,6 +1053,7 @@ namespace Rogue
         // A Classless Hero answers both pairs from its kit: a rogue energy spell or a druid form (HeroMechanics.h).
         return player->IsClass(CLASS_ROGUE, CLASS_CONTEXT_ABILITY) ||
             player->IsClass(CLASS_DRUID, CLASS_CONTEXT_ABILITY) ||
+            MysticEnchants::Hoplite::IsHoplite(player) || // Custom: classless enchants W11, its strikes use energy
             MysticEnchants::StewardOfEternity::IsSteward(player); // Custom: classless enchants W10, its heals use energy
     }
 

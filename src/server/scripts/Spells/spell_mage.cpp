@@ -23,6 +23,7 @@
 #include "EnchantArugal.h" // Custom: classless enchants P1 (Shadow Missiles)
 #include "EnchantHotHands.h" // Custom: classless enchants W1 (Hot Hands halves the Mastery bonus)
 #include "EnchantHotStreak.h" // Custom: classless enchants W1 (the shared Hot Streak rule)
+#include "EnchantThermalVoid.h" // Custom: classless enchants W11 (Ice Barrier over your own)
 #include "GameTime.h"
 #include "Generated/ShamanData.h" // Custom: gear-scaling GS5 S7 - the shared Elemental Mirror pair
 #include "GridNotifiers.h"
@@ -2054,6 +2055,9 @@ class spell_mage_ice_barrier : public SpellScript
 
         if (AuraEffect* aurEff = caster->GetAuraEffect(SPELL_AURA_SCHOOL_ABSORB, (SpellFamilyNames)GetSpellInfo()->SpellFamilyName, GetSpellInfo()->SpellIconID, EFFECT_0))
         {
+            if (MysticEnchants::ThermalVoid::MayRecastBarrier(caster, aurEff)) // Custom: classless enchants W11
+                return SPELL_CAST_OK;
+
             int32 newAmount = GetSpellInfo()->Effects[EFFECT_0].CalcValue(caster, nullptr, nullptr);
             newAmount = ApplyIceBarrierSpellPowerBonus(caster, newAmount, GetSpellInfo(), aurEff);
 

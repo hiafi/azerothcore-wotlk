@@ -64,7 +64,7 @@ hungering_touch_226483 = spell(
     effects=[kit.self_aura(AuraType.ADD_PCT_MODIFIER, P.TOUCH_BONUS_PCT, misc_value=int(SpellModOp.DOT))],
     spell_icon_id=P.ICON_TOUCH,
     notes='Classless enchants W1, Fingers of Death: each Shadow Lance adds a stack, up to 2. SPELLMOD_DOT +25% per '
-          'stack on Vampiric Touch (family 6, EffectSpellClassMaskB_1 0x400, held by 34914 alone). The modifier is '
+          'stack on Vampiric Touch (family 6, EffectSpellClassMaskA_2 0x400, held by 34914 alone). The modifier is '
           'read when the damage over time is applied, so the whole Vampiric Touch keeps it; '
           'spell_custom_fingers_of_death_vampiric_touch removes the buff after that cast. Not saved.',
     raw_overrides=kit_raw(
@@ -72,7 +72,7 @@ hungering_touch_226483 = spell(
         'Your next Vampiric Touch deals $s1% more damage for each stack.', instant=True,
         CumulativeAura=P.TOUCH_MAX_STACKS, AttributesEx=kit.ATTR1_NO_THREAT,
         AttributesEx3=kit.ATTR3_SUPPRESS_CASTER_PROCS, SpellClassSet=FAMILY_PRIEST,
-        EffectSpellClassMaskB_1=VAMPIRIC_TOUCH_MASK),
+        EffectSpellClassMaskA_2=VAMPIRIC_TOUCH_MASK),
 )
 custom_attr(hungering_touch_226483, kit.ATTR0_CU_AURA_CANNOT_BE_SAVED)
 

@@ -38,6 +38,7 @@
 
 #include "CooldownMechanics.h"
 #include "DruidMechanics.h"
+#include "EnchantTwins.h" // Custom: classless enchants W11
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "Random.h"
@@ -570,7 +571,9 @@ class spell_dru_ferocious_bite : public SpellScript
         if (extensionSec <= 0)
             return;
 
-        Aura* rip = target->GetAura(Druid::SPELL_RIP, caster->GetGUID());
+        // Custom: classless enchants W11 - Serpent Venom counts as Rip.
+        Aura* rip = target->GetAura(MysticEnchants::Twins::OwnAuraIdCountingAs(target, caster->GetGUID(),
+            Druid::SPELL_RIP), caster->GetGUID());
         if (!rip)
             return;
 

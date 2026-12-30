@@ -236,6 +236,8 @@ namespace Hero
         SPELL_TREE_OF_LIFE          = 33891,
         SPELL_FLIGHT_FORM           = 33943,
         SPELL_SWIFT_FLIGHT_FORM     = 40120,
+        SPELL_SERPENT_FORM          = 228261,   // custom: classless enchants W11, a cat form an enchant teaches
+        SPELL_WORGEN_FORM           = 228281,   // custom: the same
         SPELL_HOLY_FIRE             = 14914,
         SPELL_RIGHTEOUS_FURY        = 25780,
         SPELL_ROCKBITER_WEAPON      = 8017,
@@ -248,7 +250,7 @@ namespace Hero
     inline constexpr uint32 ROGUE_KIT[] = { SPELL_STEALTH, SPELL_PICK_POCKET, SPELL_SINISTER_STRIKE, SPELL_EVISCERATE };
     inline constexpr uint32 DRUID_FORM_KIT[] = { SPELL_CAT_FORM, SPELL_BEAR_FORM, SPELL_DIRE_BEAR_FORM,
         SPELL_BESTIAL_FURY, SPELL_TRAVEL_FORM, SPELL_AQUATIC_FORM, SPELL_MOONKIN_FORM, SPELL_TREE_OF_LIFE,
-        SPELL_FLIGHT_FORM, SPELL_SWIFT_FLIGHT_FORM };
+        SPELL_FLIGHT_FORM, SPELL_SWIFT_FLIGHT_FORM, SPELL_SERPENT_FORM, SPELL_WORGEN_FORM };
     inline constexpr uint32 PRIEST_KIT[] = { SPELL_HOLY_FIRE };
     inline constexpr uint32 PALADIN_KIT[] = { SPELL_RIGHTEOUS_FURY };
     inline constexpr uint32 SHAMAN_KIT[] = { SPELL_ROCKBITER_WEAPON };

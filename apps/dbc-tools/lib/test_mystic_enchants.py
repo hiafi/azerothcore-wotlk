@@ -40,8 +40,8 @@ ATTR0_CU_AURA_CANNOT_BE_SAVED = 0x01000000
 
 RESERVATIONS = ("mystic_enchants", "mystic_enchants_2", "mystic_enchants_3", "mystic_enchants_4")
 # The stock spell groups an enchant adds a member to (generate.py passes every live group id): Immolate's place, 1099
-# (Elemental Destruction's Elemental Immolation).
-STOCK_GROUPS = {1099}
+# (Elemental Destruction's Elemental Immolation), and Rip's, 1306 (Serpent Form's Serpent Venom).
+STOCK_GROUPS = {1099, 1306}
 PLAYER_DIR = HEADER.parent
 
 
@@ -204,7 +204,7 @@ class MysticEnchantTableTest(unittest.TestCase):
     def test_the_sql_sorts_after_the_first_table_files(self):
         # The updater applies pending files in name order: on a new database the last file that creates the tables wins.
         # Each file rewrites every enchant (write_mystic_enchants.py), so the newest one must sort last.
-        self.assertEqual(W.SQL_PATH.name, "rev_classless_ui_x10_enchants.sql")
+        self.assertEqual(W.SQL_PATH.name, "rev_classless_ui_x11_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_h4_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_p1_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w1_enchants.sql")
@@ -216,6 +216,7 @@ class MysticEnchantTableTest(unittest.TestCase):
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w7_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w8_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w9_enchants.sql")     # so not "w10": it sorts before w1_
+        self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_x10_enchants.sql")
         pending = [f.name for f in W.SQL_PATH.parent.glob("*.sql")
                    if "CREATE TABLE `mystic_enchant` " in f.read_text(encoding="utf-8", errors="replace")]
         self.assertIn("rev_classless_ui_p1_enchants.sql", pending)
@@ -228,6 +229,7 @@ class MysticEnchantTableTest(unittest.TestCase):
         self.assertIn("rev_classless_ui_w7_enchants.sql", pending)
         self.assertIn("rev_classless_ui_w8_enchants.sql", pending)
         self.assertIn("rev_classless_ui_w9_enchants.sql", pending)
+        self.assertIn("rev_classless_ui_x10_enchants.sql", pending)
         self.assertTrue(all(name <= W.SQL_PATH.name for name in pending), pending)
 
     def test_the_applied_p1_file_is_kept(self):
@@ -290,24 +292,37 @@ class MysticEnchantTableTest(unittest.TestCase):
         self.assertTrue(w9.is_file())
         self.assertNotEqual(W.SQL_PATH, w9)
 
+    def test_the_applied_x10_file_is_kept(self):
+        # Applied on the live database 2026-12-29 (stage W10), so never edited again.
+        x10 = W.SQL_PATH.parent / "rev_classless_ui_x10_enchants.sql"
+        self.assertTrue(x10.is_file())
+        self.assertNotEqual(W.SQL_PATH, x10)
+
     def test_every_requirement_kind_and_added_spells_are_written(self):
         enchants = (dataclasses.replace(M.ENCHANTS[0], clauses=(
             M.Clause("a", M.all_of(100, M.any_of(200, 300)), aura=226201),
-            M.Clause("b", M.all_of(M.OFFHAND_WEAPON, M.enchant_on(2), M.SHIELD)),
+            M.Clause("b", M.all_of(M.OFFHAND_WEAPON, M.enchant_on(2), M.SHIELD, M.POLEARM, M.CLOTH_CHEST)),
             M.Clause("c"), M.Clause("d", M.all_of(M.SPIRIT_FOCUS), aura=226204))),
                     dataclasses.replace(M.ENCHANTS[1], clauses=(M.Clause("a"),)))
         added = (M.taught_spell(1, 226202, kit.PRIEST, original=589), M.helper_spell(1, 226203, 8092))
         self.assertEqual(W.check(enchants, added=added), [])
         sql = W.render_sql(enchants, added=added)
         self.assertIn("(1, 1, 1, 0, 100),\n(1, 1, 2, 0, 200),\n(1, 1, 2, 0, 300),\n(1, 2, 1, 1, 0),\n(1, 2, 2, 2, 2),\n"
-                      "(1, 2, 3, 3, 0),\n(1, 4, 1, 4, 222203);", sql)
+                      "(1, 2, 3, 3, 0),\n(1, 2, 4, 5, 0),\n(1, 2, 5, 6, 0),\n(1, 4, 1, 4, 222203);", sql)
         self.assertIn("(`enchant`, `clause`, `aura`) VALUES\n(1, 1, 226201),\n(1, 4, 226204);", sql)
         self.assertIn("(1, 226202, 589, 1, 5),\n(1, 226203, 8092, 0, 0);", sql)
         lua = W.render_lua(enchants)
         self.assertIn('{ { 100 }, { 200, 300 } },', lua)
-        self.assertIn('{ { "offhand" }, { "enchant:2" }, { "shield" } },', lua)
+        self.assertIn('{ { "offhand" }, { "enchant:2" }, { "shield" }, { "polearm" }, { "clothchest" } },', lua)
         self.assertIn('{ { "focus:222203" } },', lua)
         self.assertIn("            {},\n", lua)
+
+    def test_the_kinds_are_the_servers(self):
+        header = HEADER.read_text()
+        for name, kind in (("Spell", M.KIND_SPELL), ("OffhandWeapon", M.KIND_OFFHAND), ("Enchant", M.KIND_ENCHANT),
+                           ("Shield", M.KIND_SHIELD), ("StatFocus", M.KIND_FOCUS), ("Polearm", M.KIND_POLEARM),
+                           ("ClothChest", M.KIND_CLOTH_CHEST)):
+            self.assertRegex(header, rf"        {name}\s+= {kind},")
 
     def test_the_focus_auras_are_the_servers(self):
         header = (TOOL_ROOT.parents[1] / "src/server/game/Entities/Unit/HeroMechanics.h").read_text(encoding="utf-8")
@@ -340,6 +355,8 @@ class MysticEnchantTableTest(unittest.TestCase):
         self.assertTrue(problems(requires=M.all_of(M.enchant_on(1))))                   # itself
         self.assertTrue(problems(requires=M.all_of(0)))                                 # no spell
         self.assertTrue(problems(requires=M.all_of(M.Requirement(M.KIND_SHIELD, 1))))   # takes no value
+        self.assertTrue(problems(requires=M.all_of(M.Requirement(M.KIND_POLEARM, 1))))
+        self.assertTrue(problems(requires=M.all_of(M.Requirement(M.KIND_CLOTH_CHEST, 1))))
         self.assertTrue(problems(requires=M.all_of(M.Requirement(9, 1))))               # no such kind
         self.assertEqual(problems(requires=M.all_of(M.SPIRIT_FOCUS), aura=226202), [])
         self.assertEqual(problems(requires=M.all_of(M.SPIRIT_FOCUS, 686)), [])          # no aura: a script asks both
@@ -376,7 +393,8 @@ class PilotTest(unittest.TestCase):
         # mystic_enchants_3): enchants 75-78 from 227700 and 79288, past the ids of the melee wave's amplifiers;
         # stage W8 goes on with enchants 79-85 from 227780 and 79292, stage W9 with enchants 86-93 from
         # 227920 and 79299. Stage W10 opens the hard seven (reservation mystic_enchants_4): enchants 94-96 from 228200
-        # and 79307, past the ids of the tank and healer wave's shared rows and amplifiers.
+        # and 79307, past the ids of the tank and healer wave's shared rows and amplifiers; stage W11 ends it with
+        # enchants 97-100 from 228260 and 79310.
         for index, enchant in enumerate(M.ENCHANTS[1:]):
             enchant_id = 2 + index
             if enchant_id <= 20:

@@ -46,8 +46,8 @@ SAME_TABLE_BLOCKS = {
 # Ids the display tables already use, from the shaman T0a report s1 (2026-10-18): build_patch_f.py writes its rows from
 # a dict, not named constants, so they cannot be scanned like the rest.
 USED_DISPLAY_IDS = {
-    "creaturedisplayinfo": (90001, 90321),
-    "creaturemodeldata": (90001, 90310),
+    "creaturedisplayinfo": (90001, 90330),
+    "creaturemodeldata": (90001, 90330),
     "gameobjectdisplayinfo": (90001, 90001),
 }
 # name prefix of a module-level int constant -> the ids.yaml block it mints from. SOUND_* in the druid / priest

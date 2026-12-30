@@ -20,10 +20,11 @@
 
 #include "MysticEnchants.h"
 #include "DatabaseEnv.h"
+#include "EnchantFormGate.h"
+#include "EnchantWornItems.h"
 #include "Field.h"
 #include "HeroAbilities.h"
 #include "HeroMechanics.h"
-#include "Item.h"
 #include "Log.h"
 #include "Player.h"
 #include "QueryResult.h"
@@ -55,6 +56,8 @@ namespace MysticEnchants
                 return sSpellMgr->GetSpellInfo(value) != nullptr;
             case RequirementKind::OffhandWeapon:
             case RequirementKind::Shield:
+            case RequirementKind::Polearm:
+            case RequirementKind::ClothChest:
                 return value == 0;
             case RequirementKind::Enchant:
                 return FindDefinition(value) != nullptr;
@@ -208,6 +211,14 @@ namespace MysticEnchants
             AddedSpells.size());
     }
 
+    void SetDefinitionsForTest(std::vector<Definition> definitions)
+    {
+        Definitions = std::move(definitions);
+        DefinitionIndex.clear();
+        for (std::size_t index = 0; index < Definitions.size(); ++index)
+            DefinitionIndex.emplace(Definitions[index].id, index);
+    }
+
     Definition const* FindDefinition(uint32 id)
     {
         return MutableDefinition(id);
@@ -234,13 +245,6 @@ namespace MysticEnchants
         return false;
     }
 
-    // Player::GetShield accepts any armor in the off hand, a held book or orb too, so the subclass is checked here.
-    static bool HasShield(Player const* player)
-    {
-        Item const* shield = player ? player->GetShield(true) : nullptr;
-        return shield && shield->GetTemplate()->SubClass == ITEM_SUBCLASS_ARMOR_SHIELD;
-    }
-
     bool MeetsRequirement(Unit const* unit, Requirement const& requirement)
     {
         switch (requirement.kind)
@@ -255,9 +259,13 @@ namespace MysticEnchants
                 return needed && unit->HasAura(needed->aura);
             }
             case RequirementKind::Shield:
-                return HasShield(unit->ToPlayer());
+                return WornItems::HasShield(unit->ToPlayer());
             case RequirementKind::StatFocus:
                 return unit->HasAura(requirement.value);    // on a Hero with that focus only (Hero::ApplyFocus)
+            case RequirementKind::Polearm:
+                return WornItems::HasPolearm(unit->ToPlayer());
+            case RequirementKind::ClothChest:
+                return WornItems::HasClothChest(unit->ToPlayer());
         }
 
         return false;
@@ -417,9 +425,17 @@ namespace MysticEnchants
         }
 
         if (SetTaughtSpells(player, on))
+        {
+            changed = true;
+            player->AutoUnequipOffhandIfNeed();     // without Hoplite's spell the shield leaves a polearm
+        }
+
+        if (AddMissingAuras(player, wanted))
             changed = true;
 
-        return AddMissingAuras(player, wanted) || changed;
+        FormGate::Sync(player);     // a respec or a build change can turn a form's clause on or off in the form
+        FormGate::EndLostForms(player);     // here only: spells, talents and enchants are all in place
+        return changed;
     }
 
     void ForceEnchant(Player* actor, Definition const& definition)

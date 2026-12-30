@@ -399,8 +399,8 @@ spellcategory:
 #                 the working-copy DBCs (shared checkout, boss-mechanics-m1 and -markers worktrees), no
 #                 spellvisual_dbc row and no spell_dbc.SpellVisualID_1/_2 in 90370-90999 in the live DB, no
 #                 constant or SQL above 90344 in any checkout's patch scripts, source/ or pending SQL.
-#   - creaturedisplayinfo / creaturemodeldata: used 90001-90321 / 90001-90310 (mage 90001-90003, the shapeshift
-#                 appearances 90100-90399 of build_patch_f.py), and the boss mechanics markers 91000-91893,
+#   - creaturedisplayinfo / creaturemodeldata: used 90001-90330 (mage 90001-90003, the shapeshift
+#                 appearances and Serpent Form 90100-90399, build_patch_f.py), the boss mechanics markers 91000-91893,
 #                 92000-92856 and 93000-93856 (plus the opt-in diagnostics 91990-91995 and line-render probes
 #                 93990-93999, client DBCs only and not in the default build; patch_bossmechanics_markers.py).
 #   - gameobjectdisplayinfo: used 90001 (client patch-M).
@@ -932,13 +932,15 @@ reservations:
 
   # Classless enchants, the hard seven (stage W10 on), directly after mystic_enchants_3's spells: 20 per enchant, the
   # first the enchant's aura: stage W10, enchants 94-96 (Forbidden Technique, Champion of Justice, Steward of Eternity)
-  # at 228200-228259, scrolls 79307-79309; 228260-228339 stage W11's four; 228340-228379 the wave's shared rows;
+  # at 228200-228259, scrolls 79307-79309; stage W11, enchants 97-100 (Serpent Form, Curse of Arugal, Hoplite, Thermal
+  # Void) at 228260-228339, scrolls 79310-79313; 228340-228379 the wave's shared rows;
   # 228380-228499 later rebuilds; 228500-228599 the wave's amplifiers. SkillLineAbility: the same formula, 33000 + 2 x
   # (spell - 226200), so 37000-37799. The scrolls (79200-79499) and spell groups (1320-1339) stay declared in
   # mystic_enchants_2 above. Creature: 300390 the Shadow of Forbidden Technique
-  # (source/world/mystic_enchants_shared.py), 300391-300399 spare. Checked free 2026-12-29: live spell_dbc,
-  # spell_proc and spell_script_names at 228200-228599, skilllineability_dbc above 36487, item_template at 79307-79499,
-  # creature_template at 300390-300399, nothing declared or reserved there on any branch.
+  # (source/world/mystic_enchants_shared.py), 300391-300392 the looks of the W11 cat forms (the same file),
+  # 300393-300399 spare. Checked free 2026-12-29: live spell_dbc, spell_proc and spell_script_names at 228200-228599,
+  # skilllineability_dbc above 36487, item_template at 79307-79499, creature_template at 300390-300399, nothing declared
+  # or reserved there on any branch.
   mystic_enchants_4:
     spell: {start: 228200, end: 228599}
     skilllineability: {start: 37000, end: 37799}

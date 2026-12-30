@@ -533,7 +533,7 @@ class spell_sha_ele_spell_hooks : public SpellScript
         if (!player)
             return;
 
-        switch (GetSpellInfo()->Id)
+        switch (MysticEnchants::OriginalOf(GetSpellInfo()->Id)) // Custom: W11, Frost Blast counts as Frost Shock
         {
             case ShamanData::SPELL_CHAIN_LIGHTNING:
                 _usReady = player->HasAura(ShamanData::SPELL_UNRELENTING_STORM_READY);

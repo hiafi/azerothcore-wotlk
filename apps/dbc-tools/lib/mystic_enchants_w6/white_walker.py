@@ -33,6 +33,7 @@ EVISCERATE = 2098       # Eviscerate
 ENVENOM = 32645         # Envenom (gives Slice and Dice; refreshes Slice and Ice instead)
 FINGERS_OF_FROST = 74396    # the charges (2, 15 s), as Ice Lash and Glacial Fury grant them
 ECLIPSE_STRIKE = 227391     # Knight of the Eclipse's Sinister Strike twin (its crits launch an Ice Lance too)
+THRUST = 228301             # Hoplite's Sinister Strike twin
 ROGUE = 4
 
 # Slice and Dice's place: one per caster (the P1 ruling "twins share one place"). Every Slice and Dice rank of the

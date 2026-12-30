@@ -45,6 +45,7 @@
 #include "EnchantIceLash.h" // Custom: classless enchants P1 (Ice Lash always crits with Fingers of Frost)
 #include "EnchantLowTide.h" // Custom: classless enchants W9, Low Tide
 #include "EnchantProphetOfWrath.h" // Custom: classless enchants W2, Prophet of Wrath
+#include "EnchantSerpentForm.h" // Custom: classless enchants W11, Serpent Form
 #include "Errors.h"
 #include "GameObjectAI.h"
 #include "GameTime.h"
@@ -1627,6 +1628,7 @@ void Unit::CalculateSpellDamageTaken(SpellNonMeleeDamage* damageInfo, int32 dama
 
                     // Increase crit damage from SPELL_AURA_MOD_CRIT_DAMAGE_BONUS
                     crit_mod += GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_CRIT_DAMAGE_BONUS, spellInfo->GetSchoolMask());
+                    crit_mod += MysticEnchants::SerpentForm::CritDamageBonusPct(this, spellInfo); // Custom: W11
                     // Increase crit damage from SPELL_AURA_MOD_CRIT_PERCENT_VERSUS
                     crit_mod += GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_CRIT_PERCENT_VERSUS, crTypeMask);
 
@@ -9420,6 +9422,7 @@ uint32 Unit::SpellCriticalDamageBonus(Unit const* caster, SpellInfo const* spell
     {
         crit_mod += caster->GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_CRIT_DAMAGE_BONUS, spellProto->GetSchoolMask());
         crit_mod += MysticEnchants::ProphetOfWrath::CritDamageBonusPct(caster, spellProto); // Custom: Shadow Missile
+        crit_mod += MysticEnchants::SerpentForm::CritDamageBonusPct(caster, spellProto); // Custom: Serpent Form
 
         if (victim)
             crit_mod += caster->GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_CRIT_PERCENT_VERSUS, victim->GetCreatureTypeMask());

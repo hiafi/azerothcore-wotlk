@@ -69,16 +69,32 @@ class SharedRowsTest(unittest.TestCase):
         self.assertEqual(row["raw_overrides"]["DurationIndex"], 21)
 
     def test_the_shadow_cannot_be_targeted(self):
-        (creature,) = self.reg.creature_templates
-        self.assertEqual(creature["entry"], 300390)
+        creature = next(c for c in self.reg.creature_templates if c["entry"] == 300390)
         self.assertEqual(creature["unit_flags"], UNIT_FLAGS_UNTARGETABLE)
-        self.assertEqual([m["CreatureID"] for m in self.reg.creature_template_models], [300390])
+        self.assertEqual([m["CreatureID"] for m in self.reg.creature_template_models], [300390, 300391, 300392])
+
+    def test_the_form_looks(self):
+        # Stage W11. ObjectMgr::ChooseDisplayId gives a trigger creature the invisible model.
+        looks = {c["entry"]: c for c in self.reg.creature_templates if c["entry"] != 300390}
+        self.assertEqual({kit.NPC_SERPENT_LOOK, kit.NPC_WORGEN_LOOK}, set(looks))
+        self.assertTrue(all(c["flags_extra"] == 0 for c in looks.values()))
+        displays = {m["CreatureID"]: m["CreatureDisplayID"] for m in self.reg.creature_template_models}
+        self.assertEqual((displays[300391], displays[300392]), (90330, 26789))
+        # The display's row comes first: one file name sorts before the other.
+        pending = TOOL_ROOT.parents[1] / "data/sql/updates/pending_db_world"
+        display, info = (pending / f"rev_visuals_serpent_form{end}.sql" for end in ("", "_model_info"))
+        self.assertLess(display.name, info.name)
+        self.assertIn("\n(90330, 90330, ", display.read_text(encoding="utf-8"))
+        self.assertIn("90330", info.read_text(encoding="utf-8"))
 
     def test_the_kit_scripts_exist(self):
         # A name in spell_script_names without its C++ class is only a line in the server's log.
         scripts = TOOL_ROOT.parents[1] / "src" / "server" / "scripts" / "Custom"
         for name, file in ((kit.RECHARGE_SCRIPT, "custom_enchant_charges.cpp"),
-                           (kit.ALLY_MARK_SCRIPT, "custom_enchant_ally_marks.cpp")):
+                           (kit.ALLY_MARK_SCRIPT, "custom_enchant_ally_marks.cpp"),
+                           (kit.FORM_SCRIPT, "custom_enchant_form_gate.cpp"),
+                           (kit.FORM_AURA_SCRIPT, "custom_enchant_form_gate.cpp"),
+                           (kit.FORM_GATE_SCRIPT, "custom_enchant_form_gate.cpp")):
             self.assertIn(f"RegisterSpellScript({name});", (scripts / file).read_text(encoding="utf-8"))
 
 

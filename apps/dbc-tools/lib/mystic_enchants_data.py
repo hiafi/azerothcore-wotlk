@@ -5,7 +5,8 @@ rulings 180B-197A, open decisions 198-207 built as option A) and the classless e
 `lib/mystic_enchants_p1/` (stage W1: `lib/mystic_enchants_w1/`, stage W2: `lib/mystic_enchants_w2/`, stage W3:
 `lib/mystic_enchants_w3/`, stage W4: `lib/mystic_enchants_w4/`, stage W5: `lib/mystic_enchants_w5/`, stage W6:
 `lib/mystic_enchants_w6/`, stage W7: `lib/mystic_enchants_w7/`, stage W8: `lib/mystic_enchants_w8/`, stage W9:
-`lib/mystic_enchants_w9/`, stage W10: `lib/mystic_enchants_w10/`), and `ENCHANTS` / `ADDED_SPELLS` below hold them all.
+`lib/mystic_enchants_w9/`, stage W10: `lib/mystic_enchants_w10/`, stage W11: `lib/mystic_enchants_w11/`), and
+`ENCHANTS` / `ADDED_SPELLS` below hold them all.
 Pure data, the one table every copy comes from:
 
 - `source/world/mystic_enchants.py` and `source/world/mystic_enchants_<pilot>.py` declare the spells;
@@ -58,10 +59,11 @@ from lib.mystic_enchants_w9 import (
     tidecaller,
 )
 from lib.mystic_enchants_w10 import champion_of_justice, forbidden_technique, steward_of_eternity
+from lib.mystic_enchants_w11 import curse_of_arugal, hoplite, serpent_form, thermal_void
 from lib.mystic_enchants_types import (  # noqa: F401 - re-exported
-    FOCUS_AURAS, KINDS, KINDS_WITHOUT_VALUE, KIND_ENCHANT, KIND_FOCUS, KIND_OFFHAND, KIND_SHIELD, KIND_SPELL,
-    OFFHAND_WEAPON, SHIELD, SPIRIT_FOCUS, AddedSpell, Clause, Enchant, Requirement, all_of, any_of, enchant_on,
-    helper_spell, taught_spell,
+    CLOTH_CHEST, FOCUS_AURAS, KINDS, KINDS_WITHOUT_VALUE, KIND_CLOTH_CHEST, KIND_ENCHANT, KIND_FOCUS, KIND_OFFHAND,
+    KIND_POLEARM, KIND_SHIELD, KIND_SPELL, OFFHAND_WEAPON, POLEARM, SHIELD, SPIRIT_FOCUS, AddedSpell, Clause, Enchant,
+    Requirement, all_of, any_of, enchant_on, helper_spell, taught_spell,
 )
 
 # Spells (ids.yaml reservation mystic_enchants, 222220-222239; MysticEnchants.h MysticEnchantSpells).
@@ -164,9 +166,11 @@ W9_ENCHANTS = (
 )
 # Stage W10, in enchant id order: the first three of the hard seven, one damage engine and two healer engines (94-96).
 W10_ENCHANTS = (forbidden_technique, champion_of_justice, steward_of_eternity)
+# Stage W11, in enchant id order: the last four of the hard seven, three damage engines and a tank engine (97-100).
+W11_ENCHANTS = (serpent_form, curse_of_arugal, hoplite, thermal_void)
 PILOTS = (
     P1_PILOTS + W1_ENCHANTS + W2_ENCHANTS + W3_ENCHANTS + W4_ENCHANTS + W5_ENCHANTS + W6_ENCHANTS + W7_ENCHANTS +
-    W8_ENCHANTS + W9_ENCHANTS + W10_ENCHANTS
+    W8_ENCHANTS + W9_ENCHANTS + W10_ENCHANTS + W11_ENCHANTS
 )
 
 ENCHANTS: tuple[Enchant, ...] = EVOKER_ENCHANTS + tuple(e for pilot in PILOTS for e in pilot.ENCHANTS)

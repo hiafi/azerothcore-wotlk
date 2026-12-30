@@ -678,6 +678,7 @@ public:
     bool m_referencedFromCurrentSpell;                  // mark as references to prevent deleted and access by dead pointers
     bool m_executedCurrently;                           // mark as executed to prevent deleted and access by dead pointers
     bool m_needComboPoints;
+    bool _finisherLanded = false;                       // Custom: classless enchants W11, Curse of Arugal
     uint8 m_applyMultiplierMask;
     float m_damageMultipliers[3];
 

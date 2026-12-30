@@ -32,7 +32,9 @@
  */
 
 #include "DruidMechanics.h"
+#include "EnchantTwins.h" // Custom: classless enchants W11
 #include "HeroMechanics.h"
+#include "MysticEnchants.h" // Custom: classless enchants W11
 #include "Player.h"
 #include "ScriptMgr.h"
 #include "Spell.h"
@@ -505,7 +507,8 @@ public:
             return true;
 
         // Primal Wrath carries the same Rip/Ferocious Bite bit, so its prepare drops a leftover too.
-        uint32 const spellId = spell->m_spellInfo->Id;
+        // Custom: classless enchants W11 - Venomous Fury counts as Ferocious Bite, Serpent Venom as Rip.
+        uint32 const spellId = MysticEnchants::OriginalOf(spell->m_spellInfo->Id);
         if (spellId != Druid::SPELL_FEROCIOUS_BITE && spellId != Druid::SPELL_RIP &&
             spellId != Druid::SPELL_PRIMAL_WRATH)
             return true;
@@ -518,7 +521,8 @@ public:
         int32 critBonus = 0;
         if (spellId == Druid::SPELL_FEROCIOUS_BITE)
             if (Unit* target = spell->m_targets.GetUnitTarget())
-                if (target->HasAura(Druid::SPELL_RIP, player->GetGUID()) ||
+                if (target->HasAura(MysticEnchants::Twins::OwnAuraIdCountingAs(target, player->GetGUID(),
+                                                                               Druid::SPELL_RIP), player->GetGUID()) ||
                     target->HasAura(Druid::SPELL_PRIMAL_WRATH, player->GetGUID()) ||
                     target->HasAura(Druid::SPELL_LACERATE, player->GetGUID()))
                     critBonus = Druid::GetRankAmount(player,

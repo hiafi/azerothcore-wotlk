@@ -150,7 +150,9 @@ scopes:
               world/mystic_enchants_low_tide.py, world/mystic_enchants_blooming_growth.py,
               world/mystic_enchants_mending_tide.py, world/mystic_enchants_tidecaller.py,
               world/mystic_enchants_forbidden_technique.py, world/mystic_enchants_champion_of_justice.py,
-              world/mystic_enchants_steward_of_eternity.py, world/mystic_enchants_shared.py]
+              world/mystic_enchants_steward_of_eternity.py, world/mystic_enchants_serpent_form.py,
+              world/mystic_enchants_curse_of_arugal.py, world/mystic_enchants_hoplite.py,
+              world/mystic_enchants_thermal_void.py, world/mystic_enchants_shared.py]
 
 # Reservations no scope owns: a pool whose ids belong to whichever declaration minted them (the item effect spell
 # copies of `item_spell_copy` sit in `items`, `item_copies`, `item_copies_2` and `item_copies_3`, each owned by the

@@ -160,6 +160,7 @@ class WhiteWalkerTest(unittest.TestCase):
             (P.SINISTER_STRIKE, "spell_custom_white_walker_strike"),
             (P.EVISCERATE, "spell_custom_white_walker_strike"),
             (P.ECLIPSE_STRIKE, "spell_custom_white_walker_strike"),
+            (P.THRUST, "spell_custom_white_walker_strike"),
             (P.FINGERS_OF_FROST, "spell_custom_white_walker_fingers_of_frost"),
             (P.ICE_LANCE, "spell_custom_white_walker_ice_lance"),       # the launched lance's delayed hit
             (FIRST, "spell_custom_white_walker_enchant"),
