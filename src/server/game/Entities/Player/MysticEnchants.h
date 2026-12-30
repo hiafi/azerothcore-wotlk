@@ -181,6 +181,11 @@ namespace MysticEnchants
         ENCHANT_FORBIDDEN_TECHNIQUE     = 94,
         ENCHANT_CHAMPION_OF_JUSTICE     = 95,
         ENCHANT_STEWARD_OF_ETERNITY     = 96,
+        // Classless enchants W11 (apps/dbc-tools/lib/mystic_enchants_w11/): the last four of the hard seven
+        ENCHANT_SERPENT_FORM            = 97,
+        ENCHANT_CURSE_OF_ARUGAL         = 98,
+        ENCHANT_HOPLITE                 = 99,
+        ENCHANT_THERMAL_VOID            = 100,
     };
 
     // The Evoker's clauses (1-based, the order of the definitions and of the mask bits).

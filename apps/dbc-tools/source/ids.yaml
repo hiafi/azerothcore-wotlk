@@ -932,7 +932,8 @@ reservations:
 
   # Classless enchants, the hard seven (stage W10 on), directly after mystic_enchants_3's spells: 20 per enchant, the
   # first the enchant's aura: stage W10, enchants 94-96 (Forbidden Technique, Champion of Justice, Steward of Eternity)
-  # at 228200-228259, scrolls 79307-79309; 228260-228339 stage W11's four; 228340-228379 the wave's shared rows;
+  # at 228200-228259, scrolls 79307-79309; stage W11, enchants 97-100 (Serpent Form, Curse of Arugal, Hoplite, Thermal
+  # Void) at 228260-228339, scrolls 79310-79313; 228340-228379 the wave's shared rows;
   # 228380-228499 later rebuilds; 228500-228599 the wave's amplifiers. SkillLineAbility: the same formula, 33000 + 2 x
   # (spell - 226200), so 37000-37799. The scrolls (79200-79499) and spell groups (1320-1339) stay declared in
   # mystic_enchants_2 above. Creature: 300390 the Shadow of Forbidden Technique

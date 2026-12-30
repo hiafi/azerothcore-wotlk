@@ -204,7 +204,7 @@ class MysticEnchantTableTest(unittest.TestCase):
     def test_the_sql_sorts_after_the_first_table_files(self):
         # The updater applies pending files in name order: on a new database the last file that creates the tables wins.
         # Each file rewrites every enchant (write_mystic_enchants.py), so the newest one must sort last.
-        self.assertEqual(W.SQL_PATH.name, "rev_classless_ui_x10_enchants.sql")
+        self.assertEqual(W.SQL_PATH.name, "rev_classless_ui_x11_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_h4_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_p1_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w1_enchants.sql")
@@ -216,6 +216,7 @@ class MysticEnchantTableTest(unittest.TestCase):
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w7_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w8_enchants.sql")
         self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_w9_enchants.sql")     # so not "w10": it sorts before w1_
+        self.assertGreater(W.SQL_PATH.name, "rev_classless_ui_x10_enchants.sql")
         pending = [f.name for f in W.SQL_PATH.parent.glob("*.sql")
                    if "CREATE TABLE `mystic_enchant` " in f.read_text(encoding="utf-8", errors="replace")]
         self.assertIn("rev_classless_ui_p1_enchants.sql", pending)
@@ -228,6 +229,7 @@ class MysticEnchantTableTest(unittest.TestCase):
         self.assertIn("rev_classless_ui_w7_enchants.sql", pending)
         self.assertIn("rev_classless_ui_w8_enchants.sql", pending)
         self.assertIn("rev_classless_ui_w9_enchants.sql", pending)
+        self.assertIn("rev_classless_ui_x10_enchants.sql", pending)
         self.assertTrue(all(name <= W.SQL_PATH.name for name in pending), pending)
 
     def test_the_applied_p1_file_is_kept(self):
@@ -289,6 +291,12 @@ class MysticEnchantTableTest(unittest.TestCase):
         w9 = W.SQL_PATH.parent / "rev_classless_ui_w9_enchants.sql"
         self.assertTrue(w9.is_file())
         self.assertNotEqual(W.SQL_PATH, w9)
+
+    def test_the_applied_x10_file_is_kept(self):
+        # Applied on the live database 2026-12-29 (stage W10), so never edited again.
+        x10 = W.SQL_PATH.parent / "rev_classless_ui_x10_enchants.sql"
+        self.assertTrue(x10.is_file())
+        self.assertNotEqual(W.SQL_PATH, x10)
 
     def test_every_requirement_kind_and_added_spells_are_written(self):
         enchants = (dataclasses.replace(M.ENCHANTS[0], clauses=(
@@ -376,7 +384,8 @@ class PilotTest(unittest.TestCase):
         # mystic_enchants_3): enchants 75-78 from 227700 and 79288, past the ids of the melee wave's amplifiers;
         # stage W8 goes on with enchants 79-85 from 227780 and 79292, stage W9 with enchants 86-93 from
         # 227920 and 79299. Stage W10 opens the hard seven (reservation mystic_enchants_4): enchants 94-96 from 228200
-        # and 79307, past the ids of the tank and healer wave's shared rows and amplifiers.
+        # and 79307, past the ids of the tank and healer wave's shared rows and amplifiers; stage W11 ends it with
+        # enchants 97-100 from 228260 and 79310.
         for index, enchant in enumerate(M.ENCHANTS[1:]):
             enchant_id = 2 + index
             if enchant_id <= 20:
