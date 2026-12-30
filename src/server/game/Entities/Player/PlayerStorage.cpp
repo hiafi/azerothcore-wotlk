@@ -28,6 +28,7 @@
 #include "Config.h"
 #include "DatabaseEnv.h"
 #include "DisableMgr.h"
+#include "EnchantHoplite.h" // Custom: classless enchants W11 (a shield beside a polearm)
 #include "GameEventMgr.h"
 #include "GameObjectAI.h"
 #include "GameTime.h"
@@ -263,7 +264,8 @@ uint8 Player::FindEquipSlot(ItemTemplate const* proto, uint32 slot, bool swap) c
         for (uint8 i = 0; i < 4; ++i)
             if (slots[i] != NULL_SLOT && !GetItemByPos(INVENTORY_SLOT_BAG_0, slots[i]))
                 // in case 2hand equipped weapon (without titan grip) offhand slot empty but not free
-                if (slots[i] != EQUIPMENT_SLOT_OFFHAND || !IsTwoHandUsed())
+                if (slots[i] != EQUIPMENT_SLOT_OFFHAND || !IsTwoHandUsed() ||
+                    MysticEnchants::Hoplite::PairsOffhand(this, proto)) // Custom: classless enchants W11
                     return slots[i];
 
         // if not found free and can swap return first appropriate from used
@@ -2019,6 +2021,13 @@ InventoryResult Player::CanEquipItem(uint8 slot, uint16& dest, Item* pItem, bool
                         return EQUIP_ERR_CANT_DUAL_WIELD;
                 }
 
+                // Custom: classless enchants W11, Hoplite wears a shield beside a polearm: past both refusals below
+                if (MysticEnchants::Hoplite::PairsOffhand(this, pProto))
+                {
+                    dest = ((INVENTORY_SLOT_BAG_0 << 8) | eslot);
+                    return EQUIP_ERR_OK;
+                }
+
                 // Do not allow offhand with main hand polearm, staff or fishing pole
                 if (Item* mhWeapon = GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND))
                     if (ItemTemplate const* mhWeaponProto = mhWeapon->GetTemplate())
@@ -2041,6 +2050,13 @@ InventoryResult Player::CanEquipItem(uint8 slot, uint16& dest, Item* pItem, bool
                 }
                 else if (eslot != EQUIPMENT_SLOT_MAINHAND)
                     return EQUIP_ERR_ITEM_CANT_BE_EQUIPPED;
+
+                // Custom: classless enchants W11, Hoplite: the worn shield stays, so it needs no bag space
+                if (eslot == EQUIPMENT_SLOT_MAINHAND && MysticEnchants::Hoplite::PairsMainhand(this, pProto))
+                {
+                    dest = ((INVENTORY_SLOT_BAG_0 << 8) | eslot);
+                    return EQUIP_ERR_OK;
+                }
 
                 if (!CanTitanGrip() || (pProto->SubClass == ITEM_SUBCLASS_WEAPON_POLEARM || pProto->SubClass == ITEM_SUBCLASS_WEAPON_STAFF || pProto->SubClass == ITEM_SUBCLASS_WEAPON_FISHING_POLE))
                 {

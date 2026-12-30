@@ -417,7 +417,10 @@ namespace MysticEnchants
         }
 
         if (SetTaughtSpells(player, on))
+        {
             changed = true;
+            player->AutoUnequipOffhandIfNeed();     // without Hoplite's spell the shield leaves a polearm
+        }
 
         if (AddMissingAuras(player, wanted))
             changed = true;

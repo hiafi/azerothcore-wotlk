@@ -35,4 +35,38 @@ TEST(EnchantHopliteTest, TheClausesKeepTheirNumbers)
 {
     EXPECT_EQ(Hoplite::CLAUSE_PHALANX, 1);
 }
+
+constexpr bool Pairs(uint32 mainSubClass, uint32 offClass, uint32 offSubClass, bool knowsThrust = true)
+{
+    return Hoplite::KeepsShield(knowsThrust, ITEM_CLASS_WEAPON, mainSubClass, offClass, offSubClass);
+}
+
+// The rule takes no inventory type: the one-handed polearm 41750 pairs like a two-handed one.
+TEST(EnchantHopliteTest, APolearmKeepsAShieldOnlyWithTheTaughtSpell)
+{
+    EXPECT_TRUE(Pairs(ITEM_SUBCLASS_WEAPON_POLEARM, ITEM_CLASS_ARMOR, ITEM_SUBCLASS_ARMOR_SHIELD));
+    EXPECT_FALSE(Pairs(ITEM_SUBCLASS_WEAPON_POLEARM, ITEM_CLASS_ARMOR, ITEM_SUBCLASS_ARMOR_SHIELD, false));
+}
+
+TEST(EnchantHopliteTest, NoOtherMainHandPairs)
+{
+    // The other two the core refuses beside any off hand item, then two-handers and one-handers, which keep the
+    // stock rules (Titan's Grip and a plain sword and board included).
+    for (uint32 subClass : { ITEM_SUBCLASS_WEAPON_STAFF, ITEM_SUBCLASS_WEAPON_FISHING_POLE, ITEM_SUBCLASS_WEAPON_SWORD2,
+        ITEM_SUBCLASS_WEAPON_AXE2, ITEM_SUBCLASS_WEAPON_MACE2, ITEM_SUBCLASS_WEAPON_SWORD, ITEM_SUBCLASS_WEAPON_SPEAR })
+        EXPECT_FALSE(Pairs(subClass, ITEM_CLASS_ARMOR, ITEM_SUBCLASS_ARMOR_SHIELD)) << subClass;
+
+    // Subclass 6 of another item class is no polearm.
+    EXPECT_FALSE(Hoplite::KeepsShield(true, ITEM_CLASS_ARMOR, ITEM_SUBCLASS_WEAPON_POLEARM, ITEM_CLASS_ARMOR,
+        ITEM_SUBCLASS_ARMOR_SHIELD));
+}
+
+TEST(EnchantHopliteTest, NoOtherOffHandPairs)
+{
+    // Dual wield and Titan's Grip: a weapon never goes beside the polearm; subclass 6 is a polearm there.
+    EXPECT_FALSE(Pairs(ITEM_SUBCLASS_WEAPON_POLEARM, ITEM_CLASS_WEAPON, ITEM_SUBCLASS_WEAPON_SWORD));
+    EXPECT_FALSE(Pairs(ITEM_SUBCLASS_WEAPON_POLEARM, ITEM_CLASS_WEAPON, ITEM_SUBCLASS_WEAPON_POLEARM));
+    // A held book or orb.
+    EXPECT_FALSE(Pairs(ITEM_SUBCLASS_WEAPON_POLEARM, ITEM_CLASS_ARMOR, ITEM_SUBCLASS_ARMOR_MISC));
+}
 }

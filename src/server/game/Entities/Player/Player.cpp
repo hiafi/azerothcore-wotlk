@@ -43,6 +43,7 @@
 #include "CreatureAI.h"
 #include "DatabaseEnv.h"
 #include "DisableMgr.h"
+#include "EnchantHoplite.h" // Custom: classless enchants W11 - a shield beside a polearm
 #include "EnchantLavaSweep.h" // Custom: classless enchants W6 - the shared Lava Lash cooldown
 #include "Formulas.h"
 #include "GameEventMgr.h"
@@ -12723,6 +12724,13 @@ void Player::AutoUnequipOffhandIfNeed(bool force /*= false*/)
 
     Item* offItem = GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND);
     if (!offItem)
+    {
+        UpdateTitansGrip();
+        return;
+    }
+
+    // Custom: classless enchants W11, Hoplite keeps its shield beside a polearm
+    if (!force && MysticEnchants::Hoplite::PairsOffhand(this, offItem->GetTemplate()))
     {
         UpdateTitansGrip();
         return;

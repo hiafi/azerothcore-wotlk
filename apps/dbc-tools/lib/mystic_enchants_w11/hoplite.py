@@ -13,6 +13,9 @@ from lib.mystic_enchants_types import POLEARM, SHIELD, AddedSpell, Clause, Encha
 
 ENCHANT_HOPLITE = 99
 SPELL_HOPLITE_AURA = 228300
+SPELL_THRUST = 228301  # taught; knowing it allows a shield beside a polearm (EnchantHoplite.h KeepsShield)
+SPELL_SHIELD_STRIKE = 228302  # taught
+SPELL_PHALANX_STANCE = 228303  # the stance's aura
 ITEM_SCROLL_HOPLITE = 79312
 
 # The player spells the enchant names (first ranks).

@@ -937,9 +937,10 @@ reservations:
   # 228380-228499 later rebuilds; 228500-228599 the wave's amplifiers. SkillLineAbility: the same formula, 33000 + 2 x
   # (spell - 226200), so 37000-37799. The scrolls (79200-79499) and spell groups (1320-1339) stay declared in
   # mystic_enchants_2 above. Creature: 300390 the Shadow of Forbidden Technique
-  # (source/world/mystic_enchants_shared.py), 300391-300399 spare. Checked free 2026-12-29: live spell_dbc,
-  # spell_proc and spell_script_names at 228200-228599, skilllineability_dbc above 36487, item_template at 79307-79499,
-  # creature_template at 300390-300399, nothing declared or reserved there on any branch.
+  # (source/world/mystic_enchants_shared.py), 300391-300392 the looks of the W11 cat forms (the same file),
+  # 300393-300399 spare. Checked free 2026-12-29: live spell_dbc, spell_proc and spell_script_names at 228200-228599,
+  # skilllineability_dbc above 36487, item_template at 79307-79499, creature_template at 300390-300399, nothing declared
+  # or reserved there on any branch.
   mystic_enchants_4:
     spell: {start: 228200, end: 228599}
     skilllineability: {start: 37000, end: 37799}

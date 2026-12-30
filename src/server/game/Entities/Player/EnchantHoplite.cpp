@@ -18,3 +18,36 @@
 // Custom: classless enchants W11, Hoplite: the hook functions called from other files (EnchantHoplite.h).
 
 #include "EnchantHoplite.h"
+#include "Item.h"
+#include "ItemTemplate.h"
+#include "Player.h"
+
+namespace MysticEnchants::Hoplite
+{
+    static bool IsPair(Player const* player, ItemTemplate const* mainhand, ItemTemplate const* offhand)
+    {
+        return mainhand && offhand && KeepsShield(player->HasSpell(SPELL_THRUST), mainhand->Class, mainhand->SubClass,
+            offhand->Class, offhand->SubClass);
+    }
+
+    static ItemTemplate const* WornIn(Player const* player, uint8 slot)
+    {
+        Item const* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
+        return item ? item->GetTemplate() : nullptr;
+    }
+
+    bool PairsOffhand(Player const* player, ItemTemplate const* offhand)
+    {
+        return IsPair(player, WornIn(player, EQUIPMENT_SLOT_MAINHAND), offhand);
+    }
+
+    bool PairsMainhand(Player const* player, ItemTemplate const* mainhand)
+    {
+        return IsPair(player, mainhand, WornIn(player, EQUIPMENT_SLOT_OFFHAND));
+    }
+
+    bool IsHoplite(Player const* player)
+    {
+        return player && player->HasAura(SPELL_HOPLITE_AURA);
+    }
+}
