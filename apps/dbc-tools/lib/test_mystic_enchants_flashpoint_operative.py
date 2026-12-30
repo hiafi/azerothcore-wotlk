@@ -139,7 +139,7 @@ class FlashpointOperativeTest(unittest.TestCase):
             for effect in "ABC":
                 self.assertEqual(effect_mask(raw, effect), mask, (spell_id, effect))
         # The hunter half: every hunter shot (the three W5 shots included), no trap, strike, bomb or pet bit.
-        self.assertEqual(hunter_mask, (0xA0067801, 0x80800014, 0x78000A41))
+        self.assertEqual(hunter_mask, (0xA0067801, 0x80800014, 0x78040A41))
         self.assertFalse(hunter_mask[1] & PET_ABILITY)
         for bit, dword in ((m.TRAP, 0), (m.EXPLOSIVE_TRAP_EFFECT, 0), (m.MONGOOSE_BITE, 0), (m.MANTIS_STRIKE, 1),
                            (m.WILDFIRE_BOMB, 1), (m.RAPTOR_STRIKE, 2), (m.PET_BASIC_ATTACK, 2),
