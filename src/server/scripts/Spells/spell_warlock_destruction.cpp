@@ -80,6 +80,7 @@ namespace
     constexpr uint32 SPELL_REPLENISHMENT = 57669;
     constexpr uint32 SPELL_EMBERSTORM_R3 = 17956;          // capstone rank - Chaos Bolt CD reduction
     constexpr uint32 SPELL_EMPOWERED_IMP_R3 = 47223;       // capstone rank - Firebolt -> instant Soul Fire
+    constexpr uint32 SPELL_SHADOW_AND_FLAME_R3 = WarlockData::SPELL_SHADOW_AND_FLAME_30290; // capstone rank - Mastery
     constexpr uint32 SPELL_GLYPH_OF_CONFLAGRATE = 56235;
 
     constexpr uint32 EVENT_CHAOS_RIFT_BOLT = 1;
@@ -91,6 +92,15 @@ namespace
     // itself is an InvisibleStalker, like Jaraxxus's Nether Portal 34825.
     constexpr uint32 SPELL_CHAOS_RIFT_PORTAL_VISUAL = 45977;
     constexpr float CHAOS_RIFT_RANGE = 40.0f;
+
+    // Shadow and Flame's capstone: Mastery raises Chaos Bolt (with its copies) and Conflagrate. 1.0 without it.
+    float GetDestructionMasteryMultiplier(Player const* player)
+    {
+        if (!player || !player->HasAura(SPELL_SHADOW_AND_FLAME_R3))
+            return 1.0f;
+
+        return 1.0f + player->GetMasteryPercentage() * Warlock::DESTRUCTION_MASTERY_PCT / 10000.0f;
+    }
 
     // Shared by spell_warl_chaos_bolt (primary target) and spell_warl_chaos_bolt_copy (Havoc/
     // Soulburn extra targets) - DESTRUCTION.md §7.7: "perTick = hit x 0.25 / 3 / taken", the taken
@@ -491,11 +501,7 @@ class spell_warl_conflagrate : public SpellScript
             return;
         }
 
-        // Mastery only through Conflagrate's own capstone bonus (GS5 M1 ruling: mastery applies only through a
-        // capstone): the 1-point talent is its final rank, so a caster without the talent (a triggered copy) gets none.
-        Player* player = caster->ToPlayer();
-        float mult = (player && player->HasSpell(Warlock::SPELL_CONFLAGRATE))
-            ? 1.0f + player->GetMasteryPercentage() * Warlock::DESTRUCTION_MASTERY_PCT / 10000.0f : 1.0f;
+        float mult = GetDestructionMasteryMultiplier(caster->ToPlayer());
         // Chaotic Burn read at cast (QA #14/#22): a live aura-271 read would drop the +20% from
         // ticks landing after Chaotic Burn's own 6 s window expires.
         if (target->HasAura(Warlock::SPELL_CHAOTIC_BURN, caster->GetGUID()))
@@ -796,12 +802,10 @@ class spell_warl_chaos_bolt_mastery : public SpellScript
     void HandleHit()
     {
         Unit* original = GetOriginalCaster();
-        Player* player = original ? original->ToPlayer() : nullptr;
-        if (!player || !player->HasSpell(Warlock::SPELL_CHAOS_BOLT))
+        if (!original)
             return;
 
-        float const masteryMult = 1.0f + player->GetMasteryPercentage() * Warlock::DESTRUCTION_MASTERY_PCT / 10000.0f;
-        SetHitDamage(int32(float(GetHitDamage()) * masteryMult));
+        SetHitDamage(int32(float(GetHitDamage()) * GetDestructionMasteryMultiplier(original->ToPlayer())));
     }
 
     void Register() override
