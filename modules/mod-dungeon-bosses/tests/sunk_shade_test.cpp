@@ -145,6 +145,13 @@ namespace
         // The claimer is asleep at the landing: in 1.5 s before it, asleep by the next poll, the sleep lasts 2 s.
         CHECK(Tune::kNightmareLeadMs + Tune::kTickMs < Tune::kSleepMs);
         CHECK(Tune::kSleepMs - Tune::kNightmareLeadMs - Tune::kTickMs >= Tune::kNightmareStayMs);
+        // A cloud entered at any moment of the bar holds its sleeper past the landing; outside the bar it is 2 s.
+        std::uint64_t const land = NightmareLandAt(1);
+        for (std::uint64_t t = NightmareCastAt(1); t < land; t += 50)
+            CHECK(t + CloudSleepMs(t, land) >= land + Tune::kSleepPastLandingMs && CloudSleepMs(t, land) >= 2000);
+        CHECK(CloudSleepMs(NightmareCastAt(1), land) == 4500 && CloudSleepMs(land - 1500, land) == 2000);
+        CHECK(CloudSleepMs(land, land) == 2000 && CloudSleepMs(land + 1, land) == 2000);
+        CHECK(CloudSleepMs(5000, 0) == 2000);
         // Restless: 10 s; heroic 5 s more for every earlier sleep; the 120 s technical ceiling.
         CHECK(RestlessMs(false, 0) == 10000 && RestlessMs(false, 7) == 10000);
         CHECK(RestlessMs(true, 0) == 10000 && RestlessMs(true, 1) == 15000 && RestlessMs(true, 4) == 30000);
@@ -227,6 +234,10 @@ namespace
         // The registry shapes and the bots' boss data (handoff D6 digest).
         CHECK(Has(text, ".ClaimWindow(Ms(Tune::kNightmareLeadMs), Ms(Tune::kNightmareStayMs))"));
         CHECK(Has(text, "soak.LiftForClaimer(zone)"));
+        // The bar's safety net: the cloud's sleep follows the bar, the landing polls once more, a Lull stays 2 s.
+        CHECK(Has(text, "Sleep(p, id.value_or(0), \"cloud\", CloudSleepMs(_fightMs, BarLandsAt()));"));
+        CHECK(Has(text, "_clouds.PuddleAt(p->GetPosition()))\n                OnCloudTick(p, 0);"));
+        CHECK(Has(text, "return Sleep(player, 0, why);"));
         CHECK(Has(text, "notRestless.excludeAuras = { SPELL_SH_RESTLESS }"));
         CHECK(Has(text, "soak.OneClaimPerBot()") && Has(text, "order.auraSpell = SPELL_SH_SLEPT"));
         CHECK(Has(text, "BossMechanics::TankExempt::Yes") && Has(text, "cone.Rear()"));

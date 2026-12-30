@@ -119,8 +119,9 @@ namespace ShadeRework
 
         // false: his own sleeps stop (stage 2 "he no longer sleeps": no Dreamwalker, no heal); a sleep running ends.
         virtual void SetDreamerSleeps(bool on) = 0;
-        // A 2 s sleep on `player` as a cloud's (Lull): 90% less damage taken, then Restless (heroic +5 s a sleep);
-        // counts as a sleep. False: dead, Restless, already asleep, or immune.
+        // A 2 s sleep on `player` (Lull; never the longer one of a cloud entered during the Nightmare's bar): 90%
+        // less damage taken, then Restless (heroic +5 s a sleep); counts as a sleep. False: dead, Restless, already
+        // asleep, or immune.
         virtual bool PutToSleep(Player* player, char const* why) = 0;
         virtual bool IsAsleep(Player const* player) const = 0;
         virtual uint32 TimesSlept(Player const* player) const = 0;
