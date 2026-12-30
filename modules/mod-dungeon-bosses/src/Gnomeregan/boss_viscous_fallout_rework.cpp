@@ -17,7 +17,7 @@
  *                    heroic grows 1 yd per 10 s, no cap.
  *   Pools            8% a second and 1 dose a second to anyone in any armed pool (once however many overlap). The
  *                    script judges them (PoolSet); the bots see telegraph-only lasting rings (tags 20, 22, 24) and the
- *                    tank drags him out of them (BM's drag-out, L47); each wears the nature disc (pool stalker 301130).
+ *                    tank drags him out of them (BM's drag-out, L47); each wears a gas cloud (pool stalker 301130).
  *   VF5 Saturated    judged every 0.5 s on armed pools: +50% damage (his melee by the aura, his script hits by
  *                    Tune::kSaturatedScalesHits), +2 dose on the Volley; heroic +1 dose to everyone per 2 s.
  *   VF6 Ooze         every 10 s from 5 s: a glob lobbed at a random player (heroic two), tank included; a 5 yd circle
@@ -268,7 +268,7 @@ private:
         MechanicHandle oldZone;         // a growing pool's previous ring, until the grown one is live
         uint64 growLiveAt = 0;
         float growTo = 0.f;
-        ObjectGuid disc;
+        ObjectGuid cloud;
     };
 
     struct QueuedPool
@@ -360,7 +360,7 @@ private:
         PoolLook look;
         uint32 const lastsMs = lifeMs ? lifeMs : Tune::kWholeFightMs;
         look.zone = RegisterRing(kind, at, radius, armMs, lastsMs, false);
-        look.disc = SpawnDisc(at, radius, lifeMs ? armMs + lifeMs : Tune::kWholeFightMs);
+        look.cloud = SpawnCloud(at, radius, lifeMs ? armMs + lifeMs : Tune::kWholeFightMs);
         _looks[id] = look;
         Log("pool", Acore::StringFormat("kind={} id={} at=({:.1f}, {:.1f}, {:.1f}) r={:.0f} arm={} life={} grows={} "
             "pools={} why={}", kPoolKindNames[uint8(kind)], id, at.GetPositionX(), at.GetPositionY(),
@@ -384,15 +384,15 @@ private:
         return ref.Handle();
     }
 
-    // The nature disc at the pool (a map summon: no summon list holds it, its own life as a safety; Cleanup despawns).
-    ObjectGuid SpawnDisc(Position const& at, float radius, uint32 lifeMs)
+    // The gas cloud at the pool (a map summon: no summon list holds it, its own life as a safety; Cleanup despawns).
+    ObjectGuid SpawnCloud(Position const& at, float radius, uint32 lifeMs)
     {
-        TempSummon* disc = me->GetMap()->SummonCreature(NPC_POOL_STALKER, at, nullptr, lifeMs + 1000);
-        if (!disc)
+        TempSummon* cloud = me->GetMap()->SummonCreature(NPC_POOL_STALKER, at, nullptr, lifeMs + 1000);
+        if (!cloud)
             return ObjectGuid::Empty;
-        disc->SetReactState(REACT_PASSIVE);
-        disc->SetDisplayId(kDisplayPoolDisc, DiscScale(radius));     // one call: a display change resets the scale
-        return disc->GetGUID();
+        cloud->SetReactState(REACT_PASSIVE);
+        cloud->SetDisplayId(kDisplayPoolCloud, CloudScale(radius));  // one call: a display change resets the scale
+        return cloud->GetGUID();
     }
 
     void DropLook(PoolLook const& look)
@@ -401,9 +401,9 @@ private:
             Mechanic::Cancel(me, look.zone);
         if (look.oldZone)
             Mechanic::Cancel(me, look.oldZone);
-        if (!look.disc.IsEmpty())
-            if (Creature* disc = me->GetMap()->GetCreature(look.disc))
-                disc->DespawnOrUnsummon();
+        if (!look.cloud.IsEmpty())
+            if (Creature* cloud = me->GetMap()->GetCreature(look.cloud))
+                cloud->DespawnOrUnsummon();
     }
 
     void UpdatePools(uint32 diff)
@@ -457,8 +457,8 @@ private:
                 Mechanic::Cancel(me, look.oldZone);
             look.oldZone = MechanicHandle();
             look.growLiveAt = 0;
-            if (Creature* disc = look.disc.IsEmpty() ? nullptr : me->GetMap()->GetCreature(look.disc))
-                disc->SetDisplayId(kDisplayPoolDisc, DiscScale(look.growTo));
+            if (Creature* cloud = look.cloud.IsEmpty() ? nullptr : me->GetMap()->GetCreature(look.cloud))
+                cloud->SetDisplayId(kDisplayPoolCloud, CloudScale(look.growTo));
         }
 
         _poolTickMs += diff;
@@ -1053,7 +1053,7 @@ private:
     bool _engaged = false;
 };
 
-// The pool stalker 301130: the nature disc under a pool (its display and scale are set at the summon), inert.
+// The pool stalker 301130: the gas cloud on a pool (its display and scale are set at the summon), inert.
 struct npc_gnomer_pool_stalker : public NullCreatureAI
 {
     explicit npc_gnomer_pool_stalker(Creature* creature) : NullCreatureAI(creature) { }

@@ -7,7 +7,7 @@ rows"). Same shape as patch_zul_farrak_vfx_models.py (whose row helpers and asse
 ID blocks (ids.yaml reservation `gnomeregan`):
 - SpellVisual / SpellVisualKit / SpellVisualEffectName: 90750-90799. Used: SpellVisual 90750-90753; Kit 90751, 90752,
   90753; EffectName 90751. (90750 reuses SV 854's stock kits; 90752 copies SV 8083's cast kit by id.)
-- CreatureModelData / CreatureDisplayInfo: 90850-90869. Used: CDI 90850-90856; CMD 90850 and 90853-90856 (90851 and
+- CreatureModelData / CreatureDisplayInfo: 90850-90869. Used: CDI 90850-90857; CMD 90850 and 90853-90857 (90851 and
   90852 are GnomeBomBot skins on the stock model 851, so they have a display row and no model row).
 - SoundEntries: 90151-90160. Used: 90151, 90152 (the geiger ticks).
 - GameObjectDisplayInfo (90075-90079): none minted.
@@ -32,6 +32,10 @@ What it mints (every look unconfirmed until seen in game; scales are first guess
   source quad comes from var/bossmech-src (the BM script's --extract).
 - CMD + CDI 90856: the Ascension light cone `custom_cone_white` (a flat 44.4 yd quad, soft white cone texture,
   scale 0.79 for 30 yd). Optional; the BM cone is the fallback.
+- CMD + CDI 90857: Viscous Fallout's pool cloud, a copy of the stock `Poison_Cloud_Grobbulus` (Naxxramas) that holds
+  one size. The stock model grows from 2 to about 20 yd over its 60 s Stand; build_pool_cloud stops that at a 7 yd rim
+  (creature scale = radius / 7), draws the gas inside it, fills it in about 5 s and cuts the particles (a heroic pull
+  holds 40 pools and more). Both stock textures stay by path.
 - SoundEntries 90151 / 90152: Ascension patch-O `fx_timer_tick_2click` / `4click` (ogg converted to wav like the rogue
   rows). Optional; stock 11757 is the fallback.
 
@@ -63,8 +67,10 @@ deploy.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import math
+import struct
 import subprocess
 import tempfile
 from pathlib import Path
@@ -104,11 +110,13 @@ CDI_NUMERAL_1 = 90853
 CDI_NUMERAL_2 = 90854
 CDI_NUMERAL_3 = 90855
 CDI_LIGHT_CONE = 90856
+CDI_POOL_CLOUD = 90857
 CMD_NATURE_DISC = 90850
 CMD_NUMERAL_1 = 90853
 CMD_NUMERAL_2 = 90854
 CMD_NUMERAL_3 = 90855
 CMD_LIGHT_CONE = 90856
+CMD_POOL_CLOUD = 90857
 
 # --- SoundEntries ids ---
 SOUND_GEIGER_2 = 90151
@@ -156,6 +164,20 @@ SOUND_FILES = {
     SOUND_GEIGER_2: ("sound/spells", ["fx_timer_tick_2click"]),
     SOUND_GEIGER_4: ("sound/spells", ["fx_timer_tick_4click"]),
 }
+# Viscous Fallout's pool cloud: the stock model it is built from (stock common-2.MPQ, the same bytes in the Ascension
+# backup) and the values build_pool_cloud writes. Tune in game, one number each.
+POOL_CLOUD_ARCHIVE = "common-2"
+POOL_CLOUD_SOURCE = "Poison_Cloud_Grobbulus"
+POOL_CLOUD_SOURCE_SHA256 = "c90dca0e66c9ed045547729aa0baee904d9482d56fab35f960920e89afdee0f9"
+MODEL_POOL_CLOUD = "gnomer_pool_cloud"
+POOL_CLOUD_RADIUS = 7.0                # the drawn cloud at creature scale 1 (yd)
+POOL_CLOUD_RIM_SCALE = 21.0            # bones 1 and 2 (the puff ring): stock 7 growing to 68.75
+POOL_CLOUD_RIM_RATE = 15.0             # puffs a second on each of the two rings: stock 11 growing to 100 / 200
+POOL_CLOUD_RIM_LIFE = 4.0              # stock 7 s
+POOL_CLOUD_GAS_SCALE = 0.48            # bone 0 (the gas inside): stock 0.6 growing to 1.1
+POOL_CLOUD_GAS_RATE = 2.5              # stock 0.5 to 1.33
+POOL_CLOUD_GAS_LIFE = 6.0              # stock 12 s
+POOL_CLOUD_GAS_SIZES = (0.42, 2.5, 3.5)    # a gas puff from birth to death (yd): stock 0.42, 5.56, 8.61
 # The numeral quads drawn here: display id, digit.
 NUMERALS = ((CDI_NUMERAL_1, 1), (CDI_NUMERAL_2, 2), (CDI_NUMERAL_3, 3))
 NUMERAL_WORDS = {1: "one", 2: "two", 3: "three"}
@@ -177,7 +199,7 @@ NUMERAL_STROKES = {
 # The flat displays use radius and reach 0.5 (melee targeting must not see them; gender 2, none, like every
 # object-like display); the bombs 0.75 / 1.0 (as stock 6977).
 FLAT_MODEL_INFO = tuple((display, 0.5, 0.5) for display in
-                        (CDI_NATURE_DISC, CDI_NUMERAL_1, CDI_NUMERAL_2, CDI_NUMERAL_3, CDI_LIGHT_CONE))
+                        (CDI_NATURE_DISC, CDI_NUMERAL_1, CDI_NUMERAL_2, CDI_NUMERAL_3, CDI_LIGHT_CONE, CDI_POOL_CLOUD))
 BOMB_MODEL_INFO = ((CDI_BOMB_RADIO, 0.75, 1.0), (CDI_BOMB_FROST, 0.75, 1.0))
 MODEL_INFO = (FLAT_MODEL_INFO[0], *BOMB_MODEL_INFO, *FLAT_MODEL_INFO[1:])
 
@@ -191,6 +213,7 @@ def _asset_paths() -> list[Path]:
     for _, digit in NUMERALS:
         paths += [SPELLS_DIR / f"{numeral_model(digit)}.m2", SPELLS_DIR / f"{numeral_model(digit)}00.skin",
                   SPELLS_DIR / f"{numeral_model(digit)}.blp"]
+    paths += [SPELLS_DIR / f"{MODEL_POOL_CLOUD}.m2", SPELLS_DIR / f"{MODEL_POOL_CLOUD}00.skin"]
     paths += [SOUND_DIR / f"{stem}.wav" for _, stems in SOUND_FILES.values() for stem in stems]
     return paths
 
@@ -253,12 +276,13 @@ def _flat_model_row(cmd: int, model: str) -> dict:
 
 
 def build_creature_model_rows() -> list[dict]:
-    """The nature disc, the three numeral quads and the light cone: flat quads used as creature models, Flags /
-    SizeClass / BloodID as the proven-live marker rows, no collision box."""
+    """The nature disc, the three numeral quads, the light cone (flat quads) and the pool cloud (particles only) used
+    as creature models, Flags / SizeClass / BloodID as the proven-live marker rows, no collision box."""
     rows = [_flat_model_row(CMD_NATURE_DISC, MODEL_NATURE_DISC)]
     rows += [_flat_model_row(cmd, numeral_model(digit))
              for cmd, (_, digit) in zip((CMD_NUMERAL_1, CMD_NUMERAL_2, CMD_NUMERAL_3), NUMERALS)]
     rows.append(_flat_model_row(CMD_LIGHT_CONE, MODEL_LIGHT_CONE))
+    rows.append(_flat_model_row(CMD_POOL_CLOUD, MODEL_POOL_CLOUD))
     return rows
 
 
@@ -268,8 +292,8 @@ def _display_row(cdi: int, cmd: int, **fields) -> dict:
 
 
 def build_creature_display_rows() -> list[dict]:
-    """The seven displays: the discs and quads are model-scale 1.0, the two bombs copy stock row 6977 (model 851 at
-    0.5) with their own skin."""
+    """The eight displays: the discs, quads and cloud are model-scale 1.0, the two bombs copy stock row 6977 (model 851
+    at 0.5) with their own skin."""
     bomb = _stock("CreatureDisplayInfo.dbc", dbcfmt.CREATUREDISPLAYINFO, {STOCK_BOMB_DISPLAY})[STOCK_BOMB_DISPLAY]
     if bomb["ModelID"] != BOMB_MODEL or abs(bomb["CreatureModelScale"] - BOMB_DISPLAY_SCALE) > 1e-6:
         raise SystemExit(f"stock display {STOCK_BOMB_DISPLAY} is not model {BOMB_MODEL} at {BOMB_DISPLAY_SCALE}")
@@ -282,6 +306,7 @@ def build_creature_display_rows() -> list[dict]:
     for (cdi, digit), cmd in zip(NUMERALS, (CMD_NUMERAL_1, CMD_NUMERAL_2, CMD_NUMERAL_3)):
         rows.append(_display_row(cdi, cmd, TextureVariation_1=numeral_model(digit)))
     rows.append(_display_row(CDI_LIGHT_CONE, CMD_LIGHT_CONE))
+    rows.append(_display_row(CDI_POOL_CLOUD, CMD_POOL_CLOUD))
     return sorted(rows, key=lambda r: r["ID"])
 
 
@@ -298,7 +323,7 @@ def build_sound_rows() -> list[dict]:
 
 
 def build_creature_model_info_sql() -> str:
-    """The `creature_model_info` rows (idempotent: deletes the seven ids first)."""
+    """The `creature_model_info` rows (idempotent: deletes the eight ids first)."""
     ids = ", ".join(str(display) for display, _, _ in MODEL_INFO)
     values = ",\n".join(f"({display}, {radius}, {reach}, 2, 0)" for display, radius, reach in MODEL_INFO)
     return "\n".join([f"DELETE FROM `creature_model_info` WHERE `DisplayID` IN ({ids});",
@@ -355,6 +380,59 @@ def build_numeral_assets(src_model: bytes, src_skin: bytes) -> dict[str, bytes]:
 def _numeral_source() -> tuple[bytes, bytes]:
     model, skin, _ = bm.read_source(bm.DEFAULT_VAR / "bossmech-src")
     return model, skin
+
+
+# --- The pool cloud ---------------------------------------------------------------------------------------------------
+
+M2_BONES, M2_EMITTERS = 0x2C, 0x128            # header: count, offset
+BONE_SIZE, EMITTER_SIZE = 88, 0x1DC            # M2 v264
+BONE_SCALE_TRACK = 56
+EMITTER_LIFE_TRACK, EMITTER_RATE_TRACK, EMITTER_SIZE_KEYS = 0x98, 0xB0, 0x124
+
+
+def _set_stand_keys(data: bytearray, track: int, values: tuple[float, ...]) -> None:
+    """Every key of the track's first animation (Stand) becomes `values`, so the track holds still."""
+    sequences, ofs = struct.unpack_from("<II", data, track + 12)
+    if not sequences:
+        raise SystemExit(f"{POOL_CLOUD_SOURCE}: the track at {track:#x} has no keys")
+    count, keys = struct.unpack_from("<II", data, ofs)
+    if not count:
+        raise SystemExit(f"{POOL_CLOUD_SOURCE}: the track at {track:#x} has no Stand keys")
+    for i in range(count):
+        struct.pack_into(f"<{len(values)}f", data, keys + 4 * len(values) * i, *values)
+
+
+def build_pool_cloud(source: bytes) -> bytes:
+    """The pool cloud's M2 from the stock one (see the docstring): the same file with its growth stopped. Emitter i
+    rides bone i: 0 the gas, 1 and 2 the puff rings, 3 a second gas that only starts at 20 s (switched off)."""
+    if hashlib.sha256(source).hexdigest() != POOL_CLOUD_SOURCE_SHA256:
+        raise SystemExit(f"{POOL_CLOUD_SOURCE}.m2 is not the stock file build_pool_cloud was written against")
+    data = bytearray(source)
+    bones = struct.unpack_from("<I", data, M2_BONES + 4)[0]
+    emitters = struct.unpack_from("<I", data, M2_EMITTERS + 4)[0]
+    for i, scale, rate, life in ((0, POOL_CLOUD_GAS_SCALE, POOL_CLOUD_GAS_RATE, POOL_CLOUD_GAS_LIFE),
+                                 (1, POOL_CLOUD_RIM_SCALE, POOL_CLOUD_RIM_RATE, POOL_CLOUD_RIM_LIFE),
+                                 (2, POOL_CLOUD_RIM_SCALE, POOL_CLOUD_RIM_RATE, POOL_CLOUD_RIM_LIFE)):
+        _set_stand_keys(data, bones + BONE_SIZE * i + BONE_SCALE_TRACK, (scale,) * 3)
+        _set_stand_keys(data, emitters + EMITTER_SIZE * i + EMITTER_RATE_TRACK, (rate,))
+        _set_stand_keys(data, emitters + EMITTER_SIZE * i + EMITTER_LIFE_TRACK, (life,))
+    _set_stand_keys(data, emitters + EMITTER_SIZE * 3 + EMITTER_RATE_TRACK, (0.0,))
+    count, sizes = struct.unpack_from("<II", data, emitters + EMITTER_SIZE_KEYS + 8)
+    if count != len(POOL_CLOUD_GAS_SIZES):
+        raise SystemExit(f"{POOL_CLOUD_SOURCE}: {count} gas size keys, expected {len(POOL_CLOUD_GAS_SIZES)}")
+    for i, size in enumerate(POOL_CLOUD_GAS_SIZES):
+        struct.pack_into("<2f", data, sizes + 8 * i, size, size)
+    return bytes(data)
+
+
+def _pool_cloud_source() -> tuple[bytes, bytes]:
+    with tempfile.TemporaryDirectory() as tmp:
+        files = []
+        for name in (f"{POOL_CLOUD_SOURCE}.m2", f"{POOL_CLOUD_SOURCE}00.skin"):
+            dest = Path(tmp) / f"out_{name}"
+            _extract_one(POOL_CLOUD_ARCHIVE, f"SPELLS/{name}", dest, Path(tmp))
+            files.append(dest.read_bytes())
+    return files[0], files[1]
 
 
 # --- Checks -----------------------------------------------------------------------------------------------------------
@@ -446,7 +524,7 @@ def _check_block(rows: list[dict], block: dict, what: str) -> None:
 
 def extract_assets() -> None:
     """Pulls the Ascension assets (read-only backup) into the working copy (files already present are kept), converts
-    the geiger ticks, and draws the numeral models, skins and textures."""
+    the geiger ticks, draws the numeral models, skins and textures, and builds the pool cloud."""
     added = 0
     with tempfile.TemporaryDirectory() as tmp:
         workdir = Path(tmp)
@@ -467,7 +545,10 @@ def extract_assets() -> None:
                                 str(dest)], check=True)
                 added += 1
     src_model, src_skin = _numeral_source()
-    for name, data in build_numeral_assets(src_model, src_skin).items():
+    cloud_model, cloud_skin = _pool_cloud_source()
+    built = {**build_numeral_assets(src_model, src_skin), f"{MODEL_POOL_CLOUD}.m2": build_pool_cloud(cloud_model),
+             f"{MODEL_POOL_CLOUD}00.skin": cloud_skin}
+    for name, data in built.items():
         dest = SPELLS_DIR / name
         if not dest.is_file() or dest.read_bytes() != data:
             dest.parent.mkdir(parents=True, exist_ok=True)

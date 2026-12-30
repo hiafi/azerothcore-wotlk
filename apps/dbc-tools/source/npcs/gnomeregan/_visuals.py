@@ -63,9 +63,10 @@ DISPLAY_NUMERAL_1 = 90853       # flat white numeral quad "1" (BM-style quad, pr
 DISPLAY_NUMERAL_2 = 90854
 DISPLAY_NUMERAL_3 = 90855
 DISPLAY_LIGHT_CONE = 90856      # Ascension custom_cone_white: a flat white light cone quad, optional searchlight look
+DISPLAY_POOL_CLOUD = 90857      # Fallout's pools: Naxxramas' Grobbulus cloud held at one size (particles)
 MINTED_SPELL_VISUALS = (SV_ARCING_GLOB, SV_BIG_VOLTAGE, SV_PUNCH_POSE, SV_ALARM_PULSE)
 MINTED_CREATURE_DISPLAYS = (DISPLAY_NATURE_DISC, DISPLAY_BOMB_RADIO, DISPLAY_BOMB_FROST, DISPLAY_NUMERAL_1,
-                            DISPLAY_NUMERAL_2, DISPLAY_NUMERAL_3, DISPLAY_LIGHT_CONE)
+                            DISPLAY_NUMERAL_2, DISPLAY_NUMERAL_3, DISPLAY_LIGHT_CONE, DISPLAY_POOL_CLOUD)
 NUMERAL_DISPLAYS = (DISPLAY_NUMERAL_1, DISPLAY_NUMERAL_2, DISPLAY_NUMERAL_3)
 
 # SoundEntries (Ascension patch-O timer ticks, wav converted)
@@ -74,6 +75,7 @@ SOUND_GEIGER_4 = 90152          # fx_timer_tick_4click
 MINTED_SOUNDS = (SOUND_GEIGER_2, SOUND_GEIGER_4)
 
 DISC_QUAD_RADIUS = 4.8          # the nature disc is a 9.6 yd quad at creature scale 1.0 (VR: 4 vertices, 9.6 x 9.6)
+POOL_CLOUD_RADIUS = 7.0         # the pool cloud's drawn radius at creature scale 1.0
 LIGHT_CONE_SCALE_30_YD = 0.79   # custom_cone_white.m2 is a 44.4 yd quad, apex near x 0: scale 0.79 reaches about 30 yd
 NUMERAL_GLYPH_HEIGHT_PER_SCALE = 1.6   # a numeral glyph is 0.70 of the quad side; the quad side is 16/7 yd per scale
 
@@ -146,7 +148,8 @@ VF_DOSE = 1712                          # GreenGhost_state, lasts the aura
 VF_DOSE_BRIGHT = 6594                   # focusedcasting_state_chest glow (dose 10 and up)
 VF_SICKNESS = 1725                      # Radiation Sickness: green burst + the dose glow (also MT_RADIO)
 VF_VOMIT = 9446                         # acidliquidbreath one-shot (the Breath attachment on a player is unverified)
-VF_POOL_DISC = DISPLAY_NATURE_DISC      # creature display, scale = disc_scale(radius); with the BM circle marker
+VF_POOL_CLOUD = DISPLAY_POOL_CLOUD      # creature display, scale = radius / POOL_CLOUD_RADIUS; with the BM circle
+VF_POOL_DISC = DISPLAY_NATURE_DISC      # the look before 2026-12-29: a flat disc, lost under the BM circle
 VF_POOL_ALT_SM = SHIPPED_FOG_SMALL      # fallback: SM rows 90558 to 90561 (90558, 90559, 90560, 90561 by size)
 VF_SLOUGH = 1725                        # Slough's swell: the green cast
 VF_SLOUGH_PRECAST = 4202                # Nature_PreCast_Low_Hand precast (4202 is also the Volley)
@@ -287,8 +290,8 @@ DISPLAY_INVISIBLE_STALKER = 11686       # the stalker skin every kit helper wear
 
 # Boss-code names that do NOT hold a SpellVisual id (creature displays, sounds, entries, screen effects, animations).
 BOSS_CODE_DISPLAY_NAMES = frozenset({
-    "VF_POOL_DISC", "MA_CONE_LIGHT", "MT_PUDDLE", "MT_LEAK", "MT_NUMERAL_1", "MT_NUMERAL_2", "MT_NUMERAL_3",
-    "MT_FIST_DISPLAY",
+    "VF_POOL_CLOUD", "VF_POOL_DISC", "MA_CONE_LIGHT", "MT_PUDDLE", "MT_LEAK", "MT_NUMERAL_1", "MT_NUMERAL_2",
+    "MT_NUMERAL_3", "MT_FIST_DISPLAY",
 })
 BOSS_CODE_SOUND_NAMES = frozenset({
     "VF_CLICK", "VF_CLICK_ALT", "VF_CLICK_FALLBACK", "MA_ALARM_VOICE", "MA_ALARM_LOOP", "CP_BELL",

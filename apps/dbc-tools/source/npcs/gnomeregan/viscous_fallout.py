@@ -12,8 +12,8 @@ addon are data/sql/updates/pending_db_world/rev_viscous_fallout_gnomeregan.sql.
   immunity -232 -> 1972 (stun immune, SYS 6; his Frost immunity stays as the addon aura 7940), INSTANCE_BIND with both
   assist flags, detection 12 (WP-S0's boss_columns). Heroic 466,667 is WP-H's override (no #168 +25%, HEROIC-3
   ruling A). His loot stays stock (L-1's).
-- 301130 Fallout Pool: the nature disc under a pool (WP-V's DISPLAY_NATURE_DISC 90850; the script sets the scale,
-  radius / 4.8, with the display in one call). A helper nobody targets (npc_gnomer_pool_stalker, inert), map-summoned
+- 301130 Fallout Pool: the gas cloud on a pool (WP-V's DISPLAY_POOL_CLOUD 90857; the script sets the scale,
+  radius / 7, with the display in one call). A helper nobody targets (npc_gnomer_pool_stalker, inert), map-summoned
   per pool and despawned with it. No heroic template.
 
 Spells (214340-214379). Registry damage is a percent of the reference row through resolve copies (the combat log
@@ -69,7 +69,7 @@ from ._common import (
     resolve_copy,
 )
 from ._visuals import (
-    DISPLAY_NATURE_DISC,
+    DISPLAY_POOL_CLOUD,
     VF_DOSE,
     VF_DOSE_BRIGHT,
     VF_GLOB,
@@ -232,7 +232,7 @@ fallout_pool_214347 = resolve_copy(
     'yd, '
     'heroic Leaking 4 yd), once a second however many overlap (kit RegistryHit): 8% of the reference row, no Weakened '
     '(a lingering patch), the tank row on the tank; +1 dose. The pools are the script\'s (telegraph-only lasting rings '
-    'for the bots, the nature disc on the pool stalker 301130).',
+    'for the bots, the gas cloud on the pool stalker 301130).',
     icon=_ICON_RADIATION,
 )
 
@@ -353,4 +353,4 @@ pool_stalker_301130 = creature_template(
     POOL_STALKER, 'Fallout Pool', **{**KIT_HELPER, 'minlevel': 28, 'maxlevel': 28, 'rank': 0, 'unit_class': 1,
                                      'flags_extra': 0x40 | 0x80, 'ScriptName': 'npc_gnomer_pool_stalker'},
 )
-creature_model(POOL_STALKER, display_id=DISPLAY_NATURE_DISC)
+creature_model(POOL_STALKER, display_id=DISPLAY_POOL_CLOUD)
