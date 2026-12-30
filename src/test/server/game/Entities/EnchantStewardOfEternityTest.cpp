@@ -18,6 +18,7 @@
 // Custom: classless enchants W10, Steward of Eternity - pins the pure rules (EnchantStewardOfEternity.h). No Player or
 // world is needed.
 
+#include "EnchantDamageStore.h"
 #include "EnchantStewardOfEternity.h"
 #include "MysticEnchants.h"
 #include "gtest/gtest.h"
@@ -34,6 +35,93 @@ TEST(EnchantStewardOfEternityTest, TheAuraStartsItsIdBlock)
 
 TEST(EnchantStewardOfEternityTest, TheClausesKeepTheirNumbers)
 {
-    EXPECT_EQ(StewardOfEternity::CLAUSE_ETERNITY, 1);
+    EXPECT_EQ(StewardOfEternity::CLAUSE_HEALS, 1);
+    EXPECT_EQ(StewardOfEternity::CLAUSE_ETERNITY, 2);
+}
+
+TEST(EnchantStewardOfEternityTest, TheRegenerationGoesBelowZero)
+{
+    EXPECT_EQ(StewardOfEternity::RegenerationPct(0), 100);
+    EXPECT_EQ(StewardOfEternity::RegenerationPct(1), 80);
+    EXPECT_EQ(StewardOfEternity::RegenerationPct(4), 20);
+    EXPECT_EQ(StewardOfEternity::RegenerationPct(5), 0);
+    EXPECT_EQ(StewardOfEternity::RegenerationPct(6), -20);
+    EXPECT_EQ(StewardOfEternity::RegenerationPct(20), -300);
+}
+
+TEST(EnchantStewardOfEternityTest, AlignOnTheTimeBoundAllyAddsTwoStacks)
+{
+    EXPECT_EQ(StewardOfEternity::StacksFor(true, true, false), 2u);
+    EXPECT_EQ(StewardOfEternity::StacksFor(true, false, false), 1u);
+    EXPECT_EQ(StewardOfEternity::StacksFor(false, true, false), 1u);    // Time-bind and Synchronize
+    EXPECT_EQ(StewardOfEternity::StacksFor(false, false, false), 1u);
+}
+
+TEST(EnchantStewardOfEternityTest, NoStackIsAddedDuringEternity)
+{
+    EXPECT_EQ(StewardOfEternity::StacksFor(true, true, true), 0u);
+    EXPECT_EQ(StewardOfEternity::StacksFor(false, false, true), 0u);
+}
+
+TEST(EnchantStewardOfEternityTest, OnlyAnEmptyBarWithStacksReleases)
+{
+    EXPECT_TRUE(StewardOfEternity::Releases(0, 1, true, false));
+    EXPECT_TRUE(StewardOfEternity::Releases(0, 20, true, false));
+    EXPECT_FALSE(StewardOfEternity::Releases(1, 20, true, false));
+    EXPECT_FALSE(StewardOfEternity::Releases(0, 0, true, false));
+    EXPECT_FALSE(StewardOfEternity::Releases(0, 5, false, false));      // dead
+    EXPECT_FALSE(StewardOfEternity::Releases(0, 5, true, true));        // one runs
+}
+
+TEST(EnchantStewardOfEternityTest, MoreStacksMakeEternityLongerAndStronger)
+{
+    EXPECT_EQ(StewardOfEternity::EternityMs(1), 2600);
+    EXPECT_EQ(StewardOfEternity::EternityMs(5), 5000);
+    EXPECT_EQ(StewardOfEternity::EternityMs(20), 14000);
+    EXPECT_EQ(StewardOfEternity::EternityBonusPct(1), 25);
+    EXPECT_EQ(StewardOfEternity::EternityBonusPct(5), 125);
+    EXPECT_EQ(StewardOfEternity::EternityBonusPct(20), 500);
+}
+
+TEST(EnchantStewardOfEternityTest, AWaveRestoresAPartOfTheMissingMana)
+{
+    EXPECT_EQ(StewardOfEternity::ManaPerWave(0, 10000), 500u);
+    EXPECT_EQ(StewardOfEternity::ManaPerWave(6000, 10000), 200u);
+    EXPECT_EQ(StewardOfEternity::ManaPerWave(10000, 10000), 0u);
+    EXPECT_EQ(StewardOfEternity::ManaPerWave(10001, 10000), 0u);
+}
+
+TEST(EnchantStewardOfEternityTest, MoreThanFiveAlliesShareTheTotal)
+{
+    for (uint32 allies = 1; allies <= 5; ++allies)
+        EXPECT_EQ(StewardOfEternity::SharePct(allies), 100);
+
+    EXPECT_EQ(StewardOfEternity::SharePct(6), 83);
+    EXPECT_EQ(StewardOfEternity::SharePct(10), 50);
+    EXPECT_EQ(StewardOfEternity::SharePct(20), 25);
+    EXPECT_EQ(StewardOfEternity::SharePct(0), 100);
+}
+
+TEST(EnchantStewardOfEternityTest, AHealWithoutAPercentIsWhole)
+{
+    EXPECT_EQ(StewardOfEternity::ScaleHeal(1000, 0), 1000);
+    EXPECT_EQ(StewardOfEternity::ScaleHeal(1000, 50), 500);
+    EXPECT_EQ(StewardOfEternity::ScaleHeal(1000, 600), 6000);
+    EXPECT_EQ(StewardOfEternity::ScaleHeal(1000000, 600), 6000000);
+}
+
+TEST(EnchantStewardOfEternityTest, ThePayoutTakesTheTakenModifiersOnce)
+{
+    EXPECT_EQ(StewardOfEternity::AsRenew(1000, 1000, 1000), 1000u);
+    EXPECT_EQ(StewardOfEternity::AsRenew(1000, 1100, 1000), 1100u);     // Grace on the button's part only
+    EXPECT_EQ(StewardOfEternity::AsRenew(1000, 600, 500), 1200u);       // a healing debuff comes back with the ticks
+    EXPECT_EQ(StewardOfEternity::AsRenew(1000, 0, 0), 0u);
+}
+
+TEST(EnchantStewardOfEternityTest, TheBondPaysAtItsTimeOnly)
+{
+    EXPECT_TRUE(DamageStore::Pays(false, true));
+    EXPECT_FALSE(DamageStore::Pays(false, false));      // death, a cancel, the enchant's end
+    EXPECT_EQ(DamageStore::Share(10000, StewardOfEternity::TIME_BIND_STORE_PCT), 3000u);
 }
 }

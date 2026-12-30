@@ -18,6 +18,7 @@
 #include "RogueMechanics.h"
 #include "DataMap.h"
 #include "EnchantBloodAndGuts.h" // Custom: classless enchants W4, Disembowel in IsRogueBleed
+#include "EnchantStewardOfEternity.h" // Custom: classless enchants W10, IsSteward in IsEnergyUser
 #include "GameTime.h"
 #include "Group.h"
 #include "GroupReference.h"
@@ -1050,7 +1051,8 @@ namespace Rogue
         // The one Classless change point (PLAN 1D.14): rogues and druids (Cat Form spends energy) regenerate faster.
         // A Classless Hero answers both pairs from its kit: a rogue energy spell or a druid form (HeroMechanics.h).
         return player->IsClass(CLASS_ROGUE, CLASS_CONTEXT_ABILITY) ||
-            player->IsClass(CLASS_DRUID, CLASS_CONTEXT_ABILITY);
+            player->IsClass(CLASS_DRUID, CLASS_CONTEXT_ABILITY) ||
+            MysticEnchants::StewardOfEternity::IsSteward(player); // Custom: classless enchants W10, its heals use energy
     }
 
     int32 GetEnergyHastePct(Unit const* unit)
