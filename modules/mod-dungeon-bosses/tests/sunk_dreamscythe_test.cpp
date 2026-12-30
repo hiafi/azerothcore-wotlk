@@ -91,13 +91,14 @@ namespace
             CHECK(BeatOffsetMs(kBeats[i - 1]) < BeatOffsetMs(kBeats[i]));
     }
 
-    // The frames (rule 158): the north line is NM 5.1's 41 yd; the south one the same depth down the bend.
+    // The frames (rule 158): the north line is 87 yd out, round the bend at 41 (NM 5.1); the south one 41 yd down
+    // the bend toward the pair.
     void TestFrames()
     {
         Frame const n = NorthFrame();
         Frame const s = SouthFrame();
         CHECK(n.north && !s.north);
-        CHECK(Near(n.lineS, 41.07f, 0.1f) && Near(s.lineS, 41.0f, 0.1f));
+        CHECK(Near(n.bendS, 41.07f, 0.1f) && Near(n.lineS, 87.16f, 0.1f) && Near(s.lineS, 41.0f, 0.1f));
         CHECK(Near(n.bearing, DungeonKit::kTwoPi - 0.233f, 0.01f) && Near(s.bearing, 2.516f, 0.01f));  // [0, 2pi)
         CHECK(Near(n.castOut.x, R::kStairBTop.x));
         // GA-m3: a south pull's cast-out lands at R2's spot while the pair lives, at their spot once both are dead.
@@ -116,7 +117,15 @@ namespace
         // The deep side read at the pull: the door side of the north frame is north; behind him is south.
         CHECK(FrameForPull(PointAt(n, 20.f)).north);
         CHECK(!FrameForPull(PointAt(n, -20.f)).north);
-        CHECK(PastLine(n, PointAt(n, 42.f)) && !PastLine(n, PointAt(n, 40.f)));
+        CHECK(PastLine(n, PointAt(n, n.lineS + 1.f)) && !PastLine(n, PointAt(n, n.lineS - 1.f)));
+        CHECK(n.bent && !s.bent);
+        // Round the bend: s and lateral hold on both legs; the door bearing turns from one leg's to the other's.
+        CHECK(Near(AlongS(n, PointAt(n, 60.f, 3.f)), 60.f, 0.01f) && Near(Lateral(n, PointAt(n, 60.f, 3.f)), 3.f));
+        CHECK(DungeonKit::Distance(PointAt(n, n.bendS), R::kRunwayBend.XY()) < 0.01f);
+        CHECK(DoorBearing(n, 10.f, 15.f) == n.bearing && DoorBearing(n, 50.f, 15.f) == n.bearing2);
+        float const across = DoorBearing(n, n.bendS - 5.f, 10.f);
+        CHECK(Near(across, DungeonKit::BearingTo(PointAt(n, n.bendS - 5.f), PointAt(n, n.bendS + 5.f))));
+        CHECK(DoorBearing(s, 10.f, 15.f) == s.bearing);
         CHECK(!PastLine(s, PointAt(s, 40.5f)) && PastLine(s, PointAt(s, 41.5f)));
     }
 
@@ -155,6 +164,20 @@ namespace
         CHECK(DungeonKit::PointInPolygon(Hall(), DungeonKit::Advance(far, n.bearing, d)));
         CHECK(ClampThrow(Hall(), { -506.f, -8.f }, n.bearing, 10.f) == 0.f);     // off the hall
         CHECK(ClampThrow(Hall(), mid, n.bearing, 0.f) == 0.f);
+        // No safe corner at the bend: a gust moves everyone standing 2 yd or more off the walls along the runway.
+        for (float s = 5.f; s <= n.lineS - 2.f; s += 1.f)
+            for (float lat = -5.f; lat <= 5.f; lat += 1.f)
+            {
+                Vec2 const at = PointAt(n, s, lat);
+                bool clear = true;
+                for (int i = 0; i < 16; ++i)
+                    clear = clear && DungeonKit::PointInPolygon(Hall(),
+                        DungeonKit::Advance(at, float(i) * DungeonKit::kTwoPi / 16.f, 2.f));
+                if (!clear)
+                    continue;
+                float const bearing = DoorBearing(n, AlongS(n, at), Tune::kGustYd);
+                CHECK(ClampThrow(Hall(), at, bearing, Tune::kGustYd) >= 3.f);
+            }
         // A throw toward the door never lands behind the throw's start.
         Vec2 const landed = R::ThrowLanding(DungeonKit::Advance(mid, n.bearing + DungeonKit::kPi, 1.f), mid, 8.f,
             n.bearing);
@@ -171,11 +194,11 @@ namespace
         CHECK(OnRunway(n, PointAt(n, -20.f)));
         CHECK(!OnRunway(n, R::kStairBTop.XY()) && DungeonKit::PointInPolygon(Hall(), R::kStairBTop.XY()));
         CHECK(!OnRunway(s, s.castOut.XY()));
-        CHECK(CastOutDue(n, PointAt(n, 38.f), PointAt(n, 43.f)));
-        CHECK(!CastOutDue(n, PointAt(n, 30.f), PointAt(n, 38.f)));
+        CHECK(CastOutDue(n, PointAt(n, n.lineS - 3.f), PointAt(n, n.lineS + 2.f)));
+        CHECK(!CastOutDue(n, PointAt(n, 38.f), PointAt(n, 43.f)));      // the old line, now the bend
         // The old loop: thrown again from stair B's top (1.5 yd to the wall) is never a second cast-out.
         Vec2 const top = R::kStairBTop.XY();
-        CHECK(!CastOutDue(n, top, DungeonKit::Advance(top, n.bearing, 1.5f)));
+        CHECK(!CastOutDue(n, top, DungeonKit::Advance(top, n.bearing2, 1.5f)));
         // A group of four on the runway and one at stair B: the cluster counts read the runway only.
         std::vector<Vec2> const all{ PointAt(n, 5.f), PointAt(n, 5.f, 1.f), PointAt(n, 6.f), PointAt(n, 6.f, -1.f),
             top };
@@ -254,6 +277,34 @@ namespace
         CHECK(2.f * TurnBackThrowYd(3) + 2.f * GaleAdvanceYd(2) + BreathAdvanceYd(3) == 31.f);
         // The lost floor: none until he has stepped past the gap; then his spawn's back to 2 yd behind him.
         CHECK(LostStripLength(0.f) == 0.f && LostStripLength(0.5f) == 0.f && LostStripLength(10.f) == 10.f);
+        // Round the bend: one strip up to it, a second past it; both cover the floor he left, none reaches him.
+        Frame const n = NorthFrame();
+        auto const inStrip = [](LostStrip const& strip, float width, Vec2 p)
+        {
+            float const ahead = Ahead(strip.start, strip.bearing, p);
+            return ahead >= 0.f && ahead <= strip.length
+                && std::abs(Leftward(strip.start, strip.bearing, p)) <= width / 2.f;
+        };
+        for (float s = 5.f; s <= n.lineS; s += 1.f)
+        {
+            std::array<LostStrip, 2> const strips = LostStrips(n, s);
+            CHECK((strips[1].length > 0.f) == (s > n.bendS + Tune::kLostGapYd));
+            for (LostStrip const& strip : strips)
+                CHECK(!inStrip(strip, n.lostWidth, PointAt(n, s)));
+            if (s < n.bendS || s > n.bendS + Tune::kLostGapYd)
+                for (float back = 0.f; back <= s - Tune::kLostGapYd - 0.1f; back += 1.f)
+                    for (float lat : { -7.f, 0.f, 7.f })
+                    {
+                        if (s < n.bendS && back > n.bendS - Tune::kLostBendGapYd)
+                            continue;
+                        Vec2 const p = PointAt(n, back, lat);
+                        // The bend's inside corner ahead of the second strip's front is not lost yet.
+                        if (s > n.bendS && AlongLastLeg(n, p) > s - Tune::kLostGapYd)
+                            continue;
+                        CHECK(inStrip(strips[0], n.lostWidth, p) || inStrip(strips[1], n.lostWidth, p));
+                    }
+        }
+        CHECK(LostStrips(SouthFrame(), 30.f)[1].length == 0.f);
     }
 
     // Acid Breath: the tank's half; a middle tank gets the random half.
@@ -311,7 +362,7 @@ namespace
             std::vector<Vec2> const bounds = BoundsPolygon(f);
             CHECK(bounds.size() >= 3);
             for (Vec2 const& v : bounds)
-                CHECK(AlongS(f, v) <= f.lineS - Tune::kBoundsLineMarginYd + 0.01f);
+                CHECK(AlongLastLeg(f, v) <= f.lineS - Tune::kBoundsLineMarginYd + 0.01f);
             CHECK(DungeonKit::PointInPolygon(std::span<Vec2 const>(bounds), f.origin));
             CHECK(DungeonKit::PointInPolygon(std::span<Vec2 const>(bounds), PointAt(f, f.lineS - 3.f)));
             CHECK(!DungeonKit::PointInPolygon(std::span<Vec2 const>(bounds), PointAt(f, f.lineS + 1.f)));
@@ -343,7 +394,7 @@ namespace
         CHECK(Has(text, "LogSummary(me, kKey, Acore::StringFormat(\"end=kill"));
         CHECK(Has(text, "LogSummary(me, kKey, Acore::StringFormat(\"end=evade"));
         CHECK(Has(text, "Mechanic::Describe(me,"));
-        CHECK(Has(text, "ThrowFrom(player, from, d, Hall(), _frame.bearing)"));
+        CHECK(Has(text, "ThrowFrom(player, from, d, Hall(), bearing)"));
         // GA-M1: the hits, throws, counts and the pool read the runway; GA-n1: a throw returns what landed.
         CHECK(Has(text, "std::vector<Player*> const players = RunwayPlayers();"));
         CHECK(Has(text, "for (Player* player : RunwayPlayers())"));

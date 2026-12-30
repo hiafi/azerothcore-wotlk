@@ -331,6 +331,8 @@ namespace
             CHECK(ArenaFor(slot).Contains(at.XY(), at.z));
         }
         CHECK(DreamscytheArena().Contains(kMistLine.XY(), kMistLine.z));
+        CHECK(DreamscytheArena().Contains(kRunwayBend.XY(), kRunwayBend.z));
+        CHECK(DreamscytheArena().Contains(kStairBTop.XY(), kStairBTop.z));     // a cast-out player stays in the fight
         CHECK(PairArena().Contains(kPairSpot.XY(), kPairSpot.z));
         CHECK(ShadeArena().Contains(kEssenceFont.XY(), kEssenceFont.z));
         CHECK(AvatarArena().Contains(kAvatarFocus.XY(), kAvatarFocus.z));

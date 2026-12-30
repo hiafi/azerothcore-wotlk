@@ -400,7 +400,8 @@ namespace SunkenTempleRework
     Point3 constexpr kStairATop{ -372.62f, 111.52f, -53.95f, 0.f };
     Point3 constexpr kStairBTop{ -408.91f, 19.33f, -53.95f, 0.f };
     Point3 constexpr kDreamscytheSpot{ -505.46f, 5.99f, -53.95f, 6.076f };    // [GPS] (the S0 rev moves 239020)
-    Point3 constexpr kMistLine{ -465.5f, -3.5f, -53.5f, 0.f };                 // 41 yd ahead of him (NM 5.1)
+    Point3 constexpr kRunwayBend{ -465.5f, -3.5f, -53.5f, 0.f };               // the hall's bend, 41 yd ahead of him
+    Point3 constexpr kMistLine{ -421.03f, 8.61f, -53.95f, 0.f };               // [GPS] 87 yd ahead, round the bend
     Point3 constexpr kPairSpot{ -559.37f, 119.40f, -53.95f, 6.053f };         // [GPS] (33657, 33658)
     // The pair's spawns (the S0 rev): 3 yd either side of kPairSpot across its facing, on the mesh (-53.73).
     Point3 constexpr kMorphazSpawn{ -560.05f, 116.48f, -53.95f, 6.053f };     // guid 33657
@@ -933,10 +934,13 @@ namespace SunkenTempleRework
     float constexpr kRingCapYd = 60.f;
 
     // Dreamscythe's hall [derived]: the north-south hall from stair B round to the pair, capped 60 yd round his spot
-    // (NM 5.1: the runway 40 yd ahead to the mist line, 46 yd behind).
+    // (NM 5.1: 46 yd behind him), and the rest of his runway: past the cap to the mist line and stair B's top, where
+    // a cast-out player lands.
     inline Arena DreamscytheArena()
     {
-        return Arena(CappedBox(kDreamscytheSpot.XY(), kRingCapYd, -570.f, -400.f, -30.f, 70.f, kRingZMin, kRingZMax));
+        Arena arena(CappedBox(kDreamscytheSpot.XY(), kRingCapYd, -570.f, -400.f, -30.f, 70.f, kRingZMin, kRingZMax));
+        arena.Add(Box(-470.f, -400.f, -30.f, 40.f, kRingZMin, kRingZMax));
+        return arena;
     }
     // Weaver's hall [derived]: from the pair round to stair A, capped 60 yd round her spot (NM 5.2: rays 81.5 / 76).
     inline Arena WeaverArena()
