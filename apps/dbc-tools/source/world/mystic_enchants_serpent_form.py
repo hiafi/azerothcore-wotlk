@@ -113,8 +113,7 @@ serpent_strike_228263 = _ability(
         Effect(type=EffectType.SCHOOL_DAMAGE, ap_potency=52.89709, potency_kind='direct', **_ENEMY),
         Effect(type=EffectType.ADD_COMBO_POINTS, **_ENEMY),
     ], icon=P.ICON_SERPENT_STRIKE, counts_as='Shred',
-    text='Strike the target with venom, causing {pot1} Nature damage.  Awards $s2 combo $lpoint:points;.  Effects '
-         'which increase Bleed damage also increase Serpent Strike damage.',
+    text='Strike the target with venom, causing {pot1} Nature damage.  Awards $s2 combo $lpoint:points;.',
     notes='Shred 5221 as Nature, with its class bit, visual and scripts.',
     AttributesEx=ATTR1_BUILDER, AttributesEx2=ATTR2_SHRED | ATTR2_DO_NOT_RESET_COMBAT_TIMERS, BaseLevel=20, MaxLevel=80,
     SpellLevel=20, SpellClassMask_1=0x8000, SpellVisualID_1=3950,

@@ -31,6 +31,8 @@
 // - spell_custom_enchant_form_gate, on the enchant's aura: Sync at slot and unslot. An unslot leaves the form;
 // - at login a saved form the player does not know any more is taken off.
 // MysticEnchants::SetEnchants calls Sync too: a respec or a build change can turn the clause on or off in the form.
+// Then EndLostForms: with the clause gone and the enchant still slotted, the form ends as at an unslot. Never from the
+// aura scripts above, which run in the middle of a change (a login, a build load).
 // An effect that only needs a check at its event uses InForm and IsClauseActive.
 
 #include "Define.h"
@@ -62,6 +64,13 @@ namespace MysticEnchants::FormGate
         return enchantOn && inForm && clauseActive;
     }
 
+    // Pure: the enchant is still on, but the form's own clause (CanEnter) is lost: the form ends. Another listener of
+    // the form (a bonus that needs more than the form) has no say.
+    constexpr bool LosesForm(bool enchantOn, bool inForm, bool canEnter)
+    {
+        return enchantOn && inForm && !canEnter;
+    }
+
     // Whether `unit` is in the form `formSpell` puts it in. False for null, in plain Cat Form and in the other form.
     bool InForm(Unit const* unit, uint32 formSpell);
 
@@ -74,6 +83,13 @@ namespace MysticEnchants::FormGate
     // Brings every listener's form aura in line with the player's form, enchants and clauses. `removedEnchantAura` is
     // an enchant aura being taken off right now: it counts as gone, and its form ends.
     void Sync(Player* player, uint32 removedEnchantAura = 0);
+
+    // Takes off every form whose clause is lost while its enchant stays on. Only for a settled player: spells, talents
+    // and enchants of the build on are all in place (the end of SetEnchants).
+    void EndLostForms(Player* player);
+
+    // Whether the player is in any form an enchant teaches.
+    bool InAnyForm(Player const* player);
 
     // At login: takes off a saved form whose spell the player does not know (the enchant was removed offline).
     void DropUnknownForms(Player* player);

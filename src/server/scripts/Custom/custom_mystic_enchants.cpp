@@ -60,6 +60,7 @@
 #include "ChatCommand.h"
 #include "Config.h"
 #include "DatabaseEnv.h"
+#include "EnchantFormGate.h"
 #include "EnchantWornItems.h"
 #include "GameTime.h"
 #include "HeadlessSession.h"
@@ -488,10 +489,12 @@ public:
             ScheduleRefresh(player, true);
     }
 
-    // `.reset spells`, `.unlearn`: a taught spell comes back while its enchant is on.
+    // `.reset spells`, `.unlearn`: a taught spell comes back while its enchant is on. In an enchant's form any
+    // forgotten spell may be the one its clause needs (Cat Form unlearned in the ability window): the refresh ends it.
     void OnPlayerForgotSpell(Player* player, uint32 spellId) override
     {
-        if (IsTaughtSpell(spellId) && IsEnchantPlayer(player))
+        if ((IsTaughtSpell(spellId) || MysticEnchants::FormGate::InAnyForm(player)) &&
+            IsEnchantPlayer(player))
             ScheduleRefresh(player, false);
     }
 

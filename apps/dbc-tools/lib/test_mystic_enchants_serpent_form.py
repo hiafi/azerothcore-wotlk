@@ -28,6 +28,7 @@ CORE = REPO_ROOT / "src" / "server"
 HEADER = CORE / "game" / "Entities" / "Player" / "EnchantSerpentForm.h"
 SCRIPT = CORE / "scripts" / "Custom" / "custom_enchant_serpent_form.cpp"
 DRUID_MECHANICS = CORE / "game" / "Entities" / "Unit" / "DruidMechanics.cpp"
+UNIT = CORE / "game" / "Entities" / "Unit" / "Unit.cpp"
 DRUID_HOOKS = CORE / "scripts" / "Spells" / "druid_hooks.cpp"
 DRUID_FERAL = CORE / "scripts" / "Spells" / "spell_druid_feral.cpp"
 
@@ -161,6 +162,28 @@ class SerpentFormTest(unittest.TestCase):
         self.assertNotRegex(text, r"\bid == SPELL_SHRED")
         self.assertEqual(text.count("SerpentForm::IsSerpentAbility(spellInfo->Id)"), 1)
         self.assertIn("spellId = MysticEnchants::OriginalOf(spell->m_spellInfo->Id);", DRUID_HOOKS.read_text())
+
+    def test_the_druids_physical_bonuses_are_wired_once(self):
+        # The done bonuses in one factor (hits, ticks and the splash's share all read it), the crit damage at each of
+        # the two places a crit is sized. One call more doubles a bonus, one less drops it.
+        self.assertEqual(DRUID_MECHANICS.read_text().count("SerpentForm::PhysicalDoneMultiplier("), 1)
+        text = UNIT.read_text()
+        self.assertEqual(text.count("SerpentForm::CritDamageBonusPct("), 2)
+        for function in ("void Unit::CalculateSpellDamageTaken(", "uint32 Unit::SpellCriticalDamageBonus("):
+            body = text.split(function, 1)[1].split("\n}\n", 1)[0]
+            self.assertEqual(body.count("SerpentForm::CritDamageBonusPct("), 1, function)
+
+    def test_the_taken_modifiers_are_applied_once(self):
+        # The two derived hits ignore the target's modifiers in the core: the scripts put them on, through one function
+        # each (EnchantSerpentFormDamageTest.cpp has the numbers).
+        text = SCRIPT.read_text()
+        self.assertNotIn("SpellDamageBonusTaken", text)
+        for call in ("SerpentForm::NeutralHitOn(", "SerpentForm::SplashHit(", "SerpentForm::BurstHit("):
+            self.assertEqual(text.count(call), 1, call)
+
+    def test_serpent_strike_promises_no_bleed_bonus(self):
+        # As the live Shred, it has no bleed mechanic and takes no Mangle.
+        self.assertNotIn("Bleed", self.raw(P.SPELL_SERPENT_STRIKE, "Description_Lang_enUS"))
 
     def test_poisonous_strikes(self):
         instant = self.originals[P.INSTANT_POISON]

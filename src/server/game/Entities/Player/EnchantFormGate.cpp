@@ -91,6 +91,25 @@ namespace MysticEnchants::FormGate
         }
     }
 
+    void EndLostForms(Player* player)
+    {
+        if (!player)
+            return;
+
+        // The form's aura calls Sync as it goes, which closes the gate.
+        for (Listener const& listener : Listeners())
+            if (LosesForm(player->HasAura(listener.enchantAura), InForm(player, listener.formSpell),
+                CanEnter(player, listener.formSpell)))
+                player->RemoveAurasDueToSpell(listener.formSpell);
+    }
+
+    bool InAnyForm(Player const* player)
+    {
+        std::vector<Listener> const& listeners = Listeners();
+        return std::any_of(listeners.begin(), listeners.end(),
+            [player](Listener const& listener) { return InForm(player, listener.formSpell); });
+    }
+
     void DropUnknownForms(Player* player)
     {
         for (Listener const& listener : Listeners())

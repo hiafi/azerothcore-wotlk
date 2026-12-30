@@ -114,10 +114,8 @@ class spell_custom_serpent_form_fury : public SpellScript
         if (!_landed || !target)
             return;
 
-        float const taken = float(target->SpellDamageBonusTaken(GetCaster(), GetSpellInfo(), 10000,
-            SPELL_DIRECT_DAMAGE)) / 10000.0f;
-        _neutralHit = MysticEnchants::SerpentForm::NeutralHit(GetHitDamage(), taken,
-            MysticEnchants::SerpentForm::TargetDoneMultiplier(GetCaster()->ToPlayer(), target, GetSpellInfo()));
+        _neutralHit = MysticEnchants::SerpentForm::NeutralHitOn(GetCaster()->ToPlayer(), target, GetSpellInfo(),
+            GetHitDamage());
     }
 
     void HandleAfterHit()
@@ -161,9 +159,8 @@ class spell_custom_serpent_form_splash : public SpellScript
         Unit* victim = GetHitUnit();
         int32 const passed = GetSpellValue()->EffectBasePoints[EFFECT_0];
         if (victim && passed > 0)
-            SetHitDamage(int32(victim->SpellDamageBonusTaken(GetCaster(),
-                sSpellMgr->AssertSpellInfo(MysticEnchants::SerpentForm::SPELL_VENOMOUS_FURY), uint32(passed),
-                SPELL_DIRECT_DAMAGE)));
+            SetHitDamage(MysticEnchants::SerpentForm::SplashHit(GetCaster(), victim,
+                sSpellMgr->AssertSpellInfo(MysticEnchants::SerpentForm::SPELL_VENOMOUS_FURY), passed));
     }
 
     void Register() override
@@ -187,12 +184,9 @@ class spell_custom_serpent_form_burst : public SpellScript
     {
         Unit* victim = GetHitUnit();
         int32 const passed = GetSpellValue()->EffectBasePoints[EFFECT_0];
-        if (!victim || passed <= 0)
-            return;
-
-        SpellInfo const* poison = sSpellMgr->AssertSpellInfo(RogueData::SPELL_DEADLY_POISON);
-        SetHitDamage(int32(float(victim->SpellDamageBonusTaken(GetCaster(), poison, uint32(passed), DOT)) *
-            Rogue::GetHealthClauseMultiplier(GetCaster(), victim, poison)));
+        if (victim && passed > 0)
+            SetHitDamage(MysticEnchants::SerpentForm::BurstHit(GetCaster(), victim,
+                sSpellMgr->AssertSpellInfo(RogueData::SPELL_DEADLY_POISON), passed));
     }
 
     void Register() override

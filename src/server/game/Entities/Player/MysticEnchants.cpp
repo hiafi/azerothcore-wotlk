@@ -426,6 +426,7 @@ namespace MysticEnchants
             changed = true;
 
         FormGate::Sync(player);     // a respec or a build change can turn a form's clause on or off in the form
+        FormGate::EndLostForms(player);     // here only: spells, talents and enchants are all in place
         return changed;
     }
 

@@ -1325,6 +1325,7 @@ namespace Druid
             if (AuraEffect const* shredded = victim->GetAuraEffect(SPELL_SHREDDED_DEFENSE, EFFECT_0, casterGuid))
                 AddPct(mult, shredded->GetAmount());
 
+        mult *= MysticEnchants::SerpentForm::PhysicalDoneMultiplier(player, spellInfo); // Custom: Serpent Form
         return mult;
     }
 

@@ -37,6 +37,14 @@ TEST(EnchantFormGateTest, OpensOnlyWithAllThree)
     EXPECT_FALSE(FormGate::IsOpen(true, true, false));  // the clause was lost in the form
 }
 
+TEST(EnchantFormGateTest, TheFormEndsOnlyWhenItsClauseIsLostWithTheEnchantOn)
+{
+    EXPECT_TRUE(FormGate::LosesForm(true, true, false));
+    EXPECT_FALSE(FormGate::LosesForm(true, true, true));
+    EXPECT_FALSE(FormGate::LosesForm(true, false, false));  // not in the form
+    EXPECT_FALSE(FormGate::LosesForm(false, true, false));  // a saved form before the enchant's aura is on (the login)
+}
+
 TEST(EnchantFormGateTest, AListenerNeedsItsAuraItsClauseAndItsForm)
 {
     auto const always = [](Player const*) { return true; };

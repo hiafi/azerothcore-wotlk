@@ -50,6 +50,24 @@ TEST(EnchantSerpentFormTest, OnlyTheFourAbilitiesAreSerpentAbilities)
         EXPECT_FALSE(SerpentForm::IsSerpentAbility(id)) << id;
 }
 
+TEST(EnchantSerpentFormTest, TheSplashTakesTheCritDamageBonusAndTheBurstAndThePoisonDoNot)
+{
+    for (uint32 id = SerpentForm::SPELL_SERPENT_FORM_AURA; id < SerpentForm::SPELL_SERPENT_FORM_AURA + 20u; ++id)
+        EXPECT_EQ(SerpentForm::TakesCritDamageBonus(id),
+                  SerpentForm::IsSerpentAbility(id) || id == SerpentForm::SPELL_VENOMOUS_FURY_SPLASH) << id;
+
+    for (uint32 id : { 5221u, 1822u, 1079u, 22568u, 0u })
+        EXPECT_FALSE(SerpentForm::TakesCritDamageBonus(id)) << id;
+}
+
+TEST(EnchantSerpentFormTest, TheDruidsDoneBonusesMultiply)
+{
+    EXPECT_FLOAT_EQ(SerpentForm::PhysicalDone(0, 0), 1.0f);
+    EXPECT_FLOAT_EQ(SerpentForm::PhysicalDone(30, 0), 1.3f);
+    EXPECT_FLOAT_EQ(SerpentForm::PhysicalDone(0, 10), 1.1f);
+    EXPECT_FLOAT_EQ(SerpentForm::PhysicalDone(30, 10), 1.43f);
+}
+
 TEST(EnchantSerpentFormTest, FiveOthersAtMostAreHit)
 {
     EXPECT_EQ(SerpentForm::SplashCount(0), 0u);

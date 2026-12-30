@@ -47,6 +47,15 @@ namespace MysticEnchants::SerpentForm
         SPELL_VENOMOUS_FURY_BURST   = 228268,   // what the target's Deadly Poison had left
     };
 
+    // The druid kit's Physical-only bonuses that a twin takes as its original does. The auras themselves name the
+    // Physical school, so the stock readers skip the four.
+    enum DruidBonusSpells : uint32
+    {
+        SPELL_SAVAGE_ROAR_BONUS = 62071,    // EFFECT_0: +% damage, on the druid while Savage Roar 52610 is up
+        SPELL_NATURALIST_R1     = 17072,    // EFFECT_1: +% damage (no talent teaches the two ranks any more)
+        SPELL_NATURALIST_R2     = 17073,
+    };
+
     // The clauses, 1-based (IsClauseActive).
     enum Clauses : uint8
     {
@@ -61,10 +70,23 @@ namespace MysticEnchants::SerpentForm
 
     // ---- pure rules ----
 
-    // One of the four abilities of the form (Shredded Defense counts them beside Physical damage).
+    // One of the four abilities of the form (what raises the originals' Physical damage counts for them).
     constexpr bool IsSerpentAbility(uint32 spellId)
     {
         return spellId >= SPELL_SERPENT_STRIKE && spellId <= SPELL_VENOMOUS_FURY;
+    }
+
+    // The hits whose crits take the druid's Physical crit damage: the four, and the splash, which rolls its own crit.
+    // Not the burst (it cannot crit) and not Poisonous Strikes (a poison).
+    constexpr bool TakesCritDamageBonus(uint32 spellId)
+    {
+        return IsSerpentAbility(spellId) || spellId == SPELL_VENOMOUS_FURY_SPLASH;
+    }
+
+    // The two done bonuses, each its own factor, as the stock aura type multiplies them.
+    constexpr float PhysicalDone(int32 savageRoarPct, int32 naturalistPct)
+    {
+        return (1.0f + savageRoarPct / 100.0f) * (1.0f + naturalistPct / 100.0f);
     }
 
     // The others in front that Venomous Fury hits, of `found`.
@@ -101,8 +123,28 @@ namespace MysticEnchants::SerpentForm
     // The clause is usable and the player is in Serpent Form now.
     bool StrikesNow(Unit const* unit);
 
-    // The caster's damage bonuses that depend on the target (Feral Aggression, Shredded Defense, ...). 1 for a player
-    // the druid talents do not reach, as in Druid::ApplyDoneDamagePctMods.
+    // Savage Roar and Naturalist for the four abilities, hits and ticks; 1 for every other spell. A factor of
+    // Druid::GetFeralDamageDoneMultiplier, so TargetDoneMultiplier holds it too: divided out of a Venomous Fury hit and
+    // put back once on each splash target.
+    float PhysicalDoneMultiplier(Player const* player, SpellInfo const* spellInfo);
+
+    // Predatory Instincts for the crits of TakesCritDamageBonus; 0 for every other spell. Its amount is 0 outside Cat
+    // Form (spell_dru_predatory_instincts). Called at both places a crit is sized: Unit::CalculateSpellDamageTaken
+    // (direct hits) and Unit::SpellCriticalDamageBonus (ticks).
+    float CritDamageBonusPct(Unit const* caster, SpellInfo const* spellInfo);
+
+    // NeutralHit of a Venomous Fury hit on `target` (after done and taken bonuses, before the crit).
+    float NeutralHitOn(Player* player, Unit* target, SpellInfo const* spellInfo, int32 hit);
+
+    // The splash (228267) on `victim`: the passed value times the victim's taken modifiers, once, read as the bite.
+    int32 SplashHit(Unit* caster, Unit* victim, SpellInfo const* furyInfo, int32 passed);
+
+    // The burst (228268) on `victim`: the passed value times the victim's taken modifiers and the rogue's health clause
+    // (Executioner), each once, both read as Deadly Poison.
+    int32 BurstHit(Unit* caster, Unit* victim, SpellInfo const* poisonInfo, int32 passed);
+
+    // The caster's damage bonuses that a target's share of a hit needs (Feral Aggression, Shredded Defense, Savage
+    // Roar). 1 for a player the druid talents do not reach, as in Druid::ApplyDoneDamagePctMods.
     float TargetDoneMultiplier(Player const* player, Unit const* target, SpellInfo const* spellInfo);
 
     // A landed Venomous Fury on `target`: ends the player's own Deadly Poison there and deals what it had left.

@@ -45,6 +45,43 @@ namespace MysticEnchants::SerpentForm
         return FormGate::InForm(unit, SPELL_SERPENT_FORM) && IsClauseActive(unit, ENCHANT_SERPENT_FORM, CLAUSE_FORM);
     }
 
+    float PhysicalDoneMultiplier(Player const* player, SpellInfo const* spellInfo)
+    {
+        if (!player || !spellInfo || !IsSerpentAbility(spellInfo->Id))
+            return 1.0f;
+
+        return PhysicalDone(Druid::GetRankAmount(player, { SPELL_SAVAGE_ROAR_BONUS }, EFFECT_0),
+            Druid::GetRankAmount(player, { SPELL_NATURALIST_R2, SPELL_NATURALIST_R1 }, EFFECT_1));
+    }
+
+    float CritDamageBonusPct(Unit const* caster, SpellInfo const* spellInfo)
+    {
+        if (!caster || !spellInfo || !TakesCritDamageBonus(spellInfo->Id))
+            return 0.0f;
+
+        return float(Druid::GetRankAmount(caster, { Druid::SPELL_PREDATORY_INSTINCTS_R3,
+            Druid::SPELL_PREDATORY_INSTINCTS_R2, Druid::SPELL_PREDATORY_INSTINCTS_R1 }, EFFECT_0));
+    }
+
+    float NeutralHitOn(Player* player, Unit* target, SpellInfo const* spellInfo, int32 hit)
+    {
+        float const taken = float(target->SpellDamageBonusTaken(player, spellInfo, 10000, SPELL_DIRECT_DAMAGE)) /
+            10000.0f;
+        return NeutralHit(hit, taken, TargetDoneMultiplier(player, target, spellInfo));
+    }
+
+    int32 SplashHit(Unit* caster, Unit* victim, SpellInfo const* furyInfo, int32 passed)
+    {
+        return passed > 0 ? int32(victim->SpellDamageBonusTaken(caster, furyInfo, uint32(passed),
+            SPELL_DIRECT_DAMAGE)) : 0;
+    }
+
+    int32 BurstHit(Unit* caster, Unit* victim, SpellInfo const* poisonInfo, int32 passed)
+    {
+        return passed > 0 ? int32(float(victim->SpellDamageBonusTaken(caster, poisonInfo, uint32(passed), DOT)) *
+            Rogue::GetHealthClauseMultiplier(caster, victim, poisonInfo)) : 0;
+    }
+
     float TargetDoneMultiplier(Player const* player, Unit const* target, SpellInfo const* spellInfo)
     {
         if (!Druid::IsDruidOrHero(player))
