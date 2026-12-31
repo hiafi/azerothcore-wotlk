@@ -7,15 +7,16 @@
  * spells 223600-223615 and the Dream Stalker 302125); numbers and rules in DreamscytheLogic.h.
  *
  *   Hold the line   he never chases (no combat movement) and never steps back: every advance is a script MovePoint
- *                   along the runway toward the door, capped at the mist line 41 yd ahead (the line lost: line 5).
+ *                   along the runway toward the door, capped at the mist line (the line lost: line 5): 87 yd ahead on
+ *                   the north frame, round the hall's bend; 41 on the south one.
  *                   The door side is read once at the pull from the first attacker (rule 158; the north frame, stair
  *                   B, unless the pull came from behind him). The reach rule (F27): his victim out of melee 4 s on
  *                   the door side, he steps up to 3 yd short of it (an advance like any other).
  *   Acid Bath       on the pull he turns and breathes down the hall behind him: a persistent Line Zone 30 yd deep,
  *                   full width, 25% a second (heroic 50%) for the fight (tag 1410); each advance re-registers the
- *                   lost floor (his spawn to 2 yd behind him) as a second strip, the old one lifted as the new one's
- *                   1.5 s warning ends. Goo stalkers every 10 yd. A north pull also covers the west alcove behind
- *                   him (GA-m2: no unthrown safe spot).
+ *                   lost floor (his spawn to 2 yd behind him) as a strip a leg of the runway, the old one lifted as
+ *                   the new one's 1.5 s warning ends. Goo stalkers every 10 yd. A north pull also covers the west
+ *                   alcove behind him (GA-m2: no unthrown safe spot).
  *   Acid Breath     at 3 and 10 s of each 30 s cycle: a 2 s bar and a 7 x 15 yd Line from him down the runway's half
  *                   the tank stands in (tag 1411): 40% (heroic 50%), Weakened, each player hit thrown 8 yd toward the
  *                   door, he advances 3 yd a player hit; the lane then lingers 6 s at 5% a second (heroic 25%; 1412).
@@ -66,6 +67,7 @@
 #include "SunkenTempleShared.h"
 #include "SunkenTempleTestCommand.h"
 #include "TemporarySummon.h"
+#include <array>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -517,13 +519,16 @@ private:
             return false;
         Vec2 const bossAt = DungeonKit::PlaneOf(me);
         float const bossS = AlongS(_frame, bossAt);
-        float const tankLateral = Lateral(_frame, DungeonKit::PlaneOf(tank)) - Lateral(_frame, bossAt);
+        float const bearing = DoorBearing(_frame, bossS, Tune::kLaneLengthYd);
+        float const tankLateral = Leftward(bossAt, bearing, DungeonKit::PlaneOf(tank));
         int const side = LaneSide(tankLateral, urand(0, 1) ? 1 : -1);
         if (_bars.Start(me, tank, kBreathBar) != DungeonKit::BarStart::Started)
             return false;
-        _laneStart = PointAt(_frame, bossS, float(side) * Tune::kLaneOffsetYd);
+        _laneBearing = bearing;
+        _laneStart = DungeonKit::Advance(PointAt(_frame, bossS), bearing + DungeonKit::kPi / 2.f,
+            float(side) * Tune::kLaneOffsetYd);
         float const pct = Tune::kBreathPct(_heroic);
-        MechanicRef ref = Mechanic::Line(me, OnFloor(_laneStart, _frame.bearing), _frame.bearing,
+        MechanicRef ref = Mechanic::Line(me, OnFloor(_laneStart, _laneBearing), _laneBearing,
             Tune::kLaneLengthYd, Tune::kLaneWidthYd, Ms(Tune::kBreathCastMs));
         if (ref.IsValid())
         {
@@ -563,7 +568,7 @@ private:
         }
         _breathHits += count;
         float const pct = Tune::kLanePct(_heroic);
-        MechanicRef ref = Mechanic::Line(me, OnFloor(_laneStart, _frame.bearing), _frame.bearing,
+        MechanicRef ref = Mechanic::Line(me, OnFloor(_laneStart, _laneBearing), _laneBearing,
             Tune::kLaneLengthYd, Tune::kLaneWidthYd, Ms(0));
         if (ref.IsValid())
         {
@@ -776,14 +781,15 @@ private:
         Vec2 const at = DungeonKit::PlaneOf(player);
         if (!OnRunway(_frame, at))
             return 0.f;
-        float const d = ClampThrow(Hall(), at, _frame.bearing, yd);
+        float const bearing = DoorBearing(_frame, AlongS(_frame, at), yd);
+        float const d = ClampThrow(Hall(), at, bearing, yd);
         if (d < Tune::kMinThrowYd)
         {
             ++_throwsBlocked;
             return 0.f;
         }
-        Vec2 const from = DungeonKit::Advance(at, _frame.bearing + DungeonKit::kPi, Tune::kThrowBehindYd);
-        DungeonKit::EdgePushResult const r = ThrowFrom(player, from, d, Hall(), _frame.bearing);
+        Vec2 const from = DungeonKit::Advance(at, bearing + DungeonKit::kPi, Tune::kThrowBehindYd);
+        DungeonKit::EdgePushResult const r = ThrowFrom(player, from, d, Hall(), bearing);
         if (!r.pushed)
             return 0.f;
         ++_throws;
@@ -819,7 +825,7 @@ private:
     void CastOut(Player* player, char const* why)
     {
         Point3 const dest = _frame.castOut;
-        float const facing = DungeonKit::BearingTo(dest.XY(), _frame.origin);
+        float const facing = DungeonKit::BearingTo(dest.XY(), PointAt(_frame, _frame.lineS));
         player->CastSpell(player, SPELL_DRIVEN_OUT_LOOK, true);
         player->NearTeleportTo(dest.x, dest.y, dest.z, facing);
         ++_castOuts;
@@ -875,29 +881,34 @@ private:
         }
     }
 
-    // The lost floor, re-registered as one strip; the old one is lifted as the new one's warning ends.
+    // The lost floor, a strip a leg of the runway; a strip that grew is registered again and the old one is lifted as
+    // the new one's warning ends.
     void LoseFloor()
     {
-        float const length = LostStripLength(_s);
-        if (length <= 0.f)
-            return;
-        Vec2 const start = PointAt(_frame, -Tune::kBathBehindYd);
-        MechanicRef ref = Mechanic::Line(me, OnFloor(start, _frame.bearing), _frame.bearing, length,
-            _frame.lostWidth, Ms(Tune::kWarnFloorMs));
-        if (!ref.IsValid())
+        std::array<LostStrip, 2> const strips = LostStrips(_frame, _s);
+        for (std::size_t i = 0; i < strips.size(); ++i)
         {
-            Log("lost-floor-refused");
-            return;
-        }
-        Bath(ref);
-        if (_lostFloor)
-            _retired.push_back({ _lostFloor, _now + Tune::kWarnFloorMs });
-        _lostFloor = ref.Handle();
-        for (float d = Tune::kLookSpacingYd / 2.f + float(_lostLooks) * Tune::kLookSpacingYd; d < length;
-            d += Tune::kLookSpacingYd)
-        {
-            SpawnLook(DungeonKit::Advance(start, _frame.bearing, d), SPELL_ACID_BATH_LOOK);
-            ++_lostLooks;
+            LostStrip const& strip = strips[i];
+            if (strip.length <= _lostLength[i])
+                continue;
+            MechanicRef ref = Mechanic::Line(me, OnFloor(strip.start, strip.bearing), strip.bearing, strip.length,
+                _frame.lostWidth, Ms(Tune::kWarnFloorMs));
+            if (!ref.IsValid())
+            {
+                Log("lost-floor-refused");
+                continue;
+            }
+            Bath(ref);
+            if (_lostFloor[i])
+                _retired.push_back({ _lostFloor[i], _now + Tune::kWarnFloorMs });
+            _lostFloor[i] = ref.Handle();
+            _lostLength[i] = strip.length;
+            for (float d = Tune::kLookSpacingYd / 2.f + float(_lostLooks[i]) * Tune::kLookSpacingYd; d < strip.length;
+                d += Tune::kLookSpacingYd)
+            {
+                SpawnLook(DungeonKit::Advance(strip.start, strip.bearing, d), SPELL_ACID_BATH_LOOK);
+                ++_lostLooks[i];
+            }
         }
     }
 
@@ -960,12 +971,16 @@ private:
         if (me->IsAlive())
             _bars.Cancel(me);
         _bars.Reset();
-        for (MechanicHandle const h : { _bath, _alcove, _lostFloor, _breathLine, _turnBackStack, _galeStack, _pools })
+        for (MechanicHandle const h : { _bath, _alcove, _lostFloor[0], _lostFloor[1], _breathLine, _turnBackStack,
+            _galeStack, _pools })
             if (h)
                 Mechanic::Cancel(me, h);
         for (Retired const& r : _retired)
             Mechanic::Cancel(me, r.handle);
-        _bath = _alcove = _lostFloor = _breathLine = _turnBackStack = _galeStack = _pools = MechanicHandle{};
+        _bath = _alcove = _breathLine = _turnBackStack = _galeStack = _pools = MechanicHandle{};
+        _lostFloor = {};
+        _lostLength = {};
+        _lostLooks = {};
         _retired.clear();
         _stalkers.DespawnAll(me);
         me->RemoveAurasDueToSpell(SPELL_NO_WAY_BACK);
@@ -993,7 +1008,6 @@ private:
         _yellAt = 0;
         _outOfReachMs = 0;
         _walkRelaunches = 0;
-        _lostLooks = 0;
         _breaths = 0;
         _breathHits = 0;
         _lanes = 0;
@@ -1022,7 +1036,9 @@ private:
     BossMechanics::SpotBounds _bounds;
     MechanicHandle _bath;
     MechanicHandle _alcove;                     // GA-m2: the west alcove's strip (north pulls)
-    MechanicHandle _lostFloor;
+    std::array<MechanicHandle, 2> _lostFloor;   // a strip a leg of the runway (LostStrips)
+    std::array<float, 2> _lostLength{};
+    std::array<uint32, 2> _lostLooks{};
     MechanicHandle _breathLine;
     MechanicHandle _turnBackStack;
     MechanicHandle _galeStack;
@@ -1031,6 +1047,7 @@ private:
     std::vector<PendingCastOut> _castOutQueue;
     ObjectGuid _turnBackTank;
     Vec2 _laneStart;
+    float _laneBearing = 0.f;
     float _s = 0.f;                             // where he stands along the runway (committed by the last advance)
     float _advancedYd = 0.f;
     uint32 _now = 0;                            // ms since the pull: every timer of the fight
@@ -1046,7 +1063,6 @@ private:
     uint32 _yellAt = 0;
     uint32 _outOfReachMs = 0;
     uint32 _walkRelaunches = 0;                 // GA-m1: the current walk sent again after a cast stopped it
-    uint32 _lostLooks = 0;
     uint32 _breaths = 0;
     uint32 _breathHits = 0;
     uint32 _lanes = 0;

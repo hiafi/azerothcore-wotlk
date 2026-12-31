@@ -8,14 +8,15 @@
  *   Tags      the WP's drill and registry tags, inside kDrillTagsDreamscythe (1410-1429), G1-TAGS-READY's numbers
  *   Tune      every percent and cadence (rule 24)
  *   Frames    the runway: two fixed frames (rule 158), the north door (the group came up stair B, the default) and the
- *             south door (it came round from the pair); only which one is read at the pull, from the first attacker
+ *             south door (it came round from the pair); only which one is read at the pull, from the first attacker.
+ *             The north runway follows the hall's bend: two legs, his spot to kRunwayBend to the mist line
  *   Hall      the ring's east straight round his spot as one floor polygon (NAVMESH probe 2026-12-19, 4 yd slices):
  *             the throws land on it, the bots' bounds are it cut at the mist line
  *
  *   Creatures kCreaturesDreamscythe 302125-302129 (302125 the Dream Stalker; 302126-302129 spare)
  *
  * Frame as SunkenTempleRework.h: +x north, +y west. Along a frame: s is the distance from his spawn toward the door
- * (the line is at s = lineS), lateral is positive to the left of the door bearing.
+ * along the runway's middle (the line is at s = lineS), lateral is positive to the left of the leg's bearing.
  */
 
 #ifndef MOD_DUNGEON_BOSSES_SUNKEN_TEMPLE_DREAMSCYTHE_LOGIC_H
@@ -129,6 +130,8 @@ namespace Dreamscythe
         inline constexpr float kBathBehindYd = 2.f;           // the fixed bath starts 2 yd behind his spawn
         inline constexpr float kLostGapYd = 2.f;              // the lost floor stops 2 yd behind him
         inline constexpr float kLostMinYd = 1.f;              // a shorter strip is not registered
+        inline constexpr float kLostBendGapYd = 2.f;          // the first leg's strip ends this far before the bend
+        inline constexpr float kLostBendBackYd = 6.f;         // ... and the second leg's starts this far before it
         inline constexpr float kLookSpacingYd = 10.f;         // a goo stalker every 10 yd (VR: three on the 30 yd)
 
         // Acid Breath: a 7 x 15 yd lane on the tank's half, 8 yd throw, he advances 3 yd a player hit.
@@ -265,7 +268,11 @@ namespace Dreamscythe
     {
         bool north = true;          // the door is north (stair B); else south (the pair)
         Vec2 origin;                // his spawn
-        float bearing = 0.f;        // toward the door
+        float bearing = 0.f;        // toward the door (the first leg)
+        bool bent = false;          // a second leg from `bend` (the north runway)
+        Vec2 bend;
+        float bendS = 0.f;          // the bend, along the runway
+        float bearing2 = 0.f;       // the second leg's bearing
         float lineS = 0.f;          // the mist line, along the runway
         float deepBearing = 0.f;    // the fixed bath's direction behind him
         float deepWidth = 0.f;
@@ -276,12 +283,17 @@ namespace Dreamscythe
     inline Frame NorthFrame()
     {
         Vec2 const spot = SunkenTempleRework::kDreamscytheSpot.XY();
+        Vec2 const bend = SunkenTempleRework::kRunwayBend.XY();
         Vec2 const line = SunkenTempleRework::kMistLine.XY();
         Frame f;
         f.north = true;
         f.origin = spot;
-        f.bearing = DungeonKit::BearingTo(spot, line);
-        f.lineS = DungeonKit::Distance(spot, line);
+        f.bearing = DungeonKit::BearingTo(spot, bend);
+        f.bent = true;
+        f.bend = bend;
+        f.bendS = DungeonKit::Distance(spot, bend);
+        f.bearing2 = DungeonKit::BearingTo(bend, line);
+        f.lineS = f.bendS + DungeonKit::Distance(bend, line);
         f.deepBearing = DungeonKit::BearingTo(spot, kNorthDeepToward);
         f.deepWidth = kNorthDeepWidthYd;
         f.lostWidth = kNorthLostWidthYd;
@@ -305,20 +317,51 @@ namespace Dreamscythe
         return f;
     }
 
+    // `p` seen from `origin` facing `bearing`: how far ahead, and how far to the left.
+    inline float Ahead(Vec2 origin, float bearing, Vec2 p)
+    {
+        return (p.x - origin.x) * std::cos(bearing) + (p.y - origin.y) * std::sin(bearing);
+    }
+
+    inline float Leftward(Vec2 origin, float bearing, Vec2 p)
+    {
+        return Ahead(origin, bearing + DungeonKit::kPi / 2.f, p);
+    }
+
+    // Past the bend: on the door side of the bisector of the two legs.
+    inline bool OnSecondLeg(Frame const& f, Vec2 p)
+    {
+        return f.bent && Ahead(f.bend, f.bearing, p) + Ahead(f.bend, f.bearing2, p) > 0.f;
+    }
+
     inline float AlongS(Frame const& f, Vec2 p)
     {
-        return (p.x - f.origin.x) * std::cos(f.bearing) + (p.y - f.origin.y) * std::sin(f.bearing);
+        return OnSecondLeg(f, p) ? f.bendS + Ahead(f.bend, f.bearing2, p) : Ahead(f.origin, f.bearing, p);
     }
 
     inline float Lateral(Frame const& f, Vec2 p)
     {
-        return -(p.x - f.origin.x) * std::sin(f.bearing) + (p.y - f.origin.y) * std::cos(f.bearing);
+        return OnSecondLeg(f, p) ? Leftward(f.bend, f.bearing2, p) : Leftward(f.origin, f.bearing, p);
     }
 
     inline Vec2 PointAt(Frame const& f, float s, float lateral = 0.f)
     {
-        Vec2 const on = DungeonKit::Advance(f.origin, f.bearing, s);
-        return DungeonKit::Advance(on, f.bearing + DungeonKit::kPi / 2.f, lateral);
+        bool const second = f.bent && s > f.bendS;
+        float const bearing = second ? f.bearing2 : f.bearing;
+        Vec2 const on = second ? DungeonKit::Advance(f.bend, bearing, s - f.bendS)
+                               : DungeonKit::Advance(f.origin, bearing, s);
+        return DungeonKit::Advance(on, bearing + DungeonKit::kPi / 2.f, lateral);
+    }
+
+    // Toward the door from `s`, over the next `yd` of the runway's middle: a leg's own bearing, between the two when
+    // the stretch crosses the bend. Every throw, lane and pool runs along it.
+    inline float DoorBearing(Frame const& f, float s, float yd)
+    {
+        if (!f.bent || s + yd <= f.bendS)
+            return f.bearing;
+        if (s >= f.bendS)
+            return f.bearing2;
+        return DungeonKit::BearingTo(PointAt(f, s), PointAt(f, s + yd));
     }
 
     // The deep side, read once at the pull from the first attacker (spec "Implementation"): on the north frame's door
@@ -504,11 +547,18 @@ namespace Dreamscythe
     // The heroic pool: kPoolBehindYd past the farthest player along the door bearing, kept on the floor.
     inline Vec2 PoolSpot(Frame const& f, std::span<Vec2 const> hall, Vec2 farthest)
     {
-        float const yd = ClampThrow(hall, farthest, f.bearing, Tune::kPoolBehindYd, Tune::kPoolRadiusYd);
-        return DungeonKit::Advance(farthest, f.bearing, yd);
+        float const bearing = DoorBearing(f, AlongS(f, farthest), Tune::kPoolBehindYd);
+        float const yd = ClampThrow(hall, farthest, bearing, Tune::kPoolBehindYd, Tune::kPoolRadiusYd);
+        return DungeonKit::Advance(farthest, bearing, yd);
     }
 
-    // The polygon's part with s <= sMax (one Sutherland-Hodgman pass against the half-plane).
+    // `p` along the last leg's axis: a straight cut across the hall there (AlongS steps at the bend).
+    inline float AlongLastLeg(Frame const& f, Vec2 p)
+    {
+        return f.bent ? f.bendS + Ahead(f.bend, f.bearing2, p) : AlongS(f, p);
+    }
+
+    // The polygon's part with s <= sMax, sMax on the last leg (one Sutherland-Hodgman pass against the half-plane).
     inline std::vector<Vec2> ClipToS(std::span<Vec2 const> poly, Frame const& f, float sMax)
     {
         std::vector<Vec2> out;
@@ -517,8 +567,8 @@ namespace Dreamscythe
         {
             Vec2 const a = poly[i];
             Vec2 const b = poly[(i + 1) % n];
-            float const sa = AlongS(f, a) - sMax;
-            float const sb = AlongS(f, b) - sMax;
+            float const sa = AlongLastLeg(f, a) - sMax;
+            float const sb = AlongLastLeg(f, b) - sMax;
             if (sa <= 0.f)
                 out.push_back(a);
             if ((sa < 0.f && sb > 0.f) || (sa > 0.f && sb < 0.f))
@@ -541,6 +591,28 @@ namespace Dreamscythe
     {
         float const length = bossS - Tune::kLostGapYd + Tune::kBathBehindYd;
         return length >= Tune::kLostMinYd ? length : 0.f;
+    }
+
+    // The lost floor as straight strips, one a leg (length 0: none yet). The first stops kLostBendGapYd short of the
+    // bend, so its inside corner never reaches ahead of him; the second starts kLostBendBackYd before the bend, which
+    // covers the outside corner between the two.
+    struct LostStrip
+    {
+        Vec2 start;
+        float bearing = 0.f;
+        float length = 0.f;
+    };
+
+    inline std::array<LostStrip, 2> LostStrips(Frame const& f, float bossS)
+    {
+        std::array<LostStrip, 2> out;
+        float const firstS = f.bent ? std::min(bossS, f.bendS - Tune::kLostBendGapYd + Tune::kLostGapYd) : bossS;
+        out[0] = { PointAt(f, -Tune::kBathBehindYd), f.bearing, LostStripLength(firstS) };
+        float const past = f.bent ? bossS - Tune::kLostGapYd - f.bendS : 0.f;
+        if (past > 0.f)
+            out[1] = { DungeonKit::Advance(f.bend, f.bearing2, -Tune::kLostBendBackYd), f.bearing2,
+                past + Tune::kLostBendBackYd };
+        return out;
     }
 }
 

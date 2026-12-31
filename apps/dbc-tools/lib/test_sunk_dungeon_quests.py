@@ -253,7 +253,8 @@ class TestSql(unittest.TestCase):
         self.assertGreaterEqual(nearest, 6.5, "spread out")
 
         # Clear of the ring's fights, read from SunkenTempleRework.h: outside each drake arena (the capped box) by
-        # 5 yd, 20 yd from the re-homed pulls and the mist line, 15 yd from the stair tops (the checkpoints).
+        # 5 yd, 20 yd from the re-homed pulls, 15 yd from the stair tops (the checkpoints). Five tablets stand along the
+        # walls of the far half of Dreamscythe's runway (past the capped box): looted once he is dead.
         header = HEADER.read_text(encoding="utf-8")
 
         def point(name):
@@ -275,7 +276,7 @@ class TestSql(unittest.TestCase):
                 # the capped box grown by 5 yd: a point outside it is 5 yd or more outside the arena
                 inside = math.dist((x, y), (cx, cy)) < cap + 5 and x0 - 5 < x < x1 + 5 and y0 - 5 < y < y1 + 5
                 self.assertFalse(inside, f"({x}, {y}) within 5 yd of the arena round ({cx}, {cy})")
-            for p in rehomes + [point("kMistLine")]:
+            for p in rehomes:
                 self.assertGreaterEqual(math.dist((x, y), p), 20.0, f"({x}, {y}) near {p}")
             for p in stairs:
                 self.assertGreaterEqual(math.dist((x, y), p), 15.0, f"({x}, {y}) near the stair top {p}")
