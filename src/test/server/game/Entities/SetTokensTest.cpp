@@ -41,10 +41,28 @@ PickState MakeGoodState()
 {
     PickState state;
     state.Alive = true;
-    state.HasToken = true;
+    state.Place = TokenPlace::Backpack;
+    state.TokenEntry = 70500;
+    state.TokenCount = 1;
+    state.PickedEntry = 70500;
     state.HasChoice = true;
     return state;
 }
+
+// Records the steps of RunTrade.
+struct FakeTrade
+{
+    bool HasSpace = true;
+    std::vector<std::string> Log;
+
+    void SpendToken() { Log.push_back("spend"); }
+    void BeginPurchase() { Log.push_back("begin"); }
+    bool StorePiece() { Log.push_back("store"); return HasSpace; }
+    void MarkRefundable() { Log.push_back("refundable"); }
+    void MailPiece() { Log.push_back("mail"); }
+    void EndPurchase() { Log.push_back("end"); }
+    void Save() { Log.push_back("save"); }
+};
 
 // ---- table rows ----
 
@@ -92,6 +110,13 @@ TEST(SetTokensTest, ChoiceIsFoundBySet)
 }
 
 // ---- messages ----
+
+TEST(SetTokensTest, WireConstantsFitTheClient)
+{
+    EXPECT_EQ(MessagePrefix, "CSETT\t");
+    EXPECT_EQ(MAX_BODY_LENGTH, 240u);
+    EXPECT_LE(MessagePrefix.size() + MAX_BODY_LENGTH, 255u);
+}
 
 TEST(SetTokensTest, PickIsParsed)
 {
@@ -192,6 +217,7 @@ TEST(SetTokensTest, GoodPickIsDone)
 TEST(SetTokensTest, FirstReasonWins)
 {
     PickState state;
+    state.PickedEntry = 70500;
     state.InCombat = true;
     state.Busy = true;
     state.Store = EQUIP_ERR_INVENTORY_FULL;
@@ -203,7 +229,10 @@ TEST(SetTokensTest, FirstReasonWins)
     EXPECT_EQ(CheckPick(state), Result::Busy);
     state.Busy = false;
     EXPECT_EQ(CheckPick(state), Result::TokenGone);
-    state.HasToken = true;
+    state.Place = TokenPlace::Bag;
+    EXPECT_EQ(CheckPick(state), Result::Failed);
+    state.TokenEntry = 70500;
+    state.TokenCount = 1;
     EXPECT_EQ(CheckPick(state), Result::SetUnavailable);
     state.HasChoice = true;
     EXPECT_EQ(CheckPick(state), Result::BagsFull);
@@ -230,5 +259,92 @@ TEST(SetTokensTest, FreedSlotDoesNotLiftOtherRefusals)
         EXPECT_EQ(CheckStore(EQUIP_ERR_ITEM_NOT_FOUND, fits), Result::Failed);
         EXPECT_EQ(CheckStore(EQUIP_ERR_ALREADY_LOOTED, fits), Result::Failed);
     }
+}
+
+TEST(SetTokensTest, OnlyTheBackpackAndEquippedBagsCountAsCarried)
+{
+    EXPECT_EQ(PlaceOf(INVENTORY_SLOT_BAG_0, INVENTORY_SLOT_ITEM_START), TokenPlace::Backpack);
+    EXPECT_EQ(PlaceOf(INVENTORY_SLOT_BAG_0, INVENTORY_SLOT_ITEM_END - 1), TokenPlace::Backpack);
+    EXPECT_EQ(PlaceOf(INVENTORY_SLOT_BAG_START, 0), TokenPlace::Bag);
+    EXPECT_EQ(PlaceOf(INVENTORY_SLOT_BAG_END - 1, 35), TokenPlace::Bag);
+
+    // Worn, bank, buyback, keyring, a bank bag, and an item in no slot at all
+    for (uint8 slot : { uint8(EQUIPMENT_SLOT_HEAD), uint8(INVENTORY_SLOT_BAG_START), uint8(BANK_SLOT_ITEM_START),
+        uint8(BANK_SLOT_ITEM_END - 1), uint8(BUYBACK_SLOT_START), uint8(KEYRING_SLOT_START), uint8(NULL_SLOT) })
+        EXPECT_EQ(PlaceOf(INVENTORY_SLOT_BAG_0, slot), TokenPlace::NotCarried) << uint32(slot);
+
+    EXPECT_EQ(PlaceOf(BANK_SLOT_BAG_START, 0), TokenPlace::NotCarried);
+    EXPECT_EQ(PlaceOf(BANK_SLOT_BAG_END - 1, 0), TokenPlace::NotCarried);
+}
+
+TEST(SetTokensTest, FreedSlotNeedsTheLastTokenAndABagThatTakesThePiece)
+{
+    EXPECT_TRUE(FreedSlotFits(TokenPlace::Backpack, 1, false));
+    EXPECT_TRUE(FreedSlotFits(TokenPlace::Bag, 1, true));
+    EXPECT_FALSE(FreedSlotFits(TokenPlace::Bag, 1, false));
+    EXPECT_FALSE(FreedSlotFits(TokenPlace::NotCarried, 1, true));
+    // A stack keeps its slot
+    EXPECT_FALSE(FreedSlotFits(TokenPlace::Backpack, 2, true));
+    EXPECT_FALSE(FreedSlotFits(TokenPlace::Bag, 2, true));
+}
+
+TEST(SetTokensTest, FullBagsAreJudgedByTheTokensSlot)
+{
+    PickState state = MakeGoodState();
+    state.Store = EQUIP_ERR_INVENTORY_FULL;
+    EXPECT_EQ(CheckPick(state), Result::Done);
+    state.TokenCount = 2;
+    EXPECT_EQ(CheckPick(state), Result::BagsFull);
+    state.TokenCount = 1;
+    state.Place = TokenPlace::Bag;
+    EXPECT_EQ(CheckPick(state), Result::BagsFull);
+    state.BagTakesPiece = true;
+    EXPECT_EQ(CheckPick(state), Result::Done);
+}
+
+TEST(SetTokensTest, PickForAnotherTokenKeepsTheRememberedOne)
+{
+    PickState state = MakeGoodState();
+    state.PickedEntry = 70501;
+    EXPECT_EQ(CheckPick(state), Result::Failed);
+    EXPECT_FALSE(ForgetsToken(CheckPick(state)));
+
+    // The next pick names the remembered token and goes through
+    state.PickedEntry = 70500;
+    EXPECT_EQ(CheckPick(state), Result::Done);
+}
+
+TEST(SetTokensTest, SpentOrGoneTokenIsForgottenAndNothingElse)
+{
+    for (Result result : { Result::Done, Result::TokenGone })
+        EXPECT_TRUE(ForgetsToken(result)) << uint32(result);
+
+    for (Result result : { Result::InCombat, Result::Dead, Result::BagsFull, Result::SetUnavailable, Result::Busy,
+        Result::CarryLimit, Result::Failed })
+        EXPECT_FALSE(ForgetsToken(result)) << uint32(result);
+
+    // A second pick after a success finds no remembered token
+    PickState state = MakeGoodState();
+    state.Place = TokenPlace::NotCarried;
+    state.TokenEntry = 0;
+    state.TokenCount = 0;
+    EXPECT_EQ(CheckPick(state), Result::TokenGone);
+}
+
+// ---- the trade ----
+
+TEST(SetTokensTest, TradeMarksTheRefundInsideThePurchaseAndSavesLast)
+{
+    FakeTrade trade;
+    RunTrade(trade);
+    EXPECT_EQ(trade.Log, (std::vector<std::string>{ "spend", "begin", "store", "refundable", "end", "save" }));
+}
+
+TEST(SetTokensTest, PieceWithoutSpaceIsMailed)
+{
+    FakeTrade trade;
+    trade.HasSpace = false;
+    RunTrade(trade);
+    EXPECT_EQ(trade.Log, (std::vector<std::string>{ "spend", "begin", "store", "mail", "end", "save" }));
 }
 }

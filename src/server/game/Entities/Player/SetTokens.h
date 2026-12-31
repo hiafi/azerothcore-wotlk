@@ -21,6 +21,7 @@
 #include "DBCStructure.h"
 #include "Item.h"
 #include "Optional.h"
+#include "Player.h"
 #include "StringConvert.h"
 #include "StringFormat.h"
 #include <algorithm>
@@ -30,7 +31,7 @@
 #include <vector>
 
 /**
- * Custom: the rules of the set tokens (custom_set_tokens.cpp), kept free of Player so they can be unit tested.
+ * Custom: the rules of the set tokens (custom_set_tokens.cpp). They take plain values, so they can be unit tested.
  *
  * Addon messages under the "CSETT" prefix, both ways a LANG_ADDON whisper from the player to the player. The client
  * half is SetTokenFrame.lua (client/ui-overrides); change both together.
@@ -77,16 +78,27 @@ namespace SetTokens
         uint32 SetId = 0;
     };
 
-    // What the server knows when a pick arrives. Store and FreedSlotFits only matter with a token and a choice.
+    // Where the remembered token is now.
+    enum class TokenPlace : uint8
+    {
+        NotCarried, // gone, in the bank, or nothing is remembered
+        Backpack,
+        Bag         // one of the four equipped bags
+    };
+
+    // What the server knows when a pick arrives.
     struct PickState
     {
         bool Alive = false;
         bool InCombat = false;
-        bool Busy = false;          // trading, teleporting or looting the token
-        bool HasToken = false;      // the token last used is still in the carried bags
+        bool Busy = false;            // trading, teleporting or looting the token
+        TokenPlace Place = TokenPlace::NotCarried;
+        uint32 TokenEntry = 0;        // of the remembered token
+        uint32 TokenCount = 0;
+        uint32 PickedEntry = 0;       // the token the message names
         bool HasChoice = false;
         InventoryResult Store = EQUIP_ERR_OK; // storing the piece while the token still takes its slot
-        bool FreedSlotFits = false; // the token's own slot would take the piece
+        bool BagTakesPiece = false;   // the token's bag may hold the piece; only read for TokenPlace::Bag
     };
 
     inline bool IsPriceOfOneToken(ItemExtendedCostEntry const& cost, uint32 token)
@@ -177,7 +189,23 @@ namespace SetTokens
         return true;
     }
 
-    // Done when the piece can be stored once the token has left its slot.
+    inline TokenPlace PlaceOf(uint8 bag, uint8 slot)
+    {
+        if (bag == INVENTORY_SLOT_BAG_0)
+            return slot >= INVENTORY_SLOT_ITEM_START && slot < INVENTORY_SLOT_ITEM_END ? TokenPlace::Backpack
+                                                                                       : TokenPlace::NotCarried;
+
+        return bag >= INVENTORY_SLOT_BAG_START && bag < INVENTORY_SLOT_BAG_END ? TokenPlace::Bag
+                                                                               : TokenPlace::NotCarried;
+    }
+
+    // True when spending one token empties its slot and that slot would take the piece.
+    inline bool FreedSlotFits(TokenPlace place, uint32 tokenCount, bool bagTakesPiece)
+    {
+        return tokenCount == 1 && (place == TokenPlace::Backpack || (place == TokenPlace::Bag && bagTakesPiece));
+    }
+
+    // Done when the piece can be stored once the token is spent.
     inline Result CheckStore(InventoryResult store, bool freedSlotFits)
     {
         switch (store)
@@ -210,13 +238,39 @@ namespace SetTokens
         if (state.Busy)
             return Result::Busy;
 
-        if (!state.HasToken)
+        if (state.Place == TokenPlace::NotCarried)
             return Result::TokenGone;
+
+        // Another token was used since the client built this pick. Neither is spent.
+        if (state.TokenEntry != state.PickedEntry)
+            return Result::Failed;
 
         if (!state.HasChoice)
             return Result::SetUnavailable;
 
-        return CheckStore(state.Store, state.FreedSlotFits);
+        return CheckStore(state.Store, FreedSlotFits(state.Place, state.TokenCount, state.BagTakesPiece));
+    }
+
+    // Whether the remembered token is forgotten after this answer: once spent or gone, no later pick may find it.
+    inline bool ForgetsToken(Result result)
+    {
+        return result == Result::Done || result == Result::TokenGone;
+    }
+
+    // The trade, in the only safe order. The refund mark comes inside the purchase, which is what keeps mod-transmog
+    // from collecting the look of a piece that can still be refunded, and the save covers both items.
+    template <typename Steps>
+    void RunTrade(Steps& steps)
+    {
+        steps.SpendToken();
+        steps.BeginPurchase();
+        if (steps.StorePiece())
+            steps.MarkRefundable();
+        else
+            steps.MailPiece();
+
+        steps.EndPurchase();
+        steps.Save();
     }
 }
 

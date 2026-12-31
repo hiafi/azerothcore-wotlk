@@ -39,6 +39,8 @@
 #include "Player.h"
 #include "ScriptMgr.h"
 #include "SetTokens.h"
+#include "Spell.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 #include "WorldPacket.h"
 #include "WorldScript.h"
@@ -52,6 +54,7 @@ using namespace SetTokens;
 
 static std::unordered_map<uint32, std::vector<Choice>> TokenChoices; // by token entry, in window order
 
+static std::string const ScriptName = "item_set_token";
 static std::string const PendingKey = "CustomSetTokenPending";
 
 // The token the player last used, and when it last asked for a trade.
@@ -131,70 +134,88 @@ static void SendMessageToClient(Player* player, std::string const& body)
     player->SendDirectMessage(&data);
 }
 
-// True when the bag slot the token sits in would take the piece once the token is gone.
-static bool FreedSlotFits(Player const* player, Item const* token, ItemTemplate const* piece)
+// The steps of RunTrade for one checked pick.
+class TokenTrade
 {
-    if (token->GetBagSlot() == INVENTORY_SLOT_BAG_0)
-        return token->GetSlot() >= INVENTORY_SLOT_ITEM_START && token->GetSlot() < INVENTORY_SLOT_ITEM_END;
+public:
+    TokenTrade(Player* player, Item* token, Choice const& choice, ItemTemplate const* piece) : _player(player),
+        _token(token), _piece(piece), _purchase(choice.Item, 0, 0, choice.Cost) { }
 
-    Bag const* bag = player->GetBagByPos(token->GetBagSlot());
-    return bag && ItemCanGoIntoBag(piece, bag->GetTemplate());
-}
-
-// Turns the token into the piece. Everything was checked; both changes are saved in one transaction.
-static void TradeToken(Player* player, Item* token, Choice const& choice, ItemTemplate const* piece)
-{
-    player->DestroyItem(token->GetBagSlot(), token->GetSlot(), true); // the pointer is invalid from here on
-
-    // The purchase hooks of the vendor path: mod-transmog ignores the piece until the refund flag is on it.
-    // Otherwise one token could collect the look of every set by trading and refunding.
-    VendorItem const purchase(choice.Item, 0, 0, choice.Cost);
-    uint32 hookItem = choice.Item;
-    sScriptMgr->OnPlayerBeforeStoreOrEquipNewItem(player, 0, hookItem, 1, NULL_BAG, NULL_SLOT, piece, nullptr,
-        &purchase, true);
-
-    Item* item = nullptr;
-    ItemPosCountVec dest;
-    if (player->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, choice.Item, 1) == EQUIP_ERR_OK)
-        item = player->StoreNewItem(dest, choice.Item, true);
-
-    if (item)
+    void SpendToken()
     {
-        player->SendNewItem(item, 1, true, false);
-
-        if (piece->GetMaxStackSize() == 1)
-        {
-            item->SetFlag(ITEM_FIELD_FLAGS, ITEM_FIELD_FLAG_REFUNDABLE);
-            item->SetRefundRecipient(player->GetGUID().GetCounter());
-            item->SetPaidMoney(0);
-            item->SetPaidExtendedCost(choice.Cost);
-            item->SaveRefundDataToDB();
-            player->AddRefundReference(item->GetGUID());
-        }
+        uint32 count = 1;
+        _player->DestroyItemCount(_token, count, true);
+        _token = nullptr; // freed when it was the last of its stack
     }
-    else
+
+    // The purchase hooks of the vendor path. There is no vendor.
+    void BeginPurchase()
     {
-        // Only a script reacting to the token's removal could take the space. The token is gone, so mail the piece.
+        uint32 item = _purchase.item;
+        sScriptMgr->OnPlayerBeforeStoreOrEquipNewItem(_player, 0, item, 1, NULL_BAG, NULL_SLOT, _piece, nullptr,
+            &_purchase, true);
+    }
+
+    bool StorePiece()
+    {
+        ItemPosCountVec dest;
+        if (_player->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, _purchase.item, 1) != EQUIP_ERR_OK)
+            return false;
+
+        _item = _player->StoreNewItem(dest, _purchase.item, true);
+        if (!_item)
+            return false;
+
+        _player->SendNewItem(_item, 1, true, false);
+        return true;
+    }
+
+    void MarkRefundable()
+    {
+        if (_piece->GetMaxStackSize() != 1)
+            return;
+
+        _item->SetFlag(ITEM_FIELD_FLAGS, ITEM_FIELD_FLAG_REFUNDABLE);
+        _item->SetRefundRecipient(_player->GetGUID().GetCounter());
+        _item->SetPaidMoney(0);
+        _item->SetPaidExtendedCost(_purchase.ExtendedCost);
+        _item->SaveRefundDataToDB();
+        _player->AddRefundReference(_item->GetGUID());
+    }
+
+    // Only a script reacting to the token's removal could have taken the space. The token is spent by now.
+    void MailPiece()
+    {
         LOG_ERROR("entities.player.items", "Set token: no space for item {} after the checks, mailed to {}.",
-            choice.Item, player->GetGUID().ToString());
-        player->SendItemRetrievalMail(choice.Item, 1);
+            _purchase.item, _player->GetGUID().ToString());
+        _player->SendItemRetrievalMail(_purchase.item, 1);
     }
 
-    sScriptMgr->OnPlayerAfterStoreOrEquipNewItem(player, 0, item, 1, NULL_BAG, NULL_SLOT, piece, nullptr, &purchase,
-        true);
+    void EndPurchase()
+    {
+        sScriptMgr->OnPlayerAfterStoreOrEquipNewItem(_player, 0, _item, 1, NULL_BAG, NULL_SLOT, _piece, nullptr,
+            &_purchase, true);
+    }
 
-    CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
-    player->SaveInventoryAndGoldToDB(trans);
-    CharacterDatabase.CommitTransaction(trans);
-}
+    void Save()
+    {
+        CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+        _player->SaveInventoryAndGoldToDB(trans);
+        CharacterDatabase.CommitTransaction(trans);
+    }
+
+private:
+    Player* _player;
+    Item* _token;
+    ItemTemplate const* _piece;
+    VendorItem const _purchase;
+    Item* _item = nullptr;
+};
 
 // Answers a pick. Everything is read again from the server's own state; the message only names the choice.
 static Result HandlePick(Player* player, PendingToken& pending, Pick const& pick)
 {
     Item* token = pending.Token ? player->GetItemByGuid(pending.Token) : nullptr;
-    if (token && (token->GetEntry() != pick.Token || !Player::IsInventoryPos(token->GetPos())))
-        token = nullptr;
-
     std::vector<Choice> const* choices = FindChoices(pick.Token);
     Choice const* choice = choices ? FindChoice(*choices, pick.SetId) : nullptr;
     ItemTemplate const* piece = choice ? sObjectMgr->GetItemTemplate(choice->Item) : nullptr;
@@ -204,64 +225,89 @@ static Result HandlePick(Player* player, PendingToken& pending, Pick const& pick
     state.InCombat = player->IsInCombat();
     state.Busy = player->GetTradeData() || !player->IsInWorld() || player->IsBeingTeleported() ||
         (token && (token->IsInTrade() || player->GetLootGUID() == token->GetGUID()));
-    state.HasToken = token != nullptr;
+    state.PickedEntry = pick.Token;
     state.HasChoice = piece != nullptr;
+    if (token)
+    {
+        state.Place = PlaceOf(token->GetBagSlot(), token->GetSlot());
+        state.TokenEntry = token->GetEntry();
+        state.TokenCount = token->GetCount();
+    }
+
     if (token && piece)
     {
         ItemPosCountVec dest;
         state.Store = player->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, choice->Item, 1);
-        state.FreedSlotFits = FreedSlotFits(player, token, piece);
+        Bag const* bag = player->GetBagByPos(token->GetBagSlot());
+        state.BagTakesPiece = bag && ItemCanGoIntoBag(piece, bag->GetTemplate());
     }
 
     Result const result = CheckPick(state);
-    if (result == Result::TokenGone)
+    if (ForgetsToken(result))
         pending.Token.Clear();
 
-    if (result != Result::Done)
-        return result;
+    if (result == Result::Done)
+    {
+        TokenTrade trade(player, token, *choice, piece);
+        RunTrade(trade);
+    }
 
-    // Cleared first, so a second pick cannot find the token whatever happens below.
-    pending.Token.Clear();
-    TradeToken(player, token, *choice, piece);
-    return Result::Done;
+    return result;
 }
 
 class item_set_token : public ItemScript
 {
 public:
-    item_set_token() : ItemScript("item_set_token") { }
+    item_set_token() : ItemScript(ScriptName.c_str()) { }
 
-    // Always true: the token's spell only makes it clickable and is never cast.
+    // Always false, so the use goes on to OnPlayerCanCastItemUseSpell below, which ends it without a cast.
     bool OnUse(Player* player, Item* item, SpellCastTargets const& /*targets*/) override
     {
         // Bots have no client to choose with.
         if (player->GetSession()->IsSocketClosed())
-            return true;
-
-        // The client grays a used item out until it gets an answer about it.
-        player->SendEquipError(EQUIP_ERR_NONE, item, nullptr);
+            return false;
 
         std::vector<Choice> const* choices = FindChoices(item->GetEntry());
         if (!choices)
         {
             SendMessageToClient(player, BuildResultBody(Result::Failed));
-            return true;
+            return false;
         }
 
         player->CustomData.GetDefault<PendingToken>(PendingKey)->Token = item->GetGUID();
         for (std::string const& body : BuildOpenBodies(item->GetEntry(), *choices))
             SendMessageToClient(player, body);
 
-        return true;
+        return false;
     }
 };
 
 class Custom_SetTokensPlayer : public PlayerScript
 {
 public:
-    Custom_SetTokensPlayer() : PlayerScript("Custom_SetTokensPlayer", { PLAYERHOOK_CAN_PLAYER_USE_PRIVATE_CHAT }) { }
+    Custom_SetTokensPlayer() : PlayerScript("Custom_SetTokensPlayer",
+        { PLAYERHOOK_CAN_PLAYER_USE_PRIVATE_CHAT, PLAYERHOOK_CAN_CAST_ITEM_USE_SPELL }) { }
 
     using PlayerScript::OnPlayerCanUseChat;
+
+    // The token's spell only makes it clickable and is never cast. The client waits for two answers to a use: one that
+    // releases the grayed out item, and one that ends the cast it started, matched by its cast count.
+    bool OnPlayerCanCastItemUseSpell(Player* player, Item* item, SpellCastTargets const& /*targets*/, uint8 castCount,
+        uint32 /*glyphIndex*/) override
+    {
+        if (sObjectMgr->GetScriptName(item->GetScriptId()) != ScriptName)
+            return true;
+
+        if (player->GetSession()->IsSocketClosed())
+            return false;
+
+        player->SendEquipError(EQUIP_ERR_NONE, item, nullptr);
+        for (_Spell const& use : item->GetTemplate()->Spells)
+            if (SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(use.SpellId))
+                Spell::SendCastResult(player, spellInfo, castCount, SPELL_FAILED_DONT_REPORT);
+
+        return false;
+    }
 
     // Every whisper to self under the prefix is swallowed, so it never echoes back to the client.
     bool OnPlayerCanUseChat(Player* player, uint32 type, uint32 language, std::string& msg, Player* receiver) override
