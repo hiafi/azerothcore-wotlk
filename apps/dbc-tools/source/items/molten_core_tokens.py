@@ -17,9 +17,9 @@ Cinder of the Firelord and the Cache of the Firelord). The boss a token drops fr
 102: head on Garr, chest on Golemagg, hands on Gehennas, feet on Shazzrah, as an extra entry on that boss's list; the
 Hard Mode token is bought for 30 embers, cost 3120 in molten_core_vendor.py, no vendor row until the sets exist).
 
-**One token of a tier buys the piece of that tier in its slot** (the vendor matches the tier name on both ladders:
+**One token of a tier buys the piece of that tier in its slot** (a token choice matches the tier name on both ladders:
 `RAID_T1_SET`'s `normal`, `heroic`, `heroic_hm` are the dungeon ladders' names), so the tokens drop and wait in bags
-until the tier sets build writes the sets, their pieces and the vendors (outside this stage). The costs here are those
+until the tier sets build writes the sets and their pieces (outside this stage). The costs here are those
 piece prices (one token each), not ember prices. No class restriction: `AllowableClass` and `AllowableRace` are forced
 to -1 and the bought piece carries the class check. Every spell column is zero (`lib/dsl/sets.py` forces it: a token
 never copies its donor's Use).

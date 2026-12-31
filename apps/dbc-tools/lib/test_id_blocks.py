@@ -662,15 +662,11 @@ class BlackrockGearReservationsTest(unittest.TestCase):
     def test_the_blackrock_gear_npcs_sit_in_their_creature_slice(self):
         # npcs/blackrock_depths also holds the dungeon build's own creatures (reservation blackrock_depths,
         # 300780-300879, 2026-11-17): those are checked by BlackrockDepthsIdsTest, not against the gear slice.
-        for directory, name, also in (("blackrock_depths", "blackrock_depths_items", "blackrock_depths"),
-                                      ("molten_set", "molten_set", None)):
-            ids = declared_ids(TOOL_ROOT / "source" / "npcs" / directory)
-            self.assertTrue(ids.get("creature"), directory)
-            wrong = out_of_reservation(name, {"creature": ids["creature"]})
-            if also:
-                build = RESERVATIONS[also]["creature"]
-                wrong = [w for w in wrong if not build["start"] <= int(w.split()[1]) <= build["end"]]
-            self.assertEqual(wrong, [], directory)
+        ids = declared_ids(TOOL_ROOT / "source" / "npcs" / "blackrock_depths")
+        self.assertTrue(ids.get("creature"))
+        build = RESERVATIONS["blackrock_depths"]["creature"]
+        wrong = out_of_reservation("blackrock_depths_items", {"creature": ids["creature"]})
+        self.assertEqual([w for w in wrong if not build["start"] <= int(w.split()[1]) <= build["end"]], [])
 
 
 class ShadowfangKeepIdsTest(unittest.TestCase):
@@ -2846,7 +2842,6 @@ class MoltenCoreGearIdsTest(unittest.TestCase):
             self.assertEqual(scopes.source_scope(rel), "molten_core", rel)
         # the Blackrock Molten set keeps its own files
         self.assertEqual(scopes.source_scope("items/molten_set.py"), "molten_set")
-        self.assertEqual(scopes.source_scope("npcs/molten_set/vendors.py"), "molten_set")
 
     def test_minted_blocks_have_room(self):
         # predicted (HANDOFF s13): 131 items (77475-77605), 18 limit categories (1248-1265), about 35-40 copies; checked

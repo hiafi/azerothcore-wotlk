@@ -1,9 +1,8 @@
 """
 The Haunted dungeon set family (level 60 dungeon sets; designer source docs/dungeons/dungeon-loot-vanilla.md "Dungeon
 sets (level 60)" and "Haunted set bonuses (approved 2026-11-06)", docs/dungeons/boss-rework-systems.md section 2 Loot
-lists, scholomance-rework.md and stratholme-rework.md Loot): 10 archetype sets of 8 pieces, one token per slot, and
-four vendors (one per armor type) that trade a token for a piece. The bonus spells are haunted_set_bonuses.py, the
-vendor creatures source/npcs/haunted_set/vendors.py.
+lists, scholomance-rework.md and stratholme-rework.md Loot): 10 archetype sets of 8 pieces and one token per slot,
+which the player uses to pick a set's piece. The bonus spells are haunted_set_bonuses.py.
 
 **Sets.** Haunted reuses the stock Tier 0 entries (item sets 181 to 189, item level 57 to 63) for eight archetypes and
 adds two new tank sets, Protector's (Leather Tank, set 1000) and Shadowguard (Plate Tank, set 1001). Dreadmist (183,
@@ -12,7 +11,7 @@ ladder (ladders.py): Normal is the stock Rare row at its stock level (a new piec
 Heroic 66 Epic with the Heroic flag, then Molten / Draconic / Chthonic Empowered 76 / 86 / 96. Every tier keeps the
 set's `itemset`, so every tier counts toward the set (the server counts worn pieces by `item_template.itemset`) and
 pays the budget's set discount (0.9) for its bonus. Pieces are Bind on Pickup on every tier (the stock belts, bracers
-and gloves were Bind on Equip): they come from a vendor for a Bind on Pickup token.
+and gloves were Bind on Equip): they come from a Bind on Pickup token.
 
 **Stats** (approved 2026-11-06). The archetype's primary (Leather Tank: Agility and extra Stamina, a quarter more, the
 wave 1 tank pick) and two of the family's three secondaries by slot; tanks swap the first stat of each pair for their
@@ -40,15 +39,10 @@ Ids are explicit and never move: token `i` (the slot order below) at tier `t` (l
 
 **Use** (set token plan, 2026-12-31). A right click on a token opens a window with every set of the family, in
 set_tokens.py's display order; the chosen set's piece replaces the token.
-
-**Vendors** (user rulings 2026-11-06): four per armor type, split by tier, in Darnassus for the Alliance (Horde spots
-to come: the same creatures, new spawns only). Each trades the tokens for its armor type's archetype pieces of its
-tiers only: "Normal & Heroic" (both tiers: cloth and mail 32 rows, leather and plate 48), "Molten Empowered",
-"Draconic Empowered" and "Chthonic Empowered" (16 or 24 rows each). 16 creatures, 300480-300495.
 """
 
 from lib.dsl.items import Quality, Socket, item
-from lib.dsl.sets import item_set, set_token, set_vendor
+from lib.dsl.sets import item_set, set_token
 
 from .haunted_set_bonuses import SET_BONUSES
 from .ladders import VANILLA_DUNGEON
@@ -61,7 +55,7 @@ BONUS_DODGE_4 = 2871
 EXTRA_STAMINA = 0.25  # Leather Tank: "Agility and extra Stamina" (the wave 1 tank items' quarter)
 BIND_ON_PICKUP = 1
 
-# Slot order (tokens, ids, vendor lists): (slot key, token name, InventoryTypes, stock Desecrated token look).
+# Slot order (tokens, ids): (slot key, token name, InventoryTypes, stock Desecrated token look).
 SLOTS = (
     ("head", "Haunted Helmet", (1,), 22353),
     ("shoulders", "Haunted Shoulders", (3,), 22354),
@@ -187,7 +181,6 @@ for _set_id, _ in sorted(SET_ITEMS.items()):
 # --- Tokens ----------------------------------------------------------------------------------------------------------
 
 _TIERS = tuple(t.name for t in VANILLA_DUNGEON.tiers)
-TOKEN_KEYS = tuple(f"haunted_token_{s[0]}" for s in SLOTS)
 
 for _i, (_slot, _token_name, _inv_types, _look) in enumerate(SLOTS):
     set_token(
@@ -197,19 +190,3 @@ for _i, (_slot, _token_name, _inv_types, _look) in enumerate(SLOTS):
         entries={t: TOKEN_ENTRY_BASE + 5 * _i + n for n, t in enumerate(_TIERS)},
         costs={t: TOKEN_COST_BASE + 5 * _i + n for n, t in enumerate(_TIERS)},
     )
-
-# --- Vendors (source/npcs/haunted_set/vendors.py): four per armor type, split by tier ---------------------------------
-
-ARMOR_TYPE_SETS = {"cloth": (181, 182), "leather": (184, 1000, 185), "mail": (186, 187), "plate": (189, 1001, 188)}
-VENDOR_TIERS = (("normal", "heroic"), ("empowered_1",), ("empowered_2",), ("empowered_3",))
-# The "Normal & Heroic" vendor of each armor type stands on the user's spot: 300480 cloth, 300481 leather, 300482 mail,
-# 300483 plate. The empowered ones (Molten, Draconic, Chthonic) follow: cloth 300484-300486, leather 300487-300489,
-# mail 300490-300492, plate 300493-300495.
-VENDORS = {}
-for _n, _armor in enumerate(ARMOR_TYPE_SETS):
-    VENDORS[(_armor, VENDOR_TIERS[0])] = 300480 + _n
-    for _k, _tiers in enumerate(VENDOR_TIERS[1:]):
-        VENDORS[(_armor, _tiers)] = 300484 + 3 * _n + _k
-
-for (_armor, _tiers), _entry in VENDORS.items():
-    set_vendor(_entry, sets=ARMOR_TYPE_SETS[_armor], tokens=TOKEN_KEYS, tiers=_tiers)

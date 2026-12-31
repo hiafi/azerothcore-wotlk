@@ -341,9 +341,10 @@ class Registry:
     # Crafting rework C4 (lib/dsl/enchants.py suffix_pool()): item_enchantment_template rows of the declared random
     # suffix pools ({"id": "entry:ench", entry, ench, chance}). A plain SPELL_TABLES entry.
     item_enchantment_pools: list[dict] = field(default_factory=list)
-    # Dungeon sets (lib/dsl/sets.py, lib/item_sets.py): one {"id": ("set" | "token" | "vendor", id), "_decl": ...} per
-    # item_set() / set_token() / set_vendor() call, and the itemset_dbc, itemextendedcost_dbc, npc_vendor and
-    # set_token_choice rows generate.py derives from them (lib/item_sets.SET_TABLES).
+    # Dungeon sets (lib/dsl/sets.py, lib/item_sets.py): one {"id": ("set" | "token" | "cost" | "item_vendor", id),
+    # "_decl": ...} per item_set() / set_token() / item_cost() / item_vendor() call, and the itemset_dbc,
+    # itemextendedcost_dbc, npc_vendor and set_token_choice rows generate.py derives from them
+    # (lib/item_sets.SET_TABLES).
     item_set_declarations: list[dict] = field(default_factory=list)
     item_set_rows: list[dict] = field(default_factory=list)
     item_extended_cost_rows: list[dict] = field(default_factory=list)

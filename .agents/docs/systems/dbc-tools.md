@@ -348,7 +348,7 @@ row. The base file `var/extractors/dbc/ItemLimitCategory.dbc` is not in the clie
 `ac-worldserver:/azerothcore/env/dist/data/dbc/` (a full run stops without it). `--only items` refuses while a
 category row is not live.
 
-### Dungeon sets: `item_set()` / `set_token()` / `set_vendor()` (Haunted set track)
+### Dungeon sets: `item_set()` / `set_token()` (Haunted set track)
 
 `lib/dsl/sets.py` (declarations in `source/items/haunted_set.py`), `lib/item_sets.py` (rows, checks, rendering), wired
 in `generate._item_set_expansion` right after `item_emit.build` (so the tokens join the minted rows, the label table
@@ -377,12 +377,9 @@ and the Item.dbc merge before they are used) and in the full run's SQL and patch
   `sets=` a token stays inert (the Tier 1 ones). `item_set(archetype="Cloth Intellect")` names the set's kind for the
   window; `display_order()` sorts a family by it. The table is made by hand SQL (`rev_1798717118036895798.sql`), and a
   change to a shipped token's `item_template` row needs a higher `version.cache_id`, or clients keep the cached item.
-- **Vendors.** `set_vendor(entry, sets=, tokens=, tiers=)`: `npc_vendor` rows for the given ladder tiers (all when
-  None) of every piece of the sets, priced by the token of the piece's slot at the same tier, ordered tier, token
-  order, set (Haunted: 16 vendors, four per armor type: Normal & Heroic, then one per empowered tier). A list sends
-  at most 150 items
-  (`MAX_VENDOR_ITEMS`, a warning) and keeps at most 255 rows (`VendorItemData::GetItemCount` is a uint8, an error).
-  The vendor creature is a `creature_template()` declaration with npcflag 128; its spawn is hand SQL.
+- **Item vendors.** `item_cost()` and `item_vendor()` (Duke Hydraxis) price listed items in a currency item. A list
+  sends at most 150 items (`MAX_VENDOR_ITEMS`, a warning) and keeps at most 255 rows (`VendorItemData::GetItemCount`
+  is a uint8, an error). Set pieces have no vendor: a token is used on itself (above).
 - **Tables.** `itemset_dbc`, `itemextendedcost_dbc`, `npc_vendor` and `set_token_choice` are declared tables with their
   own index (`item_sets.SET_TABLES`, `load_index`, `render_blocks`): DELETE + INSERT of the rows that differ from live,
   a prune of rows an earlier run emitted that nothing declares (circuit breaker on), silent on a rerun. `--check` prints
@@ -455,9 +452,9 @@ python3 apps/dbc-tools/generate.py --scope warrior --deployed-patch /path/to/pat
 - **Ownership.** A scoped run records which file's top-level code declared each DSL entry (`registry.declared_in`,
   kept beside the entries, never in them; a helper in `items/ladders.py` or `_common.py` counts for its caller). An id
   is owned by the scope whose file declared it or whose declaration it derives from (an item's tier entries, effect
-  spell copies and limit category; a set's tokens and costs; a vendor; a loot group and its reference; a dungeon's
-  creatures, their heroic copies and its encounters, map difficulty and access row, and every creature and gameobject
-  spawn on its map; a class's GCD-haste aura via its family), else by
+  spell copies and limit category; a set's tokens and costs; an item vendor's rows; a loot group and its reference; a
+  dungeon's creatures, their heroic copies and its encounters, map difficulty and access row, and every creature and
+  gameobject spawn on its map; a class's GCD-haste aura via its family), else by
   the scope whose reservation range holds it, else by nobody (only a full run writes it). A keyed row
   (`spell_script_names`, a loot group, `trainer_spell`) is owned by the scope that declared that exact key, else by
   the owner of its id column (`spell_proc.SpellId`, `creature_template_model.CreatureID`, ...;

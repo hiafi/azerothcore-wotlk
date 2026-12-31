@@ -200,7 +200,7 @@ class MoltenCoreTokensTest(unittest.TestCase):
         self.assertTrue(all(t.sockets for t in ladder.tiers))
 
     def test_tier_names_match_the_dungeon_ladders(self):
-        """A vendor prices a piece by the token of the same tier NAME (`lib/item_sets.py` `_expand_vendors`): the token
+        """A token buys the piece of the same tier NAME (`lib/item_sets.py` `_expand_token_choices`): the token
         ladder's three names are the dungeon ladders' and the raid ladders'."""
         path = TOOL_ROOT / "source" / "items" / "ladders.py"
         spec = importlib.util.spec_from_file_location("mc_tokens_ladders", path)
@@ -507,7 +507,7 @@ class HydraxisVendorTest(unittest.TestCase):
                  for n, key in enumerate(HYDRAXIAN_KEYS)}
         dsl = {"creature_template_edits": self.npc.creature_template_edits}
         vendor = [(self.vendors[0], {"id": ("item_vendor", HYDRAXIS), "_decl": self.vendors[0]})]
-        item_sets._expand_item_vendors(out, vendor, items, dsl, set(self.csv), {})
+        item_sets._expand_item_vendors(out, vendor, items, dsl, set(self.csv))
         self.assertEqual(out.errors, [])
         self.assertEqual(out.warnings, [])  # the flag edit is declared, so the run is quiet
         self.assertEqual([(r["entry"], r["slot"], r["item"], r["ExtendedCost"], r["maxcount"], r["incrtime"])

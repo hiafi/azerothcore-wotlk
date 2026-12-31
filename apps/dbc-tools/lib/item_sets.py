@@ -1,6 +1,6 @@
 """
-Dungeon sets (item variants, Haunted set track, 2026-11-06): item sets and their bonuses, set tokens, and the vendors
-that trade a token for a set piece, declared with `lib/dsl/sets.py` in source/items/.
+Dungeon sets (item variants, Haunted set track, 2026-11-06): item sets and their bonuses, set tokens, item costs and
+item vendors, declared with `lib/dsl/sets.py` in source/items/.
 
 **Item sets.** One `ItemSet.dbc` row per `item_set()`: the server overlay `itemset_dbc` (DBCStores.cpp:
 `LOAD_DBC(sItemSetStore, "ItemSet.dbc", "itemset_dbc")`; ObjectMgr zeroes an `item_template.itemset` it cannot find,
@@ -32,12 +32,6 @@ client offers its refund. The
 server's script reads the table at startup, so new sets need no rebuild; the table itself is hand SQL (CREATE TABLE in
 pending_db_world), its rows are declared rows like npc_vendor's.
 
-**Vendors.** `npc_vendor` rows keyed (entry, item, ExtendedCost): the vendor's tiers (all when `tiers=` is None) of
-every piece of its sets, at the token of the piece's slot and tier, `slot` ordered tier by tier, then by the vendor's
-token order, then by set. A vendor list sends at most 150 items (`MAX_VENDOR_ITEMS`) and keeps at most 255 rows
-(`VendorItemData::GetItemCount` is a uint8): above 150 is a warning, above 255 an error. No gold price: a row with an
-ExtendedCost charges no gold (`VendorItem::IsGoldRequired`).
-
 The four tables are declared tables like `SPELL_TABLES` (`lib/spell_tables.TableSpec`): DELETE + INSERT of the rows
 that differ from the replayed live rows, and a prune of rows an earlier run emitted that no declaration claims (the
 circuit breaker stays on: a run that declares no row of a table with history prunes nothing of it), with
@@ -46,12 +40,15 @@ their own index (`load_index`) so lib/spell_tables.py stays untouched. A full ru
 
 **Item costs and item vendors** (Molten Core gear stage WP-0, GF F-13). `item_cost()` is one more `itemextendedcost_dbc`
 row (the currency item and its count, id from the same `item_extended_cost` block, never a token's id) and
-`item_vendor()` one `npc_vendor` row per listed item, in the order given, at the declared cost id (a token's or an
-`item_cost`'s: an unknown id is an error). Both join the same tables, the same prune and the same circuit
-breaker. An item vendor's creature is usually a stock one: its vendor flag is checked on the `creature_template()` row
-or, for a stock row, on the `creature_template_columns()` edit that names `npcflag` (a vendor nothing declares is a
-warning). The rows carry their declaring file, so a scoped run owns the vendor's rows by their key and the cost ids
-by `lib/scope.py`; the stock creature itself is never claimed by an item vendor.
+`item_vendor()` one `npc_vendor` row per listed item (keyed entry, item, ExtendedCost), in the order given, at the
+declared cost id (a token's or an `item_cost`'s: an unknown id is an error). A vendor list sends at most 150 items
+(`MAX_VENDOR_ITEMS`) and keeps at most 255 rows (`VendorItemData::GetItemCount` is a uint8): above 150 is a warning,
+above 255 an error. No gold price: a row with an ExtendedCost charges no gold (`VendorItem::IsGoldRequired`). Both join
+the same tables, the same prune and the same circuit breaker. An item vendor's creature is usually a stock one: its
+vendor flag is checked on the `creature_template()` row or, for a stock row, on the `creature_template_columns()` edit
+that names `npcflag` (a vendor nothing declares is a warning). The rows carry their declaring file, so a scoped run owns
+the vendor's rows by their key and the cost ids by `lib/scope.py`; the stock creature itself is never claimed by an item
+vendor.
 """
 
 from __future__ import annotations
@@ -63,7 +60,7 @@ from . import dbcfile, dbcfmt, item_emit, spell_tables, sql_out, trainer_state
 from .dsl import items as items_dsl
 from .dsl import registry as registry_dsl
 from .dsl import sets as sets_dsl
-from .dsl.sets import ItemCostDecl, ItemSetDecl, ItemVendorDecl, SetTokenDecl, SetVendorDecl
+from .dsl.sets import ItemCostDecl, ItemSetDecl, ItemVendorDecl, SetTokenDecl
 
 NAME_LANG_MASK = 16712190  # every stock ItemSet.dbc row's
 VENDOR_FLAG = 0x80  # UNIT_NPC_FLAG_VENDOR
@@ -161,11 +158,10 @@ class SetExpansion:
         }
 
 
-def _declarations(dsl_classes: dict) -> tuple[dict, dict, list, list, list]:
-    """`(sets, tokens, vendors, item costs, item vendors as (declaration, its registry entry))`."""
+def _declarations(dsl_classes: dict) -> tuple[dict, dict, list, list]:
+    """`(sets, tokens, item costs, item vendors as (declaration, its registry entry))`."""
     sets: dict[int, ItemSetDecl] = {}
     tokens: dict[str, SetTokenDecl] = {}
-    vendors: list[SetVendorDecl] = []
     costs: list[ItemCostDecl] = []
     item_vendors: list[tuple[ItemVendorDecl, dict]] = []
     for entry in dsl_classes.get("item_set_declarations", []):
@@ -174,13 +170,11 @@ def _declarations(dsl_classes: dict) -> tuple[dict, dict, list, list, list]:
             sets[decl.set_id] = decl
         elif isinstance(decl, SetTokenDecl):
             tokens[decl.key] = decl
-        elif isinstance(decl, SetVendorDecl):
-            vendors.append(decl)
         elif isinstance(decl, ItemCostDecl):
             costs.append(decl)
         elif isinstance(decl, ItemVendorDecl):
             item_vendors.append((decl, entry))
-    return sets, tokens, vendors, costs, item_vendors
+    return sets, tokens, costs, item_vendors
 
 
 def stock_set_rows(base_dir: Path) -> dict[int, dict]:
@@ -210,12 +204,12 @@ def expand(
     dsl_classes: dict, item_expansion, item_emission, *, ids_cfg: dict, live_item_rows: dict[int, dict],
     base_dir: Path, items_csv_ids=(), stock_sets: dict[int, dict] | None = None,
 ) -> SetExpansion:
-    """Resolves the set, token and vendor declarations against the resolved items (`item_expansion`, `item_emission`
-    from lib/item_variants.py / lib/item_emit.py). Adds the token rows, Item.dbc entries and labels to
+    """Resolves the set, token, cost and item vendor declarations against the resolved items (`item_expansion`,
+    `item_emission` from lib/item_variants.py / lib/item_emit.py). Adds the token rows, Item.dbc entries and labels to
     `item_emission` and the set, cost and vendor rows to `dsl_classes`. Never raises for a content problem."""
     out = SetExpansion()
-    sets, tokens, vendors, item_costs, item_vendors = _declarations(dsl_classes)
-    if not (sets or tokens or vendors or item_costs or item_vendors):
+    sets, tokens, item_costs, item_vendors = _declarations(dsl_classes)
+    if not (sets or tokens or item_costs or item_vendors):
         return out
     if stock_sets is None:
         stock_sets = stock_set_rows(base_dir)
@@ -229,8 +223,7 @@ def expand(
         tier_rows)
     _expand_token_choices(out, tokens, sets, items, declared_spells)
     _expand_item_costs(out, item_costs, ids_cfg, known_items)
-    sold = _expand_vendors(out, vendors, sets, tokens, items, tier_rows, dsl_classes)
-    _expand_item_vendors(out, item_vendors, items, dsl_classes, known_items, sold)
+    _expand_item_vendors(out, item_vendors, items, dsl_classes, known_items)
     if out.errors:
         return out
 
@@ -247,7 +240,7 @@ def expand(
     dsl_classes.setdefault("set_token_choice_rows", []).extend(out.choice_rows)
     out.notes.append(
         f"item sets: {len(out.set_rows)} set(s), {len(tokens)} token(s) on {len(out.token_rows)} tier row(s), "
-        f"{len(out.cost_rows)} extended cost(s), {len(vendors) + len(item_vendors)} vendor(s) with "
+        f"{len(out.cost_rows)} extended cost(s), {len(item_vendors)} vendor(s) with "
         f"{len(out.vendor_rows)} row(s), {len(out.choice_rows)} token choice(s)"
     )
     return out
@@ -489,77 +482,7 @@ def _vendor_flag(dsl_classes: dict, entry: int) -> bool | None:
     return flag
 
 
-def _expand_vendors(out, vendors, sets, tokens, items, tier_rows, dsl_classes) -> dict[int, set[int]]:
-    """The set vendors' rows; returns the items each vendor already sells (the item vendors check theirs against it)."""
-    sold: dict[int, set[int]] = {}
-    for vendor in vendors:
-        where = vendor.where
-        flagged = _vendor_flag(dsl_classes, vendor.entry)
-        if flagged is None:
-            out.warnings.append(f"{where}: no creature_template() declares {vendor.entry} in source/ (a stock vendor?)")
-        elif not flagged:
-            out.errors.append(f"{where}: creature {vendor.entry} has no vendor flag (npcflag 0x80)")
-        by_slot: dict[int, tuple[int, SetTokenDecl]] = {}
-        for order, key in enumerate(vendor.tokens):
-            token = tokens.get(key)
-            if token is None:
-                out.errors.append(f"{where}: {key!r} is not a set_token() key")
-                continue
-            for slot in token.slots:
-                if slot in by_slot:
-                    out.errors.append(
-                        f"{where}: InventoryType {slot} is bought by {by_slot[slot][1].key!r} and {key!r}"
-                    )
-                by_slot[slot] = (order, token)
-        if vendor.tiers is not None:
-            known = {t.name for token in tokens.values() for t in token.ladder.tiers}
-            unknown = [t for t in vendor.tiers if t not in known]
-            if unknown:
-                out.errors.append(f"{where}: tiers {unknown} are on no token's ladder")
-        planned = []
-        for set_order, set_id in enumerate(vendor.sets):
-            decl = sets.get(set_id)
-            if decl is None:
-                out.errors.append(f"{where}: {set_id} is not an item_set() id")
-                continue
-            for key in decl.items:
-                item = items.get(key)
-                if item is None:
-                    continue  # reported by the set
-                slot = by_slot.get(item.inventory_type)
-                if slot is None:
-                    out.errors.append(f"{where}: no token buys {key!r} (InventoryType {item.inventory_type})")
-                    continue
-                token_order, token = slot
-                for tier in item.tiers:
-                    if vendor.tiers is not None and tier.tier not in vendor.tiers:
-                        continue
-                    cost = token.cost(tier.tier)
-                    if cost is None:
-                        out.errors.append(f"{where}: token {token.key!r} has no tier {tier.tier!r} for {key!r}")
-                        continue
-                    position = [s.name for s in token.ladder.tiers].index(tier.tier)
-                    planned.append(((position, token_order, set_order), tier.entry, cost))
-        planned.sort(key=lambda p: p[0])
-        if not planned:
-            out.errors.append(f"{where}: sells nothing (no piece of its sets on its tiers)")
-        if len(planned) > MAX_VENDOR_ROWS:
-            out.errors.append(f"{where}: {len(planned)} rows; the server keeps {MAX_VENDOR_ROWS} per vendor")
-        elif len(planned) > MAX_VENDOR_ITEMS:
-            out.warnings.append(f"{where}: {len(planned)} rows; the client is sent the first {MAX_VENDOR_ITEMS}")
-        seen = sold.setdefault(vendor.entry, set())
-        for slot_index, (_, entry, cost) in enumerate(planned):
-            if entry in seen:
-                out.errors.append(f"{where}: item {entry} is listed twice")
-                continue
-            seen.add(entry)
-            out.vendor_rows.append({"entry": vendor.entry, "slot": slot_index, "item": entry, "maxcount": 0,
-                                    "incrtime": 0, "ExtendedCost": cost, "VerifiedBuild": None})
-    return sold
-
-
-def _expand_item_vendors(out, item_vendors, items, dsl_classes, known_items: set[int],
-                         sold: dict[int, set[int]]) -> None:
+def _expand_item_vendors(out, item_vendors, items, dsl_classes, known_items: set[int]) -> None:
     """The `item_vendor()` rows: each listed item at its declared cost, in the order given. The cost must be one of
     this run's (a token's or an `item_cost`'s), the item a resolved tier or a known entry."""
     costs = {int(r["ID"]) for r in out.cost_rows}
@@ -594,16 +517,15 @@ def _expand_item_vendors(out, item_vendors, items, dsl_classes, known_items: set
             out.errors.append(f"{where}: {len(planned)} rows; the server keeps {MAX_VENDOR_ROWS} per vendor")
         elif len(planned) > MAX_VENDOR_ITEMS:
             out.warnings.append(f"{where}: {len(planned)} rows; the client is sent the first {MAX_VENDOR_ITEMS}")
-        seen = sold.setdefault(vendor.entry, set())
+        seen: set[int] = set()
         path = registry_dsl.declared_in(registry_entry)
         for entry, cost in planned:
             if entry in seen:
                 out.errors.append(f"{where}: item {entry} is listed twice")
                 continue
-            seen.add(entry)
-            slot = sum(1 for r in out.vendor_rows if r["entry"] == vendor.entry)
-            row = {"entry": vendor.entry, "slot": slot, "item": entry, "maxcount": 0, "incrtime": 0,
+            row = {"entry": vendor.entry, "slot": len(seen), "item": entry, "maxcount": 0, "incrtime": 0,
                    "ExtendedCost": cost, "VerifiedBuild": None}
+            seen.add(entry)
             if path:  # a scoped run owns the row by its key, through the declaring file
                 registry_dsl.set_declared_in(row, path)
             out.vendor_rows.append(row)

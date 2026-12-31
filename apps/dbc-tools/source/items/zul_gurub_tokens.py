@@ -18,9 +18,9 @@ costs in `item_extended_cost` (3000-3199, live ends at 3091). The boss a token d
 (L-1 and L-2: the Normal token on a normal kill, the Heroic one on a heroic kill, the Hard Mode one on a hard mode
 kill, an extra entry on the priest's list).
 
-**One token of a tier buys the piece of that tier in its slot** (the vendor matches the tier name on both ladders:
+**One token of a tier buys the piece of that tier in its slot** (a token choice matches the tier name on both ladders:
 `RAID_T1_SET`'s `normal`, `heroic`, `heroic_hm` are the dungeon ladders' names), so the tokens drop and wait in bags
-until the tier sets build writes the 17 sets, their pieces and the vendors (outside this stage). No class
+until the tier sets build writes the 17 sets and their pieces (outside this stage). No class
 restriction: `AllowableClass` and `AllowableRace` are forced to -1 and the bought piece carries the class check.
 
 **Quality: Epic on every tier** (Z11 A said "Rare then Epic" because a token follows its piece; with Z1 B the piece is

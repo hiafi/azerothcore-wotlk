@@ -1,7 +1,6 @@
 """
-The Haunted dungeon set family: source/items/haunted_set.py, source/items/haunted_set_bonuses.py,
-source/npcs/haunted_set/vendors.py and the scripts in modules/mod-dungeon-bosses (src/DungeonSets/
-haunted_set_bonuses.cpp, HauntedSetLogic.h).
+The Haunted dungeon set family: source/items/haunted_set.py, source/items/haunted_set_bonuses.py and the scripts in
+modules/mod-dungeon-bosses (src/DungeonSets/haunted_set_bonuses.cpp, HauntedSetLogic.h).
 
 Checks:
   - the pieces: 10 sets of 8 on the dungeon ladder, the stock Tier 0 entries of the 8 kept sets as base=, Dreadmist
@@ -11,8 +10,8 @@ Checks:
   - the sets: one item_set() per set, 8 pieces, a 3 and a 5 piece bonus from the `haunted_set` reservation;
   - the tokens: 8 slots, entries 70500 + 5 * slot + tier and costs 3000 + 5 * slot + tier on the dungeon ladder,
     the Desecrated looks, every armor slot bought by exactly one token;
-  - the vendors: four creatures in the `haunted_set` creature slice (vendor flag, friendly to all), one per armor
-    type, every set sold by exactly one vendor of its own armor type;
+  - no vendor: no creature of the family's reservation and no npc_vendor row selling its pieces or taking its
+    tokens is declared;
   - the bonus spells: ids in the reservation and mirrored by HauntedSetLogic.h, every scripted_by() name registered
     by haunted_set_bonuses.cpp, the tooltip literals equal to the C++ script numbers, damage and heals on potency
     unless declared excluded (and then DefenseType NONE or a percent of health), payouts suppress caster procs,
@@ -34,16 +33,14 @@ TOOL_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = TOOL_ROOT.parents[1]
 sys.path.insert(0, str(TOOL_ROOT))
 
-from lib import test_id_blocks as id_blocks  # noqa: E402
-from lib.dsl import registry  # noqa: E402
 from lib.dsl.items import Quality, Socket  # noqa: E402
-from lib.dsl.sets import ItemSetDecl, SetTokenDecl, SetVendorDecl  # noqa: E402
+from lib.dsl.sets import ItemSetDecl, ItemVendorDecl, SetTokenDecl  # noqa: E402
 from lib.test_hard_mode_item_effects import _load_items_registry  # noqa: E402
 
 MODULE_DIR = REPO_ROOT / "modules" / "mod-dungeon-bosses" / "src" / "DungeonSets"
+NPC_DIR = TOOL_ROOT / "source" / "npcs" / "haunted_set"
 HEADER = MODULE_DIR / "HauntedSetLogic.h"
 SCRIPT = MODULE_DIR / "haunted_set_bonuses.cpp"
-NPC_DIR = TOOL_ROOT / "source" / "npcs" / "haunted_set"
 RESERVATION = range(205700, 205900)
 BONUS_RANGE = range(205700, 205800)
 CREATURES = range(300480, 300500)
@@ -73,16 +70,6 @@ STOCK_SETS = {
 }
 NEW_SETS = {1000: ("protectors", "Agility (Solo)", "leather_tank"), 1001: ("shadowguard", "Strength (Solo)",
                                                                             "plate_tank")}
-ARMOR_SETS = {"Cloth": {181, 182}, "Leather": {184, 185, 1000}, "Mail": {186, 187}, "Plate": {188, 189, 1001}}
-# (armor type, tiers) -> vendor entry: the "Normal & Heroic" vendor on the user's spot, then the three empowered ones.
-TIER_SPLIT = (("normal", "heroic"), ("empowered_1",), ("empowered_2",), ("empowered_3",))
-TIER_NAMES = ("Normal & Heroic", "Molten Empowered", "Draconic Empowered", "Chthonic Empowered")
-VENDOR_ENTRIES = {}
-for _n, _armor in enumerate(ARMOR_SETS):
-    VENDOR_ENTRIES[(_armor, TIER_SPLIT[0])] = 300480 + _n
-    for _k, _tiers in enumerate(TIER_SPLIT[1:]):
-        VENDOR_ENTRIES[(_armor, _tiers)] = 300484 + 3 * _n + _k
-
 SCHOOL_DAMAGE, APPLY_AURA, HEAL, HEAL_PCT = 2, 6, 10, 136
 SUPPRESS_CASTER_PROCS = 0x00010000
 PROC_SPELL_PHASE_CAST = 0x1
@@ -107,17 +94,10 @@ class HauntedSetTest(unittest.TestCase):
         set_ids = set(STOCK_SETS) | set(NEW_SETS)
         cls.sets = {d.set_id: d for d in decls if isinstance(d, ItemSetDecl) and d.set_id in set_ids}
         cls.tokens = {d.key: d for d in decls if isinstance(d, SetTokenDecl) and d.key.startswith("haunted_")}
-        cls.vendors = {d.entry: d for d in decls if isinstance(d, SetVendorDecl) and d.entry in CREATURES}
+        cls.item_vendors = [d for d in decls if isinstance(d, ItemVendorDecl)]
         cls.spells = {int(e["id"]): e for e in cls.reg.spells if int(e["id"]) in RESERVATION}
         cls.header = HEADER.read_text(encoding="utf-8")
         cls.script = SCRIPT.read_text(encoding="utf-8")
-        t = id_blocks
-        cls.npcs = registry.load_class_package(
-            NPC_DIR, ids_cfg=t.IDS, trainer_index=t._AnyTrainer(), existing_group_ids=t._AnySet(),
-            shapeshift_index={}, existing_creature_rows=t._AnyRows(),
-            creature_columns=t.spell_tables.CREATURE_TEMPLATE_COLUMNS,
-            creature_defaults=t.spell_tables.CREATURE_TEMPLATE_DEFAULTS,
-        )
 
     # --- the pieces --------------------------------------------------------------------------------------------------
 
@@ -188,30 +168,15 @@ class HauntedSetTest(unittest.TestCase):
             self.assertEqual(token.sets, (181, 182, 184, 1000, 185, 186, 187, 189, 1001, 188))
         self.assertEqual(covered, {1, 3, 5, 20, 6, 7, 8, 9, 10})
 
-    # --- the vendors -------------------------------------------------------------------------------------------------
+    # --- no vendor ---------------------------------------------------------------------------------------------------
 
-    def test_vendors(self):
-        self.assertEqual(len(self.vendors), 16)
-        self.assertEqual(set(self.vendors), set(VENDOR_ENTRIES.values()))
-        sold = {}
-        creatures = {int(r["entry"]): r for r in self.npcs.creature_templates}
-        for (armor, tiers), entry in VENDOR_ENTRIES.items():
-            vendor = self.vendors[entry]
-            self.assertEqual((set(vendor.sets), vendor.tiers), (ARMOR_SETS[armor], tiers), entry)
-            self.assertEqual(set(vendor.tokens), set(self.tokens))
-            for set_id in vendor.sets:
-                for tier in tiers:
-                    self.assertNotIn((set_id, tier), sold)  # one vendor per set and tier
-                    sold[(set_id, tier)] = entry
-            self.assertEqual(creatures[entry]["subname"], f"Haunted {armor} - {TIER_NAMES[TIER_SPLIT.index(tiers)]}")
-        tiers = ("normal", "heroic", "empowered_1", "empowered_2", "empowered_3")
-        self.assertEqual(set(sold), {(s, t) for s in self.sets for t in tiers})  # every set and tier is sold
-        self.assertEqual(set(creatures), set(VENDOR_ENTRIES.values()))
-        for entry, row in creatures.items():
-            self.assertIn(entry, CREATURES)
-            self.assertEqual((int(row["npcflag"]), int(row["faction"]), row["AIName"], row["ScriptName"]),
-                             (128, 35, "", ""))
-        self.assertEqual({int(r["CreatureID"]) for r in self.npcs.creature_template_models}, set(creatures))
+    def test_no_vendor(self):
+        self.assertFalse(NPC_DIR.exists())  # the family declares no creature
+        creatures = [int(r["entry"]) for r in self.reg.creature_templates]
+        self.assertFalse([e for e in creatures if e in CREATURES])
+        costs = {cost for token in self.tokens.values() for _, cost in token.costs}
+        self.assertFalse([v.entry for v in self.item_vendors if v.entry in CREATURES
+                          or any(line.cost in costs or line.key in self.items for line in v.items)])
 
     # --- the bonus spells --------------------------------------------------------------------------------------------
 

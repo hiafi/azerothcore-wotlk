@@ -1,7 +1,8 @@
 """
 The Zealot's dungeon set family: source/items/zealot_set.py, source/items/zealot_set_bonuses.py, source/items/ladders.py
 VANILLA_HEROIC_SET, source/npcs/zealot_set/vendors.py, the scripts in modules/mod-dungeon-bosses (src/DungeonSets/
-zealot_set_bonuses.cpp, ZealotSetLogic.h) and the spawn SQL (data/sql/updates/pending_db_world/rev_zealot_set.sql).
+zealot_set_bonuses.cpp, ZealotSetLogic.h) and the vendor removal SQL
+(data/sql/updates/pending_db_world/rev_zz_set_token_vendors_removed.sql).
 
 Checks:
   - the ladder: VANILLA_DUNGEON's Heroic and empowered tiers (steps 1-4, levels, flag, labels), no Normal tier;
@@ -12,12 +13,13 @@ Checks:
     stat materialized on every tier (when the shapes are live);
   - the sets: ItemSet 1004-1013, the doc's names, a 2 piece Fervor of the archetype's role and the 3 piece;
   - the tokens: 3 slots, entries 70580 + 4 * slot + tier and costs 3080 + 4 * slot + tier, every token slot bought;
-  - the vendors: 4 creatures, one tier each, every set and tier sold once, faction 35; the hound look;
+  - no vendor: the only creature declared is the hound look, and no item_vendor() sells the pieces or takes the tokens;
   - the bonus spells: ids in the reservation and mirrored by ZealotSetLogic.h, every scripted_by() name registered,
     the tooltip literals equal to the C++ numbers, the trigger rows (100%, the 60 s cooldown, the flags of the trigger
     kind), damage on potency, the percent heals excluded, payouts suppress caster procs, the Fervor values, no
     "Martyrdom" in a tooltip;
-  - the spawn SQL: the four vendors on map 0, guids in the hand block.
+  - the removal SQL: it sorts after the spawn SQL and deletes all 36 set token vendors' spawns, vendor rows, models
+    and templates.
 
 Run directly:
 
@@ -38,7 +40,7 @@ sys.path.insert(0, str(TOOL_ROOT))
 from lib import test_id_blocks as id_blocks  # noqa: E402
 from lib.dsl import registry  # noqa: E402
 from lib.dsl.items import Quality, Socket  # noqa: E402
-from lib.dsl.sets import ItemSetDecl, SetTokenDecl, SetVendorDecl  # noqa: E402
+from lib.dsl.sets import ItemSetDecl, ItemVendorDecl, SetTokenDecl  # noqa: E402
 from lib.test_hard_mode_item_effects import _load_items_registry, assert_shape_stats_on_every_tier  # noqa: E402
 
 SOURCE = TOOL_ROOT / "source" / "items" / "zealot_set.py"
@@ -47,7 +49,9 @@ NPC_DIR = TOOL_ROOT / "source" / "npcs" / "zealot_set"
 MODULE_DIR = REPO_ROOT / "modules" / "mod-dungeon-bosses" / "src" / "DungeonSets"
 HEADER = MODULE_DIR / "ZealotSetLogic.h"
 SCRIPT = MODULE_DIR / "zealot_set_bonuses.cpp"
-SPAWNS = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_zealot_set.sql"
+PENDING = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world"
+SPAWNS = PENDING / "rev_zealot_set.sql"
+REMOVAL = PENDING / "rev_zz_set_token_vendors_removed.sql"
 RESERVATION = range(212100, 212300)
 CREATURES = range(300890, 300900)
 
@@ -98,9 +102,6 @@ FERVOR = {"damage": 212100, "healing": 212101, "tank": 212102, "hybrid": 212103}
 # Type changes the doc names (subclass, Material): mail to plate, mail to leather.
 TYPE_CHANGES = {"zealot_scarlet_champion_head": (4, 6), "zealot_scarlet_champion_shoulders": (4, 6),
                 "zealot_ironspine_chest": (2, 8)}
-VENDOR_ENTRIES = {"heroic": 300890, "empowered_1": 300891, "empowered_2": 300892, "empowered_3": 300893}
-TIER_NAMES = {"heroic": "Heroic", "empowered_1": "Molten Empowered", "empowered_2": "Draconic Empowered",
-              "empowered_3": "Chthonic Empowered"}
 HOUND = 300894
 
 SCHOOL_DAMAGE, APPLY_AURA, HEAL, HEAL_PCT = 2, 6, 10, 136
@@ -132,7 +133,7 @@ class ZealotSetTest(unittest.TestCase):
         cls.sets = {d.set_id: d for d in decls if isinstance(d, ItemSetDecl) and d.set_id in range(1004, 1014)}
         cls.tokens = {d.key: d for d in decls if isinstance(d, SetTokenDecl) and d.key.startswith("zealot_")}
         cls.other_tokens = [d for d in decls if isinstance(d, SetTokenDecl) and not d.key.startswith("zealot_")]
-        cls.vendors = {d.entry: d for d in decls if isinstance(d, SetVendorDecl) and d.entry in CREATURES}
+        cls.item_vendors = [d for d in decls if isinstance(d, ItemVendorDecl)]
         cls.spells = {int(e["id"]): e for e in cls.reg.spells if int(e["id"]) in RESERVATION}
         cls.header = HEADER.read_text(encoding="utf-8")
         cls.script = SCRIPT.read_text(encoding="utf-8")
@@ -244,30 +245,21 @@ class ZealotSetTest(unittest.TestCase):
             self.assertEqual(token.sets, (1012, 1013, 1009, 1010, 1011, 1007, 1008, 1004, 1005, 1006))
         self.assertFalse({t.like for t in self.other_tokens} & {t.like for t in self.tokens.values()})
 
-    # --- the vendors -------------------------------------------------------------------------------------------------
+    # --- the creatures -----------------------------------------------------------------------------------------------
 
-    def test_vendors(self):
-        self.assertEqual(set(self.vendors), set(VENDOR_ENTRIES.values()))
-        creatures = {int(r["entry"]): r for r in self.npcs.creature_templates}
-        sold = set()
-        for tier, entry in VENDOR_ENTRIES.items():
-            vendor = self.vendors[entry]
-            self.assertEqual((vendor.tiers, set(vendor.sets), set(vendor.tokens)),
-                             ((tier,), set(range(1004, 1014)), set(self.tokens)))
-            sold |= {(s, tier) for s in vendor.sets}
-            row = creatures[entry]
-            self.assertEqual((int(row["npcflag"]), int(row["faction"]), row["AIName"], row["ScriptName"]),
-                             (128, 35, "", ""))
-            self.assertEqual(row["subname"], f"Zealot's Armor - {TIER_NAMES[tier]}")
-        self.assertEqual(len(sold), 40)
-        self.assertEqual(set(creatures), set(VENDOR_ENTRIES.values()) | {HOUND})
-        self.assertTrue(all(e in CREATURES for e in creatures))
-        hound = creatures[HOUND]
+    def test_no_vendor(self):
+        costs = {cost for token in self.tokens.values() for _, cost in token.costs}
+        self.assertFalse([v.entry for v in self.item_vendors if v.entry in CREATURES
+                          or any(line.cost in costs or line.key in self.items for line in v.items)])
+        self.assertFalse([r["entry"] for r in self.reg.creature_templates if int(r["entry"]) in CREATURES])
+        self.assertEqual([int(r["entry"]) for r in self.npcs.creature_templates], [HOUND])
+
+    def test_the_hound(self):
+        (hound,) = self.npcs.creature_templates
         self.assertEqual((int(hound["npcflag"]), int(hound["faction"]), float(hound["DamageModifier"])), (0, 35, 0.0))
         self.assertEqual(int(hound["unit_flags"]) & 0x02000002, 0x02000002)  # not attackable, not selectable
         models = {int(r["CreatureID"]): int(r["CreatureDisplayID"]) for r in self.npcs.creature_template_models}
-        self.assertEqual(set(models), set(creatures))
-        self.assertEqual(models[HOUND], 2709)  # the stock Scarlet Tracking Hound's look
+        self.assertEqual(models, {HOUND: 2709})  # the stock Scarlet Tracking Hound's look
         self.assertIn(f"NPC_SCARLET_TRACKING_HOUND      = {HOUND}", self.header)
 
     # --- the bonus spells --------------------------------------------------------------------------------------------
@@ -395,15 +387,21 @@ class ZealotSetTest(unittest.TestCase):
                 self.assertNotIn("|", text, spell_id)
         self.assertIn(f"{40}% health or below", self.spells[212100]["raw_overrides"]["Description_Lang_enUS"])
 
-    # --- the spawns --------------------------------------------------------------------------------------------------
+    # --- the vendor removal ------------------------------------------------------------------------------------------
 
-    def test_spawns(self):
-        text = SPAWNS.read_text(encoding="utf-8")
-        rows = re.findall(r"^\((\d+), (\d+), (\d+), .*\),?;?$", text, re.MULTILINE)
-        self.assertEqual(sorted(int(e) for _, e, _ in rows), sorted(VENDOR_ENTRIES.values()))
-        self.assertTrue(all(int(m) == 0 for _, _, m in rows))  # Tirisfal Glades, map 0
-        self.assertTrue(all(5300000 < int(g) < 5400000 for g, _, _ in rows))
-        self.assertIn("DELETE FROM `creature` WHERE `id` BETWEEN 300890 AND 300893", text)
+    def test_the_vendors_are_removed(self):
+        self.assertGreater(REMOVAL.name, SPAWNS.name)  # applies after the spawns, so a fresh database ends without them
+        text = REMOVAL.read_text(encoding="utf-8")
+        statements = [" ".join(s.split()) for s in re.findall(r"^DELETE .*?;", text, re.MULTILINE | re.DOTALL)]
+        ranges = ((300480, 300495), (300670, 300685), (300890, 300893))
+        for (low, high), guids in zip(ranges, ((5300723, 5300738), (5300741, 5300772), (5300773, 5300776))):
+            self.assertIn(f"DELETE FROM `creature` WHERE `id` BETWEEN {low} AND {high} AND `guid` BETWEEN "
+                          f"{guids[0]} AND {guids[1]};", statements)
+        for table, column in (("npc_vendor", "entry"), ("creature_template_model", "CreatureID"),
+                              ("creature_template", "entry")):
+            where = " OR ".join(f"`{column}` BETWEEN {low} AND {high}" for low, high in ranges)
+            self.assertIn(f"DELETE FROM `{table}` WHERE {where};", statements)
+        self.assertEqual(len(statements), 6)
 
     def test_fix_pass_rulings(self):
         """The 2026-11-20 rulings and review fixes. B8: the two short areas (Kindled Vigil's burn 5 yd, Arcanist's

@@ -1,7 +1,6 @@
 """
-The Molten dungeon set family: source/items/molten_set.py, source/items/molten_set_bonuses.py,
-source/npcs/molten_set/vendors.py and the scripts in modules/mod-dungeon-bosses (src/DungeonSets/
-molten_set_bonuses.cpp, MoltenSetLogic.h).
+The Molten dungeon set family: source/items/molten_set.py, source/items/molten_set_bonuses.py and the scripts in
+modules/mod-dungeon-bosses (src/DungeonSets/molten_set_bonuses.cpp, MoltenSetLogic.h).
 
 Checks:
   - the pieces: 10 sets of 8 on the dungeon ladder, the stock Tier 0.5 entries of the 8 kept sets as base= under their
@@ -12,8 +11,8 @@ Checks:
   - the sets: one item_set() per set, 8 pieces, a 3 and a 5 piece bonus from the `molten_set` reservation;
   - the tokens: 8 slots, entries 70540 + 5 * slot + tier and costs 3040 + 5 * slot + tier on the dungeon ladder, every
     armor slot bought by exactly one token;
-  - the vendors: 16 creatures in the `molten_set` creature slice (vendor flag, friendly to all), every set and tier
-    sold by exactly one vendor of its own armor type;
+  - no vendor: no creature of the family's reservation and no npc_vendor row selling its pieces or taking its
+    tokens is declared;
   - the bonus spells: ids in the reservation and mirrored by MoltenSetLogic.h, every scripted_by() name registered by
     molten_set_bonuses.cpp, the tooltip literals and Heat counts equal to the C++ numbers, the cooldown hook floor
     and deny list equal to Player.cpp's and the Molten trigger list equal to its DSL source, the Heat buffs (count,
@@ -36,16 +35,14 @@ TOOL_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = TOOL_ROOT.parents[1]
 sys.path.insert(0, str(TOOL_ROOT))
 
-from lib import test_id_blocks as id_blocks  # noqa: E402
-from lib.dsl import registry  # noqa: E402
 from lib.dsl.items import Quality, Socket  # noqa: E402
-from lib.dsl.sets import ItemSetDecl, SetTokenDecl, SetVendorDecl  # noqa: E402
+from lib.dsl.sets import ItemSetDecl, ItemVendorDecl, SetTokenDecl  # noqa: E402
 from lib.test_hard_mode_item_effects import _load_items_registry  # noqa: E402
 
 SOURCE = TOOL_ROOT / "source" / "items" / "molten_set.py"
 BONUS_SOURCE = TOOL_ROOT / "source" / "items" / "molten_set_bonuses.py"
-NPC_DIR = TOOL_ROOT / "source" / "npcs" / "molten_set"
 MODULE_DIR = REPO_ROOT / "modules" / "mod-dungeon-bosses" / "src" / "DungeonSets"
+NPC_DIR = TOOL_ROOT / "source" / "npcs" / "molten_set"
 HEADER = MODULE_DIR / "MoltenSetLogic.h"
 SCRIPT = MODULE_DIR / "molten_set_bonuses.cpp"
 PLAYER_CPP = REPO_ROOT / "src" / "server" / "game" / "Entities" / "Player" / "Player.cpp"
@@ -80,14 +77,6 @@ STOCK_SETS = {
 NEW_SETS = {1002: ("guardians", "Agility (Solo)", "leather_tank"), 1003: ("impenetrable", "Strength (Solo)",
                                                                           "plate_tank")}
 DEATHMIST = range(22070, 22078)
-ARMOR_SETS = {"Cloth": {517, 514}, "Leather": {512, 513, 1002}, "Mail": {515, 519}, "Plate": {511, 516, 1003}}
-TIER_SPLIT = (("normal", "heroic"), ("empowered_1",), ("empowered_2",), ("empowered_3",))
-TIER_NAMES = ("Normal & Heroic", "Molten Empowered", "Draconic Empowered", "Chthonic Empowered")
-VENDOR_ENTRIES = {}
-for _n, _armor in enumerate(ARMOR_SETS):
-    VENDOR_ENTRIES[(_armor, TIER_SPLIT[0])] = 300670 + _n
-    for _k, _tiers in enumerate(TIER_SPLIT[1:]):
-        VENDOR_ENTRIES[(_armor, _tiers)] = 300674 + 3 * _n + _k
 # The ten sets in MoltenSetLogic.h's Archetype order (set k owns 206900 + 10k).
 ARCHETYPE_ORDER = (517, 514, 513, 519, 516, 511, 515, 512, 1002, 1003)
 COOLDOWN_HOOKS = {206901, 206931, 206951, 206991}
@@ -114,8 +103,8 @@ def piece_keys(set_id: int) -> tuple[str, ...]:
     return tuple(f"molten_{NEW_SETS[set_id][0]}_{slot}" for slot in SLOTS)
 
 
-@unittest.skipUnless(SOURCE.is_file() and BONUS_SOURCE.is_file() and NPC_DIR.is_dir(),
-                     "the Molten source files (source/items/molten_set*.py, source/npcs/molten_set/) are missing")
+@unittest.skipUnless(SOURCE.is_file() and BONUS_SOURCE.is_file(),
+                     "the Molten source files (source/items/molten_set*.py) are missing")
 class MoltenSetTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -126,18 +115,11 @@ class MoltenSetTest(unittest.TestCase):
         set_ids = set(STOCK_SETS) | set(NEW_SETS)
         cls.sets = {d.set_id: d for d in decls if isinstance(d, ItemSetDecl) and d.set_id in set_ids}
         cls.tokens = {d.key: d for d in decls if isinstance(d, SetTokenDecl) and d.key.startswith("molten_")}
-        cls.vendors = {d.entry: d for d in decls if isinstance(d, SetVendorDecl) and d.entry in CREATURES}
+        cls.item_vendors = [d for d in decls if isinstance(d, ItemVendorDecl)]
         cls.spells = {int(e["id"]): e for e in cls.reg.spells if int(e["id"]) in RESERVATION}
         cls.header = HEADER.read_text(encoding="utf-8")
         cls.script = SCRIPT.read_text(encoding="utf-8")
         cls.bonus_source = BONUS_SOURCE.read_text(encoding="utf-8")
-        t = id_blocks
-        cls.npcs = registry.load_class_package(
-            NPC_DIR, ids_cfg=t.IDS, trainer_index=t._AnyTrainer(), existing_group_ids=t._AnySet(),
-            shapeshift_index={}, existing_creature_rows=t._AnyRows(),
-            creature_columns=t.spell_tables.CREATURE_TEMPLATE_COLUMNS,
-            creature_defaults=t.spell_tables.CREATURE_TEMPLATE_DEFAULTS,
-        )
 
     # --- the pieces --------------------------------------------------------------------------------------------------
 
@@ -222,30 +204,15 @@ class MoltenSetTest(unittest.TestCase):
                    if isinstance(d, SetTokenDecl) and d.key.startswith("haunted_")}
         self.assertFalse(haunted & {t.like for t in self.tokens.values()})
 
-    # --- the vendors -------------------------------------------------------------------------------------------------
+    # --- no vendor ---------------------------------------------------------------------------------------------------
 
-    def test_vendors(self):
-        self.assertEqual(set(self.vendors), set(VENDOR_ENTRIES.values()))
-        sold = {}
-        creatures = {int(r["entry"]): r for r in self.npcs.creature_templates}
-        for (armor, tiers), entry in VENDOR_ENTRIES.items():
-            vendor = self.vendors[entry]
-            self.assertEqual((set(vendor.sets), vendor.tiers), (ARMOR_SETS[armor], tiers), entry)
-            self.assertEqual(set(vendor.tokens), set(self.tokens))
-            for set_id in vendor.sets:
-                for tier in tiers:
-                    self.assertNotIn((set_id, tier), sold)  # one vendor per set and tier
-                    sold[(set_id, tier)] = entry
-            self.assertEqual(creatures[entry]["subname"], f"Molten {armor} - {TIER_NAMES[TIER_SPLIT.index(tiers)]}")
-        tiers = ("normal", "heroic", "empowered_1", "empowered_2", "empowered_3")
-        self.assertEqual(set(sold), {(s, t) for s in self.sets for t in tiers})  # every set and tier is sold
-        self.assertEqual(set(creatures), set(VENDOR_ENTRIES.values()))
-        for entry, row in creatures.items():
-            self.assertIn(entry, CREATURES)
-            # Faction 35: friendly to the Alliance (Ironforge) and the Horde (Orgrimmar) alike.
-            self.assertEqual((int(row["npcflag"]), int(row["faction"]), row["AIName"], row["ScriptName"]),
-                             (128, 35, "", ""))
-        self.assertEqual({int(r["CreatureID"]) for r in self.npcs.creature_template_models}, set(creatures))
+    def test_no_vendor(self):
+        self.assertFalse(NPC_DIR.exists())  # the family declares no creature
+        creatures = [int(r["entry"]) for r in self.reg.creature_templates]
+        self.assertFalse([e for e in creatures if e in CREATURES])
+        costs = {cost for token in self.tokens.values() for _, cost in token.costs}
+        self.assertFalse([v.entry for v in self.item_vendors if v.entry in CREATURES
+                          or any(line.cost in costs or line.key in self.items for line in v.items)])
 
     # --- the bonus spells --------------------------------------------------------------------------------------------
 

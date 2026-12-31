@@ -1,9 +1,9 @@
 """
 Dungeon set declarations (item variants, Haunted set track, 2026-11-06): item sets with their set bonuses, the per-slot
-tokens a set family drops, and the vendors that trade a token for a set piece. `lib/item_sets.py` resolves them
+tokens a set family drops, and item vendors with their costs. `lib/item_sets.py` resolves them
 against the item declarations (`lib/dsl/items.py`) and emits the rows.
 
-    from lib.dsl.sets import item_cost, item_set, item_vendor, set_token, set_vendor
+    from lib.dsl.sets import item_cost, item_set, item_vendor, set_token
 
     item_set(181, items=("haunted_magisters_crown", ...), bonuses=((3, wraith_volley), (5, soul_rend)))
     item_set(1000, name="Protector's Armor", items=(...), bonuses=(...))          # a new set, from ids.yaml item_set
@@ -11,7 +11,6 @@ against the item declarations (`lib/dsl/items.py`) and emits the rows.
               ilvl=60, quality=Quality.RARE, required_level=0,
               entries={"normal": 70500, "heroic": 70501, ...}, costs={"normal": 3000, "heroic": 3001, ...})
     set_token(..., sets=(181, 182, ...), use_spell=choose_a_set)                    # a token the player clicks
-    set_vendor(300480, sets=(181, 182), tokens=("haunted_helmet", ...))
     item_cost(3119, item=70660, count=20)                                          # 20 of a currency item
     item_vendor(13278, items=(("mc_band_of_accuria", "normal", 3119), (17223, 3119)))
 
@@ -43,12 +42,6 @@ window shows them and `use_spell=` the spell of the token's Use (both or neither
 `ITEM_FLAG_ITEM_PURCHASE_RECORD` (0x1000, refundable for the token) on top of its other flags, stock entries included;
 no declaration types it. A token without `sets=` stays inert: no spell, no flag, no script, no flag on its pieces.
 
-**Vendors.** `set_vendor(entry, sets=, tokens=, tiers=)` puts the `tiers` (ladder tier names; None: every tier) of
-every piece of `sets` on the vendor's list (`npc_vendor`), priced by the token of the piece's slot at the piece's tier
-(`ExtendedCost`), ordered tier by tier, then by slot, then by set. The vendor creature itself is a
-`creature_template()` declaration (npcflag 128). A list holds at most 150 items the client is sent
-(`MAX_VENDOR_ITEMS`) and 255 rows the server keeps (`VendorItemData::GetItemCount` is a uint8): checked.
-
 **Item costs and item vendors** (Molten Core gear stage WP-0, GF F-13: Duke Hydraxis sells the Hydraxian pieces for
 Hydraxian Embers, a currency item that is no set token). `item_cost(cost_id, *, item, count)` is one `ItemExtendedCost`
 row (`ItemID_1` = `item`, `ItemCount_1` = `count`, no honor, arena or rating) with its id from the `item_extended_cost`
@@ -58,7 +51,7 @@ item's first tier being its stock entry) or an `(item_template entry, cost id)` 
 id must be a declared token cost or `item_cost`. The creature itself is a `creature_template()` declaration or, for a
 stock creature, a `creature_template_columns(entry, npcflag=...)` edit that sets the vendor flag.
 
-Registered into `Registry.item_set_declarations` (`id` = ("set", id) / ("token", key) / ("vendor", entry) / ("cost",
+Registered into `Registry.item_set_declarations` (`id` = ("set", id) / ("token", key) / ("cost",
 cost id) / ("item_vendor", entry)), so a duplicate is a `DuplicateIdError` like any other declared table.
 """
 
@@ -273,43 +266,6 @@ def set_token(
         description=description, columns=tuple(sorted(columns.items())), sets=sets, use_spell=use_spell,
     )
     return _register("token", key, decl)
-
-
-# ---------------------------------------------------------------------------------------------------------------------
-# Vendors
-
-
-@dataclass(frozen=True)
-class SetVendorDecl:
-    entry: int
-    sets: tuple[int, ...]
-    tokens: tuple[str, ...]
-    tiers: tuple[str, ...] | None = None  # ladder tier names this vendor sells; None: every tier
-
-    @property
-    def where(self) -> str:
-        return f"set_vendor({self.entry})"
-
-
-def set_vendor(entry: int, *, sets, tokens, tiers=None) -> SetVendorDecl:
-    """Vendor `entry` trades `tokens` for the `tiers` (every tier when None) of every piece of `sets` (see the module
-    docstring)."""
-    where = f"set_vendor({entry!r})"
-    if not _plain_int(entry) or entry <= 0:
-        raise SetDeclarationError(f"{where}: entry must be a creature_template entry")
-    sets = tuple(sets) if isinstance(sets, (tuple, list)) else ()
-    if not sets or not all(_plain_int(s) and s > 0 for s in sets) or len(set(sets)) != len(sets):
-        raise SetDeclarationError(f"{where}: sets= must be a non-empty tuple of distinct item_set() ids")
-    tokens = tuple(tokens) if isinstance(tokens, (tuple, list)) else ()
-    if not tokens or not all(isinstance(t, str) and _KEY_RE.match(t) for t in tokens) or len(set(tokens)) != len(
-            tokens):
-        raise SetDeclarationError(f"{where}: tokens= must be a non-empty tuple of distinct set_token() keys")
-    if tiers is not None:
-        tiers = tuple(tiers) if isinstance(tiers, (tuple, list)) else ()
-        if not tiers or not all(isinstance(t, str) and _KEY_RE.match(t) for t in tiers) or len(set(tiers)) != len(
-                tiers):
-            raise SetDeclarationError(f"{where}: tiers= must be None or a non-empty tuple of distinct tier names")
-    return _register("vendor", entry, SetVendorDecl(entry=entry, sets=sets, tokens=tokens, tiers=tiers))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
