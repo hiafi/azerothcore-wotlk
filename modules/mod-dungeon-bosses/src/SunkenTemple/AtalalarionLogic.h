@@ -131,6 +131,11 @@ namespace Atalalarion
     inline constexpr std::uint32_t AT_SWEEPING_SLAM = 2717;
     inline constexpr std::uint32_t AT_REND_MARK = 90554;    // the lasting red marker (SHIPPED_RED_STATE)
     inline constexpr std::uint32_t AT_SEAL_GODI = 5812;     // WarlockMountRitualCircle01, 13 yd flat
+    // The Tremor's circle on the water: flat (not projected) red fill and outline, scale 1 = 1 yd of radius
+    // (patch_bossmechanics_markers.py FLAT). The registry's own markers project onto the pit's floor, 0.83 yd under the
+    // water, and show only where the ramp rises out of it (playtest 2026-12-30).
+    inline constexpr std::uint32_t AT_FLAT_DISC = 91900;
+    inline constexpr std::uint32_t AT_FLAT_RING = 91901;
 
     // ----------------------------------------------------------------------------------------------------------------
     // Tune
@@ -180,6 +185,8 @@ namespace Atalalarion
         inline constexpr float kTremorRadiusYd = 20.f;
         inline constexpr NH<float> kTremorPct{ 50.f, 75.f };
         inline constexpr std::uint32_t kTremorStunMs = 2000;
+        inline constexpr float kTremorLookLiftYd = 0.1f;            // its circle floats this far over the water
+        inline constexpr std::uint32_t kTremorLookStepMs = 150;     // the fill grows a step this often
 
         // Sweeping Slam.
         inline constexpr std::uint32_t kSlamCastMs = 2000;
@@ -343,6 +350,13 @@ namespace Atalalarion
         float const bearing = DungeonKit::Distance(boss, seal) < 0.5f
             ? DungeonKit::BearingTo(SunkenTempleRework::kPitCenter.XY(), seal) : DungeonKit::BearingTo(boss, seal);
         return DungeonKit::Advance(boss, bearing, Tune::kTankSpotYd);
+    }
+
+    // The Tremor circle's fill, `ms` into the 3 s bar: its radius grows evenly to the full 20 yd at the landing.
+    constexpr float TremorFillYd(std::uint64_t ms)
+    {
+        return ms >= Tune::kTremorCastMs ? Tune::kTremorRadiusYd
+            : Tune::kTremorRadiusYd * float(ms) / float(Tune::kTremorCastMs);
     }
 
     // The Slam's throw length from `at` along `bearing`: the full throw when it ends within kThrowMaxFromCenterYd of

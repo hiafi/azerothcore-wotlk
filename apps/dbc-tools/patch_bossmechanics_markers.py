@@ -72,6 +72,10 @@ with --probes (the default run builds none and removes any), in the client DBCs 
 round 3 is gone (L1 answered it); the block clear removes its rows. mod-boss-mechanics
 `src/BossMechanicsIds.h` (`MarkerDisplay`) computes the same ids; keep both in sync.
 
+Flat displays (FLAT, 91900-91901): the red disc and ring with the projection bit off (batch flags 0x10, as probe
+93997), so they lie at the marker's own height. For a boss in shallow water: a projected marker drapes over the floor
+under the water and is not seen there (Atal'alarion's pit, 2026-12-30). A script draws them; the module does not.
+
 Orientation: model +X is forward and carries v, model +Y carries u, so a cone's wedge opens toward
 increasing v (down the image rows) and its apex is the texture centre. Spike S5 checked it in game
 (a cone points the way the GM faces). Retail's off-centre cones (Spell-Shadow-Cone, x in [0, 100])
@@ -395,6 +399,26 @@ def line_verts(i: int) -> list[tuple[float, float]]:
     k = LINE_QUAD_K * line_aspect(i)
     h = LINE_HALF
     return [(-k, -h), (k, -h), (-k, h), (k, h)]
+
+
+# Flat displays (always built): a production shape without the projected-texture bit, for a circle on a water surface
+# (mod-dungeon-bosses AtalalarionLogic.h AT_FLAT_DISC, AT_FLAT_RING). Same texture, quad and tint as the red original.
+FLAT_BATCH_FLAGS = 0x10
+FLAT = ((91900, "disc"), (91901, "ring"))
+
+
+def build_flat() -> list[Display]:
+    return [Display(id_, shape, texture_stem(shape, 0), "red", f"{PREFIX}flat_{shape}_red", QUAD, BIG,
+                    batch_flags=FLAT_BATCH_FLAGS) for id_, shape in FLAT]
+
+
+def build_flat_sql() -> str:
+    """The flat displays' rows alone (--flat-sql-out), so adding one does not rewrite the whole block."""
+    first, last = FLAT[0][0], FLAT[-1][0]
+    displays = build_flat()
+    return "\n\n".join(_table_block(table, {"start": first, "end": last}, rows, []) for table, rows in (
+        (dbcfmt.CREATUREMODELDATA, [model_row(d) for d in displays]),
+        (dbcfmt.CREATUREDISPLAYINFO, [display_row(d) for d in displays]))) + "\n"
 
 
 # Diagnostic displays (91990-91995, only with --diagnostics): which half of a broken marker is at fault.
@@ -750,6 +774,8 @@ def main() -> None:
                         help="first smpq -x the source model and skin out of this Ascension patch-N.MPQ "
                              "into --src, which must be new or empty")
     parser.add_argument("--sql-out", type=Path, default=None, help="write the server-side SQL migration here")
+    parser.add_argument("--flat-sql-out", type=Path, default=None,
+                        help="write only the flat displays' rows (FLAT) here")
     parser.add_argument("--dry-run", action="store_true", help="build everything in memory, write nothing")
     parser.add_argument("--skins", action="store_true",
                         help="one shared model per shape with a type-11 skin texture (TextureVariation_1) instead "
@@ -772,7 +798,7 @@ def main() -> None:
         extract_source(args.extract, src)
     src_model, src_skin, src_texture = read_source(src)
 
-    displays = build_displays(skins)
+    displays = build_displays(skins) + build_flat()
     if args.diagnostics:
         displays += build_diagnostics()
     if args.probes:
@@ -813,6 +839,9 @@ def main() -> None:
     if args.sql_out:
         args.sql_out.write_text(sql)
         print(f"wrote server-side SQL -> {args.sql_out}")
+    if args.flat_sql_out:
+        args.flat_sql_out.write_text(build_flat_sql())
+        print(f"wrote the flat displays' SQL -> {args.flat_sql_out}")
 
 
 if __name__ == "__main__":
