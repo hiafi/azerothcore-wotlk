@@ -193,10 +193,10 @@ class ZulGurubTokensTest(unittest.TestCase):
                 self.assertEqual((int(cost["ItemID_1"]), int(cost["ItemCount_1"])), (first + n, 1), label)
                 self.assertEqual(sum(int(cost[f"ItemCount_{i}"]) for i in range(2, 6)), 0, label)
 
-    def test_no_token_carries_a_spell(self):
+    def test_no_token_carries_a_donor_spell(self):
         """ZGG-R B1: the neck's donor 19787 (Presence of Sight) has a Use that enchants the head or legs and is
-        consumed. No tier of any token (these five and every other family's) keeps a spell column or the PLAYERCAST
-        flag."""
+        consumed. No tier of any token (these five and every other family's) keeps a donor's spell column or
+        PLAYERCAST flag: a token with sets= carries Choose a Set (229000) alone, every other one nothing."""
         donor = self.rows[TOKENS["zg_token_neck"][2]]
         self.assertNotEqual(int(donor["spellid_1"]), 0, "the neck donor no longer has a spell; the test lost its case")
         every = {d.key: d for d in (*self.tokens.values(), *self.other_tokens)}
@@ -206,13 +206,17 @@ class ZulGurubTokensTest(unittest.TestCase):
         self.assertEqual(len(out.token_rows), sum(len([s for s in d.ladder.tiers if not s.deferred])
                                                   for d in every.values()))
         defaults = id_blocks.spell_tables.ITEM_TEMPLATE_DEFAULTS
+        owner = {int(entry): key for key, d in every.items() for _, entry in d.entries}
         for row in out.token_rows:
             label = f"{row['entry']} {row['name']}"
+            usable = every[owner[row["entry"]]].use_spell is not None
             for column in sets_dsl.TOKEN_SPELL_COLUMNS:
+                if usable and column == "spellid_1":
+                    continue
                 self.assertEqual(float(row[column]), float(defaults[column]), f"{label} {column}")
             for n in range(1, 6):
-                self.assertEqual(int(row[f"spellid_{n}"]), 0, label)
-            self.assertFalse(int(row["Flags"]) & 0x40, f"{label} keeps ITEM_FLAG_PLAYERCAST")
+                self.assertEqual(int(row[f"spellid_{n}"]), 229000 if usable and n == 1 else 0, label)
+            self.assertEqual(bool(int(row["Flags"]) & 0x40), usable, f"{label} ITEM_FLAG_PLAYERCAST")
 
     def test_the_tier_labels(self):
         """Ten label rows (Normal and Hard Mode on each token, five of each), Heroic takes the flag."""

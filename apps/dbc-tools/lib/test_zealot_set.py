@@ -240,7 +240,8 @@ class ZealotSetTest(unittest.TestCase):
                 self.assertEqual(entry, 70580 + 4 * index + tier_index)
                 self.assertEqual(token.cost(tier), 3080 + 4 * index + tier_index)
             self.assertIn(token.like, range(22349, 22373))  # a Desecrated token's look
-            self.assertNotIn('"', token.description)
+            self.assertEqual((token.description, token.use_spell), ("", 229000))
+            self.assertEqual(token.sets, (1012, 1013, 1009, 1010, 1011, 1007, 1008, 1004, 1005, 1006))
         self.assertFalse({t.like for t in self.other_tokens} & {t.like for t in self.tokens.values()})
 
     # --- the vendors -------------------------------------------------------------------------------------------------

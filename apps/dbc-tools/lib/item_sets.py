@@ -15,7 +15,7 @@ tooltip's list is a playtest check (the bonus lines follow the server's count ei
 
 **Tokens.** Every non-deferred tier of a `set_token()`'s ladder is one `item_template` row, copied whole from the
 `like=` stock token (class 15, its display and bonding) except its spells (every spell column reset, no PLAYERCAST
-flag: a token has no Use), with the declaration's name and description, the tier's
+flag, no script: a token never has its donor's Use), with the declaration's name and description, the tier's
 level, quality and required level (the first tier: the token's own), the Heroic flag on a `heroic_flag` tier and the
 tier's label in the tooltip label table on the others. The rows join lib/item_emit.py's minted rows (so the
 `item_template` upsert, the `item_dbc` block and the client Item.dbc carry them, a full run and `--only items` alike),
@@ -23,13 +23,22 @@ with explicit ids from source/ids.yaml's `item_set_token` block, inside the `ite
 Each token tier has one `ItemExtendedCost` row (`itemextendedcost_dbc` + patch-Z: the client prints the cost in the
 vendor window from its own file): one token of that tier.
 
+**Token choices** (set token plan, 2026-12-31). A `set_token(sets=, use_spell=)` is a token the player clicks: each tier
+gets the spell as its Use, the PLAYERCAST and USE_WHEN_SHAPESHIFTED flags and the `item_set_token` script, and one
+`set_token_choice` row per set (`token`, `set_id`, the set's `item` for the token's slot at the token's tier, the
+`cost` id a refund reads, `position` from 0 in the declared order). Each set must have exactly one piece per token slot,
+minted on every token tier. Each `item` of those rows gets ITEM_FLAG_ITEM_PURCHASE_RECORD (`_mark_refundable`), so the
+client offers its refund. The
+server's script reads the table at startup, so new sets need no rebuild; the table itself is hand SQL (CREATE TABLE in
+pending_db_world), its rows are declared rows like npc_vendor's.
+
 **Vendors.** `npc_vendor` rows keyed (entry, item, ExtendedCost): the vendor's tiers (all when `tiers=` is None) of
 every piece of its sets, at the token of the piece's slot and tier, `slot` ordered tier by tier, then by the vendor's
 token order, then by set. A vendor list sends at most 150 items (`MAX_VENDOR_ITEMS`) and keeps at most 255 rows
 (`VendorItemData::GetItemCount` is a uint8): above 150 is a warning, above 255 an error. No gold price: a row with an
 ExtendedCost charges no gold (`VendorItem::IsGoldRequired`).
 
-The three tables are declared tables like `SPELL_TABLES` (`lib/spell_tables.TableSpec`): DELETE + INSERT of the rows
+The four tables are declared tables like `SPELL_TABLES` (`lib/spell_tables.TableSpec`): DELETE + INSERT of the rows
 that differ from the replayed live rows, and a prune of rows an earlier run emitted that no declaration claims (the
 circuit breaker stays on: a run that declares no row of a table with history prunes nothing of it), with
 their own index (`load_index`) so lib/spell_tables.py stays untouched. A full run renders them (`render_blocks`);
@@ -38,7 +47,7 @@ their own index (`load_index`) so lib/spell_tables.py stays untouched. A full ru
 **Item costs and item vendors** (Molten Core gear stage WP-0, GF F-13). `item_cost()` is one more `itemextendedcost_dbc`
 row (the currency item and its count, id from the same `item_extended_cost` block, never a token's id) and
 `item_vendor()` one `npc_vendor` row per listed item, in the order given, at the declared cost id (a token's or an
-`item_cost`'s: an unknown id is an error). Both join the same three tables, the same prune and the same circuit
+`item_cost`'s: an unknown id is an error). Both join the same tables, the same prune and the same circuit
 breaker. An item vendor's creature is usually a stock one: its vendor flag is checked on the `creature_template()` row
 or, for a stock row, on the `creature_template_columns()` edit that names `npcflag` (a vendor nothing declares is a
 warning). The rows carry their declaring file, so a scoped run owns the vendor's rows by their key and the cost ids
@@ -91,17 +100,21 @@ ITEMEXTENDEDCOST = dbcfmt.DbcTable(
     ),
 )
 NPC_VENDOR_COLUMNS = ("entry", "slot", "item", "maxcount", "incrtime", "ExtendedCost", "VerifiedBuild")
+SET_TOKEN_CHOICE_COLUMNS = ("token", "set_id", "item", "cost", "position")
 
 SET_TABLES = (
     spell_tables.TableSpec("itemset_dbc", ITEMSET.columns, ("ID",), "item_set_rows"),
     spell_tables.TableSpec("itemextendedcost_dbc", ITEMEXTENDEDCOST.columns, ("ID",), "item_extended_cost_rows"),
     spell_tables.TableSpec("npc_vendor", NPC_VENDOR_COLUMNS, ("entry", "item", "ExtendedCost"), "npc_vendor_rows",
                            defaults={"VerifiedBuild": None}),
+    spell_tables.TableSpec("set_token_choice", SET_TOKEN_CHOICE_COLUMNS, ("token", "set_id"),
+                           "set_token_choice_rows"),
 )
 _PRUNE_WHY = {
     "itemset_dbc": "Left in place, the set keeps these bonuses (a stock set id would never return to stock).",
     "itemextendedcost_dbc": "Left in place, vendor rows naming the cost keep charging the token.",
     "npc_vendor": "Left in place, the vendor keeps selling the item.",
+    "set_token_choice": "Left in place, the token keeps offering the set.",
 }
 TOKEN_LABEL_NOTE = "set token"
 
@@ -127,8 +140,10 @@ class SetExpansion:
     cost_rows: list[dict] = field(default_factory=list)
     vendor_rows: list[dict] = field(default_factory=list)
     token_rows: list[dict] = field(default_factory=list)
-    # {set id: {"bonuses": [(pieces, spell id)], "pieces": [[item_template entry of every tier of one piece]]}}: the
-    # client tooltip's view of the set (lib/item_set_members.py), whole piece list, every tier.
+    choice_rows: list[dict] = field(default_factory=list)
+    # {set id: {"name": str, "archetype": str (declared ones only), "bonuses": [(pieces, spell id)], "pieces":
+    # [[item_template entry of every tier of one piece]]}}: the client's view of the set (lib/item_set_members.py),
+    # whole piece list, every tier.
     members: dict[int, dict] = field(default_factory=dict)
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -212,12 +227,14 @@ def expand(
     token_entries = _expand_tokens(out, tokens, ids_cfg, live_item_rows, item_expansion, items_csv_ids)
     known_items = {int(i) for i in items_csv_ids} | {int(i) for i in live_item_rows} | set(token_entries) | set(
         tier_rows)
+    _expand_token_choices(out, tokens, sets, items, declared_spells)
     _expand_item_costs(out, item_costs, ids_cfg, known_items)
     sold = _expand_vendors(out, vendors, sets, tokens, items, tier_rows, dsl_classes)
     _expand_item_vendors(out, item_vendors, items, dsl_classes, known_items, sold)
     if out.errors:
         return out
 
+    _mark_refundable({int(r["item"]) for r in out.choice_rows}, item_emission)
     for row in out.token_rows:
         item_emission.template_rows.append(row)
         item_emission.dbc_entries.append(_dbc_entry(row, f"{TOKEN_LABEL_NOTE} {token_entries[row['entry']]}"))
@@ -227,12 +244,33 @@ def expand(
     dsl_classes.setdefault("item_set_rows", []).extend(out.set_rows)
     dsl_classes.setdefault("item_extended_cost_rows", []).extend(out.cost_rows)
     dsl_classes.setdefault("npc_vendor_rows", []).extend(out.vendor_rows)
+    dsl_classes.setdefault("set_token_choice_rows", []).extend(out.choice_rows)
     out.notes.append(
         f"item sets: {len(out.set_rows)} set(s), {len(tokens)} token(s) on {len(out.token_rows)} tier row(s), "
         f"{len(out.cost_rows)} extended cost(s), {len(vendors) + len(item_vendors)} vendor(s) with "
-        f"{len(out.vendor_rows)} row(s)"
+        f"{len(out.vendor_rows)} row(s), {len(out.choice_rows)} token choice(s)"
     )
     return out
+
+
+def _mark_refundable(bought: set[int], item_emission) -> None:
+    """ITEM_FLAG_ITEM_PURCHASE_RECORD on every piece a usable token buys (`set_token_choice.item`), its other flags
+    kept: a minted entry's full row, a stock entry's column edit (which then owns `Flags`) and the tier view of both."""
+    def mark(row: dict) -> None:
+        row["Flags"] = _int(row.get("Flags")) | sets_dsl.ITEM_FLAG_ITEM_PURCHASE_RECORD
+
+    for tier in item_emission.tiers:
+        if tier.tier.entry in bought:
+            mark(tier.row)
+            if tier.owned is not None:
+                tier.owned = tuple(dict.fromkeys((*tier.owned, "Flags")))
+    for row in item_emission.template_rows:
+        if int(row["entry"]) in bought:
+            mark(row)
+    for edit in item_emission.template_edits:
+        if int(edit["id"]) in bought:
+            mark(edit)
+            edit["_update_columns"] = tuple(dict.fromkeys((*edit["_update_columns"], "Flags")))
 
 
 def _dbc_entry(row: dict, note: str) -> dict:
@@ -314,7 +352,9 @@ def _expand_sets(out, sets, items, tier_rows, ids_cfg, stock_sets, declared_spel
             row[f"SetSpellID_{n}"], row[f"SetThreshold_{n}"] = spell_id, threshold
         row["RequiredSkill"], row["RequiredSkillRank"] = 0, 0
         out.set_rows.append(row)
-        out.members[set_id] = {"bonuses": bonuses, "pieces": pieces}
+        out.members[set_id] = {"name": row["Name_Lang_enUS"], "bonuses": bonuses, "pieces": pieces}
+        if decl.archetype is not None:
+            out.members[set_id]["archetype"] = decl.archetype
 
 
 def _expand_tokens(out, tokens, ids_cfg, live_item_rows, item_expansion, items_csv_ids) -> dict[int, str]:
@@ -362,12 +402,48 @@ def _expand_tokens(out, tokens, ids_cfg, live_item_rows, item_expansion, items_c
             flags = _int(row.get("Flags")) & ~sets_dsl.TOKEN_CLEARED_FLAGS
             heroic = items_dsl.HEROIC_TOOLTIP_FLAG
             flags = flags | heroic if spec.heroic_flag else flags & ~heroic
+            script = ""
+            if token.use_spell is not None:  # its own Use: trigger 0 and no charges are the column defaults
+                row["spellid_1"] = token.use_spell
+                flags |= sets_dsl.ITEM_FLAG_PLAYERCAST | sets_dsl.ITEM_FLAG_USE_WHEN_SHAPESHIFTED
+                script = sets_dsl.TOKEN_SCRIPT
             row.update(entry=entry, name=token.name, description=token.description, ItemLevel=ilvl, Quality=quality,
-                       RequiredLevel=required, Flags=flags)
+                       RequiredLevel=required, Flags=flags, ScriptName=script)
             out.token_rows.append(row)
             out.cost_rows.append(_cost_row(cost, entry))
     out.cost_rows.sort(key=lambda r: r["ID"])
     return names
+
+
+def _expand_token_choices(out, tokens, sets, items, declared_spells) -> None:
+    """The `set_token_choice` rows of every token with `sets=`: per tier and set, the set's one piece in the token's
+    slot at that tier."""
+    for _key, token in sorted(tokens.items()):
+        if not token.sets:
+            continue
+        where = token.where
+        if token.use_spell not in declared_spells:
+            out.errors.append(f"{where}: use_spell {token.use_spell} is not declared in source/")
+        for position, set_id in enumerate(token.sets):
+            decl = sets.get(set_id)
+            if decl is None:
+                out.errors.append(f"{where}: {set_id} is not an item_set() id")
+                continue
+            pieces = [items[key] for key in decl.items if key in items and items[key].inventory_type in token.slots]
+            if len(pieces) != 1:
+                named = ", ".join(repr(p.decl.key) for p in pieces) or "none"
+                out.errors.append(f"{where}: item_set({set_id}) needs exactly one piece in InventoryType "
+                                  f"{sorted(token.slots)}, it has {len(pieces)} ({named})")
+                continue
+            by_tier = {tier.tier: tier.entry for tier in pieces[0].tiers}
+            for tier_name, entry in token.entries:
+                if tier_name not in by_tier:
+                    out.errors.append(f"{where}: item_set({set_id}) piece {pieces[0].decl.key!r} has no minted tier "
+                                      f"{tier_name!r}")
+                    continue
+                out.choice_rows.append({"token": entry, "set_id": set_id, "item": by_tier[tier_name],
+                                        "cost": token.cost(tier_name), "position": position})
+    out.choice_rows.sort(key=lambda r: (r["token"], r["position"]))
 
 
 def _cost_row(cost: int, currency_entry: int, count: int = 1) -> dict:
@@ -585,9 +661,10 @@ def differ_notes(index: spell_tables.SpellTableIndex, dsl_classes: dict) -> list
 
 
 def not_live_warning(index: spell_tables.SpellTableIndex, dsl_classes: dict) -> str | None:
-    """`--only items` ships the token rows but no set, cost or vendor row: say so while any of them is not live."""
+    """`--only items` ships the token rows but no set, cost, vendor or choice row: say so while any is not
+    live."""
     pending = sum(len(index.rows_to_emit(spec, dsl_classes.get(spec.registry_key, []))) for spec in SET_TABLES)
     if not pending:
         return None
-    return (f"item sets: {pending} itemset_dbc / itemextendedcost_dbc / npc_vendor row(s) are not live and "
-            f"--only items does not ship them; run a full generate.py")
+    return (f"item sets: {pending} itemset_dbc / itemextendedcost_dbc / npc_vendor / set_token_choice row(s) are not "
+            f"live and --only items does not ship them; run a full generate.py")

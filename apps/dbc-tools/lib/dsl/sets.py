@@ -10,6 +10,7 @@ against the item declarations (`lib/dsl/items.py`) and emits the rows.
     set_token("haunted_helmet", name="Haunted Helmet", slots=(1,), ladder=VANILLA_DUNGEON, like=22353,
               ilvl=60, quality=Quality.RARE, required_level=0,
               entries={"normal": 70500, "heroic": 70501, ...}, costs={"normal": 3000, "heroic": 3001, ...})
+    set_token(..., sets=(181, 182, ...), use_spell=choose_a_set)                    # a token the player clicks
     set_vendor(300480, sets=(181, 182), tokens=("haunted_helmet", ...))
     item_cost(3119, item=70660, count=20)                                          # 20 of a currency item
     item_vendor(13278, items=(("mc_band_of_accuria", "normal", 3119), (17223, 3119)))
@@ -23,6 +24,8 @@ new set id comes from source/ids.yaml's `item_set` block and needs `name=`. The 
 set tooltip lists) is each piece's first tier (the Normal entry), in declaration order. A piece is armor, a neck or a
 ring (`PIECE_SLOTS`; Dire Maul's jewelry sets); since the server counts by `itemset`, two copies of one set ring (or
 two of its tiers) would complete a set alone, so a set ring passes `unique_equip=True`.
+`archetype=` ("Cloth Intellect") is a label for the client's set table only (lib/item_set_members.py, the set token
+window); a set without one omits it there.
 
 **Tokens.** One token per slot per family, a plain non-equippable item (class 15, the stock tier token's row copied from
 `like=` without its spells), minted on every non-deferred tier of `ladder` with the tier's level and quality (the first
@@ -31,6 +34,14 @@ others, like an `item()` tier. `entries=` gives each tier's `item_template` entr
 block) and `costs=` its `ItemExtendedCost` id (`item_extended_cost` block): one token of that tier is the price of any
 piece of the token's slots at the same tier. Ids are explicit (a shipped id never moves; a removed token is retired by
 hand). `slots=` are the `InventoryType`s the token buys (chest takes 5 and 20, robe).
+
+**Tokens the player uses** (set token plan, 2026-12-31). `sets=` lists the family's `item_set()` ids in the order the
+window shows them and `use_spell=` the spell of the token's Use (both or neither). Every tier then carries the spell as
+`spellid_1` (trigger 0 = Use, no charges, so the core never consumes the token), `ITEM_FLAG_PLAYERCAST`,
+`ITEM_FLAG_USE_WHEN_SHAPESHIFTED` (it works in every form) and the `ScriptName` `item_set_token`, and gives one
+`set_token_choice` row per set: the piece of the token's slot at the same tier. Every piece such a row names gets
+`ITEM_FLAG_ITEM_PURCHASE_RECORD` (0x1000, refundable for the token) on top of its other flags, stock entries included;
+no declaration types it. A token without `sets=` stays inert: no spell, no flag, no script, no flag on its pieces.
 
 **Vendors.** `set_vendor(entry, sets=, tokens=, tiers=)` puts the `tiers` (ladder tier names; None: every tier) of
 every piece of `sets` on the vendor's list (`npc_vendor`), priced by the token of the piece's slot at the piece's tier
@@ -74,17 +85,21 @@ ARMOR_SLOTS = {1: "head", 2: "neck", 3: "shoulders", 5: "chest", 20: "chest (rob
 PIECE_SLOTS = {**ARMOR_SLOTS, 11: "finger"}
 _KEY_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 # Columns a token takes from the declaration or the tier, never from `columns=`.
-_TOKEN_OWNED = frozenset({"entry", "name", "ItemLevel", "Quality", "RequiredLevel", "description"})
+_TOKEN_OWNED = frozenset({"entry", "name", "ItemLevel", "Quality", "RequiredLevel", "description", "ScriptName"})
 # A token is a trade good every class and race can loot and carry: the piece it buys carries the class check
 # (BuyItemFromVendorSlot reads the bought item's AllowableClass), so a like= token's own restriction never applies.
 TOKEN_FORCED = {"AllowableClass": -1, "AllowableRace": -1}
-# A token carries no spell: the builder resets every spell column to the item_template default and clears
+# A token never carries its donor's spell: the builder resets every spell column to the item_template default and clears
 # ITEM_FLAG_PLAYERCAST, so a donor with a Use (19787, Presence of Sight, enchants the head or legs and is consumed) can
-# lend its look without its spell (ZGG-R B1).
+# lend its look without its spell (ZGG-R B1). Only `use_spell=` puts one back.
 TOKEN_SPELL_COLUMNS = tuple(f"{c}_{n}" for n in range(1, 6) for c in (
     "spellid", "spelltrigger", "spellcharges", "spellppmRate", "spellcooldown", "spellcategory",
     "spellcategorycooldown"))
-TOKEN_CLEARED_FLAGS = 0x40  # ITEM_FLAG_PLAYERCAST
+ITEM_FLAG_PLAYERCAST = 0x40
+ITEM_FLAG_USE_WHEN_SHAPESHIFTED = 0x00800000  # a usable token works in every form ("anywhere", ruling 1)
+ITEM_FLAG_ITEM_PURCHASE_RECORD = 0x1000  # the client offers the refund of a piece a usable token bought
+TOKEN_CLEARED_FLAGS = ITEM_FLAG_PLAYERCAST
+TOKEN_SCRIPT = "item_set_token"  # src/server/scripts/Custom/custom_set_tokens.cpp, on tokens with `sets=` only
 
 
 class SetDeclarationError(ValueError):
@@ -122,15 +137,16 @@ class ItemSetDecl:
     items: tuple[str, ...]
     bonuses: tuple[tuple[int, int], ...]  # (pieces worn, spell id)
     name: str | None = None
+    archetype: str | None = None  # the client set table's label, never a server column
 
     @property
     def where(self) -> str:
         return f"item_set({self.set_id})"
 
 
-def item_set(set_id: int, *, items, bonuses, name: str | None = None) -> ItemSetDecl:
-    """An item set: its pieces (`item()` keys), its bonuses (`(pieces worn, spell)` pairs) and, for a new set, its
-    name. See the module docstring."""
+def item_set(set_id: int, *, items, bonuses, name: str | None = None, archetype: str | None = None) -> ItemSetDecl:
+    """An item set: its pieces (`item()` keys), its bonuses (`(pieces worn, spell)` pairs), for a new set its name, and
+    the archetype label the set token window prints. See the module docstring."""
     where = f"item_set({set_id!r})"
     if not _plain_int(set_id) or set_id <= 0:
         raise SetDeclarationError(f"{where}: the set id must be a positive int (an ItemSet.dbc id)")
@@ -158,9 +174,11 @@ def item_set(set_id: int, *, items, bonuses, name: str | None = None) -> ItemSet
         pairs.append((threshold, _spell_id(where, spell)))
     if len({spell for _, spell in pairs}) != len(pairs):
         raise SetDeclarationError(f"{where}: a bonus spell is listed twice")
-    if name is not None and (not isinstance(name, str) or not name.strip() or any(c in name for c in "\n\r|")):
-        raise SetDeclarationError(f"{where}: name={name!r} must be a one-line, non-empty string")
-    return _register("set", set_id, ItemSetDecl(set_id=set_id, items=tuple(items), bonuses=tuple(pairs), name=name))
+    for label, text in (("name", name), ("archetype", archetype)):
+        if text is not None and (not isinstance(text, str) or not text.strip() or any(c in text for c in "\n\r|")):
+            raise SetDeclarationError(f"{where}: {label}={text!r} must be a one-line, non-empty string")
+    return _register("set", set_id, ItemSetDecl(set_id=set_id, items=tuple(items), bonuses=tuple(pairs), name=name,
+                                                archetype=archetype))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -181,6 +199,8 @@ class SetTokenDecl:
     required_level: int | None = None
     description: str = ""
     columns: tuple[tuple[str, object], ...] = ()
+    sets: tuple[int, ...] = ()  # item_set() ids in display order; empty: an inert token
+    use_spell: int | None = None  # set exactly when `sets` is
 
     @property
     def where(self) -> str:
@@ -195,10 +215,12 @@ class SetTokenDecl:
 
 def set_token(
     key: str, *, name: str, slots, ladder: Ladder, like: int, entries: dict, costs: dict, ilvl: int | None = None,
-    quality: int | None = None, required_level: int | None = None, description: str = "", **columns,
+    quality: int | None = None, required_level: int | None = None, description: str = "", sets=(), use_spell=None,
+    **columns,
 ) -> SetTokenDecl:
     """A set family's token for one slot, minted on every non-deferred tier of `ladder` (see the module docstring).
-    `columns` are other `item_template` columns for every tier (e.g. `stackable=`)."""
+    `sets` (item_set() ids, display order) and `use_spell` make it usable. `columns` are other `item_template` columns
+    for every tier (e.g. `stackable=`)."""
     where = f"set_token({key!r})"
     if not isinstance(key, str) or not _KEY_RE.match(key):
         raise SetDeclarationError(f"{where}: the key must match {_KEY_RE.pattern}")
@@ -237,11 +259,18 @@ def set_token(
         raise SetDeclarationError(f"{where}: {', '.join(forced)} are always -1 on a token (every class and race)")
     spells = sorted(c for c in columns if c in TOKEN_SPELL_COLUMNS)
     if spells:
-        raise SetDeclarationError(f"{where}: {', '.join(spells)}: a token carries no spell")
+        raise SetDeclarationError(f"{where}: {', '.join(spells)}: a token's only spell is use_spell=")
+    sets = tuple(sets) if isinstance(sets, (tuple, list)) else None
+    if sets is None or not all(_plain_int(s) and s > 0 for s in sets) or len(set(sets)) != len(sets):
+        raise SetDeclarationError(f"{where}: sets= must be a tuple of distinct item_set() ids")
+    if bool(sets) != (use_spell is not None):
+        raise SetDeclarationError(f"{where}: sets= and use_spell= go together (neither: an inert token)")
+    if use_spell is not None:
+        use_spell = _spell_id(where, use_spell)
     decl = SetTokenDecl(
         key=key, name=name, slots=slots, ladder=ladder, like=like, entries=ordered[0], costs=ordered[1],
         ilvl=ilvl, quality=None if quality is None else int(quality), required_level=required_level,
-        description=description, columns=tuple(sorted(columns.items())),
+        description=description, columns=tuple(sorted(columns.items())), sets=sets, use_spell=use_spell,
     )
     return _register("token", key, decl)
 

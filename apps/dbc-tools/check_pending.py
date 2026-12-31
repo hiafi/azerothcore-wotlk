@@ -160,7 +160,7 @@ def run(argv: list[str], *, command=None, applied_reader=None, live_reader=drop_
         """The first unapplied file that deletes (kind "delete") or inserts ("insert") the id."""
         for path, text in texts.items():
             if (path, table) not in parsed:
-                key = {table: drop_guard.GUARDED_TABLES[table][0]}
+                key = {table: drop_guard.key_of(table)}
                 parsed[(path, table)] = scope.deleted_and_inserted(text, key)[table]
             ranges, deleted, ins = parsed[(path, table)]
             if kind == "delete" and (entry_id in deleted or drop_guard._in(entry_id, ranges)):

@@ -214,7 +214,8 @@ class MoltenSetTest(unittest.TestCase):
             for tier_index, (tier, entry) in enumerate(token.entries):
                 self.assertEqual(entry, 70540 + 5 * index + tier_index)
                 self.assertEqual(token.cost(tier), 3040 + 5 * index + tier_index)
-            self.assertNotIn('"', token.description)
+            self.assertEqual((token.description, token.use_spell), ("", 229000))
+            self.assertEqual(token.sets, (517, 514, 512, 1002, 513, 515, 519, 511, 1003, 516))
         self.assertEqual(covered, {1, 3, 5, 20, 6, 7, 8, 9, 10})
         # Molten's token looks differ from Haunted's.
         haunted = {d.like for e in self.reg.item_set_declarations for d in [e["_decl"]]

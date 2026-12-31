@@ -218,6 +218,7 @@ TABLE_IDS: dict[str, tuple[str, str]] = {
     "itemset_dbc": ("ID", "item_set"),
     "itemextendedcost_dbc": ("ID", "item_extended_cost"),
     "npc_vendor": ("entry", "creature"),
+    "set_token_choice": ("token", "item"),
     "trainer_spell": ("SpellId", "spell"),
     # Spawn rows by guid (the heroic spawnMask UPDATEs): a dungeon scope owns the spawns on its map (map_spawns).
     "creature": ("guid", "creature_guid"),
@@ -517,7 +518,7 @@ def build_ownership(
         # creature_template_columns() edit on the same creature does, through `_DECLARED_ID_LISTS`
         # ("creature_template_edits"): Molten Core's npcflag edit on Duke Hydraxis 13278 makes the creature, and so
         # every npc_vendor row keyed on it, the molten_core scope's.
-        if hasattr(decl, "sets") and hasattr(decl, "entry"):
+        if hasattr(decl, "sets") and hasattr(decl, "tokens"):  # a set_token() has `sets` too
             own.declare("creature", decl.entry, scope)
     for family, aura_id in (gcd_aura_ids or {}).items():
         scope = FAMILY_CLASSES.get(family)
@@ -1022,10 +1023,36 @@ def filter_sql(text: str, own: Ownership, report: FilterReport) -> str:
     return "\n".join(out)
 
 
-def deleted_and_inserted(text: str, tables: dict[str, str]) -> dict[str, tuple[list[tuple[int, int]], set, set]]:
+def _pair_deletes(conjuncts: list[Conjunct], pair: tuple[str, str], ranges: list, deleted: set) -> bool:
+    """`deleted_and_inserted` for one AND-group on a table keyed by two columns: the pairs it names, or the first
+    column's values as ranges when it names no second one (every row of them goes). False: names neither."""
+    values: dict[str, list] = {}
+    for c in conjuncts:
+        if c.kind == "tuple_in" and set(pair) <= set(c.columns):
+            a, b = (c.columns.index(name) for name in pair)
+            deleted.update((_norm(t[a]), _norm(t[b])) for t in c.values)
+            return True
+        if c.kind in ("in", "eq"):
+            values[c.columns[0]] = [_norm(v) for v in c.values]
+        elif c.kind == "tuple_in" and pair[0] in c.columns:
+            values[pair[0]] = [_norm(t[c.columns.index(pair[0])]) for t in c.values]
+        elif c.kind == "between" and c.columns[0] == pair[0]:
+            ranges.append((c.values[0], c.values[1]))
+            return True
+    if pair[0] not in values:
+        return False
+    if pair[1] in values:
+        deleted.update((a, b) for a in values[pair[0]] for b in values[pair[1]])
+    else:
+        ranges.extend((a, a) for a in values[pair[0]])
+    return True
+
+
+def deleted_and_inserted(text: str, tables: dict) -> dict[str, tuple[list[tuple[int, int]], set, set]]:
     """For the drop guard: per table of `tables` (`{table: id column}`), `(deleted ranges, deleted ids, inserted ids)`
     in `text`. A DELETE whose WHERE names neither a range nor a list of the id column (an unscoped DELETE) counts as
-    the whole id space (`(-2**63, 2**63)`)."""
+    the whole id space (`(-2**63, 2**63)`). An id column given as a pair of columns makes the ids pairs; the ranges
+    stay on the first column."""
     out = {t: ([], set(), set()) for t in tables}
     for raw in split_statements(text):
         if raw.startswith("--"):
@@ -1036,12 +1063,18 @@ def deleted_and_inserted(text: str, tables: dict[str, str]) -> dict[str, tuple[l
         table, column = m.group(2), tables[m.group(2)]
         stmt = parse_statement(raw)
         ranges, deleted, inserted = out[table]
+        pair = column if isinstance(column, tuple) else None
         if stmt.kind == "insert":
-            inserted.update(_norm(row.get(column)) for _g, row in stmt.rows)
+            inserted.update(tuple(_norm(row.get(c)) for c in pair) if pair else _norm(row.get(column))
+                            for _g, row in stmt.rows)
             continue
         if stmt.kind != "delete":
             continue
         for conjuncts in stmt.disjuncts:
+            if pair:
+                if not _pair_deletes(conjuncts, pair, ranges, deleted):
+                    ranges.append((-(2 ** 63), 2 ** 63))
+                continue
             named = False
             for c in conjuncts:
                 if c.kind == "between" and c.columns[0] == column:
@@ -1092,6 +1125,8 @@ class BlockResult:
     notes: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     changed: dict[str, set[int]] = field(default_factory=dict)  # space -> ids whose built row differs from applied
+    # Every spell id that exists once this run is imported: stock, live, pending, or built by this run and its own.
+    known_spells: set[int] | None = None
     left_out: Counter = field(default_factory=Counter)  # (table, owner label) -> changed rows left out
     spell_rows: list[dict] = field(default_factory=list)  # the built spell_dbc rows the run owns
     # Shared secondary rows a scope spell needs, as plain INSERTs (no DELETE): if another branch's rev has meanwhile
@@ -1140,6 +1175,7 @@ def scoped_dbc_blocks(blocks: list[tuple], own: Ownership, applied, secondary_na
         explicit = sorted(i for i in (mine_ids - in_scope_range) if i in changed)
         scope_rows = [built[i] for i in sorted(built) if i in in_scope_range or i in explicit]
         if table.name == "Spell":
+            result.known_spells = set(applied_rows) | (mine_ids & set(built))
             spell_rows_mine = [built[i] for i in sorted(built) if i in mine_ids]
         if not (changed & (in_scope_range | set(explicit))):
             continue
@@ -1238,6 +1274,39 @@ def reference_errors(scope_spell_rows: list[dict], own: Ownership, changed: dict
                 # encounter row when that entry is not loaded, so it must be live first.
                 check(f"instance_encounters {row.get('entry')}", "lfgdungeons", row.get("lastEncounterDungeon"))
     return list(dict.fromkeys(errors))
+
+
+_ITEM_SPELL_SET_RE = re.compile(r"`(spellid_[1-5])` = (\d+)")
+
+
+def item_spell_errors(sql_text: str, known_spells: set[int]) -> list[str]:
+    """The `item_template` rows of `sql_text` (INSERTs, and the stock entries' column UPDATEs) whose `spellid_1..5`
+    names a spell that is not in `known_spells`: neither live, in a pending rev nor in this run. The server zeroes such
+    a spell at boot and the client caches the item without its Use, so the item must not ship before the spell."""
+    missing: dict[int, set[int]] = {}
+
+    def look(spell, entries) -> None:
+        spell = _norm(spell)
+        if isinstance(spell, int) and spell > 0 and spell not in known_spells:
+            missing.setdefault(spell, set()).update(entries)
+
+    for raw in split_statements(sql_text):
+        if raw.startswith("--") or not re.match(r"(INSERT\s+INTO|UPDATE)\s+`?item_template`?\s", raw, re.IGNORECASE):
+            continue
+        stmt = parse_statement(raw)
+        for _group, row in stmt.rows:
+            for n in range(1, 6):
+                look(row.get(f"spellid_{n}"), {_norm(row.get("entry"))})
+        if stmt.kind == "update":
+            entries = {_norm(row.get("entry")) for conjuncts in stmt.disjuncts for row in _disjunct_rows(conjuncts)[0]}
+            for _column, spell in _ITEM_SPELL_SET_RE.findall(stmt.head):
+                look(int(spell), entries)
+    return [
+        f"item_template {', '.join(map(str, sorted(entries)[:10]))}{' ...' if len(entries) > 10 else ''} "
+        f"({len(entries)} item(s)) names spell {spell}, which is neither live, in a pending rev nor in this run: ship "
+        f"the spell first or in the same run (its own --scope, or a full run)"
+        for spell, entries in sorted(missing.items())
+    ]
 
 
 def inserted_ids(text: str) -> dict[str, set[int]]:

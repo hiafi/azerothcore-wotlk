@@ -839,6 +839,15 @@ reservations:
     spell: {start: 212100, end: 212299}
     creature: {start: 300890, end: 300899}
 
+  # Set tokens (.agents/plans/set-tokens/, source/items/set_tokens.py): 229000 Choose a Set, the Use spell of every
+  # token with `sets=` (Haunted, Molten and Zealot's; the Tier 1 tokens later); 229001-229009 spare. Checked free
+  # 2026-12-31: no live spell_dbc, spell_proc, spell_script_names, spell_bonus_data, spell_group, spell_linked_spell,
+  # spell_custom_attr or spell_potency_correction row at 229000-229999 (live spell_dbc below 400000 ends at 228341),
+  # and no source, module or pending SQL file of the shared checkout or any worktree names it as a spell. 228600-228999
+  # stay open for the classless enchants' next block (their W12 handoff plans it from 228600).
+  set_tokens:
+    spell: {start: 229000, end: 229009}
+
   # Crafting rework C4 (source/world/crafting_suffixes.py): the nine Missive buffs 207000-207008 and their Inscription
   # recipes 207010-207018 (207019-207049 spare), and the recipes' SkillLineAbility rows 30900-30908 (30909-30919
   # spare). Checked free 2026-11-10: no declaration, SQL file (base, merged, pending) or live spell_dbc row at or above
