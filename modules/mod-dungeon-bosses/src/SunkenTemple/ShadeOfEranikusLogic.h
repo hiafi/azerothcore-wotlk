@@ -175,6 +175,8 @@ namespace ShadeOfEranikus
 
         // The sleep (stepping into a cloud; a heroic cloud takes one sleeper)
         inline constexpr std::uint32_t kSleepMs = 2000;
+        // Playtest 2026-12-30: a cloud entered during the Nightmare's bar holds its sleeper this long past the landing.
+        inline constexpr std::uint32_t kSleepPastLandingMs = 500;
         inline constexpr float kSleepTakenReductionPct = 90.f;      // SPELL_SH_SLEEP's MOD_DAMAGE_PERCENT_TAKEN -90
         // Restless: 10 s; heroic 5 s longer for every earlier sleep (S:1376), uncapped by design: 120 s is the
         // technical ceiling, logged once a pull when it binds (rule 48, RB-121).
@@ -253,6 +255,7 @@ namespace ShadeOfEranikus
         static_assert(kCloudArmMs >= kWarnFloorMs, "rule 7: a cloud warns before it sleeps anyone");
         static_assert(kNightmareLeadMs + kTickMs < kSleepMs, "a claimer asleep at the window's open still sleeps at "
             "the landing");
+        static_assert(kSleepPastLandingMs >= 2 * kTickMs, "the aura outlives the landing's tick");
         static_assert(kNightmareLeadMs < kNightmareCastMs, "the claim window opens inside the bar");
         static_assert(kNightmareSoakRadiusYd < kCloudRadiusYd, "the Soak sits inside its cloud");
         static_assert(kNightmareAsleepPct < kNightmarePct.normal, "sleeping is the shelter");
@@ -353,6 +356,16 @@ namespace ShadeOfEranikus
     constexpr std::uint64_t WhelpAt(std::uint32_t k)
     {
         return std::uint64_t(Tune::kWhelpFirstMs) + std::uint64_t(k) * Tune::kWhelpEveryMs;
+    }
+
+    // How long a cloud's sleep lasts from `now`: 2 s, or past the landing of the Nightmare whose bar is up (`landsAt`;
+    // 0: no bar). Any cloud entered after the telegraph shelters, the first second of the 4 s bar included.
+    constexpr std::uint32_t CloudSleepMs(std::uint64_t now, std::uint64_t landsAt)
+    {
+        if (landsAt <= now)
+            return Tune::kSleepMs;
+        std::uint64_t const past = landsAt - now + Tune::kSleepPastLandingMs;
+        return past > Tune::kSleepMs ? std::uint32_t(past) : Tune::kSleepMs;
     }
 
     // Restless after a sleep: 10 s, heroic 5 s more for each earlier sleep (`sleepsBefore`), at most the ceiling.

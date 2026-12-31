@@ -52,6 +52,7 @@ from lib.dsl.dungeon_kit import TARGET_UNIT_TARGET_ENEMY
 from lib.dsl.registry import creature_model, creature_template, creature_template_columns, spell
 
 from ._common import (
+    ATTR0_AURA_IS_DEBUFF,
     ATTR0_NO_IMMUNITIES,
     ATTR4_NO_CAST_LOG,
     TARGET_UNIT_CASTER,
@@ -226,16 +227,19 @@ dreaming_223760 = spell(
 )
 
 dream_overlay_223761 = spell(
-    id=SPELL_DREAM_OVERLAY, name='Dream Overlay', school=School.NATURE, dispel=0, mechanic=0,
-    attributes=ATTR0_NO_IMMUNITIES | ATTR0_DO_NOT_DISPLAY | _ATTR0_NO_AURA_CANCEL, cast_time_ms=0, cooldown_ms=0,
-    category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF, duration_ms=DREAM_AURA_MS,
+    id=SPELL_DREAM_OVERLAY, name='Lucid Dream', school=School.NATURE, dispel=0, mechanic=0,
+    attributes=ATTR0_NO_IMMUNITIES | ATTR0_AURA_IS_DEBUFF | _ATTR0_NO_AURA_CANCEL, cast_time_ms=0, cooldown_ms=0,
+    category_cooldown_ms=0, mana_cost=0, mana_cost_pct=0, range_yards=RANGE_SELF, duration_ms=DREAM_MS,
     effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=_AURA_SCREEN_EFFECT, misc_value=MH_SCREEN_EFFECT_LIT,
                     implicit_target_a=TARGET_UNIT_CASTER)],
     spell_icon_id=_ICON_DREAM,
     notes=f'{_D3}: the dream\'s screen effect, ScreenEffect {MH_SCREEN_EFFECT_LIT} (the lit ring\'s 45% green, '
           'MH_SCREEN_EFFECT_LIT) through aura 260, worn with Dreaming and removed with it (DungeonKit::DreamWorld; '
-          'the sweeps remove it). Hidden, NO_AURA_CANCEL, CHANGE_MAP; 16 s like Dreaming (rule 146).',
-    raw_overrides=kit_raw(instant=True, AttributesEx=ATTR1_NO_THREAT, AttributesEx4=ATTR4_NO_CAST_LOG,
+          'the sweeps remove it). It is the dreamer\'s timer: a debuff that shows its 15 s, the kit\'s clock to the '
+          'second (Dreaming keeps the phase one second longer, rule 146, and hides its duration). NO_AURA_CANCEL, '
+          'CHANGE_MAP.',
+    raw_overrides=kit_raw('Shows how long the dream lasts.', aura_text('You wake up when this ends.'), instant=True,
+                          AttributesEx=ATTR1_NO_THREAT, AttributesEx4=ATTR4_NO_CAST_LOG,
                           AuraInterruptFlags=_AURA_INTERRUPT_CHANGE_MAP),
 )
 

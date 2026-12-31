@@ -15,13 +15,14 @@ lib/test_sunk_avatar_of_hakkar.py checks both.
   at the focus for the 5 s before him, a look only.
 - 8437 Hakkari Minion, 8438 Hakkari Bloodkeeper, 8497 Nightmare Suppressor: SmartAI off (the D5 rev drops their stock
   rows; none is spawned, only the old event summoned them).
-- 302150 Hakkari Bloodkeeper: the rework's Bloodkeeper (npc_hakkari_bloodkeeper_rework): enters at a door alcove's
-  mouth 40 yd from the focus (R-1 #7 A), walks about 15 s to a flame and feeds it; never attacks. The script sets
+- 302150 Hakkari Bloodkeeper: the rework's Bloodkeeper (npc_hakkari_bloodkeeper_rework): rises 3 yd from the
+  focus (user 2026-12-30), walks about 15 s to a flame and feeds it; never attacks. The script sets
   its health (12,000, heroic 20,000).
 - 302151 Spat Blood: a heroic spat pool's look (kit helper wearing the blood quad, scaled to the pool's radius).
+- 302152 Drain Blood: an invisible stalker at his jaws, one for each player drunk; it channels 223977 at them.
 
-Spells (223960-223976):
-  223960  Drain Blood       the 3 s bar (not kickable)
+Spells (223960-223977):
+  223960  Drain Blood       the 3 s bar (not kickable; SV 94231: the drip, then his breath)
   223961  Drain Blood       the drink's hit (resolve copy, Shadow; SV 7269): the Frontal and the RegistryHit
   223962  Drained           5 s, cannot be healed (the drink's rider; not dispellable)
   223963  Clean Blood       his heal for each clean player drunk (script amount)
@@ -38,12 +39,14 @@ Spells (223960-223976):
   223974  Cause Insanity    heroic, third flame: hostile to friends 8 s (MOD_FACTION 16; Magic; section 7 #1 A)
   223975  Spat Blood        heroic, the pools' hit (resolve copy, Shadow)
   223976  Fed Flame         a Bloodkeeper pours its blood at a flame (SV 7270, a look)
+  223977  Drain Blood       the line to each player drunk, 2 s (Drain Life's SV 12655, a look)
 
 Visual ids are VISUALS-REPORT's picks, imported from ._visuals (AV_*).
 """
 
 from lib.dsl import RANGE_SELF, AuraType, Effect, EffectType, School
 from lib.dsl.dungeon_kit import (
+    ATTR0_DO_NOT_DISPLAY,
     ATTR1_NO_THREAT,
     ATTR2_CANT_CRIT,
     ATTR2_IGNORE_LINE_OF_SIGHT,
@@ -81,10 +84,13 @@ from ._visuals import (
     AV_CARRIER,
     AV_CAUSE_INSANITY,
     AV_CURSE_OF_TONGUES,
+    AV_DRAIN_BREATH,
+    AV_DRAIN_LINE,
     AV_LASH,
     AV_POOL_CDI,
     AV_SIPHON,
     AV_SIPHON_ALT,
+    DISPLAY_INVISIBLE_STALKER,
 )
 
 _D5 = 'Sunken Temple build WP-D5 (the Avatar of Hakkar)'
@@ -96,6 +102,7 @@ HAKKARI_BLOODKEEPER_STOCK = 8438
 NIGHTMARE_SUPPRESSOR = 8497
 NPC_BLOODKEEPER = 302150
 NPC_POOL = 302151
+NPC_DRAIN_LINE = 302152
 
 SPELL_DRAIN_BAR = 223960
 SPELL_DRAIN_BLOOD = 223961
@@ -114,10 +121,12 @@ SPELL_LASH_DISARM = 223973
 SPELL_CAUSE_INSANITY = 223974
 SPELL_SPAT_POOL = 223975
 SPELL_FEED_LOOK = 223976
-SPELLS_USED = 17
+SPELL_DRAIN_LINE = 223977
+SPELLS_USED = 18
 
 # The C++ Tune (AvatarOfHakkarLogic.h); the DT test reads both.
 DRAIN_CAST_MS = 3000                # Tune::kDrainCastMs
+DRAIN_LINE_MS = 2000                # Tune::kDrainLineMs
 HEAL_BLOCK_MS = 5000                # Tune::kHealBlockMs
 FEED_BONUS_PCT = 10                 # Tune::kFeedBonusPct
 FEED_CEILING_HEROIC = 20            # Tune::kFeedCeilingHeroic (the stack cap of Fed Flame)
@@ -150,6 +159,7 @@ KEEPER_TEXTS = [
 KEEPER_TEXT_COMMENT = 'Hakkari Bloodkeeper (Sunken Temple build D5)'
 
 _AURA_INTERRUPT_CHANGE_MAP = 0x00080000         # SpellDefines.h AURA_INTERRUPT_FLAG_CHANGE_MAP: leaving the map
+_ATTR1_IS_CHANNELED = 0x4
 _DEFENSE_MAGIC = 1
 _DISPEL_MAGIC = 1
 _DISPEL_CURSE = 2
@@ -258,14 +268,21 @@ spat_blood_302151 = creature_template(
 )
 creature_model(NPC_POOL, display_id=AV_POOL_CDI)
 
+drain_line_302152 = creature_template(
+    NPC_DRAIN_LINE, 'Drain Blood',
+    **{**kit_helper(_KIT), 'minlevel': LEVEL, 'maxlevel': LEVEL, 'rank': 0, 'unit_class': 1, 'ScriptName': ''},
+)
+creature_model(NPC_DRAIN_LINE, display_id=DISPLAY_INVISIBLE_STALKER)
+
 # --- Drain Blood ------------------------------------------------------------------------------------------------------
 
 drain_bar_223960 = cast_bar(
     SPELL_DRAIN_BAR, 'Drain Blood', DRAIN_CAST_MS, 'Opens his jaws to drink the blood of those before him.',
     f'{_D5}: the 3 s bar at 17 s of each 20 s cycle, with the boss emote (the kit BarLatch, tag 1498 live-only). The '
     'Frontal on the clean (tag 1491) and the carriers\' cone Soak (tag 1492) are registered as it starts and resolve '
-    'as it lands. Must land: not interruptible (his immunity -325; the cone is the warning).',
-    icon=_ICON_SIPHON, school=School.SHADOW,
+    'as it lands. Must land: not interruptible (his immunity -325; the cone is the warning). SV 94231: red drips '
+    'from his jaws through the bar, then the red breath as it lands.',
+    icon=_ICON_SIPHON, visual=AV_DRAIN_BREATH, school=School.SHADOW,
 )
 
 drain_blood_223961 = resolve_copy(
@@ -283,6 +300,21 @@ drained_223962 = _debuff(
     'Drained of blood. Cannot be healed.', _ICON_SIPHON,
     f'{_D5}: the drink\'s rider (the Frontal and the RegistryHit): healing taken -100% for 5 s. Not dispellable. '
     'AuraInterruptFlags CHANGE_MAP; removed when the fight ends.',
+)
+
+drain_line_223977 = spell(
+    id=SPELL_DRAIN_LINE, name='Drain Blood', school=School.SHADOW, dispel=0, mechanic=0,
+    attributes=ATTR0_DO_NOT_DISPLAY, cast_time_ms=0, cooldown_ms=0, category_cooldown_ms=0, mana_cost=0,
+    mana_cost_pct=0, range_yards=100.0, duration_ms=DRAIN_LINE_MS,
+    effects=[Effect(type=EffectType.APPLY_AURA, apply_aura=AuraType.DUMMY,
+                    implicit_target_a=TARGET_UNIT_TARGET_ANY)],
+    spell_icon_id=_ICON_SIPHON,
+    notes=f'{_D5}: the line from his jaws to each player drunk (user 2026-12-30): a stalker (302152) there channels at '
+          'them for 2 s from the landing. One stalker each: a unit channels at one target only. V AV_DRAIN_LINE = '
+          'Drain Life 689\'s SV 12655. Look only.',
+    raw_overrides=kit_raw(CastingTimeIndex=1, InterruptFlags=0, ChannelInterruptFlags=0, PreventionType=0,
+                          SpellVisualID_1=AV_DRAIN_LINE, AttributesEx=_ATTR1_IS_CHANNELED | ATTR1_NO_THREAT,
+                          AttributesEx2=ATTR2_IGNORE_LINE_OF_SIGHT, AttributesEx4=ATTR4_NO_CAST_LOG),
 )
 
 clean_blood_223963 = _self_heal(

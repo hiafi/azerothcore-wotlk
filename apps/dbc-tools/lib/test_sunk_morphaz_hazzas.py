@@ -276,10 +276,10 @@ class MorphazHazzasDeclarationTest(unittest.TestCase):
         self.assertEqual(int(aura["dispel"]), 0)
 
         overlay = self.spells[DREAM_OVERLAY]
-        self.assertEqual(int(overlay["duration_ms"]), int(aura["duration_ms"]))
+        self.assertEqual(int(overlay["duration_ms"]), dream_ms)       # the visible timer is the clock
         self.assertEqual(int(_effect(overlay)["apply_aura"]), AURA_SCREEN_EFFECT)
         self.assertEqual(int(_effect(overlay)["misc_value"]), _visual("MH_SCREEN_EFFECT_LIT"))
-        self.assertTrue(int(overlay["attributes"]) & ATTR0_DO_NOT_DISPLAY)
+        self.assertFalse(int(overlay["attributes"]) & ATTR0_DO_NOT_DISPLAY)
         self.assertEqual(_raw(overlay, "AuraInterruptFlags"), AURA_INTERRUPT_CHANGE_MAP)
 
         self.assertEqual(_raw(self.spells[DREAM_WAKE], "SpellVisualID_1"), _visual("MH_WAKE"))

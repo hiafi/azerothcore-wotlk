@@ -18,7 +18,8 @@
  *             8 s from 2 s. Heroic: a set 15 s before each Nightmare near the group (5, 4, 3, 2, 1, then none), one
  *             sleeper a cloud, gone when its sleeper wakes. Stepping into an armed cloud: asleep 2 s (a sleep stun, 90%
  *             less damage taken), then Restless 10 s (heroic 5 s more for every earlier sleep): no sleep, and 5% a
- *             second while in a cloud.
+ *             second while in a cloud. A cloud entered while the Nightmare's bar is up keeps its sleeper asleep until
+ *             0.5 s past the landing (CloudSleepMs): after the telegraph, a cloud always shelters.
  *   SH2 Waking Nightmare  a 4 s bar at 22 s of the cycle (must land), landing at 26 on the clock: 75% Shadow (heroic
  *             120%) on everyone awake, 7% on a sleeper. One Soak per cloud alive past the landing (tag 1511, a claim
  *             window 1.5 s before the landing, the cloud lifted for its claimer; Restless barred); normal: counts
@@ -647,7 +648,14 @@ private:
             if (it == _cloudInfo.end() || !it->second.sleeper.IsEmpty())
                 return;     // one sleeper to a cloud
         }
-        Sleep(p, id.value_or(0), "cloud");
+        Sleep(p, id.value_or(0), "cloud", CloudSleepMs(_fightMs, BarLandsAt()));
+    }
+
+    // The landing of the Nightmare whose bar is up (the timetable's or a test one); 0: none.
+    uint64 BarLandsAt() const
+    {
+        uint64 const timetable = _nightmareCastK > _nightmareLandK ? NightmareLandAt(_nightmareLandK) : 0;
+        return std::max(timetable, _testNightmareAt);
     }
 
     // A player no longer inside any cloud: the Restless stay ends (a new one starts its own clock).
@@ -676,7 +684,7 @@ private:
         }
     }
 
-    // A sleeper whose 2 s ran out (or whom something woke) wakes Restless; one who died or left is forgotten.
+    // A sleeper whose time ran out (or whom something woke) wakes Restless; one who died or left is forgotten.
     void UpdateSleepers()
     {
         std::vector<ObjectGuid> woke;
@@ -799,14 +807,20 @@ private:
             center.x, center.y));
     }
 
-    // Asleep 2 s in cloud `cloud` (0: none, a Lull): a sleep stun with 90% less damage taken. False: not a living
+    // Asleep `ms` in cloud `cloud` (0: none, a Lull): a sleep stun with 90% less damage taken. False: not a living
     // player, asleep already, Restless, or immune to the sleep.
-    bool Sleep(Player* p, uint32 cloud, char const* why)
+    bool Sleep(Player* p, uint32 cloud, char const* why, uint32 ms = Tune::kSleepMs)
     {
         if (!CountsAsPlayer(p) || IsAsleep(p) || p->HasAura(SPELL_SH_RESTLESS))
             return false;
-        if (!me->AddAura(SPELL_SH_SLEEP, p))
+        Aura* sleep = me->AddAura(SPELL_SH_SLEEP, p);
+        if (!sleep)
             return false;
+        if (ms != Tune::kSleepMs)
+        {
+            sleep->SetMaxDuration(int32(ms));
+            sleep->SetDuration(int32(ms));
+        }
         uint32 const times = ++_slept[p->GetGUID()];
         if (_heroic)
             DungeonKit::AddStacks(p, SPELL_SH_SLEPT, 1, me);
@@ -822,8 +836,8 @@ private:
                 it->second.sleeper = p->GetGUID();
         }
         ++_c.sleeps;
-        Log("sleep", Acore::StringFormat("why={} player={} cloud={} times={} tag={}", why, p->GetName(), cloud, times,
-            uint32(TAG_SH_LIVE)));
+        Log("sleep", Acore::StringFormat("why={} player={} cloud={} ms={} times={} tag={}", why, p->GetName(), cloud,
+            ms, times, uint32(TAG_SH_LIVE)));
         return true;
     }
 
@@ -998,6 +1012,9 @@ private:
         std::vector<ObjectGuid> sleepers;
         for (Player* p : FightPlayers())
         {
+            // In a cloud since the last 250 ms poll: asleep in time (a Restless player stays awake).
+            if (!IsAsleep(p) && !p->HasAura(SPELL_SH_RESTLESS) && _clouds.PuddleAt(p->GetPosition()))
+                OnCloudTick(p, 0);
             if (IsAsleep(p))
             {
                 asleep.insert(p->GetGUID());

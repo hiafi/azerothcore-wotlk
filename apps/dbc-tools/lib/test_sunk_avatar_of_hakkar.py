@@ -99,8 +99,8 @@ class SunkAvatarOfHakkarStubTest(unittest.TestCase):
 SLICE = range(SPELLS[0], SPELLS[1] + 1)
 (DRAIN_BAR, DRAIN_BLOOD, DRAINED, CLEAN_BLOOD, TAINTED_BLOOD, CORRUPTED_BLOOD, CORRUPTED_TICK, BLOOD_NOVA,
  BLOOD_NOVA_LOOK, FED_FLAME, FEED_HEAL, TONGUES, LASH_STUN, LASH_DISARM, CAUSE_INSANITY, SPAT_POOL,
- FEED_LOOK) = range(223960, 223977)
-BLOODKEEPER, POOL = 302150, 302151
+ FEED_LOOK, DRAIN_LINE) = range(223960, 223978)
+BLOODKEEPER, POOL, DRAIN_LINE_NPC = 302150, 302151, 302152
 
 SCHOOL_SHADOW = 32
 EFFECT_DUMMY = 3
@@ -235,7 +235,7 @@ class AvatarDeclarationTest(unittest.TestCase):
 
     def test_spells_sit_in_the_slice_and_match_the_header(self):
         mine = sorted(self.spells)
-        self.assertEqual(mine, list(range(DRAIN_BAR, FEED_LOOK + 1)))
+        self.assertEqual(mine, list(range(DRAIN_BAR, DRAIN_LINE + 1)))
         self.assertEqual(id_blocks.out_of_reservation("sunken_temple", {"spell": mine}), [])
         offsets = {int(v) for v in re.findall(r"\bSPELL_AV_\w+\s*=\s*kSpellSlice\.first \+ (\d+),", _header())}
         self.assertEqual({SPELLS[0] + n for n in offsets}, set(mine))
@@ -342,13 +342,19 @@ class AvatarDeclarationTest(unittest.TestCase):
     def test_the_looks(self):
         self.assertEqual(_raw(self.spells[BLOOD_NOVA_LOOK], "SpellVisualID_1"), _visual("AV_BLOOD_NOVA"))
         self.assertEqual(_raw(self.spells[FEED_LOOK], "SpellVisualID_1"), _visual("AV_SIPHON_ALT"))
-        for name in ("AV_SIPHON", "AV_SIPHON_ALT", "AV_BLOOD_NOVA", "AV_CURSE_OF_TONGUES", "AV_CAUSE_INSANITY",
+        self.assertEqual(_raw(self.spells[DRAIN_BAR], "SpellVisualID_1"), _visual("AV_DRAIN_BREATH"))
+        line = self.spells[DRAIN_LINE]
+        self.assertEqual(_raw(line, "SpellVisualID_1"), _visual("AV_DRAIN_LINE"))
+        self.assertTrue(_raw(line, "AttributesEx") & 0x4)                            # a channel: the beam
+        self.assertEqual(int(line["duration_ms"]), int(_header_number("kDrainLineMs")))
+        for name in ("AV_DRAIN_BREATH", "AV_DRAIN_LINE", "AV_SIPHON", "AV_SIPHON_ALT", "AV_BLOOD_NOVA",
+                     "AV_CURSE_OF_TONGUES", "AV_CAUSE_INSANITY",
                      "AV_LASH", "AV_POOL_CDI", "AV_BLOODKEEPER_CDI", "AV_START_OBJECT_GODI"):
             with self.subTest(visual=name):
                 self.assertEqual(_visual(name), int(_header_number(name)))
 
     def test_the_bloodkeeper_and_the_pool(self):
-        self.assertEqual(set(self.creatures), {BLOODKEEPER, POOL})
+        self.assertEqual(set(self.creatures), {BLOODKEEPER, POOL, DRAIN_LINE_NPC})
         keeper = self.creatures[BLOODKEEPER]
         self.assertEqual(keeper["name"], "Hakkari Bloodkeeper")
         self.assertEqual(keeper["ScriptName"], "npc_hakkari_bloodkeeper_rework")
@@ -369,6 +375,8 @@ class AvatarDeclarationTest(unittest.TestCase):
                          UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_NON_ATTACKABLE)
         self.assertEqual(int(pool["lootid"]), 0)
         self.assertEqual([int(m["CreatureDisplayID"]) for m in self.models[POOL]], [_visual("AV_POOL_CDI")])
+        self.assertEqual([int(m["CreatureDisplayID"]) for m in self.models[DRAIN_LINE_NPC]],
+                         [_visual("DISPLAY_INVISIBLE_STALKER")])
         header = _header()
         self.assertRegex(header, r"NPC_AV_BLOODKEEPER\s*=\s*kCreatureSlice\.first \+ 0,")
         self.assertRegex(header, r"NPC_AV_POOL\s*=\s*kCreatureSlice\.first \+ 1,")

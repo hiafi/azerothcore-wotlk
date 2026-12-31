@@ -10,7 +10,7 @@
  *             source/npcs/sunken_temple/jammalan_ogom.py)
  *   numbers   SunkenTempleRework::Health::kJammalanOgomEach / kJammalanOgomSurvivor (section 3.6); every other number
  *             is JammalanOgomLogic.h Tune
- *   spells    kSpellsJammalan 223860-223887 (of 223860-223959); no creatures (302145-302149 unused)
+ *   spells    kSpellsJammalan 223860-223888 (of 223860-223959); no creatures (302145-302149 unused)
  *   arena     ArenaFor(SLOT_JAMMALAN) (S0's LairArena): the lair less a pocket round the kept packs P030, P032, P038
  *             (NM 5.5, R-1 GA-m11); every registry shape stays inside FloorBounds(SLOT_JAMMALAN), the same three boxes
  *             (rule 12, GA-M4)
@@ -66,8 +66,11 @@
 #include "ThreatManager.h"
 #include <algorithm>
 #include <cmath>
+#include <functional>
+#include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace Acore::ChatCommands;
@@ -745,7 +748,7 @@ private:
         Track(DungeonKit::RegistryHit(Owner(), GuidSet{ target->GetGUID() }, spec));
     }
 
-    void HitEveryone(float pct, uint8 school, uint32 spellId, uint32 tag)
+    void HitEveryone(float pct, uint8 school, uint32 spellId, uint32 tag, std::function<void(Unit*)> onHit = {})
     {
         DungeonKit::RegistryHitSpec spec;
         spec.pct = DevouredPct(pct, _devoured);
@@ -754,6 +757,7 @@ private:
         spec.spellId = spellId;
         spec.weakened = false;
         spec.tag = tag;
+        spec.onHit = std::move(onHit);
         Track(DungeonKit::RegistryHit(Owner(), FightGuids(), spec));
     }
 
@@ -893,7 +897,10 @@ private:
         }
         ++_penancePulse;
         ++_penancePulsesDone;
-        HitEveryone(Tune::kPenancePct(_heroic), SPELL_SCHOOL_HOLY, SPELL_PENANCE_HIT, TAG_SCRIPTED);
+        for (Player* p : FightPlayers())
+            me->CastSpell(p, SPELL_PENANCE_BOLT, true);
+        HitEveryone(Tune::kPenancePct(_heroic), SPELL_SCHOOL_HOLY, SPELL_PENANCE_HIT, TAG_SCRIPTED,
+            [hits = _penanceHits](Unit* /*hit*/) { ++*hits; });
         if (last)
             EndPenance("");
         else
@@ -1125,11 +1132,11 @@ private:
             return;
         _summaryLogged = true;
         LogSummary(me, kKey, Acore::StringFormat("boss={} end={} t={} stage={} smites={} smites-kicked={} novas={} "
-            "holy-fire={} bolts={} bolts-kicked={} weakness={} sermons={} screams={} penances={} penance-pulses={} "
-            "holy-strikes={} consecrations={} storms={} hammers={} devoured={} pick={} pick-changes={}", Name(), end,
-            _fightMs / 1000, _stage2 ? 2 : 1, _smites, _smitesKicked, _novas, _fires, _bolts, _boltsKicked,
-            _weaknesses, _sermons, _screams, _penances, _penancePulsesDone, _strikes, _consecrations, _storms,
-            _hammers, _devoured, PickName(_pick), _pickChanges));
+            "holy-fire={} bolts={} bolts-kicked={} weakness={} sermons={} screams={} penances={} "
+            "penance-pulses={} penance-hits={} holy-strikes={} consecrations={} storms={} hammers={} devoured={} "
+            "pick={} pick-changes={}", Name(), end, _fightMs / 1000, _stage2 ? 2 : 1, _smites, _smitesKicked, _novas,
+            _fires, _bolts, _boltsKicked, _weaknesses, _sermons, _screams, _penances, _penancePulsesDone,
+            *_penanceHits, _strikes, _consecrations, _storms, _hammers, _devoured, PickName(_pick), _pickChanges));
     }
 
     // RB-1: every aura, shape, latch and clock of a pull, in one place (reset, evade, death, a new pull).
@@ -1160,6 +1167,7 @@ private:
         _cycle.clear();
         _smites = _smitesKicked = _novas = _fires = _bolts = _boltsKicked = _weaknesses = 0;
         _sermons = _screams = _penances = _penancePulsesDone = _strikes = _consecrations = _storms = _hammers = 0;
+        _penanceHits = std::make_shared<uint32>(0);
         _arena.Reset();
     }
 
@@ -1218,6 +1226,7 @@ private:
     uint32 _screams = 0;
     uint32 _penances = 0;
     uint32 _penancePulsesDone = 0;
+    std::shared_ptr<uint32> _penanceHits = std::make_shared<uint32>(0);    // players hit; a resolve may outlive this
     uint32 _strikes = 0;
     uint32 _consecrations = 0;
     uint32 _storms = 0;

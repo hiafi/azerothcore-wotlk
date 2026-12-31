@@ -263,7 +263,8 @@ deep_slumber_224061 = _debuff(
             potency_excluded='Deep Slumber: a flat 90% less damage taken, not a damage or heal value')],
     'Asleep in the dream.', 'Asleep. Damage taken greatly reduced.',
     f'{_D6}, SH1: stepping into an armed cloud (heroic: a cloud nobody sleeps in) puts the player to sleep for 2 s '
-    '(the 2 s control rule): a sleep stun (Mechanic 10, so a stun or sleep breaker ends it early) with 90% less damage '
+    '(the 2 s control rule; entered during the Nightmare\'s bar, the script holds it until just past the landing): '
+    'a sleep stun (Mechanic 10, so a stun or sleep breaker ends it early) with 90% less damage '
     'taken from every school. The shelter from Waking Nightmare: its 70% registry hit lands as 7%. When it ends (by '
     'time, a breaker or a heroic whelp\'s touch) the script puts on Restless (224062). Also D6H\'s Lull (ShadeFight '
     'PutToSleep). Not dispellable. V\'s Zzz State 94216 (Sleep 700 plays the stun pose).',

@@ -55,7 +55,7 @@ RESERVATION_GAMEOBJECTS = (301620, 301649)
 # S0's instance units a stub may name (instance.py): the credit spell 224500, the dreamers' stand-in 302124
 S0_UNITS = (224500, 302124)
 SLICE = range(SPELLS[0], SPELLS[1] + 1)
-USED = 28
+USED = 29
 
 SCHOOL_HOLY = 2
 SCHOOL_SHADOW = 32
@@ -247,7 +247,8 @@ class SunkJammalanOgomTextTest(unittest.TestCase):
                                     ("JO_OGOM_TINT", "kGoldTint"), ("JO_CURSE_OF_AGONY", "kCurse"),
                                     ("JO_DRAIN_SOUL", "kDrainSoul"), ("JO_CANNIBALIZE", "kCannibalize"),
                                     ("JO_SHADOW_WORD_PAIN", "kShadowWordPain"), ("JO_PSYCHIC_SCREAM", "kScreamRing"),
-                                    ("JO_PENANCE", "kPenance"), ("JO_CONSECRATION", "kConsecration"),
+                                    ("JO_PENANCE", "kPenance"), ("JO_PENANCE_BOLT", "kPenanceBolt"),
+                                    ("JO_CONSECRATION", "kConsecration"),
                                     ("JO_DIVINE_STORM", "kDivineStorm"), ("JO_HAMMER_OF_JUSTICE", "kHammer"),
                                     ("JO_SHADOWFORM", "kShadowform")):
             self.assertEqual(_visual(v_name), _header_number(header_name), v_name)
@@ -341,6 +342,11 @@ class SunkJammalanOgomDeclarationTest(unittest.TestCase):
             self.assertEqual(int(_effect(look)["type"]), EFFECT_PERSISTENT_AREA_AURA, spell_id)
             self.assertAlmostEqual(float(_effect(look)["radius_yards"]), radius)
             self.assertEqual(int(look["duration_ms"]), duration, spell_id)
+
+    def test_the_penance_bolt_is_a_look_only(self):
+        bolt = self.spells[223888]
+        self.assertEqual(int(_effect(bolt)["type"]), EFFECT_DUMMY)
+        self.assertEqual(_raw(bolt, "SpellVisualID_1"), _visual("JO_PENANCE_BOLT"))
 
     def test_no_do_not_wire_visuals(self):
         for spell in self.spells.values():
