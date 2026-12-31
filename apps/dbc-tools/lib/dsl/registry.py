@@ -342,12 +342,13 @@ class Registry:
     # suffix pools ({"id": "entry:ench", entry, ench, chance}). A plain SPELL_TABLES entry.
     item_enchantment_pools: list[dict] = field(default_factory=list)
     # Dungeon sets (lib/dsl/sets.py, lib/item_sets.py): one {"id": ("set" | "token" | "vendor", id), "_decl": ...} per
-    # item_set() / set_token() / set_vendor() call, and the itemset_dbc, itemextendedcost_dbc and npc_vendor rows
-    # generate.py derives from them (lib/item_sets.SET_TABLES).
+    # item_set() / set_token() / set_vendor() call, and the itemset_dbc, itemextendedcost_dbc, npc_vendor and
+    # set_token_choice rows generate.py derives from them (lib/item_sets.SET_TABLES).
     item_set_declarations: list[dict] = field(default_factory=list)
     item_set_rows: list[dict] = field(default_factory=list)
     item_extended_cost_rows: list[dict] = field(default_factory=list)
     npc_vendor_rows: list[dict] = field(default_factory=list)
+    set_token_choice_rows: list[dict] = field(default_factory=list)
     # P2b: {id: python_variable_name}, found by introspecting each loaded module's own namespace
     # after it finishes executing - see _collect_var_names(). Not in MERGE_KEYS: these are dicts,
     # not lists, and merged by lib.header_gen's caller with a plain dict.update() (ids are already
@@ -393,6 +394,7 @@ MERGE_KEYS = (
     "gt_melee_crit_base", "gt_spell_crit", "gt_spell_crit_base", "gt_regen_hp_per_spt", "gt_oct_regen_hp",
     "gt_regen_mp_per_spt", "gt_oct_regen_mp", "gt_class_rating_scalar",
     "item_set_declarations", "item_set_rows", "item_extended_cost_rows", "npc_vendor_rows",
+    "set_token_choice_rows",
 )
 
 # The registry a class file's spell()/talent()/tab()/skill_line_ability()

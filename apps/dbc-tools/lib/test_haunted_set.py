@@ -184,7 +184,8 @@ class HauntedSetTest(unittest.TestCase):
             for tier_index, (tier, entry) in enumerate(token.entries):
                 self.assertEqual(entry, 70500 + 5 * index + tier_index)
                 self.assertEqual(token.cost(tier), 3000 + 5 * index + tier_index)
-            self.assertNotIn('"', token.description)
+            self.assertEqual((token.description, token.use_spell), ("", 229000))
+            self.assertEqual(token.sets, (181, 182, 184, 1000, 185, 186, 187, 189, 1001, 188))
         self.assertEqual(covered, {1, 3, 5, 20, 6, 7, 8, 9, 10})
 
     # --- the vendors -------------------------------------------------------------------------------------------------

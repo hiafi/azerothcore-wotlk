@@ -132,6 +132,32 @@ class CustomRangesTest(unittest.TestCase):
         where = " OR ".join(f"`Entry` BETWEEN {a} AND {b}" for a, b in ranges)
         self.assertIn("BETWEEN 1702000 AND 1702999", where)
 
+    def test_a_table_a_pending_file_creates_may_be_missing_live(self):
+        """set_token_choice is made by our own pending SQL: no table yet is no row, not a failed command. Any other
+        missing table still stops the run."""
+        ids = {**IDS, "item_set_token": {"start": 70500, "end": 70699}}
+
+        def answers(exists):
+            def run_sql(command, sql, database=None, header=False):
+                if sql.startswith("SHOW TABLES"):
+                    return "set_token_choice\n" if exists else ""
+                if not exists and "set_token_choice" in sql:
+                    raise drop_guard.GuardError("Table 'set_token_choice' doesn't exist")
+                return "70500\n70501\n"
+            return run_sql
+
+        for exists, want in ((False, set()), (True, {70500, 70501})):
+            with mock.patch.object(drop_guard, "run_sql", answers(exists)):
+                self.assertEqual(drop_guard.live_ids(["mysql"], ["set_token_choice"], ids), {"set_token_choice": want})
+        self.assertEqual(set(drop_guard.CREATED_BY_PENDING), {"set_token_choice"})
+
+    def test_token_choices_deleted_and_not_reinserted_are_drops(self):
+        live = {"set_token_choice": {70500, 70501}}
+        sql = ("DELETE FROM `set_token_choice` WHERE (`token`, `set_id`) IN ((70500, 181), (70501, 181));\n"
+               "INSERT INTO `set_token_choice` (`token`, `set_id`, `item`, `cost`, `position`) VALUES\n"
+               "(70501, 181, 71815, 3001, 0);\n")
+        self.assertEqual(drop_guard.sql_drops(sql, live), {"set_token_choice": [70500]})
+
 
 class CheckTest(unittest.TestCase):
     def archive(self, tmp: Path, ids) -> Path:

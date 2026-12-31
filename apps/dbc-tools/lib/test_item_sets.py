@@ -11,13 +11,16 @@ Checks:
   - tokens: one row per non-deferred ladder tier, copied from the like= token, the tier's level and quality (the
     first tier: the token's own), the Heroic flag only on the heroic tier, the tier label on the others, one Item.dbc
     entry and one ItemExtendedCost row (one token of that tier) each, ids inside their blocks and never taken twice;
+  - token choices: a token with sets= gets the Use spell, the PLAYERCAST flag and the item script on every tier and one
+    set_token_choice row per tier and set in display order; a token without them keeps nothing of its donor's Use; a set
+    needs exactly one piece in the slot, minted on every tier;
   - vendors: every tier of every piece of its sets at the token of the piece's slot and tier, ordered tier, slot,
     set; the 150 / 255 row limits; a slot no token buys is an error;
   - item costs and item vendors (Molten Core gear stage WP-0): `item_cost()` is one ItemExtendedCost row (the currency
     item and its count, no honor or arena), inside the block and never a token's id; `item_vendor()` lists keys at a
     tier or bare entries at a declared cost, in order, refuses an unknown cost, key, tier or item and a double listing,
     and accepts a stock vendor whose flag a `creature_template_columns()` edit sets (set vendors too);
-  - rendering: the three tables are emitted as DELETE + INSERT of the rows that differ from live, silent on a rerun,
+  - rendering: the four tables are emitted as DELETE + INSERT of the rows that differ from live, silent on a rerun,
     and the ItemSet / ItemExtendedCost rows pack into their client files.
 
 Run directly:
@@ -136,12 +139,34 @@ class DslTest(unittest.TestCase):
             token(ItemLevel=60)
         with self.assertRaisesRegex(S.SetDeclarationError, "always -1"):
             token(AllowableClass=1)
-        with self.assertRaisesRegex(S.SetDeclarationError, "carries no spell"):
-            token(spellid_1=24164)  # ZGG-R B1: a token has no Use
+        with self.assertRaisesRegex(S.SetDeclarationError, "only spell is use_spell="):
+            token(spellid_1=24164)  # ZGG-R B1: never the donor's
+        with self.assertRaisesRegex(S.SetDeclarationError, "come from the declaration"):
+            token(ScriptName="item_other")
         with self.assertRaisesRegex(S.SetDeclarationError, "first tier"):
             token(ilvl=None)
         with self.assertRaisesRegex(S.SetDeclarationError, "distinct"):
             token(costs={"normal": 3000, "heroic": 3000, "empowered_1": 3002})
+
+    def test_usable_token_rules(self):
+        decl = token(sets=(1000, 161), use_spell=205700)
+        self.assertEqual((decl.sets, decl.use_spell), ((1000, 161), 205700))
+        self.assertEqual((token().sets, token().use_spell), ((), None))
+        for bad in (dict(sets=(161, 161)), dict(sets=161), dict(sets=("161",)), dict(sets=(0,))):
+            with self.assertRaisesRegex(S.SetDeclarationError, "distinct item_set"):
+                token(use_spell=205700, **bad)
+        for bad in (dict(sets=(161,)), dict(use_spell=205700)):
+            with self.assertRaisesRegex(S.SetDeclarationError, "go together"):
+                token(**bad)
+        with self.assertRaisesRegex(S.SetDeclarationError, "not a spell id"):
+            token(sets=(161,), use_spell="205700")
+
+    def test_archetype_is_one_line(self):
+        args = dict(items=("a",), bonuses=((1, 205700),))
+        self.assertEqual(S.item_set(1000, archetype="Leather Tank", **args).archetype, "Leather Tank")
+        self.assertIsNone(S.item_set(1000, **args).archetype)
+        with self.assertRaisesRegex(S.SetDeclarationError, "archetype="):
+            S.item_set(1000, archetype=" ", **args)
 
     def test_neck_token_accepted_ring_and_non_armor_refused(self):
         token(slots=(2,))  # Z12 A: a neck token
@@ -236,7 +261,19 @@ class ItemSetTest(unittest.TestCase):
         self.assertFalse(out.errors, out.errors)
         entries = [t.entry for t in exp.items[0].tiers]
         self.assertGreater(len(entries), 1)
-        self.assertEqual(out.members, {1000: {"bonuses": [(1, 205700), (1, 205701)], "pieces": [entries]}})
+        self.assertEqual(out.members, {1000: {"name": "Protector's", "bonuses": [(1, 205700), (1, 205701)],
+                                              "pieces": [entries]}})
+
+    def test_members_name_and_archetype(self):
+        """A stock set's name is the stock ItemSet.dbc row's; an archetype is there only when declared."""
+        _, _, out, _ = run([belt(), girdle()], [
+            S.item_set(161, items=("set_belt",), bonuses=((1, 205700),), archetype="Leather Agility"),
+            S.item_set(1000, name="Protector's", items=("dm_girdle",), bonuses=((1, 205701),))])
+        self.assertFalse(out.errors, out.errors)
+        self.assertEqual((out.members[161]["name"], out.members[161]["archetype"]),
+                         ("Defias Leather", "Leather Agility"))
+        self.assertEqual(out.members[1000]["name"], "Protector's")
+        self.assertNotIn("archetype", out.members[1000])
 
     def test_new_set_rules(self):
         _, _, out, _ = run([girdle()], [S.item_set(1000, items=("dm_girdle",), bonuses=((1, 205700),))])
@@ -306,6 +343,66 @@ class TokenTest(unittest.TestCase):
     def test_like_must_be_a_token(self):
         _, _, out, _ = run([belt()], [token(like=10403)])
         self.assertIn("not a class 15 token", " ".join(out.errors))
+
+
+class TokenChoiceTest(unittest.TestCase):
+    """set_token(sets=, use_spell=): the token's Use and its set_token_choice rows."""
+
+    SETS = (S.item_set(161, items=("set_belt",), bonuses=((1, 205700),)),
+            S.item_set(1000, name="X", items=("dm_girdle",), bonuses=((1, 205701),)))
+
+    def go(self, items=None, set_decls=None, rows=None, **kw):
+        kw = {"sets": (1000, 161), "use_spell": 205700, **kw}
+        return run(items or [belt(), girdle()], [*(set_decls or self.SETS), token(**kw)], rows=rows)
+
+    def test_every_tier_gets_the_use(self):
+        rows = live_rows()
+        rows[TOKEN_LOOK].update(spellid_1=24164, spelltrigger_1=0, spellcharges_1=-1, spellid_2=5, Flags=0x40,
+                                ScriptName="item_donor")
+        _, _, out, _ = self.go(rows=rows)
+        self.assertFalse(out.errors, out.errors)
+        self.assertEqual([r["Flags"] for r in out.token_rows], [0x40, 0x48, 0x40])
+        defaults = spell_tables.ITEM_TEMPLATE_DEFAULTS
+        for row in out.token_rows:
+            self.assertEqual((row["spellid_1"], row["ScriptName"]), (205700, "item_set_token"))
+            self.assertEqual((float(row["spelltrigger_1"]), float(row["spellcharges_1"])), (0.0, 0.0))
+            for column in S.TOKEN_SPELL_COLUMNS:
+                if column != "spellid_1":
+                    self.assertEqual(float(row[column]), float(defaults[column]), column)
+
+    def test_an_inert_token_keeps_nothing_of_a_usable_donor(self):
+        rows = live_rows()
+        rows[TOKEN_LOOK].update(spellid_1=24164, spellcharges_1=-1, Flags=0x40, ScriptName="item_donor")
+        _, _, out, dsl = self.go(rows=rows, sets=(), use_spell=None)
+        self.assertFalse(out.errors, out.errors)
+        self.assertEqual([(r["spellid_1"], r["Flags"], r["ScriptName"]) for r in out.token_rows],
+                         [(0, 0, ""), (0, 8, ""), (0, 0, "")])
+        self.assertEqual((out.choice_rows, dsl["set_token_choice_rows"]), ([], []))
+
+    def test_rows_per_tier_and_set_in_display_order(self):
+        exp, _, out, dsl = self.go()
+        self.assertFalse(out.errors, out.errors)
+        by_key = {item.decl.key: [t.entry for t in item.tiers] for item in exp.items}
+        expected = []
+        for n in range(3):
+            expected += [(70500 + n, 1000, by_key["dm_girdle"][n], 3000 + n, 0),
+                         (70500 + n, 161, by_key["set_belt"][n], 3000 + n, 1)]
+        self.assertEqual([tuple(r[c] for c in item_sets.SET_TOKEN_CHOICE_COLUMNS) for r in out.choice_rows], expected)
+        self.assertEqual(dsl["set_token_choice_rows"], out.choice_rows)
+
+    def test_problems(self):
+        _, _, out, _ = self.go(sets=(161, 999))
+        self.assertIn("999 is not an item_set() id", " ".join(out.errors))
+        _, _, out, _ = self.go(use_spell=99999)
+        self.assertIn("use_spell 99999 is not declared", " ".join(out.errors))
+        _, _, out, _ = self.go(slots=(1,))  # no piece in the slot
+        self.assertIn("needs exactly one piece in InventoryType [1], it has 0 (none)", " ".join(out.errors))
+        both = [S.item_set(1000, name="X", items=("dm_girdle", "set_belt"), bonuses=((1, 205701),))]
+        _, _, out, _ = self.go(items=[belt(itemset=1000), girdle()], set_decls=both, sets=(1000,))
+        self.assertIn("it has 2 ('dm_girdle', 'set_belt')", " ".join(out.errors))
+        short = F.ladder_dungeon(deferred=True)
+        _, _, out, _ = self.go(items=[belt(ladder=short), girdle(ladder=short)])
+        self.assertIn("piece 'set_belt' has no minted tier 'empowered_1'", " ".join(out.errors))
 
 
 class VendorTest(unittest.TestCase):
@@ -574,7 +671,7 @@ class ItemVendorTest(unittest.TestCase):
     def test_only_items_ships_no_cost_or_vendor_row(self):
         _, _, out, dsl = self.go()
         empty = spell_tables.SpellTableIndex({}, tables=item_sets.SET_TABLES)
-        self.assertIn("itemextendedcost_dbc / npc_vendor row(s) are not live", item_sets.not_live_warning(empty, dsl))
+        self.assertIn("npc_vendor / set_token_choice row(s) are not live", item_sets.not_live_warning(empty, dsl))
         self.assertIn("2 itemextendedcost_dbc", item_sets.differ_notes(empty, dsl)[0])
         self.assertEqual(out.token_rows, [])  # costs and vendors add no item row, so `--only items` ships none
 
@@ -588,8 +685,10 @@ class MembersTableTest(unittest.TestCase):
     """lib/item_set_members.py: the client set member table (ItemSetMembers.lua)."""
 
     MEMBERS = {
-        182: {"bonuses": [(3, 205710), (5, 205712)], "pieces": [[16693, 71847], [16695, 71851, 71852]]},
-        181: {"bonuses": [(2, 205700)], "pieces": [[16686, 71815, 71816]]},
+        182: {"name": "Devout", "bonuses": [(3, 205710), (5, 205712)],
+              "pieces": [[16693, 71847], [16695, 71851, 71852]]},
+        181: {"name": "Magister's Regalia", "archetype": "Cloth Intellect", "bonuses": [(2, 205700)],
+              "pieces": [[16686, 71815, 71816]]},
     }
 
     def test_sorted_deterministic_lf(self):
@@ -597,9 +696,10 @@ class MembersTableTest(unittest.TestCase):
         self.assertEqual(text, item_set_members.render_lua(dict(reversed(list(self.MEMBERS.items())))))
         body = text.split("ITEM_SET_MEMBERS = {\n")[1]
         want = (
-            "    [181] = {\n        bonuses = { { 2, 205700 } },\n        pieces = {\n"
+            "    [181] = {\n        name = \"Magister's Regalia\",\n        archetype = \"Cloth Intellect\",\n"
+            "        bonuses = { { 2, 205700 } },\n        pieces = {\n"
             "            { 16686, 71815, 71816 },\n        },\n    },\n"
-            "    [182] = {\n        bonuses = { { 3, 205710 }, { 5, 205712 } },\n        pieces = {\n"
+            "    [182] = {\n        name = \"Devout\",\n        bonuses = { { 3, 205710 }, { 5, 205712 } },\n        pieces = {\n"
             "            { 16693, 71847 },\n            { 16695, 71851, 71852 },\n        },\n    },\n}\n"
         )
         self.assertEqual(body, want)
@@ -610,14 +710,14 @@ class MembersTableTest(unittest.TestCase):
         self.assertTrue(item_set_members.render_lua({}).endswith("ITEM_SET_MEMBERS = {\n}\n"))
 
     def test_bad_ids_rejected(self):
-        for bad in ({0: {"bonuses": [], "pieces": []}},
-                    {1: {"bonuses": [(0, 5)], "pieces": [[1]]}},
-                    {1: {"bonuses": [(3, -5)], "pieces": [[1]]}},
-                    {1: {"bonuses": [(3, 5)], "pieces": [[0]]}},
-                    {1: {"bonuses": [(3, 5)], "pieces": [[]]}}):
-            with self.assertRaises(ValueError, msg=repr(bad)):
-                item_set_members.render_lua(bad)
-        text, errors = item_set_members.prepare({1: {"bonuses": [], "pieces": [[]]}})
+        good = {"name": "X", "bonuses": [(3, 5)], "pieces": [[1]]}
+        item_set_members.render_lua({1: good})
+        for set_id, change in ((0, {}), (1, {"bonuses": [(0, 5)]}), (1, {"bonuses": [(3, -5)]}),
+                               (1, {"pieces": [[0]]}), (1, {"pieces": [[]]}), (1, {"name": ""}),
+                               (1, {"name": 'A "B"'}), (1, {"name": "|cffff0000X"}), (1, {"archetype": "a\\"})):
+            with self.assertRaises(ValueError, msg=repr((set_id, change))):
+                item_set_members.render_lua({set_id: {**good, **change}})
+        text, errors = item_set_members.prepare({1: {"name": "X", "bonuses": [], "pieces": [[]]}})
         self.assertIsNone(text)
         self.assertEqual(len(errors), 1)
 
@@ -634,13 +734,16 @@ class MembersTableTest(unittest.TestCase):
 
 
 class RenderTest(unittest.TestCase):
+    DECLS = [token(sets=(1000, 161), use_spell=205700) if isinstance(d, S.SetTokenDecl) else d
+             for d in VendorTest().decls()]
+
     def test_emit_then_silent(self):
-        _, _, out, dsl = run([belt(), girdle()], VendorTest().decls(), creatures=[VENDOR])
+        _, _, out, dsl = run([belt(), girdle()], self.DECLS, creatures=[VENDOR])
         empty = spell_tables.SpellTableIndex({}, tables=item_sets.SET_TABLES)
         blocks, report = item_sets.render_blocks(empty, dsl)
         text = "\n".join(blocks)
         self.assertEqual(report, [])
-        for table in ("itemset_dbc", "itemextendedcost_dbc", "npc_vendor"):
+        for table in ("itemset_dbc", "itemextendedcost_dbc", "npc_vendor", "set_token_choice"):
             self.assertIn(f"DELETE FROM `{table}`", text)
             self.assertIn(f"INSERT INTO `{table}`", text)
         live = {spec.name: [dict(r) for r in dsl[spec.registry_key]] for spec in item_sets.SET_TABLES}
@@ -649,9 +752,24 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(item_sets.render_blocks(rerun, dsl), ([], []))
         self.assertEqual(item_sets.differ_notes(rerun, dsl)[0],
                          "item sets: differ from live: 0 of 2 itemset_dbc, 0 of 3 itemextendedcost_dbc, "
-                         "0 of 6 npc_vendor")
+                         "0 of 6 npc_vendor, 0 of 6 set_token_choice")
         self.assertIsNone(item_sets.not_live_warning(rerun, dsl))
-        self.assertIn("11 itemset_dbc", item_sets.not_live_warning(empty, dsl))
+        self.assertIn("17 itemset_dbc", item_sets.not_live_warning(empty, dsl))
+
+    def test_choice_rows_update_and_prune(self):
+        _, _, out, dsl = run([belt(), girdle()], self.DECLS, creatures=[VENDOR])
+        live = {spec.name: [dict(r) for r in dsl[spec.registry_key]] for spec in item_sets.SET_TABLES}
+        index = spell_tables.SpellTableIndex(live, emitted=live, tables=item_sets.SET_TABLES)
+        dropped, *kept = dsl["set_token_choice_rows"]
+        kept[0] = {**kept[0], "item": 12345}
+        dsl["set_token_choice_rows"] = kept
+        blocks, report = item_sets.render_blocks(index, dsl)
+        self.assertEqual(report, [f"prune: removing set_token_choice ({float(dropped['token'])}, "
+                                  f"{float(dropped['set_id'])}) - no longer declared"])
+        self.assertEqual(len(blocks), 2)
+        self.assertIn("DELETE FROM `set_token_choice`", blocks[0])
+        self.assertIn("INSERT INTO `set_token_choice` (`token`, `set_id`, `item`, `cost`, `position`)", blocks[1])
+        self.assertIn(f"({kept[0]['token']}, {kept[0]['set_id']}, 12345, 3000, 1)", blocks[1])
 
     def test_prune_a_dropped_vendor_row(self):
         _, _, out, dsl = run([belt(), girdle()], VendorTest().decls(), creatures=[VENDOR])

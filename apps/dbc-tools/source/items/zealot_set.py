@@ -41,6 +41,9 @@ The token a boss drops is the tier of the kill; one token of a tier buys any pie
 Token `i` (head 0, shoulders 1, chest 2) at tier `t` (0 Heroic .. 3 Chthonic) is entry 70580 + 4i + t with
 ItemExtendedCost 3080 + 4i + t (source/ids.yaml `item_set_token`, `item_extended_cost`).
 
+**Use** (set token plan, 2026-12-31). A right click on a token opens a window with every set of the family, in
+set_tokens.py's display order; the chosen set's piece replaces the token.
+
 **Vendors** (user ruling 2026-11-19): four, one per tier, each selling the 30 pieces of its tier: 300890 Heroic,
 300891 Molten Empowered, 300892 Draconic Empowered, 300893 Chthonic Empowered (source/npcs/zealot_set/vendors.py),
 spawned side by side outside the Monastery's outer gate in Tirisfal Glades (hand SQL, faction 35).
@@ -50,6 +53,7 @@ from lib.dsl.items import Socket, item
 from lib.dsl.sets import item_set, set_token, set_vendor
 
 from .ladders import VANILLA_HEROIC_SET
+from .set_tokens import choose_a_set, display_order
 from .zealot_set_bonuses import SET_BONUSES
 
 R, B, M = Socket.RED, Socket.BLUE, Socket.META
@@ -76,9 +80,6 @@ SLOT_KEYS = tuple(s[0] for s in SLOTS)
 LEATHER_CASTER_PRIMARY = {"head": "Intellect (Solo)", "shoulders": "Spirit (Solo)", "chest": "Intellect (Solo)"}
 TOKEN_ENTRY_BASE = 70580
 TOKEN_COST_BASE = 3080
-TOKEN_DESCRIPTION = ("The Zealot's quartermasters outside the Scarlet Monastery trade it for the {noun} of any "
-                     "Zealot's set.")
-TOKEN_NOUNS = {"head": "helm", "shoulders": "shoulders", "chest": "chestpiece"}
 
 
 def _slot_primary(primary, slot: str) -> str:
@@ -164,9 +165,12 @@ for _set_id, _prefix, _set_name, _archetype, _primary, _kind, _pieces in ARCHETY
 
 # --- Sets: pieces and bonuses ----------------------------------------------------------------------------------------
 
-for _set_id, _prefix, _set_name, *_rest in ARCHETYPES:
+SET_ARCHETYPES = {s[0]: s[3] for s in ARCHETYPES}
+
+for _set_id, _prefix, _set_name, _archetype, *_rest in ARCHETYPES:
     _two, _three = SET_BONUSES[_set_id]
-    item_set(_set_id, name=_set_name, items=SET_ITEMS[_set_id], bonuses=((2, _two), (3, _three)))
+    item_set(_set_id, name=_set_name, archetype=_archetype, items=SET_ITEMS[_set_id],
+             bonuses=((2, _two), (3, _three)))
 
 # --- Tokens ----------------------------------------------------------------------------------------------------------
 
@@ -176,7 +180,7 @@ TOKEN_KEYS = tuple(f"zealot_token_{s[0]}" for s in SLOTS)
 for _i, (_slot, _token_name, _inv_types, _look) in enumerate(SLOTS):
     set_token(
         f"zealot_token_{_slot}", name=_token_name, slots=_inv_types, ladder=VANILLA_HEROIC_SET, like=_look,
-        description=TOKEN_DESCRIPTION.format(noun=TOKEN_NOUNS[_slot]),
+        sets=display_order(SET_ARCHETYPES), use_spell=choose_a_set,
         entries={t: TOKEN_ENTRY_BASE + 4 * _i + n for n, t in enumerate(_TIERS)},
         costs={t: TOKEN_COST_BASE + 4 * _i + n for n, t in enumerate(_TIERS)},
     )

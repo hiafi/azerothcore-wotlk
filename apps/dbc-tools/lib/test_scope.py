@@ -253,6 +253,33 @@ class OwnershipTest(unittest.TestCase):
         self.assertEqual(own.row_owners("npc_vendor", unowned), frozenset())
         self.assertEqual(own.row_owners("itemextendedcost_dbc", {"ID": 3119}), {"molten_core"})
 
+    def test_set_token_choices_follow_their_token(self):
+        """A set_token(sets=) owns its tokens and, through them, their set_token_choice rows; it claims no creature
+        (only a set_vendor() does)."""
+        from lib import item_sets  # noqa: PLC0415
+        from lib.dsl import items, sets  # noqa: PLC0415
+
+        ladder = items.ladder("t", heroic=items.tier(step=1, label="Heroic", ilvl=66, quality=4, required_level=60,
+                                                    heroic_flag=True))
+        scopes = scope.Scopes({n: scope.ScopeDef(n, (), ()) for n in ("haunted_set", "molten_set")}, ())
+        decl = sets.set_token("tok", name="T", slots=(1,), ladder=ladder, like=22353, entries={"heroic": 70501},
+                              costs={"heroic": 3001}, sets=(181,), use_spell=229000)
+        token = {"id": ("token", "tok"), "_decl": decl}
+        vendor = {"id": ("vendor", 300480), "_decl": sets.set_vendor(300480, sets=(181,), tokens=("tok",))}
+        registry.record_provenance()
+        self.addCleanup(registry.stop_provenance)
+        for entry in (token, vendor):
+            registry.set_declared_in(entry, SOURCE_DIR / "items" / "haunted_set.py")
+        row = {"token": 70501, "set_id": 181, "item": 71815, "cost": 3001, "position": 0}
+        own = scope.build_ownership(
+            scopes, {}, ["haunted_set"],
+            dsl_classes={"item_set_declarations": [token, vendor], "set_token_choice_rows": [row]}, spell_entries=[],
+            talents={}, table_specs=item_sets.SET_TABLES,
+        )
+        self.assertEqual(own.row_owners("set_token_choice", row), {"haunted_set"})
+        self.assertEqual(own.row_owners("set_token_choice", {**row, "token": 70540}), frozenset())
+        self.assertEqual(own.declared["creature"], {300480: {"haunted_set"}})
+
 
 class StatementTest(unittest.TestCase):
     def test_split_honours_quotes_and_comments(self):

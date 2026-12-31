@@ -38,6 +38,9 @@ Stratholme the chestpiece, leggings, bracers and boots (the boss loot tables are
 Ids are explicit and never move: token `i` (the slot order below) at tier `t` (ladder order) is entry
 70500 + 5i + t with ItemExtendedCost 3000 + 5i + t (source/ids.yaml `item_set_token`, `item_extended_cost`).
 
+**Use** (set token plan, 2026-12-31). A right click on a token opens a window with every set of the family, in
+set_tokens.py's display order; the chosen set's piece replaces the token.
+
 **Vendors** (user rulings 2026-11-06): four per armor type, split by tier, in Darnassus for the Alliance (Horde spots
 to come: the same creatures, new spawns only). Each trades the tokens for its armor type's archetype pieces of its
 tiers only: "Normal & Heroic" (both tiers: cloth and mail 32 rows, leather and plate 48), "Molten Empowered",
@@ -49,6 +52,7 @@ from lib.dsl.sets import item_set, set_token, set_vendor
 
 from .haunted_set_bonuses import SET_BONUSES
 from .ladders import VANILLA_DUNGEON
+from .set_tokens import choose_a_set, display_order
 
 R, B, M = Socket.RED, Socket.BLUE, Socket.META
 BONUS_HASTE_4 = 3267
@@ -81,7 +85,6 @@ TIER0_ILVL = {"head": 62, "shoulders": 60, "chest": 63, "hands": 59, "waist": 58
 
 TOKEN_ENTRY_BASE = 70500
 TOKEN_COST_BASE = 3000
-TOKEN_DESCRIPTION = "A Haunted quartermaster trades it for the {noun} of your armor type's Haunted set."
 
 
 def _slot_primary(primary, slot: str) -> str:
@@ -173,10 +176,13 @@ for _set_id, _prefix, _set_name, _archetype, _primary, _kind, _pieces in NEW_SET
 
 # --- Sets: pieces and bonuses ----------------------------------------------------------------------------------------
 
+SET_ARCHETYPES = {**{s[0]: s[2] for s in ARCHETYPES}, **{s[0]: s[3] for s in NEW_SETS}}
+
 for _set_id, _ in sorted(SET_ITEMS.items()):
     _three, _five = SET_BONUSES[_set_id]
     _name = next((n for s, _p, n, *_rest in NEW_SETS if s == _set_id), None)
-    item_set(_set_id, name=_name, items=SET_ITEMS[_set_id], bonuses=((3, _three), (5, _five)))
+    item_set(_set_id, name=_name, archetype=SET_ARCHETYPES[_set_id], items=SET_ITEMS[_set_id],
+             bonuses=((3, _three), (5, _five)))
 
 # --- Tokens ----------------------------------------------------------------------------------------------------------
 
@@ -187,7 +193,7 @@ for _i, (_slot, _token_name, _inv_types, _look) in enumerate(SLOTS):
     set_token(
         f"haunted_token_{_slot}", name=_token_name, slots=_inv_types, ladder=VANILLA_DUNGEON, like=_look,
         ilvl=60, quality=Quality.RARE, required_level=0,
-        description=TOKEN_DESCRIPTION.format(noun=_token_name.split(" ", 1)[1].lower()),
+        sets=display_order(SET_ARCHETYPES), use_spell=choose_a_set,
         entries={t: TOKEN_ENTRY_BASE + 5 * _i + n for n, t in enumerate(_TIERS)},
         costs={t: TOKEN_COST_BASE + 5 * _i + n for n, t in enumerate(_TIERS)},
     )

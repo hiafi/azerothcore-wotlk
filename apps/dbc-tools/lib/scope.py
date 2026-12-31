@@ -218,6 +218,7 @@ TABLE_IDS: dict[str, tuple[str, str]] = {
     "itemset_dbc": ("ID", "item_set"),
     "itemextendedcost_dbc": ("ID", "item_extended_cost"),
     "npc_vendor": ("entry", "creature"),
+    "set_token_choice": ("token", "item"),
     "trainer_spell": ("SpellId", "spell"),
     # Spawn rows by guid (the heroic spawnMask UPDATEs): a dungeon scope owns the spawns on its map (map_spawns).
     "creature": ("guid", "creature_guid"),
@@ -517,7 +518,7 @@ def build_ownership(
         # creature_template_columns() edit on the same creature does, through `_DECLARED_ID_LISTS`
         # ("creature_template_edits"): Molten Core's npcflag edit on Duke Hydraxis 13278 makes the creature, and so
         # every npc_vendor row keyed on it, the molten_core scope's.
-        if hasattr(decl, "sets") and hasattr(decl, "entry"):
+        if hasattr(decl, "sets") and hasattr(decl, "tokens"):  # a set_token() has `sets` too
             own.declare("creature", decl.entry, scope)
     for family, aura_id in (gcd_aura_ids or {}).items():
         scope = FAMILY_CLASSES.get(family)

@@ -75,9 +75,13 @@ GUARDED_TABLES: dict[str, tuple[str, tuple[str, ...]]] = {
     "item_template": ("entry", ("item",)),
     "itemset_dbc": ("ID", ("item_set",)),
     "itemextendedcost_dbc": ("ID", ("item_extended_cost",)),
+    # Set tokens: every row is ours, keyed (token, set_id); the token entry is the first value the history scan reads.
+    "set_token_choice": ("token", ("item_set_token",)),
     "creature_template": ("entry", ("creature", "npc_tools", "creature_heroic")),
     "creature_template_model": ("CreatureID", ("creature", "npc_tools", "creature_heroic")),
 }
+# Guarded tables a pending migration of ours creates: until that import the live DB has no such table, hence no row.
+CREATED_BY_PENDING = frozenset({"set_token_choice"})
 ITEM_DBC = "Item.dbc"
 # Client DBC -> (the SQL table it mirrors, for the "known" check; None: client-only; ids.yaml blocks of its ids).
 CLIENT_TABLES: dict[str, tuple[str | None, tuple[str, ...]]] = {
@@ -232,10 +236,17 @@ def run_sql(command: list[str], sql: str, database: str | None = None, header: b
     return done.stdout.decode("utf-8", errors="replace")
 
 
+def table_exists(command: list[str], table: str, database: str | None = None) -> bool:
+    return bool(run_sql(command, f"SHOW TABLES LIKE '{table}';", database).strip())
+
+
 def live_ids(command: list[str], tables, ids_cfg: dict, database: str | None = None) -> dict[str, set[int]]:
     """`{table: ids}` of the custom ids each guarded table holds in the live world DB (read-only SELECTs)."""
     out: dict[str, set[int]] = {}
     for table in tables:
+        if table in CREATED_BY_PENDING and not table_exists(command, table, database):
+            out[table] = set()
+            continue
         column = GUARDED_TABLES[table][0]
         where = " OR ".join(f"`{column}` BETWEEN {a} AND {b}" for a, b in custom_ranges(table, ids_cfg))
         text = run_sql(command, f"SELECT DISTINCT `{column}` FROM `{table}` WHERE {where};", database)

@@ -55,6 +55,9 @@ of Law, Incendius, Argelmach; ruling 85); the dungeons' loot stages wire them. T
 `t` is entry 70540 + 5i + t with ItemExtendedCost 3040 + 5i + t (source/ids.yaml `item_set_token`,
 `item_extended_cost`).
 
+**Use** (set token plan, 2026-12-31). A right click on a token opens a window with every set of the family, in
+set_tokens.py's display order; the chosen set's piece replaces the token.
+
 **Vendors** (user ruling 2026-11-14): Haunted's split, four per armor type ("Normal & Heroic", "Molten Empowered",
 "Draconic Empowered", "Chthonic Empowered"), 16 creatures 300670-300685, each spawned in both Ironforge and Orgrimmar
 (faction 35, friendly to both; the spawn SQL is hand SQL).
@@ -65,6 +68,7 @@ from lib.dsl.sets import item_set, set_token, set_vendor
 
 from .ladders import VANILLA_DUNGEON
 from .molten_set_bonuses import SET_BONUSES
+from .set_tokens import choose_a_set, display_order
 
 R, B, M = Socket.RED, Socket.BLUE, Socket.META
 BONUS_CRIT_4 = 2874
@@ -97,7 +101,6 @@ TIER0_ILVL = {"head": 62, "shoulders": 60, "chest": 63, "hands": 59, "waist": 58
 
 TOKEN_ENTRY_BASE = 70540
 TOKEN_COST_BASE = 3040
-TOKEN_DESCRIPTION = "A Molten quartermaster trades it for the {noun} of your armor type's Molten set."
 
 
 def _slot_primary(primary, slot: str) -> str:
@@ -194,10 +197,13 @@ for _set_id, _prefix, _set_name, _archetype, _primary, _kind, _pieces in NEW_SET
 
 # --- Sets: pieces and bonuses ----------------------------------------------------------------------------------------
 
+SET_ARCHETYPES = {**{s[0]: s[2] for s in ARCHETYPES}, **{s[0]: s[3] for s in NEW_SETS}}
+
 for _set_id, _ in sorted(SET_ITEMS.items()):
     _three, _five = SET_BONUSES[_set_id]
     _name = next((n for s, _p, n, *_rest in NEW_SETS if s == _set_id), None)
-    item_set(_set_id, name=_name, items=SET_ITEMS[_set_id], bonuses=((3, _three), (5, _five)))
+    item_set(_set_id, name=_name, archetype=SET_ARCHETYPES[_set_id], items=SET_ITEMS[_set_id],
+             bonuses=((3, _three), (5, _five)))
 
 # --- Tokens ----------------------------------------------------------------------------------------------------------
 
@@ -208,7 +214,7 @@ for _i, (_slot, _token_name, _inv_types, _look) in enumerate(SLOTS):
     set_token(
         f"molten_token_{_slot}", name=_token_name, slots=_inv_types, ladder=VANILLA_DUNGEON, like=_look,
         ilvl=60, quality=Quality.RARE, required_level=0,
-        description=TOKEN_DESCRIPTION.format(noun=_token_name.split(" ", 1)[1].lower()),
+        sets=display_order(SET_ARCHETYPES), use_spell=choose_a_set,
         entries={t: TOKEN_ENTRY_BASE + 5 * _i + n for n, t in enumerate(_TIERS)},
         costs={t: TOKEN_COST_BASE + 5 * _i + n for n, t in enumerate(_TIERS)},
     )
