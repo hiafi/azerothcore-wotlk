@@ -368,8 +368,11 @@ and the Item.dbc merge before they are used) and in the full run's SQL and patch
   (`item_set_token` 70500-70599 inside the `item` block, `item_extended_cost` 3000-3199); a shipped id never moves.
 - **Usable tokens (set token plan).** `set_token(..., sets=(set ids in window order), use_spell=)`: the token casts
   Choose a Set (229000, `source/items/set_tokens.py`), and the player picks which set's piece of that slot to take.
-  Each tier row gets `spellid_1` (On Use, no charges), `ITEM_FLAG_PLAYERCAST` and `ScriptName` `item_set_token`; a
-  donor's spell is never kept. Each tier also gets one `set_token_choice` row per set (`token`, `set_id`, `item`,
+  Each tier row gets `spellid_1` (On Use, no charges), `ITEM_FLAG_PLAYERCAST`, `ITEM_FLAG_USE_WHEN_SHAPESHIFTED`
+  (0x00800000: works in every form) and `ScriptName` `item_set_token`; a donor's spell is never kept. Every piece a
+  usable token buys (each `set_token_choice.item`, stock base entries included) gets `ITEM_FLAG_ITEM_PURCHASE_RECORD`
+  (0x1000, the client's refund offer) on top of its other flags, set in one place (`item_sets._mark_refundable`), never
+  typed on an `item()`. Each tier also gets one `set_token_choice` row per set (`token`, `set_id`, `item`,
   `cost` = the tier's ItemExtendedCost id, `position`): exactly one piece per set, slot and tier, or an ERROR. Without
   `sets=` a token stays inert (the Tier 1 ones). `item_set(archetype="Cloth Intellect")` names the set's kind for the
   window; `display_order()` sorts a family by it. The table is made by hand SQL (`rev_1798717118036895798.sql`), and a
@@ -473,12 +476,14 @@ python3 apps/dbc-tools/generate.py --scope warrior --deployed-patch /path/to/pat
   AND-group with several lists none of which is the owner column); an id owned by the run's scope and another one; a
   scope spell that triggers (`EffectTriggerSpell_N`) or summons (`SPELL_EFFECT_SUMMON` MiscValue), or a scope
   `spell_linked_spell` / `creature_template_spell` row that names, a spell or creature of another owner that the run
-  would write as new or changed (ship that owner first: a shared spell must be in its own scope or a full run); a
-  shared secondary row whose id holds a different row live or in the base archive (another checkout minted it); a
-  new lock line (`heroic_ids.lock`, `item_ids.lock`, `item_spell_ids.lock`, `item_limit_ids.lock`) of another owner;
-  a change to `ItemSpellCopies.h`, `ItemTierLabels.lua` or `ItemSetMembers.lua` outside the scope's entries (one
-  file for every scope: when every changed entry is the scope's, the whole new file is written). A missing Lua table
-  (no `client/` in a worktree) is left alone with a note. Generated class headers are written for the scope's
+  would write as new or changed (ship that owner first: a shared spell must be in its own scope or a full run); an
+  `item_template` row whose `spellid_1..5` names a spell that is neither live, in a pending rev nor in the run
+  (`scope.item_spell_errors`; `--only items` stops on it too); a shared secondary row whose id holds a different row
+  live or in the base archive (another checkout minted it); a new lock line (`heroic_ids.lock`, `item_ids.lock`,
+  `item_spell_ids.lock`, `item_limit_ids.lock`) of another owner; a change to `ItemSpellCopies.h`, `ItemTierLabels.lua`
+  or `ItemSetMembers.lua` outside the scope's entries (one file for every scope: when every changed entry is the
+  scope's, the whole new file is written). A missing Lua table (no `client/` in a worktree) is left alone with a note.
+  Generated class headers are written for the scope's
   classes only; `item_role_cells.lock` (shared, append-only, frozen from live medians) is written as in a full run.
   `--scope` is refused with `--check`, `--class` and `--only`.
 - **What it leaves out** is printed: `note: scope: left out N changed row(s) of other owners (warrior: 4) in
@@ -501,7 +506,8 @@ any SQL or patch is written, every write run (full, `--scope`, `--only items` / 
   `talenttab_dbc`, `skilllineability_dbc`, `item_dbc`, `spellitemenchantment_dbc`, `itemrandomsuffix_dbc`,
   `gemproperties_dbc`, `spellitemenchantmentcondition_dbc`, `chartitles_dbc`, `item_template`, `itemset_dbc`,
   `itemextendedcost_dbc`, `set_token_choice`, `creature_template` and `creature_template_model`, a live id in the custom
-  blocks that a DELETE covers (range, list or key tuple) and no INSERT puts back is a drop.
+  blocks that a DELETE covers (range, list or key tuple) and no INSERT puts back is a drop. A `set_token_choice` row is
+  judged by its (token, set_id) pair (`SECOND_KEY`), every other table by its id column.
 - **Live DB: rewrites.** A live custom row the SQL re-inserts with other content (an older copy of a row another
   branch changed, a creature upsert that blanks a ScriptName) is refused when no INSERT of this checkout ever wrote
   the live content of that row and no UPDATE of it names the id: the run would revert another branch's change.

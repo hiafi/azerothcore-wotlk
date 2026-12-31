@@ -75,11 +75,15 @@ GUARDED_TABLES: dict[str, tuple[str, tuple[str, ...]]] = {
     "item_template": ("entry", ("item",)),
     "itemset_dbc": ("ID", ("item_set",)),
     "itemextendedcost_dbc": ("ID", ("item_extended_cost",)),
-    # Set tokens: every row is ours, keyed (token, set_id); the token entry is the first value the history scan reads.
+    # Set tokens: every row is ours, keyed (token, set_id): see SECOND_KEY.
     "set_token_choice": ("token", ("item_set_token",)),
     "creature_template": ("entry", ("creature", "npc_tools", "creature_heroic")),
     "creature_template_model": ("CreatureID", ("creature", "npc_tools", "creature_heroic")),
 }
+# Guarded tables whose row is keyed by the id column and this second one: their ids are (id, second) pairs everywhere
+# below (the blocks still range over the first), so one lost row of an id that keeps others is a drop. Both columns
+# must lead the table's INSERTs, in this order (the history scan reads a row by its first values).
+SECOND_KEY = {"set_token_choice": "set_id"}
 # Guarded tables a pending migration of ours creates: until that import the live DB has no such table, hence no row.
 CREATED_BY_PENDING = frozenset({"set_token_choice"})
 ITEM_DBC = "Item.dbc"
@@ -141,8 +145,25 @@ def custom_ranges(table: str, ids_cfg: dict) -> list[tuple[int, int]]:
     return _ranges(GUARDED_TABLES[table][1], ids_cfg)
 
 
-def _in(entry_id: int, ranges) -> bool:
-    return any(a <= entry_id <= b for a, b in ranges)
+def _in(entry_id, ranges) -> bool:
+    first = entry_id[0] if isinstance(entry_id, tuple) else entry_id
+    return any(a <= first <= b for a, b in ranges)
+
+
+def key_of(table: str):
+    """The table's id column, or its (id, second) column pair."""
+    column = GUARDED_TABLES[table][0]
+    return (column, SECOND_KEY[table]) if table in SECOND_KEY else column
+
+
+def _row_id(table: str, row: dict):
+    """The id of a row read back from SQL or the live DB; None when it is no plain number."""
+    key = key_of(table)
+    values = [scope._norm(row.get(c)) for c in (key if isinstance(key, tuple) else (key,))]
+    values = [int(v) if isinstance(v, str) and v.lstrip("-").isdigit() else v for v in values]
+    if not all(isinstance(v, int) for v in values):
+        return None
+    return tuple(values) if isinstance(key, tuple) else values[0]
 
 
 def client_table_defs() -> dict:
@@ -249,6 +270,10 @@ def live_ids(command: list[str], tables, ids_cfg: dict, database: str | None = N
             continue
         column = GUARDED_TABLES[table][0]
         where = " OR ".join(f"`{column}` BETWEEN {a} AND {b}" for a, b in custom_ranges(table, ids_cfg))
+        if table in SECOND_KEY:
+            text = run_sql(command, f"SELECT `{column}`, `{SECOND_KEY[table]}` FROM `{table}` WHERE {where};", database)
+            out[table] = {tuple(map(int, line.split())) for line in text.splitlines() if line.strip()}
+            continue
         text = run_sql(command, f"SELECT DISTINCT `{column}` FROM `{table}` WHERE {where};", database)
         out[table] = {int(line) for line in text.split() if line.strip().lstrip("-").isdigit()}
     return out
@@ -256,14 +281,15 @@ def live_ids(command: list[str], tables, ids_cfg: dict, database: str | None = N
 
 def live_rows(command: list[str], table: str, ids, database: str | None = None) -> dict[int, dict]:
     """`{id: row}` of the live rows of `table` with those ids (read-only SELECTs, 500 ids at a time)."""
-    column = GUARDED_TABLES[table][0]
+    key = key_of(table)
+    column = f"(`{key[0]}`, `{key[1]}`)" if isinstance(key, tuple) else f"`{key}`"
     ids = sorted(ids)
     out: dict[int, dict] = {}
     for start in range(0, len(ids), 500):
         chunk = ", ".join(str(i) for i in ids[start:start + 500])
-        text = run_sql(command, f"SELECT * FROM `{table}` WHERE `{column}` IN ({chunk});", database, header=True)
+        text = run_sql(command, f"SELECT * FROM `{table}` WHERE {column} IN ({chunk});", database, header=True)
         for row in replay_diff.parse_mysql_batch(text):
-            out[int(row[column])] = row
+            out[_row_id(table, row)] = row
     return out
 
 
@@ -275,7 +301,7 @@ def sql_drops(sql_text: str | None, live: dict[str, set[int]]) -> dict[str, list
     """`{table: ids}`: live ids the SQL deletes and does not re-insert."""
     if not sql_text:
         return {}
-    tables = {t: GUARDED_TABLES[t][0] for t in live}
+    tables = {t: key_of(t) for t in live}
     effects = scope.deleted_and_inserted(sql_text, tables)
     out = {}
     for table, (ranges, deleted, inserted) in effects.items():
@@ -297,10 +323,9 @@ def inserted_rows(sql_text: str | None, tables) -> dict[str, dict[int, dict]]:
         if not m or m.group(1) not in tables:
             continue
         stmt = scope.parse_statement(raw)
-        column = GUARDED_TABLES[stmt.table][0]
         for _group, row in stmt.rows:
-            value = scope._norm(row.get(column))
-            if isinstance(value, int):
+            value = _row_id(stmt.table, row)
+            if value is not None:
                 out.setdefault(stmt.table, {})[value] = row
     return out
 
@@ -345,14 +370,16 @@ def _insert_re(table: str) -> re.Pattern:
 
 
 def _row_starts(ids) -> re.Pattern:
-    # a tuple's first value: right after VALUES or after the previous tuple's "),", never inside a string value
-    return re.compile(r"(?:VALUES|\),)\s*(\(\s*(" + "|".join(str(i) for i in sorted(ids)) + r")\s*,)", re.IGNORECASE)
+    # a tuple's first value (a SECOND_KEY id: its first two): right after VALUES or after the previous tuple's "),",
+    # never inside a string value
+    firsts = (r"\s*,\s*".join(map(str, i)) if isinstance(i, tuple) else str(i) for i in sorted(ids))
+    return re.compile(r"(?:VALUES|\),)\s*(\(\s*(" + "|".join(firsts) + r")\s*,)", re.IGNORECASE)
 
 
 def insert_hits(table: str, ids, files: list[Path], with_rows: bool = False) -> dict[int, list]:
     """`{id: [(file, row or None), ...]}` in file order: every INSERT into `table` of a row whose first value is one of
     `ids`. `with_rows` also parses each such row (column list from the statement, or the base dump's CREATE TABLE)."""
-    ids = {int(i) for i in ids}
+    ids = {i if isinstance(i, tuple) else int(i) for i in ids}
     out: dict[int, list] = {}
     if not ids:
         return out
@@ -384,7 +411,8 @@ def insert_hits(table: str, ids, files: list[Path], with_rows: bool = False) -> 
                         values = scope._values(group)
                         if len(values) == len(columns):
                             row = dict(zip(columns, values))
-                out.setdefault(int(hit.group(2)), []).append((path, row))
+                numbers = tuple(int(v) for v in hit.group(2).split(","))
+                out.setdefault(numbers if len(numbers) > 1 else numbers[0], []).append((path, row))
     return out
 
 
@@ -395,7 +423,12 @@ def known_ids(table: str, ids, pending_dir: Path) -> set[int]:
 
 
 def updated_ids(table: str, ids, files: list[Path]) -> set[int]:
-    """The ids of `ids` an UPDATE of `table` in `files` names: their live content may come from it (lenient)."""
+    """The ids of `ids` an UPDATE of `table` in `files` names: their live content may come from it (lenient; a pair
+    counts as named when its first value is)."""
+    pairs = {i for i in ids if isinstance(i, tuple)}
+    if pairs:
+        firsts = updated_ids(table, {i[0] for i in pairs}, files)
+        return {i for i in pairs if i[0] in firsts}
     ids = {int(i) for i in ids}
     found: set[int] = set()
     if not ids:

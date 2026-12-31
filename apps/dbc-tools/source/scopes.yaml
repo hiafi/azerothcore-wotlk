@@ -90,7 +90,7 @@ scopes:
   molten_set:
   zealot_set:  # scarlet gear stage: items/zealot_set*.py, npcs/zealot_set/
   # The set tokens' shared Use spell and set order (items/set_tokens.py). A family's token rows name this spell: ship
-  # it first or in the same run (a full run, or --scope set_tokens,haunted_set,...).
+  # it first or in the same run (a full run, or --scope set_tokens,haunted_set,...); a scoped run without it stops.
   set_tokens:
   bossmechanics:
     sources: [npcs/boss_mechanics.py]

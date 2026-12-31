@@ -143,20 +143,27 @@ class CustomRangesTest(unittest.TestCase):
                     return "set_token_choice\n" if exists else ""
                 if not exists and "set_token_choice" in sql:
                     raise drop_guard.GuardError("Table 'set_token_choice' doesn't exist")
-                return "70500\n70501\n"
+                return "70500\t181\n70501\t181\n"
             return run_sql
 
-        for exists, want in ((False, set()), (True, {70500, 70501})):
+        for exists, want in ((False, set()), (True, {(70500, 181), (70501, 181)})):
             with mock.patch.object(drop_guard, "run_sql", answers(exists)):
                 self.assertEqual(drop_guard.live_ids(["mysql"], ["set_token_choice"], ids), {"set_token_choice": want})
         self.assertEqual(set(drop_guard.CREATED_BY_PENDING), {"set_token_choice"})
 
     def test_token_choices_deleted_and_not_reinserted_are_drops(self):
-        live = {"set_token_choice": {70500, 70501}}
-        sql = ("DELETE FROM `set_token_choice` WHERE (`token`, `set_id`) IN ((70500, 181), (70501, 181));\n"
-               "INSERT INTO `set_token_choice` (`token`, `set_id`, `item`, `cost`, `position`) VALUES\n"
-               "(70501, 181, 71815, 3001, 0);\n")
-        self.assertEqual(drop_guard.sql_drops(sql, live), {"set_token_choice": [70500]})
+        """A row is (token, set_id): one lost set of a token that keeps another is a drop (R1 L3)."""
+        live = {"set_token_choice": {(70500, 181), (70500, 182), (70501, 181), (70502, 181)}}
+        insert = ("INSERT INTO `set_token_choice` (`token`, `set_id`, `item`, `cost`, `position`) VALUES\n"
+                  "(70500, 182, 71815, 3000, 0),\n(70501, 181, 71816, 3001, 0);\n")
+        pairs = "(`token`, `set_id`) IN ((70500, 181), (70500, 182), (70501, 181))"
+        for where, lost in ((pairs, [(70500, 181)]), ("`token` = 70500", [(70500, 181)]),
+                            ("`token` = 70502 AND `set_id` IN (181, 182)", [(70502, 181)]),
+                            ("`token` BETWEEN 70500 AND 70599", [(70500, 181), (70502, 181)]),
+                            ("`set_id` = 181", [(70500, 181), (70502, 181)])):
+            with self.subTest(where=where):
+                sql = f"DELETE FROM `set_token_choice` WHERE {where};\n{insert}"
+                self.assertEqual(drop_guard.sql_drops(sql, live), {"set_token_choice": lost})
 
 
 class CheckTest(unittest.TestCase):
@@ -260,6 +267,19 @@ class HistoryTest(unittest.TestCase):
         found = drop_guard.rewrite_findings(sql, live, ["mysql"], self.tmp,
                                             rows_reader=lambda c, t, ids: {i: current[i] for i in ids})
         self.assertEqual(found, {"spell_dbc": [205215]})
+
+    def test_pair_keyed_rows(self):
+        """SECOND_KEY tables: history, live content and rewrites go by the pair, never by the first value alone."""
+        head = "INSERT INTO `set_token_choice` (`token`, `set_id`, `item`, `cost`, `position`) VALUES\n"
+        (self.tmp / "rev_1.sql").write_text(head + "(70500, 181, 1, 3000, 0),\n(70500, 182, 2, 3000, 1);\n")
+        ids = [(70500, 181), (70500, 182), (70500, 183)]
+        self.assertEqual(drop_guard.known_ids("set_token_choice", ids, self.tmp), {(70500, 181), (70500, 182)})
+        text = "token\tset_id\titem\tcost\tposition\n70500\t181\t1\t3000\t0\n70500\t182\t9\t3000\t1\n"
+        with mock.patch.object(drop_guard, "run_sql", return_value=text) as run_sql:
+            sql = head + "(70500, 181, 5, 3000, 0),\n(70500, 182, 6, 3000, 1);\n"
+            found = drop_guard.rewrite_findings(sql, {"set_token_choice": set(ids)}, ["mysql"], self.tmp)
+        self.assertIn("WHERE (`token`, `set_id`) IN ((70500, 181), (70500, 182))", run_sql.call_args.args[1])
+        self.assertEqual(found, {"set_token_choice": [(70500, 182)]})  # 181's live content is rev_1's
 
     def test_same_content_tolerates_float_and_null(self):
         self.assertTrue(drop_guard.same_content({"a": 0.41142857, "b": None, "c": 0}, {"a": "0.411429", "b": "",

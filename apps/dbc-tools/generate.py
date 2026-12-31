@@ -1308,6 +1308,15 @@ def _run_only_items(
         sql_text = sql_out.render_pending_sql(
             blocks, header, extra_blocks=[*item_blocks, *(item_rendered.blocks if item_rendered else ())],
         )
+        # This run ships no spell, so every spell its item rows name must be live or in a pending rev already.
+        spell_errors = scope_lib.item_spell_errors(
+            sql_text, set(state.load_applied_rows(dbcfmt.SPELL, state.load_existing_rows(dbcfmt.SPELL))),
+        )
+        for error in spell_errors:
+            print(f"ERROR: --only items: {error}")
+        if spell_errors:
+            print(f"ERROR: --only items: {drop_guard.NOT_WRITTEN}")
+            return 1
         # The general drop guard, as for a full or scoped run: this run repacks, shipping only Item.dbc.
         guard = drop_guard.check(
             sql_text=sql_text, shipped={dbcfmt.ITEM.dbc_filename: item_dbc_bytes} if changed else {},
@@ -2603,6 +2612,7 @@ def _scope_sql(own, scope_blocks, extra_blocks, dungeon_expansion, item_expansio
     errors += scope_lib.reference_errors(
         scope_blocks.spell_rows, own, scope_blocks.changed, "\n".join(scoped), full_changed,
     )
+    errors += scope_lib.item_spell_errors("\n".join(scoped), scope_blocks.known_spells)
     left_out = scope_blocks.left_out + report.left_out
     if left_out:
         by_owner: dict[str, int] = {}

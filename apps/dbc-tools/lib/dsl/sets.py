@@ -37,9 +37,11 @@ hand). `slots=` are the `InventoryType`s the token buys (chest takes 5 and 20, r
 
 **Tokens the player uses** (set token plan, 2026-12-31). `sets=` lists the family's `item_set()` ids in the order the
 window shows them and `use_spell=` the spell of the token's Use (both or neither). Every tier then carries the spell as
-`spellid_1` (trigger 0 = Use, no charges, so the core never consumes the token), `ITEM_FLAG_PLAYERCAST` and the
-`ScriptName` `item_set_token`, and gives one `set_token_choice` row per set: the piece of the token's slot at the same
-tier. A token without them stays inert: no spell, no flag, no script.
+`spellid_1` (trigger 0 = Use, no charges, so the core never consumes the token), `ITEM_FLAG_PLAYERCAST`,
+`ITEM_FLAG_USE_WHEN_SHAPESHIFTED` (it works in every form) and the `ScriptName` `item_set_token`, and gives one
+`set_token_choice` row per set: the piece of the token's slot at the same tier. Every piece such a row names gets
+`ITEM_FLAG_ITEM_PURCHASE_RECORD` (0x1000, refundable for the token) on top of its other flags, stock entries included;
+no declaration types it. A token without `sets=` stays inert: no spell, no flag, no script, no flag on its pieces.
 
 **Vendors.** `set_vendor(entry, sets=, tokens=, tiers=)` puts the `tiers` (ladder tier names; None: every tier) of
 every piece of `sets` on the vendor's list (`npc_vendor`), priced by the token of the piece's slot at the piece's tier
@@ -95,6 +97,7 @@ TOKEN_SPELL_COLUMNS = tuple(f"{c}_{n}" for n in range(1, 6) for c in (
     "spellcategorycooldown"))
 ITEM_FLAG_PLAYERCAST = 0x40
 ITEM_FLAG_USE_WHEN_SHAPESHIFTED = 0x00800000  # a usable token works in every form ("anywhere", ruling 1)
+ITEM_FLAG_ITEM_PURCHASE_RECORD = 0x1000  # the client offers the refund of a piece a usable token bought
 TOKEN_CLEARED_FLAGS = ITEM_FLAG_PLAYERCAST
 TOKEN_SCRIPT = "item_set_token"  # src/server/scripts/Custom/custom_set_tokens.cpp, on tokens with `sets=` only
 

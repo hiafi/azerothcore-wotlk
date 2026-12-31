@@ -25,8 +25,10 @@ vendor window from its own file): one token of that tier.
 
 **Token choices** (set token plan, 2026-12-31). A `set_token(sets=, use_spell=)` is a token the player clicks: each tier
 gets the spell as its Use, the PLAYERCAST and USE_WHEN_SHAPESHIFTED flags and the `item_set_token` script, and one
-`set_token_choice` row per set (`token`, `set_id`, the set's `item` for the token's slot at the token's tier, the `cost` id a refund reads, `position`
-from 0 in the declared order). Each set must have exactly one piece per token slot, minted on every token tier. The
+`set_token_choice` row per set (`token`, `set_id`, the set's `item` for the token's slot at the token's tier, the
+`cost` id a refund reads, `position` from 0 in the declared order). Each set must have exactly one piece per token slot,
+minted on every token tier. Each `item` of those rows gets ITEM_FLAG_ITEM_PURCHASE_RECORD (`_mark_refundable`), so the
+client offers its refund. The
 server's script reads the table at startup, so new sets need no rebuild; the table itself is hand SQL (CREATE TABLE in
 pending_db_world), its rows are declared rows like npc_vendor's.
 
@@ -232,6 +234,7 @@ def expand(
     if out.errors:
         return out
 
+    _mark_refundable({int(r["item"]) for r in out.choice_rows}, item_emission)
     for row in out.token_rows:
         item_emission.template_rows.append(row)
         item_emission.dbc_entries.append(_dbc_entry(row, f"{TOKEN_LABEL_NOTE} {token_entries[row['entry']]}"))
@@ -248,6 +251,26 @@ def expand(
         f"{len(out.vendor_rows)} row(s), {len(out.choice_rows)} token choice(s)"
     )
     return out
+
+
+def _mark_refundable(bought: set[int], item_emission) -> None:
+    """ITEM_FLAG_ITEM_PURCHASE_RECORD on every piece a usable token buys (`set_token_choice.item`), its other flags
+    kept: a minted entry's full row, a stock entry's column edit (which then owns `Flags`) and the tier view of both."""
+    def mark(row: dict) -> None:
+        row["Flags"] = _int(row.get("Flags")) | sets_dsl.ITEM_FLAG_ITEM_PURCHASE_RECORD
+
+    for tier in item_emission.tiers:
+        if tier.tier.entry in bought:
+            mark(tier.row)
+            if tier.owned is not None:
+                tier.owned = tuple(dict.fromkeys((*tier.owned, "Flags")))
+    for row in item_emission.template_rows:
+        if int(row["entry"]) in bought:
+            mark(row)
+    for edit in item_emission.template_edits:
+        if int(edit["id"]) in bought:
+            mark(edit)
+            edit["_update_columns"] = tuple(dict.fromkeys((*edit["_update_columns"], "Flags")))
 
 
 def _dbc_entry(row: dict, note: str) -> dict:

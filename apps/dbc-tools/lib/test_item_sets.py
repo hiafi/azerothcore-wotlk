@@ -379,6 +379,32 @@ class TokenChoiceTest(unittest.TestCase):
                          [(0, 0, ""), (0, 8, ""), (0, 0, "")])
         self.assertEqual((out.choice_rows, dsl["set_token_choice_rows"]), ([], []))
 
+    def test_bought_pieces_are_refundable(self):
+        """R1 M1: ITEM_FLAG_ITEM_PURCHASE_RECORD on every piece a usable token buys (the stock base entry's edit
+        too), its other flags kept; nothing else changes, and an inert token marks nothing."""
+        rows = live_rows()
+        rows[10403]["Flags"] = 0x10
+        items = [belt(), girdle()]
+        _, plain, out, _ = self.go(items=items, rows=rows, sets=(), use_spell=None)
+        self.assertFalse(out.errors, out.errors)
+        _, marked, out, _ = self.go(items=items, rows=rows)
+        self.assertFalse(out.errors, out.errors)
+        bought = {r["item"] for r in out.choice_rows}
+        self.assertIn(10403, bought)
+        before, after = plain.by_entry(), marked.by_entry()
+        self.assertEqual(set(after), bought)
+        for entry, tier in after.items():
+            self.assertEqual(tier.row, {**before[entry].row, "Flags": before[entry].row["Flags"] | 0x1000}, entry)
+        self.assertEqual(after[10403].row["Flags"], 0x1010)
+        minted = {r["entry"]: r["Flags"] for r in marked.template_rows}
+        for r in plain.template_rows:
+            if r["entry"] in bought:
+                self.assertEqual(minted[r["entry"]], r["Flags"] | 0x1000)
+        (edit,) = marked.template_edits
+        (old,) = plain.template_edits
+        self.assertEqual((edit["id"], edit["Flags"]), (10403, 0x1010))
+        self.assertEqual(set(edit["_update_columns"]), {*old["_update_columns"], "Flags"})
+
     def test_rows_per_tier_and_set_in_display_order(self):
         exp, _, out, dsl = self.go()
         self.assertFalse(out.errors, out.errors)
@@ -699,7 +725,8 @@ class MembersTableTest(unittest.TestCase):
             "    [181] = {\n        name = \"Magister's Regalia\",\n        archetype = \"Cloth Intellect\",\n"
             "        bonuses = { { 2, 205700 } },\n        pieces = {\n"
             "            { 16686, 71815, 71816 },\n        },\n    },\n"
-            "    [182] = {\n        name = \"Devout\",\n        bonuses = { { 3, 205710 }, { 5, 205712 } },\n        pieces = {\n"
+            "    [182] = {\n        name = \"Devout\",\n        bonuses = { { 3, 205710 }, { 5, 205712 } },\n"
+            "        pieces = {\n"
             "            { 16693, 71847 },\n            { 16695, 71851, 71852 },\n        },\n    },\n}\n"
         )
         self.assertEqual(body, want)

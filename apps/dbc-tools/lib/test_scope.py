@@ -453,6 +453,18 @@ class ReferenceTest(unittest.TestCase):
         self.assertEqual(len(errors), 2)
         self.assertFalse(scope.reference_errors(rows, own, {}, "", {}))  # both live already: fine
 
+    def test_an_item_whose_use_spell_does_not_ship(self):
+        """R1 L2: minted rows and stock column edits; a spell in the known set, or none, is fine."""
+        sql = ("-- items\nINSERT INTO `item_template` (`entry`, `name`, `spellid_1`, `spellid_2`) VALUES\n"
+               "(70500, 'Helm', 229000, 0),\n(70501, 'Helm', 229000, 5);\n"
+               "UPDATE `item_template` SET `Flags` = 8, `spellid_3` = 229001 WHERE `entry` IN (16686, 16687);\n"
+               "INSERT INTO `item_dbc` (`ID`) VALUES\n(70500);")
+        errors = scope.item_spell_errors(sql, {5})
+        self.assertEqual(len(errors), 2, errors)
+        self.assertIn("item_template 70500, 70501 (2 item(s)) names spell 229000", errors[0])
+        self.assertIn("item_template 16686, 16687 (2 item(s)) names spell 229001", errors[1])
+        self.assertEqual(scope.item_spell_errors(sql, {5, 229000, 229001}), [])
+
 
 class ClientTest(unittest.TestCase):
     LIMIT = dbcfmt.ITEMLIMITCATEGORY
