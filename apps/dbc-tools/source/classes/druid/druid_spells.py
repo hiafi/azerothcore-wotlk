@@ -2935,6 +2935,8 @@ primal_wrath_200472 = spell(
         "holds one of the two from each druid, the newest. Learned at 42 (trainer 216, like Swipe (Cat)), Feral "
         "Combat skill line row 30441. Visual: Swipe (Cat)'s 13170. Effect 1 ap_potency 3.112 -> 2.4118 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775). Effect 1 cp_ap_potency 5.733 -> 4.44307 (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775). Tooltip 5-point term (102 + 0.1816 x AP) -> (79 + 0.1407 x AP) per tick (2026-11-17, weapon scaling WS2 Normal trim, user ruling: Feral Cat x0.775)."
         ' ap_potency 2.4118 -> 2.29037; cp_ap_potency 4.44307 -> 4.21936 (2026-12-02, gear-scaling GS5 step 5 ilvl 66 retune, user ruling: Feral x0.957 uniform; white melee, Fury Swipe (shared with Bear DPS) and Infected Wound (shared with the Bear tank) stay, so the Feral-only spells take x0.94965). Tooltip 5-point term (79 + 0.1407 x AP) -> (75 + 0.1336 x AP) per tick (x0.94965).'
+        ' Tooltip 5-point AP term 0.1336 -> 0.1548 (2026-12-30): the old text left out AP_COEF_SCALE / DEFAULT_R (2.49 / '
+        '2.15), as Rip did before 2026-11-27. Damage unchanged; 0.1548 = the generated ap_dot_bonus + 5 x cp_ap.'
     ),
     raw_overrides={
         'AttributesEx': 1049088, 'AttributesEx6': 8388608,  # Rip's (finisher, combo points)
@@ -2942,10 +2944,11 @@ primal_wrath_200472 = spell(
         'CastingTimeIndex': 1, 'DefenseType': 2, 'PreventionType': 2, 'ProcChance': 101, 'RangeIndex': 1,
         'Description_Lang_Mask': 16712190,
         # 5 points per tick: $m1 (the flat line) + 5 x the per-point line at level 60 (20.4477, flat from level 25 up:
-        # "Combo points don't scale with level") + (3.112 + 5 x 5.733) / 100 x 2 / 3.5 = 0.1816 x AP, over 6 ticks (WS2 Normal trim x0.775: 79 and 0.1407).
+        # "Combo points don't scale with level") + (ap_potency + 5 x cp_ap_potency) / 100 x 2 / 3.5 x 2.49 / 2.15 = 0.1548 x AP,
+        # over 6 ticks.
         'Description_Lang_enUS': (
             'Finishing move that rips every enemy within $a1 yards, causing them to bleed.  Damage increases per '
-            'combo point and by your attack power:\r\n   5 points: ${($m1+75+0.1336*$AP)*6} damage over $d.'
+            'combo point and by your attack power:\r\n   5 points: ${($m1+75+0.1548*$AP)*6} damage over $d.'
             '\r\n\r\nPrimal Wrath and Rip share one bleed: a target holds only one of them from you, the newest.'
         ),
         'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0,

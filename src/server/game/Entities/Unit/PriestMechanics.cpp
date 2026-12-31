@@ -106,6 +106,7 @@ namespace
         SPELL_PRIEST_MIND_BLAST                   = 8092,
         SPELL_PRIEST_SHADOW_WORD_DEATH_CAST        = 32379,
         SPELL_PRIEST_DISPERSION                   = 47585,
+        SPELL_PRIEST_SHADOWFORM                   = 15473,
 
         // Talent rank spell ids (SHADOW.md "ID map").
         SPELL_PRIEST_CALL_OF_THE_VOID             = 200248,   // (4,0)
@@ -436,7 +437,12 @@ namespace Priest
                 if (AuraEffect const* cotv = owner->GetAuraEffect(SPELL_PRIEST_CALL_OF_THE_VOID_BUFF, EFFECT_0))
                     AddPct(doneTotalMod, cotv->GetAmount());
 
-                // (5)/(6) Improved Devouring Plague capstone and Shadow Power vulnerability are
+                // (5) Shadowform's Shadow damage (design doc sec 4.1). Its MOD_DAMAGE_PERCENT_DONE sits on the
+                // owner, and guardians skip the owner's damage-done auras, so it is read live off the owner here.
+                if (AuraEffect const* shadowform = owner->GetAuraEffect(SPELL_PRIEST_SHADOWFORM, EFFECT_1))
+                    AddPct(doneTotalMod, shadowform->GetAmount());
+
+                // (6)/(7) Improved Devouring Plague capstone and Shadow Power vulnerability are
                 // already applied above via `talentOwner` (== `owner` here) - nothing left to do.
 
                 // Deliberately NOT applied here: Lash of Insanity's Mastery capstone (player-only,
