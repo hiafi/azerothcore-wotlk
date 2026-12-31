@@ -94,6 +94,7 @@ TOKEN_SPELL_COLUMNS = tuple(f"{c}_{n}" for n in range(1, 6) for c in (
     "spellid", "spelltrigger", "spellcharges", "spellppmRate", "spellcooldown", "spellcategory",
     "spellcategorycooldown"))
 ITEM_FLAG_PLAYERCAST = 0x40
+ITEM_FLAG_USE_WHEN_SHAPESHIFTED = 0x00800000  # a usable token works in every form ("anywhere", ruling 1)
 TOKEN_CLEARED_FLAGS = ITEM_FLAG_PLAYERCAST
 TOKEN_SCRIPT = "item_set_token"  # src/server/scripts/Custom/custom_set_tokens.cpp, on tokens with `sets=` only
 

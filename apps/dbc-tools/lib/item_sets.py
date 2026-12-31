@@ -24,8 +24,8 @@ Each token tier has one `ItemExtendedCost` row (`itemextendedcost_dbc` + patch-Z
 vendor window from its own file): one token of that tier.
 
 **Token choices** (set token plan, 2026-12-31). A `set_token(sets=, use_spell=)` is a token the player clicks: each tier
-gets the spell as its Use, the PLAYERCAST flag and the `item_set_token` script, and one `set_token_choice` row per set
-(`token`, `set_id`, the set's `item` for the token's slot at the token's tier, the `cost` id a refund reads, `position`
+gets the spell as its Use, the PLAYERCAST and USE_WHEN_SHAPESHIFTED flags and the `item_set_token` script, and one
+`set_token_choice` row per set (`token`, `set_id`, the set's `item` for the token's slot at the token's tier, the `cost` id a refund reads, `position`
 from 0 in the declared order). Each set must have exactly one piece per token slot, minted on every token tier. The
 server's script reads the table at startup, so new sets need no rebuild; the table itself is hand SQL (CREATE TABLE in
 pending_db_world), its rows are declared rows like npc_vendor's.
@@ -382,7 +382,7 @@ def _expand_tokens(out, tokens, ids_cfg, live_item_rows, item_expansion, items_c
             script = ""
             if token.use_spell is not None:  # its own Use: trigger 0 and no charges are the column defaults
                 row["spellid_1"] = token.use_spell
-                flags |= sets_dsl.ITEM_FLAG_PLAYERCAST
+                flags |= sets_dsl.ITEM_FLAG_PLAYERCAST | sets_dsl.ITEM_FLAG_USE_WHEN_SHAPESHIFTED
                 script = sets_dsl.TOKEN_SCRIPT
             row.update(entry=entry, name=token.name, description=token.description, ItemLevel=ilvl, Quality=quality,
                        RequiredLevel=required, Flags=flags, ScriptName=script)

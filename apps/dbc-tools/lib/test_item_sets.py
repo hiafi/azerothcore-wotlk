@@ -361,7 +361,7 @@ class TokenChoiceTest(unittest.TestCase):
                                 ScriptName="item_donor")
         _, _, out, _ = self.go(rows=rows)
         self.assertFalse(out.errors, out.errors)
-        self.assertEqual([r["Flags"] for r in out.token_rows], [0x40, 0x48, 0x40])
+        self.assertEqual([r["Flags"] for r in out.token_rows], [0x800040, 0x800048, 0x800040])
         defaults = spell_tables.ITEM_TEMPLATE_DEFAULTS
         for row in out.token_rows:
             self.assertEqual((row["spellid_1"], row["ScriptName"]), (205700, "item_set_token"))
