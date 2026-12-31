@@ -48,6 +48,7 @@
 #include "GameObject.h"
 #include "InstanceScript.h"
 #include "Map.h"
+#include "MechanicTelegraph.h"
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "ScriptedCreature.h"
@@ -277,6 +278,7 @@ struct boss_atalalarion_rework : public BossAI, public AtalalarionRework::Atalal
         UpdateFury(diff);
         UpdateChains();
         UpdateCycle();
+        UpdateTremorLook();
         if (_package)
             _package->OnUpdate(*this, diff);
 
@@ -886,11 +888,54 @@ private:
             }
         }
         me->StopMoving();
+        DrawTremorLook();
         Talk(EMOTE_AT_TREMOR);
         ++_c.tremors;
         Log("tremor", Acore::StringFormat("why={} n={} pct={:.1f} players={} runout={} tag={}", why, _c.tremors, pct,
             everyone.size(), _tremor ? 1 : 0, uint32(TAG_TREMOR)));
         return true;
+    }
+
+    // The Tremor's circle on the water: the outline at full size and a fill that grows into it as the bar runs. He
+    // stands still for the bar, so they do too. Each marker also despawns by itself just after the landing.
+    void DrawTremorLook()
+    {
+        ClearTremorLook();
+        Position at = me->GetPosition();
+        at.m_positionZ = SurfaceZ(DungeonKit::PlaneOf(me), me->GetPositionZ()) + Tune::kTremorLookLiftYd;
+        _tremorLookAt = _fightMs;
+        _tremorLookStepAt = _fightMs + Tune::kTremorLookStepMs;
+        auto draw = [&](uint32 display, float scale) -> ObjectGuid
+        {
+            Creature* mark = BossMechanics::Telegraph::SummonMarker(me->GetMap(), at, me, display, scale);
+            if (!mark)
+                return ObjectGuid::Empty;
+            mark->DespawnOrUnsummon(Ms(Tune::kTremorCastMs + Tune::kTremorLookStepMs));
+            return mark->GetGUID();
+        };
+        _tremorRing = draw(AT_FLAT_RING, Tune::kTremorRadiusYd);
+        _tremorFill = draw(AT_FLAT_DISC, TremorFillYd(Tune::kTremorLookStepMs));
+    }
+
+    void UpdateTremorLook()
+    {
+        if (_tremorFill.IsEmpty() || _fightMs < _tremorLookStepAt)
+            return;
+        _tremorLookStepAt = _fightMs + Tune::kTremorLookStepMs;
+        if (Creature* fill = me->GetMap()->GetCreature(_tremorFill))
+            fill->SetObjectScale(TremorFillYd(_fightMs - _tremorLookAt + Tune::kTremorLookStepMs));
+        else
+            _tremorFill.Clear();
+    }
+
+    void ClearTremorLook()
+    {
+        for (ObjectGuid* g : { &_tremorRing, &_tremorFill })
+        {
+            if (Creature* mark = g->IsEmpty() ? nullptr : me->GetMap()->GetCreature(*g))
+                mark->DespawnOrUnsummon();
+            g->Clear();
+        }
     }
 
     // Sweeping Slam: the 2 s bar, the Frontal (the tank exempt; everyone hit thrown 20 yd next tick), the bot tank's
@@ -992,6 +1037,8 @@ private:
             _spot = {};
             _slamTank = ObjectGuid::Empty;
         }
+        else
+            ClearTremorLook();
         Log("bar-lost", Acore::StringFormat("bar={} end={} (its shapes go)", r.tag == TAG_BAR_SLAM ? "slam" : "tremor",
             uint32(r.end)));
     }
@@ -1093,6 +1140,7 @@ private:
             if (h)
                 Mechanic::Cancel(me, h);
         _handles.clear();
+        ClearTremorLook();
         _summons.DespawnAll(me);
         _looks.DespawnAll(me);
         _throws->clear();
@@ -1137,6 +1185,10 @@ private:
     std::vector<BossMechanics::MechanicHandle> _handles;    // the package's (Track)
     std::array<SealState, kStatueCount> _seals{};
     MechanicHandle _tremor;
+    ObjectGuid _tremorRing;                         // the Tremor's circle on the water (DrawTremorLook)
+    ObjectGuid _tremorFill;
+    uint64 _tremorLookAt = 0;                       // when it was drawn, and the fill's next step
+    uint64 _tremorLookStepAt = 0;
     MechanicHandle _slam;
     MechanicHandle _spot;
     std::shared_ptr<std::vector<ObjectGuid>> _throws = std::make_shared<std::vector<ObjectGuid>>();

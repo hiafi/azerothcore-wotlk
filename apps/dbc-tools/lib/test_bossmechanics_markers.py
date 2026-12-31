@@ -1159,6 +1159,38 @@ class OutputFilesTest(unittest.TestCase):
             self.assertFalse((Path(tmp) / "bm_quad.m2").exists())
 
 
+# --- flat displays (91900-91901: circles on a water surface) ---
+
+class FlatDisplayTest(unittest.TestCase):
+    def test_ids_are_free_and_match_the_boss_header(self):
+        flat = {d.shape: d.id for d in pbm.build_flat()}
+        self.assertEqual(flat, {"disc": 91900, "ring": 91901})
+        taken = {d.id for d in pbm.build_displays(False) + pbm.build_diagnostics() + pbm.build_probes()}
+        self.assertFalse(taken & set(flat.values()))
+        header = (REPO_ROOT / "modules" / "mod-dungeon-bosses" / "src" / "SunkenTemple"
+                  / "AtalalarionLogic.h").read_text(encoding="utf-8")
+        for name, shape in (("AT_FLAT_DISC", "disc"), ("AT_FLAT_RING", "ring")):
+            self.assertIn(f"{name} = {flat[shape]};", header)
+
+    @NEEDS_SOURCE
+    def test_only_the_projection_bit_differs_from_the_red_original(self):
+        model, skin = _src()
+        plain = {d.shape: d for d in pbm.build_displays(False) if d.color == "red" and d.shape in ("disc", "ring")}
+        for d in pbm.build_flat():
+            files = pbm.build_models([d, plain[d.shape]], model, skin)
+            own, original = files[f"{d.model}00.skin"], files[f"{plain[d.shape].model}00.skin"]
+            self.assertEqual(files[f"{d.model}.m2"], files[f"{plain[d.shape].model}.m2"])
+            self.assertEqual(d.texture, plain[d.shape].texture)
+            self.assertEqual([(a, b) for a, b in zip(original, own) if a != b], [(0x14, 0x10)])
+            self.assertEqual(len(own), len(original))
+
+    def test_the_shipped_sql_is_the_generated_one(self):
+        path = REPO_ROOT / "data" / "sql" / "updates" / "pending_db_world" / "rev_visuals_flat_markers.sql"
+        text = path.read_text(encoding="utf-8")
+        self.assertTrue(text.endswith(pbm.build_flat_sql()))
+        self.assertIn("BETWEEN 91900 AND 91901;", text)
+
+
 # --- line-render probes (--probes, 93990-93999; M1-LINE-RENDER-FORENSICS.md) ---
 
 class ProbeTableTest(unittest.TestCase):

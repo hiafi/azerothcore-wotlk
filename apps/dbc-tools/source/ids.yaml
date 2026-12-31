@@ -953,7 +953,7 @@ reservations:
   # Dummy 300402 (M4), Descriptor Training Dummy 300403 and the
   # Drill Caster / Add / Copy / Prison 300404-300407 (M5), and the telegraph marker displays
   # (patch_bossmechanics_markers.py), nine colors, outline + fill layers: 91000 + 100 * color + shape offset + step
-  # for the quad shapes (91000-91893, +94..+99 of each color block spare), 91990-91995 the opt-in diagnostic
+  # for the quad shapes (91000-91895), 91900-91901 the flat red disc and ring (Atal'alarion), 91990-91995 the diagnostic
   # displays, 93990-93999 the opt-in line-render probes (--probes; client DBCs only, the default run removes them),
   # and the line ladders at 92000 (fill) / 93000 (outline) + 100 * color + step (57 steps each, +57..+99
   # spare). Moved from 90500-90699 by the M1 colors fix (that slice is unreserved again); widened from 91999 to 93999

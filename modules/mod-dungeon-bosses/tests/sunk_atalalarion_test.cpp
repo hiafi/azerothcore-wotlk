@@ -251,6 +251,13 @@ namespace
         CHECK(Has(text, "SunkenTempleTest::HandleAtalHardMode"));
         CHECK(Has(text, "SetControlled(true, UNIT_STATE_ROOT)"));       // the bind holds him (immunity row 1982)
         CHECK(Has(text, "Mechanic::Describe("));
+        // The Tremor's circle floats on the water (the registry's own marker lies on the floor under it).
+        CHECK(Has(text, "me->StopMoving();\n        DrawTremorLook();"));
+        CHECK(Has(text, "SurfaceZ(DungeonKit::PlaneOf(me), me->GetPositionZ()) + Tune::kTremorLookLiftYd"));
+        CHECK(Has(text, "draw(AT_FLAT_RING, Tune::kTremorRadiusYd)"));
+        CHECK(Has(text, "ClearTremorLook();\n        _summons.DespawnAll(me);"));
+        CHECK(TremorFillYd(0) == 0.f && Near(TremorFillYd(1500), 10.f, 0.01f));
+        CHECK(TremorFillYd(3000) == Tune::kTremorRadiusYd && TremorFillYd(9000) == Tune::kTremorRadiusYd);
         std::string const fight = ReadFile(SourceDir() / "AtalalarionFight.h");
         for (char const* hook : { "virtual void OnChain(", "virtual void OnSpellCast(", "virtual void OnSpellFailed(",
                  "virtual void OnDamageTaken(", "virtual void OnSummonDied(", "virtual bool Busy(" })
