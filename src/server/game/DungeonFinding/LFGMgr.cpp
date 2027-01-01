@@ -509,8 +509,8 @@ namespace lfg
                 lockData = LFG_LOCKSTATUS_TOO_HIGH_LEVEL;
             else if (dungeon->seasonal && !IsSeasonActive(dungeon->id))
                 lockData = LFG_LOCKSTATUS_NOT_IN_SEASON;
-            else if (player->IsClass(CLASS_DEATH_KNIGHT) && !player->IsGameMaster() &&!(player->IsQuestRewarded(13188) || player->IsQuestRewarded(13189)))
-                lockData = LFG_LOCKSTATUS_QUEST_NOT_COMPLETED;
+            // Custom: no Death Knight starting chain check (quests 13188 / 13189). They start at level 1 in their race's
+            // zone, so they never get that chain and every dungeon would stay locked.
             else if (ar)
             {
                 // Check required items
