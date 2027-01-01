@@ -2523,7 +2523,7 @@ master_of_elements_29074 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=1, die_sides=0, implicit_target_a=1, apply_aura=AuraType.MOD_CRIT_PCT),
     ],
     spell_icon_id=1920,
-    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (3,2) rank 1: EFFECT_0 DUMMY stays the refund percentage spell_mage_master_of_elements reads (0/0/40 - capstone on rank 3 only, stock was 10/20/30 at every rank); EFFECT_1 MOD_CRIT_PCT is the new 'all spells and abilities' crit.",
+    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (3,3) rank 1: EFFECT_0 DUMMY stays the refund percentage spell_mage_master_of_elements reads (0/0/40 - capstone on rank 3 only, stock was 10/20/30 at every rank); EFFECT_1 MOD_CRIT_PCT is the new 'all spells and abilities' crit.",
     raw_overrides={'AttributesEx3': 67108864, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases your critical strike chance with all spells and abilities by 1%.\n\n|cFF9D9D9DCapstone Bonus: Your direct damage spell criticals refund 40% of their mana cost.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
@@ -2544,7 +2544,7 @@ master_of_elements_29075 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=2, die_sides=0, implicit_target_a=1, apply_aura=AuraType.MOD_CRIT_PCT),
     ],
     spell_icon_id=1920,
-    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (3,2) rank 2: EFFECT_0 DUMMY stays the refund percentage spell_mage_master_of_elements reads (0/0/40 - capstone on rank 3 only, stock was 10/20/30 at every rank); EFFECT_1 MOD_CRIT_PCT is the new 'all spells and abilities' crit.",
+    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (3,3) rank 2: EFFECT_0 DUMMY stays the refund percentage spell_mage_master_of_elements reads (0/0/40 - capstone on rank 3 only, stock was 10/20/30 at every rank); EFFECT_1 MOD_CRIT_PCT is the new 'all spells and abilities' crit.",
     raw_overrides={'AttributesEx3': 67108864, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases your critical strike chance with all spells and abilities by 2%.\n\n|cFF9D9D9DCapstone Bonus: Your direct damage spell criticals refund 40% of their mana cost.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
@@ -2565,7 +2565,7 @@ master_of_elements_29076 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=3, die_sides=0, implicit_target_a=1, apply_aura=AuraType.MOD_CRIT_PCT),
     ],
     spell_icon_id=1920,
-    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (3,2) rank 3: EFFECT_0 DUMMY stays the refund percentage spell_mage_master_of_elements reads (0/0/40 - capstone on rank 3 only, stock was 10/20/30 at every rank); EFFECT_1 MOD_CRIT_PCT is the new 'all spells and abilities' crit.",
+    notes="Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (3,3) rank 3: EFFECT_0 DUMMY stays the refund percentage spell_mage_master_of_elements reads (0/0/40 - capstone on rank 3 only, stock was 10/20/30 at every rank); EFFECT_1 MOD_CRIT_PCT is the new 'all spells and abilities' crit.",
     raw_overrides={'AttributesEx3': 67108864, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Increases your critical strike chance with all spells and abilities by 3%.\n\nCapstone Bonus: Your direct damage spell criticals refund 40% of their mana cost.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
@@ -3743,7 +3743,7 @@ hot_streak_44445 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=0, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2999,
-    notes='Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (8,2) rank 1: EFFECT_0 DUMMY is now the Mastery-scaling percentage (33; GS5 M1 2026-11-28: 0, Mastery is the rank 3 capstone only) rather than the proc chance - the proc itself is unconditional (Phase 3 rewrites spell_mage_hot_streak; the trigger list lives in spell_proc -44445, which already excludes Pyroblast). Stock EFFECT_1 dropped.',
+    notes='Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (3,2) rank 1: EFFECT_0 DUMMY is now the Mastery-scaling percentage (33; GS5 M1 2026-11-28: 0, Mastery is the rank 3 capstone only) rather than the proc chance - the proc itself is unconditional (Phase 3 rewrites spell_mage_hot_streak; the trigger list lives in spell_proc -44445, which already excludes Pyroblast). Stock EFFECT_1 dropped.',
     raw_overrides={'AttributesEx3': 67108864, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Any time you score 2 non-periodic spell criticals in a row using Fireball, Fire Blast, Scorch, or Frostfire Bolt, your next Pyroblast spell cast within 10 sec will be instant cast. This Pyroblast always critically strikes.\n\n|cFF9D9D9DCapstone Bonus: Your Hot Streak Pyroblast also deals increased damage equal to $44448s1% of your Mastery.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 8, 'EffectSpellClassMaskC_1': 262144, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 1', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
@@ -3763,7 +3763,7 @@ hot_streak_44446 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=0, die_sides=0, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2999,
-    notes='Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (8,2) rank 2: EFFECT_0 DUMMY is now the Mastery-scaling percentage (66; GS5 M1 2026-11-28: 0, Mastery is the rank 3 capstone only) rather than the proc chance - the proc itself is unconditional (Phase 3 rewrites spell_mage_hot_streak; the trigger list lives in spell_proc -44445, which already excludes Pyroblast). Stock EFFECT_1 dropped.',
+    notes='Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (3,2) rank 2: EFFECT_0 DUMMY is now the Mastery-scaling percentage (66; GS5 M1 2026-11-28: 0, Mastery is the rank 3 capstone only) rather than the proc chance - the proc itself is unconditional (Phase 3 rewrites spell_mage_hot_streak; the trigger list lives in spell_proc -44445, which already excludes Pyroblast). Stock EFFECT_1 dropped.',
     raw_overrides={'AttributesEx3': 67108864, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Any time you score 2 non-periodic spell criticals in a row using Fireball, Fire Blast, Scorch, or Frostfire Bolt, your next Pyroblast spell cast within 10 sec will be instant cast. This Pyroblast always critically strikes.\n\n|cFF9D9D9DCapstone Bonus: Your Hot Streak Pyroblast also deals increased damage equal to $44448s1% of your Mastery.|r', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 8, 'EffectSpellClassMaskC_1': 262144, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 2', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 
@@ -3783,7 +3783,7 @@ hot_streak_44448 = spell(
         Effect(type=EffectType.APPLY_AURA, base_points=249, die_sides=1, implicit_target_a=1, apply_aura=AuraType.DUMMY),
     ],
     spell_icon_id=2999,
-    notes='Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (8,2) rank 3: EFFECT_0 DUMMY is now the Mastery-scaling percentage (100; GS5 M1 2026-11-28: 200 = bp 199 + die 1, strength group x2, shown as $44448s1 on every rank; GS5 S5a 2026-11-30, user ruling Fire B: 300 = bp 299 + die 1; then 250 = bp 249 + die 1 after the S5a check, user 2026-11-30) rather than the proc chance - the proc itself is unconditional (Phase 3 rewrites spell_mage_hot_streak; the trigger list lives in spell_proc -44445, which already excludes Pyroblast). Stock EFFECT_1 dropped.',
+    notes='Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (3,2) rank 3: EFFECT_0 DUMMY is now the Mastery-scaling percentage (100; GS5 M1 2026-11-28: 200 = bp 199 + die 1, strength group x2, shown as $44448s1 on every rank; GS5 S5a 2026-11-30, user ruling Fire B: 300 = bp 299 + die 1; then 250 = bp 249 + die 1 after the S5a check, user 2026-11-30) rather than the proc chance - the proc itself is unconditional (Phase 3 rewrites spell_mage_hot_streak; the trigger list lives in spell_proc -44445, which already excludes Pyroblast). Stock EFFECT_1 dropped.',
     raw_overrides={'AttributesEx3': 67108864, 'AuraDescription_Lang_Mask': 16712188, 'CastingTimeIndex': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Any time you score 2 non-periodic spell criticals in a row using Fireball, Fire Blast, Scorch, or Frostfire Bolt, your next Pyroblast spell cast within 10 sec will be instant cast. This Pyroblast always critically strikes.\n\nCapstone Bonus: Your Hot Streak Pyroblast also deals increased damage equal to $44448s1% of your Mastery.', 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EffectSpellClassMaskA_2': 8, 'EffectSpellClassMaskC_1': 262144, 'EquippedItemClass': -1, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': 'Rank 3', 'Name_Lang_Mask': 16712190, 'ProcChance': 100, 'ProcTypeMask': 65536, 'RangeIndex': 1, 'SpellClassSet': 3, 'SpellLevel': 1, 'SpellPriority': 50},
 )
 

@@ -1253,7 +1253,7 @@ ritual_of_souls_29893 = spell(
     id=29893,
     name='Ritual of Souls',
     school=School.SHADOW,
-    attributes=33619968,
+    attributes=65536,
     category=1177,
     cast_time_ms=0,
     cooldown_ms=0,
@@ -1261,13 +1261,14 @@ ritual_of_souls_29893 = spell(
     mana_cost=0,
     mana_cost_pct=80,
     range_yards=30.0,
-    duration_ms=60000,
+    duration_ms=180000,
     effects=[
-        Effect(type=50, implicit_target_a=47, misc_value=181622, radius_yards=5.0),
+        Effect(type=50, implicit_target_a=47, misc_value=181621, radius_yards=5.0),
     ],
     spell_icon_id=2206,
-    notes='warlock-rework AFFLICTION §4.7/§4.2 B9: learn level rebased 68->48, trainer 214 added; reagent 6265 stripped (B9)',
-    raw_overrides={'AttributesEx': 131076, 'AttributesEx5': 8194, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 48, 'CastingTimeIndex': 1, 'ChannelInterruptFlags': 572430, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Begins a ritual that creates a Soulwell.  Raid members can click the Soulwell to acquire a Master Healthstone.  The Soulwell lasts for $29886d or 25 charges.  Requires the caster and 2 additional party members to complete the ritual.  In order to participate, all players must right-click the soul portal and not move until the ritual is complete.', 'EffectBonusMultiplier_2': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 31, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'ReagentCount_1': 0, 'Reagent_1': 0, 'SpellClassMask_2': 2147483648, 'SpellClassSet': 5, 'SpellLevel': 48, 'SpellPriority': 50, 'SpellVisualID_1': 7963, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
+    notes='warlock-rework AFFLICTION §4.7/§4.2 B9: learn level rebased 68->48, trainer 214 added; reagent 6265 stripped (B9).'
+          ' casts the Soulwell directly: no ritual portal, no channel, no helpers (user ruling 2027-01-01). Effect 50 places GO 181621 as stock 29886 did; attributes lose COOLDOWN_ON_EVENT (0x2000000, nothing would start the cooldown) and AttributesEx the channel bits.',
+    raw_overrides={'AttributesEx5': 8194, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 48, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Creates a Soulwell.  Raid members can click the Soulwell to acquire a Master Healthstone.  The Soulwell lasts for $d or 25 charges.', 'EffectBonusMultiplier_2': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 31, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'ReagentCount_1': 0, 'Reagent_1': 0, 'SpellClassMask_2': 2147483648, 'SpellClassSet': 5, 'SpellLevel': 48, 'SpellPriority': 50, 'SpellVisualID_1': 7963, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 trained_by(ritual_of_souls_29893, trainer_id=214, req_level=48, money_cost=14000)
 

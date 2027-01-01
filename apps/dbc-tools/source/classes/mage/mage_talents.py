@@ -150,7 +150,7 @@ granted_by_talent(
 )
 
 
-# No depends_on: Pyroblast (29) is 2 tiers above in the same column, with Master of Elements (1639)
+# No depends_on: Pyroblast (29) is 2 tiers above in the same column, with Hot Streak (1850)
 # in the intervening cell (3,2) — TalentFrameBase.lua's TalentFrame_DrawLines can't draw a vertical
 # prereq line through an occupied cell and throws a Lua error opening the tab (see docs/bugs-and-fixes.md).
 granted_by_talent(
@@ -525,12 +525,12 @@ granted_by_talent(
 )
 
 
-# Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (3,2) Master of Elements - moved from (3,3); rank 3 carries the capstone.
+# Fire Mage rework (docs/reworks/fire-mage-rework.md) Phase 2 (3,3) Master of Elements - back at its stock spot since 2027-01-01 (Hot Streak took (3,2)); rank 3 carries the capstone.
 granted_by_talent(
     id=1639,
     tab=fire_41_tab,
     tier=3,
-    column=2,
+    column=3,
     ranks=[master_of_elements_29074, master_of_elements_29075, master_of_elements_29076],
     player_castable=False,
 )
@@ -854,10 +854,11 @@ granted_by_talent(
 )
 
 
+# Hot Streak (3,2) - moved up from (8,2) on 2027-01-01 (user ruling).
 granted_by_talent(
     id=1850,
     tab=fire_41_tab,
-    tier=8,
+    tier=3,
     column=2,
     ranks=[hot_streak_44445, hot_streak_44446, hot_streak_44448],
     player_castable=False,

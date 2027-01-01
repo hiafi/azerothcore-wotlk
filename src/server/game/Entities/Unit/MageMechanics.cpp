@@ -455,7 +455,7 @@ namespace Mage
             critChance = 100.0f;
             return true;
         }
-        // Hot Streak (sec 5 (8,2)) - "This Pyroblast always critically strikes." Rolled at launch,
+        // Hot Streak (sec 5 (3,2)) - "This Pyroblast always critically strikes." Rolled at launch,
         // before Hot Streak's CAST-phase charge drop; the same cast's Mastery damage bonus is
         // snapshotted by spell_mage_pyroblast (OnCast) under the same buff.
         if (spellProto->Id == SPELL_PYROBLAST && caster && caster->HasAura(SPELL_HOT_STREAK_PROC))
