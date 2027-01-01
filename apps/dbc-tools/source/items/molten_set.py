@@ -1,10 +1,9 @@
 """
 The Molten dungeon set family (level 60 dungeon sets; designer source docs/dungeons/dungeon-loot-vanilla.md "Dungeon
 sets (level 60)" and "Molten set bonuses (approved 2026-11-06)", docs/dungeons/boss-rework-systems.md section 2 Loot
-lists (Molten split), blackrock-spire-rework.md and blackrock-depths-rework.md Loot): 10 archetype sets of 8 pieces,
-one token per slot, and 16 vendors (four per armor type, split by tier) that trade a token for a piece. The bonus
-spells are molten_set_bonuses.py, the vendor creatures source/npcs/molten_set/vendors.py. The Haunted family
-(haunted_set.py) is the template: same ladder, tiers, sockets, token ids and vendor split.
+lists (Molten split), blackrock-spire-rework.md and blackrock-depths-rework.md Loot): 10 archetype sets of 8 pieces
+and one token per slot, which the player uses to pick a set's piece. The bonus spells are molten_set_bonuses.py.
+The Haunted family (haunted_set.py) is the template: same ladder, tiers, sockets and token id layout.
 
 **Sets.** Molten reuses the stock Tier 0.5 entries (item sets 511 to 519) for eight archetypes and adds two new tank
 sets, Guardian's (Leather Tank, set 1002) and Impenetrable (Plate Tank, set 1003). Deathmist (518, the third cloth set)
@@ -57,14 +56,10 @@ of Law, Incendius, Argelmach; ruling 85); the dungeons' loot stages wire them. T
 
 **Use** (set token plan, 2026-12-31). A right click on a token opens a window with every set of the family, in
 set_tokens.py's display order; the chosen set's piece replaces the token.
-
-**Vendors** (user ruling 2026-11-14): Haunted's split, four per armor type ("Normal & Heroic", "Molten Empowered",
-"Draconic Empowered", "Chthonic Empowered"), 16 creatures 300670-300685, each spawned in both Ironforge and Orgrimmar
-(faction 35, friendly to both; the spawn SQL is hand SQL).
 """
 
 from lib.dsl.items import Quality, Socket, item
-from lib.dsl.sets import item_set, set_token, set_vendor
+from lib.dsl.sets import item_set, set_token
 
 from .ladders import VANILLA_DUNGEON
 from .molten_set_bonuses import SET_BONUSES
@@ -78,7 +73,7 @@ EXTRA_STAMINA = 0.25  # Leather Tank: "Agility and extra Stamina" (the wave 1 ta
 BIND_ON_PICKUP = 1
 NEW_ITEM_LEVEL_GAP = 5  # required level = item level - 5 (the stock Tier 0 rows; lib/dsl/items.py's default)
 
-# Slot order (tokens, ids, vendor lists; Haunted's): (slot key, token name, InventoryTypes, Desecrated token look).
+# Slot order (tokens, ids; Haunted's): (slot key, token name, InventoryTypes, Desecrated token look).
 SLOTS = (
     ("head", "Molten Helmet", (1,), 22360),
     ("shoulders", "Molten Shoulders", (3,), 22361),
@@ -208,7 +203,6 @@ for _set_id, _ in sorted(SET_ITEMS.items()):
 # --- Tokens ----------------------------------------------------------------------------------------------------------
 
 _TIERS = tuple(t.name for t in VANILLA_DUNGEON.tiers)
-TOKEN_KEYS = tuple(f"molten_token_{s[0]}" for s in SLOTS)
 
 for _i, (_slot, _token_name, _inv_types, _look) in enumerate(SLOTS):
     set_token(
@@ -218,20 +212,3 @@ for _i, (_slot, _token_name, _inv_types, _look) in enumerate(SLOTS):
         entries={t: TOKEN_ENTRY_BASE + 5 * _i + n for n, t in enumerate(_TIERS)},
         costs={t: TOKEN_COST_BASE + 5 * _i + n for n, t in enumerate(_TIERS)},
     )
-
-# --- Vendors (source/npcs/molten_set/vendors.py): four per armor type, split by tier ----------------------------------
-
-ARMOR_TYPE_SETS = {"cloth": (517, 514), "leather": (512, 1002, 513), "mail": (515, 519), "plate": (511, 1003, 516)}
-VENDOR_TIERS = (("normal", "heroic"), ("empowered_1",), ("empowered_2",), ("empowered_3",))
-# The "Normal & Heroic" vendor of each armor type: 300670 cloth, 300671 leather, 300672 mail, 300673 plate. The
-# empowered ones (Molten, Draconic, Chthonic) follow: cloth 300674-300676, leather 300677-300679, mail 300680-300682,
-# plate 300683-300685 (Haunted's layout, 190 higher).
-VENDOR_ENTRY_BASE = 300670
-VENDORS = {}
-for _n, _armor in enumerate(ARMOR_TYPE_SETS):
-    VENDORS[(_armor, VENDOR_TIERS[0])] = VENDOR_ENTRY_BASE + _n
-    for _k, _tiers in enumerate(VENDOR_TIERS[1:]):
-        VENDORS[(_armor, _tiers)] = VENDOR_ENTRY_BASE + 4 + 3 * _n + _k
-
-for (_armor, _tiers), _entry in VENDORS.items():
-    set_vendor(_entry, sets=ARMOR_TYPE_SETS[_armor], tokens=TOKEN_KEYS, tiers=_tiers)

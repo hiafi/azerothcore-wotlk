@@ -9,10 +9,10 @@ Deadmines, People's Militia scouts, both in the `deadmines` creature reservation
 
 Both are quest givers (npcflag 2) only, friendly to both factions (faction 35), civilians (flags_extra 2: they never
 attack and are never attacked), level 20, no AI, no gossip, no loot. Looks: the stock People's Militia scouts' models
-(Scout Galiaan 878 = display 2373, Captain Danuvin 821 = display 2372). The rows follow the Haunted set vendors'
-(source/npcs/haunted_set/vendors.py), whose column set is Quartermaster Miranda Breechlock's without her gossip, quests
-and SmartAI. The spawns (normal difficulty only, `spawnMask` 1), the quest starter and ender rows and the quests
-themselves are the hand-written data/sql/updates/pending_db_world/rev_dungeon_quests_deadmines.sql; the row values
+(Scout Galiaan 878 = display 2373, Captain Danuvin 821 = display 2372). The column set is Quartermaster Miranda
+Breechlock's without her gossip, quests and SmartAI. The spawns (normal difficulty only, `spawnMask` 1),
+the quest starter and ender rows and the quests themselves are the hand-written
+data/sql/updates/pending_db_world/rev_dungeon_quests_deadmines.sql; the row values
 (positions, why) are in that file's header.
 """
 

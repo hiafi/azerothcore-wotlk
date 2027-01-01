@@ -2,9 +2,8 @@
 The Zealot's dungeon set family (the Scarlet Monastery heroic's sets; designer source docs/dungeons/
 scarlet-monastery-rework.md ## Loot: Structure ruling 56, Sets ruling 57, the Zealot's family rulings 57 and 58, 3
 piece bonuses ruling 59; copied into dungeon-loot-vanilla.md "Zealot's set bonuses (approved 2026-11-19)"): ten
-archetype sets of 3 pieces (head, shoulders, chest), one token per slot, and four vendors (one per tier) outside the
-Monastery's outer gate that trade a token for a piece. The bonus spells are zealot_set_bonuses.py, the vendor and hound
-creatures source/npcs/zealot_set/.
+archetype sets of 3 pieces (head, shoulders, chest) and one token per slot, which the player uses to pick a set's
+piece. The bonus spells are zealot_set_bonuses.py, the hound creature source/npcs/zealot_set/.
 
 **Heroic only** (user ruling 2026-11-19, scarlet-gear handoff section 1). The tokens drop only on heroic, so every
 piece and token climbs ladders.py VANILLA_HEROIC_SET: Heroic 66 Epic with the Heroic flag, then Molten / Draconic /
@@ -43,14 +42,10 @@ ItemExtendedCost 3080 + 4i + t (source/ids.yaml `item_set_token`, `item_extended
 
 **Use** (set token plan, 2026-12-31). A right click on a token opens a window with every set of the family, in
 set_tokens.py's display order; the chosen set's piece replaces the token.
-
-**Vendors** (user ruling 2026-11-19): four, one per tier, each selling the 30 pieces of its tier: 300890 Heroic,
-300891 Molten Empowered, 300892 Draconic Empowered, 300893 Chthonic Empowered (source/npcs/zealot_set/vendors.py),
-spawned side by side outside the Monastery's outer gate in Tirisfal Glades (hand SQL, faction 35).
 """
 
 from lib.dsl.items import Socket, item
-from lib.dsl.sets import item_set, set_token, set_vendor
+from lib.dsl.sets import item_set, set_token
 
 from .ladders import VANILLA_HEROIC_SET
 from .set_tokens import choose_a_set, display_order
@@ -66,7 +61,7 @@ BIND_ON_PICKUP = 1
 ARMOR_SUBCLASS_LEATHER, ARMOR_SUBCLASS_PLATE = 2, 4
 MATERIAL_LEATHER, MATERIAL_PLATE = 8, 6
 
-# Slot order (tokens, ids, vendor lists): (slot key, token name, InventoryTypes, stock token look).
+# Slot order (tokens, ids): (slot key, token name, InventoryTypes, stock token look).
 SLOTS = (
     ("head", "Zealot's Helm", (1,), 22367),  # Desecrated Circlet
     ("shoulders", "Zealot's Mantle", (3,), 22368),  # Desecrated Shoulderpads
@@ -175,7 +170,6 @@ for _set_id, _prefix, _set_name, _archetype, *_rest in ARCHETYPES:
 # --- Tokens ----------------------------------------------------------------------------------------------------------
 
 _TIERS = tuple(t.name for t in VANILLA_HEROIC_SET.tiers)
-TOKEN_KEYS = tuple(f"zealot_token_{s[0]}" for s in SLOTS)
 
 for _i, (_slot, _token_name, _inv_types, _look) in enumerate(SLOTS):
     set_token(
@@ -184,11 +178,3 @@ for _i, (_slot, _token_name, _inv_types, _look) in enumerate(SLOTS):
         entries={t: TOKEN_ENTRY_BASE + 4 * _i + n for n, t in enumerate(_TIERS)},
         costs={t: TOKEN_COST_BASE + 4 * _i + n for n, t in enumerate(_TIERS)},
     )
-
-# --- Vendors (source/npcs/zealot_set/vendors.py): one per tier, each selling the 30 pieces of its tier ---------------
-
-VENDOR_ENTRY_BASE = 300890
-VENDORS = {_tier: VENDOR_ENTRY_BASE + _n for _n, _tier in enumerate(_TIERS)}
-
-for _tier, _entry in VENDORS.items():
-    set_vendor(_entry, sets=tuple(s[0] for s in ARCHETYPES), tokens=TOKEN_KEYS, tiers=(_tier,))

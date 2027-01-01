@@ -1121,8 +1121,9 @@ def _item_spell_copy_problems(expansion) -> list[str]:
 
 def _item_set_expansion(dsl_classes, item_expansion, item_emission, ids_cfg, item_live_rows, item_entries,
                         only_items: bool):
-    """Dungeon sets (lib/item_sets.py): resolves the item_set() / set_token() / set_vendor() declarations, adds the
-    token rows to `item_emission` and prints what they emit. Its errors join `item_expansion.errors`."""
+    """Dungeon sets (lib/item_sets.py): resolves the item_set() / set_token() / item_cost() / item_vendor()
+    declarations, adds the token rows to `item_emission` and prints what they emit. Its
+    errors join `item_expansion.errors`."""
     check = "--check" in sys.argv
     expansion = item_sets.expand(
         dsl_classes, item_expansion, item_emission, ids_cfg=ids_cfg, live_item_rows=item_live_rows,
