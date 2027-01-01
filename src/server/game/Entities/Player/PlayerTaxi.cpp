@@ -20,18 +20,10 @@
 #include "StringConvert.h"
 #include "Tokenize.h"
 
-void PlayerTaxi::InitTaxiNodesForLevel(uint32 race, uint32 chrClass, uint8 level)
+void PlayerTaxi::InitTaxiNodesForLevel(uint32 race, uint32 /*chrClass*/, uint8 level)
 {
-    // class specific initial known nodes
-    switch (chrClass)
-    {
-        case CLASS_DEATH_KNIGHT:
-        {
-            for (uint8 i = 0; i < TaxiMaskSize; ++i)
-                m_taximask[i] |= sOldContinentsNodesMask[i];
-            break;
-        }
-    }
+    // Custom: no class starts with extra nodes. Stock opens every old world flight path to Death Knights because they
+    // start at level 55; here they start at level 1 in their race's zone and discover flight paths like everyone else.
 
     // race specific initial known nodes: capital and taxi hub masks
     switch (race)
