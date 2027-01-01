@@ -17,10 +17,9 @@
 
 // Custom: the Classless Hero class, class 10 (.agents/plans/classless-hero/classless-hero.PLAN.md, stage HC2).
 //
-// - The creation gate (decision 2A, plan section 3.3): a Classic realm refuses a Hero to every account but a GM's;
-//   a Classless realm (Custom.Realm.Classless) refuses every other class. The server half of the realm split: the
-//   create screen (client UI, GlueXML CharacterCreate) shows only the Hero on the realm named "Classless" and every
-//   class elsewhere, so this gate is the backup there and the only lock on Classic.
+// - The creation gate (plan section 3.3): a Classic realm refuses the Hero to every account, GMs included; a Classless
+//   realm (Custom.Realm.Classless) refuses every other class. The create screen (client UI, GlueXML CharacterCreate)
+//   follows the same rule by the realm's name, so this gate is the backup.
 // - First login: the start outfit (the Warrior's, ruling 5A) is stored at creation, before the Hero knows any weapon
 //   skill, so its weapon lands in the backpack. Custom_WeaponProficiency grants the weapon skills on login (the
 //   Hero's SkillRaceClassInfo rows, apps/dbc-tools/source/world/hero_class.py), and this equips the weapon once.
@@ -28,18 +27,15 @@
 //   system message that the client DLL is missing or out of date (ClientExtensions.cpp has the handshake).
 // The creation data (stats, start position, action bar, skills, racials) is world-DB and dbc-tools data, not code.
 
-#include "AccountMgr.h"
 #include "Chat.h"
 #include "HeroMechanics.h"
 #include "HunterMechanics.h"
 #include "Item.h"
 #include "Player.h"
-#include "Realm.h"
 #include "ScriptMgr.h"
 #include "World.h"
 #include "WorldConfig.h"
 #include "WorldSession.h"
-#include "WorldSessionMgr.h"
 
 class Custom_HeroCreationGate : public AccountScript
 {
@@ -47,14 +43,9 @@ public:
     Custom_HeroCreationGate()
         : AccountScript("Custom_HeroCreationGate", { ACCOUNTHOOK_CAN_ACCOUNT_CREATE_CHARACTER }) { }
 
-    bool CanAccountCreateCharacter(uint32 accountId, uint8 /*charRace*/, uint8 charClass) override
+    bool CanAccountCreateCharacter(uint32 /*accountId*/, uint8 /*charRace*/, uint8 charClass) override
     {
-        // The creating session's security level; the login DB only when no session is found.
-        WorldSession const* session = sWorldSessionMgr->FindSession(accountId);
-        uint32 const security = session ? uint32(session->GetSecurity())
-                                         : AccountMgr::GetSecurity(accountId, realm.Id.Realm);
-        bool const gameMaster = AccountMgr::IsGMAccount(security);
-        return Hero::MayCreateCharacter(charClass, Hunter::IsClasslessRealm(), gameMaster);
+        return Hero::MayCreateCharacter(charClass, Hunter::IsClasslessRealm());
     }
 };
 

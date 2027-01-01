@@ -44,27 +44,18 @@ TEST(HeroMechanicsTest, TheHeroIsClassTen)
     EXPECT_FALSE(Hero::IsHeroClass(CLASS_DRUID));
 }
 
-TEST(HeroMechanicsTest, ClassicRefusesTheHeroToPlayers)
+TEST(HeroMechanicsTest, ClassicCreatesEveryClassButTheHero)
 {
-    EXPECT_FALSE(Hero::MayCreateCharacter(Hero::CLASS_HERO, false, false));
+    EXPECT_FALSE(Hero::MayCreateCharacter(Hero::CLASS_HERO, false));
     for (uint8 classId : { CLASS_WARRIOR, CLASS_PALADIN, CLASS_DEATH_KNIGHT, CLASS_MAGE, CLASS_DRUID })
-        EXPECT_TRUE(Hero::MayCreateCharacter(classId, false, false)) << int(classId);
-}
-
-TEST(HeroMechanicsTest, ClassicLetsAGameMasterCreateAHero)
-{
-    EXPECT_TRUE(Hero::MayCreateCharacter(Hero::CLASS_HERO, false, true));
-    EXPECT_TRUE(Hero::MayCreateCharacter(CLASS_WARRIOR, false, true));
+        EXPECT_TRUE(Hero::MayCreateCharacter(classId, false)) << int(classId);
 }
 
 TEST(HeroMechanicsTest, ClasslessOnlyCreatesHeroes)
 {
-    for (bool gameMaster : { false, true })
-    {
-        EXPECT_TRUE(Hero::MayCreateCharacter(Hero::CLASS_HERO, true, gameMaster));
-        for (uint8 classId : { CLASS_WARRIOR, CLASS_PALADIN, CLASS_DEATH_KNIGHT, CLASS_MAGE, CLASS_DRUID })
-            EXPECT_FALSE(Hero::MayCreateCharacter(classId, true, gameMaster)) << int(classId);
-    }
+    EXPECT_TRUE(Hero::MayCreateCharacter(Hero::CLASS_HERO, true));
+    for (uint8 classId : { CLASS_WARRIOR, CLASS_PALADIN, CLASS_DEATH_KNIGHT, CLASS_MAGE, CLASS_DRUID })
+        EXPECT_FALSE(Hero::MayCreateCharacter(classId, true)) << int(classId);
 }
 
 // ---- HC9 (ruling 19A): the missing client DLL warning ----

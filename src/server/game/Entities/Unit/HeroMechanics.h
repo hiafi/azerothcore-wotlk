@@ -57,14 +57,11 @@ namespace Hero
     // Knight or a Hero. Its runes are null (or frozen, after the GM rune test), so no rune state may be read.
     bool IsRunelessPlayer(Unit const* unit);
 
-    // The character creation gate (decision 2A): on a Classic realm only a GM account may create a Hero; on a Classless
-    // realm (worldserver.conf Custom.Realm.Classless) only the Hero may be created.
-    constexpr bool MayCreateCharacter(uint8 classId, bool classlessRealm, bool gameMaster)
+    // The character creation gate: a Classless realm (worldserver.conf Custom.Realm.Classless) creates only Heroes, a
+    // Classic realm every class but the Hero. GM accounts get no exception.
+    constexpr bool MayCreateCharacter(uint8 classId, bool classlessRealm)
     {
-        if (classlessRealm)
-            return IsHeroClass(classId);
-
-        return !IsHeroClass(classId) || gameMaster;
+        return IsHeroClass(classId) == classlessRealm;
     }
 
     // ---- HC9 (ruling 19A): the missing client DLL warning ----
