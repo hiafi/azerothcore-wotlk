@@ -568,8 +568,9 @@ private:
         float ground = me->GetMapHeight(at.x, at.y, z + 2.f);
         if (ground <= INVALID_HEIGHT)
             ground = z;
+        // TIMED_DESPAWN leaves the rope without a creator: the client refuses a click on a hostile unit's object.
         GameObject* go = me->SummonGameObject(GO_DM_HARPOON_ROPE, at.x, at.y, ground, angle, 0.f, 0.f,
-            std::sin(angle * 0.5f), std::cos(angle * 0.5f), kRopeObjectLifeSec);
+            std::sin(angle * 0.5f), std::cos(angle * 0.5f), kRopeObjectLifeSec, true, GO_SUMMON_TIMED_DESPAWN);
         return go ? go->GetGUID() : ObjectGuid::Empty;
     }
 
@@ -579,10 +580,9 @@ private:
             return;
         if (GameObject* go = ObjectAccessor::GetGameObject(*me, rope.object))
         {
-            if (go->GetOwnerGUID() == me->GetGUID())
-                me->RemoveGameObject(go, true);
-            else
-                go->DespawnOrUnsummon();
+            // Delete, not DespawnOrUnsummon: that one keeps a goober in the world until its timer ends.
+            go->SetRespawnTime(0);
+            go->Delete();
         }
         rope.object.Clear();
     }

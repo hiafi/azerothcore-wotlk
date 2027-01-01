@@ -17,6 +17,9 @@
  * The object: any clickable type (GOOBER 10 or QUESTGIVER 2) whose gameobject_template ScriptName is the dungeon's
  * JobObjectAI script. Open clears its GO_FLAG_NOT_SELECTABLE (usable), Close sets it again (spec.lockOnClose). An
  * object without the script still works for the bots (logged: humans cannot use it).
+ * While the job is open the object has no creator: the client refuses a click on an object whose OBJECT_FIELD_CREATED_BY
+ * is a unit hostile to the player, which is every object a boss summons. Close gives it back to its summoner, so it
+ * still goes with them.
  *
  * Wailing Caverns KT-WC (F16, F17) adds three optional spec fields, all off by default: `botCarriers` (the script
  * names the bots, re-asked every poll: the Dream Portal's place order, the crossing doors' plan), `anchorPhaseMask` and
@@ -114,6 +117,7 @@ namespace DungeonKit
         {
             uint32 id = 0;
             ObjectGuid object;
+            ObjectGuid summoner;            // the object's creator, taken off it while the job is open (empty: none)
             ObjectJobSpec spec;
             bool named = false;
             ObjectGuid anchor;

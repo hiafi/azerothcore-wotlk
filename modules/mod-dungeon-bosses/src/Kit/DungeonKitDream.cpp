@@ -770,7 +770,11 @@ namespace DungeonKit
         _jobs.Clear(owner);
         if (_summoned && owner)
             if (GameObject* go = ObjectAccessor::GetGameObject(*owner, _portal))
-                go->DespawnOrUnsummon();
+            {
+                // Delete, not DespawnOrUnsummon: that one keeps a goober in the world until its timer ends (an hour).
+                go->SetRespawnTime(0);
+                go->Delete();
+            }
         _jobId = 0;
         _portal.Clear();
         _summoned = false;
