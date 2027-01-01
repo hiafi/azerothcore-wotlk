@@ -3424,7 +3424,7 @@ class spell_mage_hot_streak : public AuraScript
         // instead of a private counter, so players and the Fire bot can see it: a non-crit resets the streak, the
         // first crit shows Heating Up (10 sec, so an unconverted first crit expires), the second turns it into Hot
         // Streak.
-        // Fire Mage rework sec 5 (8,2) Hot Streak - "Any time you score 2 non-periodic spell
+        // Fire Mage rework sec 5 (3,2) Hot Streak - "Any time you score 2 non-periodic spell
         // criticals in a row..." is now unconditional (sec 6, (9,1)/Burnout note aside, this
         // talent's own aurEff->GetAmount() is repurposed as the Mastery-scaling % that
         // spell_mage_pyroblast's OnCast snapshot reads - not a proc-chance roll any more; the
@@ -3450,7 +3450,7 @@ class spell_mage_hot_streak : public AuraScript
 };
 
 // 11366 - Pyroblast
-// Fire Mage rework sec 5 (8,2) Hot Streak - "This Pyroblast always critically strikes and deals
+// Fire Mage rework sec 5 (3,2) Hot Streak - "This Pyroblast always critically strikes and deals
 // increased damage equal to 33/66/100% of your Mastery." The always-crit is a live read of
 // HasAura(SPELL_MAGE_HOT_STREAK_PROC) at launch (Mage::ApplySpellCritChanceMods). The Mastery
 // damage is bound to this cast here (mage-mastery-fix, 2026-11-10): snapshotted OnCast, which runs

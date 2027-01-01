@@ -1794,7 +1794,7 @@ ritual_of_refreshment_43987 = spell(
     id=43987,
     name='Ritual of Refreshment',
     school=School.ARCANE,
-    attributes=33619968,
+    attributes=65536,
     category=1177,
     cast_time_ms=0,
     cooldown_ms=0,
@@ -1802,15 +1802,16 @@ ritual_of_refreshment_43987 = spell(
     mana_cost=0,
     mana_cost_pct=80,
     range_yards=30.0,
-    duration_ms=60000,
+    duration_ms=180000,
     effects=[
-        Effect(type=50, implicit_target_a=47, misc_value=186811, radius_yards=5.0),
+        Effect(type=50, implicit_target_a=47, misc_value=186812, radius_yards=5.0),
     ],
     spell_icon_id=2267,
     notes="single-rank bootstrap: BasePoints/BaseLevel/SpellLevel kept from rank 1 (learn level 70); RealPointsPerLevel from rank1→top rank's own top level (80, chain has a gap at 60) slope (anchor rank 58659, rank 2); coefficient/cast_time_ms/mana_cost_pct from max rank (58659, rank 2); MaxLevel set to 80"
           ' BaseLevel/SpellLevel 70 -> 50, trainable at 50 from trainer 212 (user ruling 31, 2026-11-24, docs audit: 40 + (stock level - 60), rounded up to an even level; it was on no live trainer).'
-          ' The table (186812, through 43988) gives Conjured Mana Pie 43518; tooltip says so (user ruling 43, 2026-11-25).',
-    raw_overrides={'AttributesEx': 131076, 'AttributesEx3': 1073741824, 'AttributesEx5': 8194, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 50, 'CastingTimeIndex': 1, 'ChannelInterruptFlags': 48142, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Begins a ritual that creates a refreshment table.  Raid members can click the table to acquire Conjured Mana Pies.  The tables lasts for $43985d or 50 charges.  Requires the caster and 2 additional party members to complete the ritual.  In order to participate, all players must right-click the refreshment portal and not move until the ritual is complete.', 'EffectBonusMultiplier_2': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 31, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'ReagentCount_1': 0, 'Reagent_1': 0, 'SpellClassSet': 3, 'SpellLevel': 50, 'SpellPriority': 50, 'SpellVisualID_1': 9860, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
+          ' The table (186812, through 43988) gives Conjured Mana Pie 43518; tooltip says so (user ruling 43, 2026-11-25).'
+          ' casts the table directly: no ritual portal, no channel, no helpers (user ruling 2027-01-01). Effect 50 places GO 186812 as stock 43985 did; attributes lose COOLDOWN_ON_EVENT (0x2000000, nothing would start the cooldown) and AttributesEx the channel bits.',
+    raw_overrides={'AttributesEx3': 1073741824, 'AttributesEx5': 8194, 'AuraDescription_Lang_Mask': 16712188, 'BaseLevel': 50, 'CastingTimeIndex': 1, 'DefenseType': 1, 'Description_Lang_Mask': 16712190, 'Description_Lang_enUS': 'Creates a refreshment table.  Raid members can click the table to acquire Conjured Mana Pies.  The table lasts for $d or 50 charges.', 'EffectBonusMultiplier_2': 1.0, 'EffectChainAmplitude_1': 1.0, 'EffectChainAmplitude_2': 1.0, 'EffectChainAmplitude_3': 1.0, 'EquippedItemClass': -1, 'InterruptFlags': 31, 'MaxLevel': 80, 'NameSubtext_Lang_Mask': 16712190, 'NameSubtext_Lang_enUS': '', 'Name_Lang_Mask': 16712190, 'PreventionType': 1, 'ProcChance': 101, 'ReagentCount_1': 0, 'Reagent_1': 0, 'SpellClassSet': 3, 'SpellLevel': 50, 'SpellPriority': 50, 'SpellVisualID_1': 9860, 'StartRecoveryCategory': 133, 'StartRecoveryTime': 1500},
 )
 trained_by(ritual_of_refreshment_43987, trainer_id=212, req_level=50, money_cost=12000)
 
