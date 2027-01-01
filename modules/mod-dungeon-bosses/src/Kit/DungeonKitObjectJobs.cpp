@@ -129,6 +129,12 @@ namespace DungeonKit
         job.object = object->GetGUID();
         job.spec = std::move(spec);
         job.sinceHumanMs = job.spec.yieldBackMs;
+        // The client refuses a click on an object created by a hostile unit, so the boss lets go of it while it is open.
+        if (Unit* summoner = object->GetOwner())
+        {
+            job.summoner = summoner->GetGUID();
+            summoner->RemoveGameObject(object, false);
+        }
         object->RemoveGameObjectFlag(GO_FLAG_NOT_SELECTABLE);
         bool humans = false;
         if (auto* ai = dynamic_cast<JobObjectAI*>(object->AI()))
@@ -297,6 +303,9 @@ namespace DungeonKit
             }
             if (job.spec.lockOnClose)
                 object->SetGameObjectFlag(GO_FLAG_NOT_SELECTABLE);
+            // Back to its summoner (AddGameObject does nothing if the object has a creator again).
+            if (Unit* summoner = job.summoner.IsEmpty() ? nullptr : ObjectAccessor::GetUnit(*object, job.summoner))
+                summoner->AddGameObject(object);
         }
         DropSoak(owner, job);
     }
