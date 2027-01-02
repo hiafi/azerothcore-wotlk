@@ -340,6 +340,9 @@ namespace Idol
         inline constexpr RazorfenDownsRework::NH<std::uint32_t> kBreathEveryMs{ 20000, 15000 };
         inline constexpr std::uint32_t kBreathWarnMs = 2000;
         inline constexpr std::uint32_t kBreathLookLeadMs = 1000;    // the flame flies about 10 yd/s: it starts early
+        inline constexpr std::uint32_t kBreathLookMs = 2333;        // the flame model's length (DragonFlameBreath.m2)
+        // The cone stays drawn after its one hit until the flame is over.
+        inline constexpr std::uint32_t kBreathLingerMs = kBreathLookMs - kBreathLookLeadMs;
         inline constexpr float kBreathAngleDeg = 30.f;
         inline constexpr float kBreathLengthYd = 40.f;
         inline constexpr float kBreathZToleranceYd = 10.f;          // the mouth is 11 yd up; the room's relief 8.5
@@ -411,6 +414,7 @@ namespace Idol
         && Tune::kBelchCastMs >= Tune::kWarnFloorMs && Tune::kStrikeCastMs >= Tune::kWarnFloorMs,
         "rule 7: every hit's warning is at least the floor");
     static_assert(Tune::kBreathLookLeadMs <= Tune::kBreathWarnMs, "the flame starts inside the Breath's warning");
+    static_assert(Tune::kBreathLookMs > Tune::kBreathLookLeadMs, "the flame outlasts the Breath's hit");
 
     constexpr std::uint32_t WaveDueMs(std::uint32_t index)
     {
