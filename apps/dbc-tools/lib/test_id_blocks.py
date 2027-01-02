@@ -822,6 +822,7 @@ class ScarletMonasteryIdsTest(unittest.TestCase):
             "gameobjectdisplayinfo": (90060, 90069),
             "creaturedisplayinfo": (90800, 90829),
             "creaturemodeldata": (90800, 90829),
+            "item": (70940, 70949),  # dungeon quests, second set: the four quest items (items.csv rows)
         })
 
     def test_scarlet_monastery_overlaps_no_other_reservation(self):
