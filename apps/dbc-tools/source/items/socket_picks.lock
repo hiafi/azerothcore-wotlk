@@ -1,0 +1,1003 @@
+# Socket picks (user rulings 2027-01-02; lib/socket_picks.py has the rules, socket_picks_lock.py seeded the lines).
+#   <item key> <colors> <bonus> <normal>  # <name> -- <group>: <slot>
+# <colors>: R / Y / B per socket, or = for an item with its own sockets= (then <bonus> is = too); <normal>: how many of
+# them the Normal tier (or the only tier) carries. Append-only for the seeder; edit or delete lines by hand freely, but
+# a deleted line may be seeded again: to keep an item without sockets, swap its line with another item's of its group.
+bfd_static_loop Y mastery 0  # Static Loop -- 12902: finger
+bfd_lucid_pendant Y crit 0  # Lucid Pendant -- 4832: neck
+bfd_rod_of_the_sleepwalker RY haste 0  # Rod of the Sleepwalker -- 4832: two-hand
+bfd_bands_of_serrakis B dodge 0  # Bands of Serra'kis -- 4830: wrist
+bfd_hydrascale_cloak R crit 0  # Hydrascale Cloak -- 4829: back
+bfd_moss_cinch R mastery 0  # Moss Cinch -- 4829: waist
+bfd_stepping_stone_treads R haste 0  # Stepping Stone Treads -- 12876: feet
+bfd_tortoise_armor R mastery 0  # Tortoise Armor -- 4887: chest
+bfd_naga_battle_gloves R crit 0  # Naga Battle Gloves -- 4831: hands
+bfd_stormfork_wand R proc_chance 0  # Stormfork Wand -- 4831: ranged
+bfd_reef_axe RY crit 0  # Reef Axe -- 6243: two-hand
+bfd_murloc_chieftains_spear RY haste 0  # Murloc Chieftain's Spear -- 6243: two-hand
+brd_kentic_amice = = 1  # Kentic Amice -- 9018: shoulder
+brd_blackveil_cape B dodge 1  # Blackveil Cape -- 9018: back
+brd_earthslag_shoulders = = 1  # Earthslag Shoulders -- 9025: shoulder
+brd_fleetfoot_greaves = = 1  # Fleetfoot Greaves -- 9319: feet
+brd_savage_gladiator_chain = = 2  # Savage Gladiator Chain -- 9027: chest
+brd_entrenching_boots = = 1  # Entrenching Boots -- 9028: feet
+brd_savage_gladiator_grips = = 1  # Savage Gladiator Grips -- 9029: hands
+brd_ogreseer_fists = = 1  # Ogreseer Fists -- 9030: hands
+brd_carapace_of_anubshiah = = 2  # Carapace of Anub'shiah -- 9031: chest
+brd_spiderfang_carapace = = 1  # Spiderfang Carapace -- 9032: chest
+brd_flamestrider_robes = = 2  # Flamestrider Robes -- 9024: chest
+brd_kindling_stave RY crit 2  # Kindling Stave -- 9024: two-hand
+brd_boreal_mantle = = 1  # Boreal Mantle -- 9041: shoulder
+brd_vereks_collar Y crit 1  # Verek's Collar -- 9041: neck
+brd_mana_shaping_handwraps = = 1  # Mana Shaping Handwraps -- 9476: hands
+brd_magma_forged_band Y mastery 1  # Magma Forged Band -- 9476: finger
+brd_robe_of_the_elemental_lord = = 1  # Robe of the Elemental Lord -- 9017: chest
+brd_magmaheart_mantle = = 1  # Magmaheart Mantle -- 9016: shoulder
+brd_royal_decorated_armor = = 2  # Royal Decorated Armor -- 9033: chest
+brd_angerforges_battle_axe RY haste 2  # Angerforge's Battle Axe -- 9033: two-hand
+brd_omnicast_boots = = 1  # Omnicast Boots -- 8983: feet
+brd_fists_of_phalanx = = 1  # Fists of Phalanx -- 9502: hands
+brd_molten_fists = = 1  # Molten Fists -- 9156: hands
+brd_magmus_stone = = 1  # Magmus Stone -- 9938: offhand
+brd_deathdealer_breastplate = = 2  # Deathdealer Breastplate -- brd ilvl 55: chest
+brd_ebonsteel_spaulders B dodge 1  # Ebonsteel Spaulders -- brd ilvl 55: shoulder
+brd_swiftwalker_boots R crit 1  # Swiftwalker Boots -- brd ilvl 55: feet
+brd_robes_of_the_royal_crown = = 2  # Robes of the Royal Crown -- 9019: chest
+brd_the_emperors_new_cape R crit 1  # The Emperor's New Cape -- 9019: back
+brd_imperial_jewel Y mastery 1  # Imperial Jewel -- 9019: neck
+brd_mixologists_tunic = = 1  # Mixologist's Tunic -- 9056: chest
+brd_coal_miner_boots B dodge 1  # Coal Miner Boots -- 9056: feet
+brd_stone_of_the_earth RY haste 2  # Stone of the Earth -- 9056: two-hand
+brd_shalehusk_boots B dodge 1  # Shalehusk Boots -- 9056: feet
+brdq_mountainheart_band Y mastery 1  # Mountainheart Band -- brdq ilvl 60: finger
+brdq_oralius_lucky_sash R mastery 1  # Oralius's Lucky Sash -- brdq ilvl 55: waist
+brs_fist_of_omokk = = 1  # Fist of Omokk -- 9196: two-hand
+brs_tressermane_leggings R crit 1  # Tressermane Leggings -- 9196: legs
+brs_brazecore_armguards = = 1  # Brazecore Armguards -- 9237: wrist
+brs_talisman_of_evasion Y haste 1  # Talisman of Evasion -- 9237: neck
+brs_smolderweb_silk_sash = = 1  # Smolderweb Silk Sash -- 10596: waist
+brs_shardlinked_coif = = 1  # Shardlinked Coif -- 10584: head
+brs_rosewine_circle B cooldown_haste 1  # Rosewine Circle -- 10584: finger
+brs_supply_sergeants_girdle = = 1  # Supply Sergeant's Girdle -- 9736: waist
+brs_bleak_howler_armguards = = 1  # Bleak Howler Armguards -- 10220: wrist
+brs_rhombeard_protector R mastery 1  # Rhombeard Protector -- 10220: shield
+brs_wolfshear_leggings R crit 1  # Wolfshear Leggings -- 10220: legs
+brs_trindlehaven_staff = = 1  # Trindlehaven Staff -- 9568: two-hand
+brs_relentless_scythe BB parry 1  # Relentless Scythe -- 9568: two-hand
+brs_helm_of_the_bound_flame = = 1  # Helm of the Bound Flame -- 9816: head
+brs_incarcerators_wand R mastery 1  # Incarcerator's Wand -- 9816: ranged
+brs_flamewreath_legplates = = 1  # Flamewreath Legplates -- 10264: legs
+brs_dustfeather_sash R haste 1  # Dustfeather Sash -- 10264: waist
+brs_eye_of_rend = = 1  # Eye of Rend -- 10429: head
+brs_battleborn_armbraces B block 1  # Battleborn Armbraces -- 10429: wrist
+brs_dragoneye_coif R haste 1  # Dragoneye Coif -- 10429: head
+brs_warmaster_legguards R haste 1  # Warmaster Legguards -- 10429: legs
+brs_tristam_legguards = = 1  # Tristam Legguards -- 10430: legs
+brs_bloodmoon_cloak R crit 1  # Bloodmoon Cloak -- 10430: back
+brs_blackmist_armguards R crit 1  # Blackmist Armguards -- 10430: wrist
+brs_brigam_girdle = = 1  # Brigam Girdle -- 10363: waist
+brs_tome_of_the_lost R mastery 1  # Tome of the Lost -- 10363: offhand
+brs_painweaver_band Y versatility 1  # Painweaver Band -- 10363: finger
+brs_tooth_of_gnarr Y haste 1  # Tooth of Gnarr -- 10363: neck
+craft_s30_ench_wand R haste 1  # Mystic Wand -- craft ilvl 35: ranged
+craft_s30_plate_tank_hands B parry 1  # Steel Guardian Handguards -- craft ilvl 35: hands
+craft_s30_cloth_spirit_head R haste 1  # Silken Devout Hood -- craft ilvl 35: head
+craft_s30_mail_agi_waist R haste 1  # Linked Stalker Girdle -- craft ilvl 35: waist
+craft_s30_cloth_int_legs R haste 1  # Silken Arcanist Trousers -- craft ilvl 35: legs
+craft_s30_plate_tank_feet B parry 1  # Steel Guardian Sabatons -- craft ilvl 35: feet
+craft_s30_mail_int_shoulder R haste 1  # Linked Seer Spaulders -- craft ilvl 35: shoulder
+craft_s30_plate_str_waist R haste 1  # Steel Battle Waistguard -- craft ilvl 35: waist
+craft_s30_leather_agi_hands R haste 1  # Hardened Prowler Gloves -- craft ilvl 35: hands
+craft_s30_leather_spirit_head R haste 1  # Hardened Wildheart Cap -- craft ilvl 35: head
+craft_s30_leather_tank_feet B parry 1  # Hardened Bruin Boots -- craft ilvl 35: feet
+craft_s30_plate_int_legs R haste 1  # Steel Templar Legplates -- craft ilvl 35: legs
+craft_s30_cloth_spirit_shoulder R haste 1  # Silken Devout Mantle -- craft ilvl 35: shoulder
+craft_s30_cloth_int_chest R haste 1  # Silken Arcanist Robe -- craft ilvl 35: chest
+craft_s30_bs_greataxe R haste 1  # Steel Greataxe -- craft ilvl 35: two-hand
+craft_s30_plate_tank_waist B parry 1  # Steel Guardian Waistguard -- craft ilvl 35: waist
+craft_s30_cloth_spirit_hands R haste 1  # Silken Devout Gloves -- craft ilvl 35: hands
+craft_s30_mail_int_head R haste 1  # Linked Seer Coif -- craft ilvl 35: head
+craft_s30_leather_agi_feet R haste 1  # Hardened Prowler Boots -- craft ilvl 35: feet
+craft_s30_leather_tank_legs B parry 1  # Hardened Bruin Leggings -- craft ilvl 35: legs
+craft_s30_leather_spirit_shoulder R haste 1  # Hardened Wildheart Shoulders -- craft ilvl 35: shoulder
+craft_s30_mail_int_chest R haste 1  # Linked Seer Hauberk -- craft ilvl 35: chest
+craft_s30_leather_spirit_waist R haste 1  # Hardened Wildheart Belt -- craft ilvl 35: waist
+craft_s30_leather_spirit_hands R haste 1  # Hardened Wildheart Gloves -- craft ilvl 35: hands
+craft_s30_plate_tank_head B parry 1  # Steel Guardian Helm -- craft ilvl 35: head
+craft_s30_plate_str_feet R haste 1  # Steel Battle Sabatons -- craft ilvl 35: feet
+craft_s30_leather_spirit_legs R haste 1  # Hardened Wildheart Leggings -- craft ilvl 35: legs
+craft_s30_leather_agi_shoulder R haste 1  # Hardened Prowler Shoulders -- craft ilvl 35: shoulder
+craft_s30_leather_tank_chest B parry 1  # Hardened Bruin Tunic -- craft ilvl 35: chest
+craft_s30_cloth_spirit_waist R haste 1  # Silken Devout Sash -- craft ilvl 35: waist
+craft_s30_cloth_spirit_legs R haste 1  # Silken Devout Trousers -- craft ilvl 35: legs
+craft_s30_plate_str_hands R haste 1  # Steel Battle Handguards -- craft ilvl 35: hands
+craft_s30_cloth_int_head R haste 1  # Silken Arcanist Hood -- craft ilvl 35: head
+craft_s30_mail_agi_feet R haste 1  # Linked Stalker Greaves -- craft ilvl 35: feet
+craft_s30_leather_tank_shoulder B parry 1  # Hardened Bruin Shoulders -- craft ilvl 35: shoulder
+craft_s30_plate_int_chest R haste 1  # Steel Templar Breastplate -- craft ilvl 35: chest
+craft_s30_leather_agi_waist R haste 1  # Hardened Prowler Belt -- craft ilvl 35: waist
+craft_s30_mail_int_legs R haste 1  # Linked Seer Legguards -- craft ilvl 35: legs
+craft_s30_leather_tank_hands B parry 1  # Hardened Bruin Gloves -- craft ilvl 35: hands
+craft_s30_leather_spirit_feet R haste 1  # Hardened Wildheart Boots -- craft ilvl 35: feet
+craft_s30_plate_int_head R haste 1  # Steel Templar Helm -- craft ilvl 35: head
+craft_s30_ench_staff R haste 1  # Mystic Staff -- craft ilvl 35: two-hand
+craft_s30_plate_tank_shoulder B parry 1  # Steel Guardian Pauldrons -- craft ilvl 35: shoulder
+craft_s30_leather_agi_chest R haste 1  # Hardened Prowler Tunic -- craft ilvl 35: chest
+craft_s30_plate_int_waist R haste 1  # Steel Templar Waistguard -- craft ilvl 35: waist
+craft_s30_cloth_spirit_feet R haste 1  # Silken Devout Slippers -- craft ilvl 35: feet
+craft_s30_mail_agi_legs R haste 1  # Linked Stalker Legguards -- craft ilvl 35: legs
+craft_s30_leather_tank_head B parry 1  # Hardened Bruin Cap -- craft ilvl 35: head
+craft_s30_mail_agi_hands R haste 1  # Linked Stalker Gauntlets -- craft ilvl 35: hands
+craft_s30_plate_str_shoulder R haste 1  # Steel Battle Pauldrons -- craft ilvl 35: shoulder
+craft_s30_cloth_spirit_chest R haste 1  # Silken Devout Robe -- craft ilvl 35: chest
+craft_s45_mail_agi_wrist R haste 1  # Scaled Stalker Wristguards -- craft ilvl 50: wrist
+craft_s45_back_tank_agi B parry 1  # Mageweave Bruin Cloak -- craft ilvl 50: back
+craft_s45_leather_spirit_wrist R haste 1  # Thick Wildheart Bracers -- craft ilvl 50: wrist
+craft_s45_insc_tome R haste 1  # Gilded Tome -- craft ilvl 50: offhand
+craft_s45_back_agi R haste 1  # Mageweave Prowler Cloak -- craft ilvl 50: back
+craft_s45_jc_signet B parry 1  # Aquamarine Signet -- craft ilvl 50: finger
+craft_s45_cloth_spirit_wrist R haste 1  # Mageweave Devout Cuffs -- craft ilvl 50: wrist
+craft_s45_jc_pendant Y haste 1  # Aquamarine Pendant -- craft ilvl 50: neck
+craft_s45_plate_str_wrist R haste 1  # Mithril Battle Vambraces -- craft ilvl 50: wrist
+craft_s45_back_spi R haste 1  # Mageweave Devout Cloak -- craft ilvl 50: back
+craft_s45_leather_tank_wrist B parry 1  # Thick Bruin Bracers -- craft ilvl 50: wrist
+craft_s45_ench_wand R haste 1  # Arcane Wand -- craft ilvl 50: ranged
+craft_s45_back_int R haste 1  # Mageweave Arcanist Cloak -- craft ilvl 50: back
+craft_s45_cloth_int_wrist R haste 1  # Mageweave Arcanist Cuffs -- craft ilvl 50: wrist
+craft_s45_jc_band Y haste 1  # Aquamarine Band -- craft ilvl 50: finger
+craft_s45_insc_codex R haste 1  # Gilded Codex -- craft ilvl 50: offhand
+craft_s45_plate_tank_wrist B parry 1  # Mithril Guardian Vambraces -- craft ilvl 50: wrist
+craft_s45_back_str R haste 1  # Mageweave Battle Cloak -- craft ilvl 50: back
+craft_s45_jc_choker B parry 1  # Aquamarine Choker -- craft ilvl 50: neck
+craft_s45_leather_spirit_waist R haste 1  # Thick Wildheart Belt -- craft ilvl 50: waist
+craft_s45_mail_agi_head R haste 1  # Scaled Stalker Coif -- craft ilvl 50: head
+craft_s45_mail_agi_hands R haste 1  # Scaled Stalker Gauntlets -- craft ilvl 50: hands
+craft_s45_leather_agi_legs R haste 1  # Thick Prowler Leggings -- craft ilvl 50: legs
+craft_s45_cloth_spirit_feet R haste 1  # Mageweave Devout Slippers -- craft ilvl 50: feet
+craft_s45_mail_int_wrist R haste 1  # Scaled Seer Wristguards -- craft ilvl 50: wrist
+craft_s45_plate_tank_shoulder B parry 1  # Mithril Guardian Pauldrons -- craft ilvl 50: shoulder
+craft_s45_cloth_int_chest R haste 1  # Mageweave Arcanist Robe -- craft ilvl 50: chest
+craft_s45_back_tank_str B parry 1  # Mageweave Guardian Cloak -- craft ilvl 50: back
+craft_s45_cloth_spirit_waist R haste 1  # Mageweave Devout Sash -- craft ilvl 50: waist
+craft_s45_cloth_int_head R haste 1  # Mageweave Arcanist Hood -- craft ilvl 50: head
+craft_s45_plate_str_hands R haste 1  # Mithril Battle Handguards -- craft ilvl 50: hands
+craft_s45_cloth_int_legs R haste 1  # Mageweave Arcanist Trousers -- craft ilvl 50: legs
+craft_s45_mail_int_feet R haste 1  # Scaled Seer Greaves -- craft ilvl 50: feet
+craft_s45_plate_int_wrist R haste 1  # Mithril Templar Vambraces -- craft ilvl 50: wrist
+craft_s45_leather_tank_shoulder B parry 1  # Thick Bruin Shoulders -- craft ilvl 50: shoulder
+craft_s45_mail_int_chest R haste 1  # Scaled Seer Hauberk -- craft ilvl 50: chest
+craft_s45_plate_str_waist R haste 1  # Mithril Battle Waistguard -- craft ilvl 50: waist
+craft_s45_plate_int_head R haste 1  # Mithril Templar Helm -- craft ilvl 50: head
+craft_s45_plate_tank_feet B parry 1  # Mithril Guardian Sabatons -- craft ilvl 50: feet
+craft_s45_mail_agi_legs R haste 1  # Scaled Stalker Legguards -- craft ilvl 50: legs
+craft_s45_cloth_spirit_hands R haste 1  # Mageweave Devout Gloves -- craft ilvl 50: hands
+craft_s45_leather_agi_shoulder R haste 1  # Thick Prowler Shoulders -- craft ilvl 50: shoulder
+craft_s45_leather_agi_wrist R haste 1  # Thick Prowler Bracers -- craft ilvl 50: wrist
+craft_s45_leather_tank_chest B parry 1  # Thick Bruin Tunic -- craft ilvl 50: chest
+craft_s45_mail_agi_waist R haste 1  # Scaled Stalker Girdle -- craft ilvl 50: waist
+craft_s45_plate_int_legs R haste 1  # Mithril Templar Legplates -- craft ilvl 50: legs
+craft_s45_leather_spirit_feet R haste 1  # Thick Wildheart Boots -- craft ilvl 50: feet
+craft_s45_leather_tank_head B parry 1  # Thick Bruin Cap -- craft ilvl 50: head
+craft_s45_leather_spirit_hands R haste 1  # Thick Wildheart Gloves -- craft ilvl 50: hands
+craft_s45_mail_agi_shoulder R haste 1  # Scaled Stalker Spaulders -- craft ilvl 50: shoulder
+craft_s45_bs_greataxe RY haste 2  # Mithril Greataxe -- craft ilvl 50: two-hand
+craft_s60_bs_aegis R haste 1  # Thorium Aegis -- craft ilvl 60: shield
+craft_s60_ench_wand R haste 1  # Enchanted Wand -- craft ilvl 60: ranged
+craft_s60_back_tank_str B parry 1  # Runecloth Guardian Cloak -- craft ilvl 60: back
+craft_s60_mail_int_wrist R haste 1  # Wyrmscale Seer Wristguards -- craft ilvl 60: wrist
+craft_s60_jc_band Y haste 1  # Star Ruby Band -- craft ilvl 60: finger
+craft_s60_plate_tank_chest B parry 1  # Thorium Guardian Breastplate -- craft ilvl 60: chest
+craft_s60_insc_codex R haste 1  # Runebound Codex -- craft ilvl 60: offhand
+craft_s60_cloth_int_waist R haste 1  # Runecloth Arcanist Sash -- craft ilvl 60: waist
+craft_s60_plate_int_hands R haste 1  # Thorium Templar Handguards -- craft ilvl 60: hands
+craft_s60_cloth_spirit_head R haste 1  # Runecloth Devout Hood -- craft ilvl 60: head
+craft_s60_plate_tank_legs B parry 1  # Thorium Guardian Legplates -- craft ilvl 60: legs
+craft_s60_leather_agi_feet R haste 1  # Rugged Prowler Boots -- craft ilvl 60: feet
+craft_s60_back_int R haste 1  # Runecloth Arcanist Cloak -- craft ilvl 60: back
+craft_s60_leather_agi_wrist R haste 1  # Rugged Prowler Bracers -- craft ilvl 60: wrist
+craft_s60_leather_tank_shoulder B parry 1  # Rugged Bruin Shoulders -- craft ilvl 60: shoulder
+craft_s60_mail_agi_chest R haste 1  # Wyrmscale Stalker Hauberk -- craft ilvl 60: chest
+craft_s60_jc_pendant Y haste 1  # Star Ruby Pendant -- craft ilvl 60: neck
+craft_s60_mail_int_waist R haste 1  # Wyrmscale Seer Girdle -- craft ilvl 60: waist
+craft_s60_leather_agi_hands R haste 1  # Rugged Prowler Gloves -- craft ilvl 60: hands
+craft_s60_plate_tank_head B parry 1  # Thorium Guardian Helm -- craft ilvl 60: head
+craft_s60_plate_str_legs R haste 1  # Thorium Battle Legplates -- craft ilvl 60: legs
+craft_s60_mail_agi_feet R haste 1  # Wyrmscale Stalker Greaves -- craft ilvl 60: feet
+craft_s60_plate_int_wrist R haste 1  # Thorium Templar Vambraces -- craft ilvl 60: wrist
+craft_s60_plate_int_shoulder R haste 1  # Thorium Templar Pauldrons -- craft ilvl 60: shoulder
+craft_s60_back_tank_agi B parry 1  # Runecloth Bruin Cloak -- craft ilvl 60: back
+craft_s60_cloth_spirit_chest R haste 1  # Runecloth Devout Robe -- craft ilvl 60: chest
+craft_s60_leather_agi_waist R haste 1  # Rugged Prowler Belt -- craft ilvl 60: waist
+craft_s60_mail_int_hands R haste 1  # Wyrmscale Seer Gauntlets -- craft ilvl 60: hands
+craft_s60_leather_tank_head B parry 1  # Rugged Bruin Cap -- craft ilvl 60: head
+craft_s60_leather_spirit_legs R haste 1  # Rugged Wildheart Leggings -- craft ilvl 60: legs
+craft_s60_plate_int_feet R haste 1  # Thorium Templar Sabatons -- craft ilvl 60: feet
+craft_s60_cloth_int_wrist R haste 1  # Runecloth Arcanist Cuffs -- craft ilvl 60: wrist
+craft_s60_mail_int_shoulder R haste 1  # Wyrmscale Seer Spaulders -- craft ilvl 60: shoulder
+craft_s60_leather_tank_chest B parry 1  # Rugged Bruin Tunic -- craft ilvl 60: chest
+craft_s60_plate_int_waist R haste 1  # Thorium Templar Waistguard -- craft ilvl 60: waist
+craft_s60_mail_int_legs R haste 1  # Wyrmscale Seer Legguards -- craft ilvl 60: legs
+craft_s60_cloth_int_feet R haste 1  # Runecloth Arcanist Slippers -- craft ilvl 60: feet
+craft_s60_mail_int_head R haste 1  # Wyrmscale Seer Coif -- craft ilvl 60: head
+craft_s60_plate_tank_hands B parry 1  # Thorium Guardian Handguards -- craft ilvl 60: hands
+craft_s60_cloth_int_shoulder R haste 1  # Runecloth Arcanist Mantle -- craft ilvl 60: shoulder
+craft_s60_cloth_spirit_wrist R haste 1  # Runecloth Devout Cuffs -- craft ilvl 60: wrist
+craft_s60_back_str R haste 1  # Runecloth Battle Cloak -- craft ilvl 60: back
+craft_s60_jc_signet B parry 1  # Star Ruby Signet -- craft ilvl 60: finger
+craft_s60_plate_str_chest R haste 1  # Thorium Battle Breastplate -- craft ilvl 60: chest
+craft_s60_leather_spirit_waist R haste 1  # Rugged Wildheart Belt -- craft ilvl 60: waist
+craft_s60_cloth_spirit_legs R haste 1  # Runecloth Devout Trousers -- craft ilvl 60: legs
+craft_s60_cloth_spirit_feet R haste 1  # Runecloth Devout Slippers -- craft ilvl 60: feet
+craft_s60_leather_tank_hands B parry 1  # Rugged Bruin Gloves -- craft ilvl 60: hands
+craft_s60_leather_spirit_head R haste 1  # Rugged Wildheart Cap -- craft ilvl 60: head
+craft_s60_leather_agi_shoulder R haste 1  # Rugged Prowler Shoulders -- craft ilvl 60: shoulder
+craft_s60_plate_str_wrist R haste 1  # Thorium Battle Vambraces -- craft ilvl 60: wrist
+dm_doormans_girdle B parry 0  # Doorman's Girdle -- 644: waist
+dm_gold_flecked_gloves R cooldown_haste 0  # Gold-flecked Gloves -- 643: hands
+dm_insulated_tazer_bracers R haste 0  # Insulated Tazer Bracers -- 643: wrist
+dm_smites_mighty_hammer BB parry 0  # Smite's Mighty Hammer -- 646: two-hand
+dm_cookies_stirring_rod R crit 0  # Cookie's Stirring Rod -- 645: ranged
+dm_cape_of_the_brotherhood R haste 0  # Cape of the Brotherhood -- 639: back
+dmaul_helm_of_awareness = = 1  # Helm of Awareness -- 11490: head
+dmaul_gloves_of_shadowy_mist R crit 1  # Gloves of Shadowy Mist -- 11490: hands
+dmaul_fervent_helm R haste 1  # Fervent Helm -- 11490: head
+dmaul_waterspout_boots = = 1  # Waterspout Boots -- 13280: feet
+dmaul_waveslicer RY crit 2  # Waveslicer -- 13280: two-hand
+dmaul_felhide_cap = = 1  # Felhide Cap -- 14327: head
+dmaul_energized_chestplate = = 1  # Energized Chestplate -- 11492: chest
+dmaul_shadewood_cloak R crit 1  # Shadewood Cloak -- 11492: back
+dmaul_whipvine_cord R mastery 1  # Whipvine Cord -- 11492: waist
+dmaul_merciful_greaves R crit 1  # Merciful Greaves -- 11492: feet
+dmaul_bulky_iron_spaulders = = 1  # Bulky Iron Spaulders -- 14326: shoulder
+dmaul_gordok_nose_ring Y haste 1  # Gordok Nose Ring -- 14326: finger
+dmaul_gallants_wristguards R haste 1  # Gallant's Wristguards -- 14326: wrist
+dmaul_unyielding_maul BB dodge 1  # Unyielding Maul -- 14326: two-hand
+dmaul_cyclone_spaulders = = 1  # Cyclone Spaulders -- 14322: shoulder
+dmaul_stout_drinkers_girdle R crit 1  # Stout Drinker's Girdle -- 14322: waist
+dmaul_hyena_hide_belt = = 1  # Hyena Hide Belt -- 14321: waist
+dmaul_shaggy_leggings R crit 1  # Shaggy Leggings -- 14321: legs
+dmaul_tarnished_elven_ring Y crit 1  # Tarnished Elven Ring -- 14321: finger
+dmaul_mud_stained_boots R cooldown_haste 1  # Mud Stained Boots -- 14321: feet
+dmaul_hyena_hide_jerkin R haste 1  # Hyena Hide Jerkin -- 14321: chest
+dmaul_denwatchers_shoulders = = 1  # Denwatcher's Shoulders -- 14323: shoulder
+dmaul_heliotrope_cloak R crit 1  # Heliotrope Cloak -- 14323: back
+dmaul_sublime_wristguards R crit 1  # Sublime Wristguards -- 14323: wrist
+dmaul_mindsurge_robe R haste 1  # Mindsurge Robe -- 14323: chest
+dmaul_scarab_plate_helm = = 1  # Scarab Plate Helm -- 14325: head
+dmaul_monstrous_glaive BB dodge 1  # Monstrous Glaive -- 14325: two-hand
+dmaul_kromcrushs_chestplate B dodge 1  # Kromcrush's Chestplate -- 14325: chest
+dmaul_muggers_belt R mastery 1  # Mugger's Belt -- 14325: waist
+dmaul_insightful_hood = = 1  # Insightful Hood -- 11501: head
+dmaul_observers_shield R haste 1  # Observer's Shield -- 11501: shield
+dmaul_mana_channeling_wand R cooldown_haste 1  # Mana Channeling Wand -- 11501: ranged
+dmaul_brightly_glowing_stone R crit 1  # Brightly Glowing Stone -- 11501: offhand
+dmaul_rod_of_the_ogre_magi RY crit 2  # Rod of the Ogre Magi -- 11501: two-hand
+dmaul_harmonious_gauntlets R haste 1  # Harmonious Gauntlets -- 11501: hands
+dmaul_warpwood_binding = = 1  # Warpwood Binding -- 11489: waist
+dmaul_tanglemoss_leggings R crit 1  # Tanglemoss Leggings -- 11489: legs
+dmaul_force_imbued_gauntlets = = 1  # Force Imbued Gauntlets -- 11488: hands
+dmaul_padres_trousers R haste 1  # Padre's Trousers -- 11488: legs
+dmaul_flamescarred_shoulders = = 1  # Flamescarred Shoulders -- 11487: shoulder
+dmaul_magically_sealed_bracers B parry 1  # Magically Sealed Bracers -- 11487: wrist
+dmaul_eldritch_reinforced_legplates = = 1  # Eldritch Reinforced Legplates -- 11486: legs
+dmaul_fluctuating_cloak B dodge 1  # Fluctuating Cloak -- 11486: back
+dmaul_bracers_of_the_eclipse R crit 1  # Bracers of the Eclipse -- 11486: wrist
+dmaul_silvermoon_leggings R haste 1  # Silvermoon Leggings -- 11486: legs
+dmaul_robe_of_everlasting_night = = 1  # Robe of Everlasting Night -- 11496: chest
+dmaul_odious_greaves R haste 1  # Odious Greaves -- 11496: feet
+dmaul_quickdraw_gloves B dodge 1  # Quickdraw Gloves -- 11496: hands
+dmaul_cloak_of_the_cosmos R crit 1  # Cloak of the Cosmos -- 11496: back
+qr_14002 R cooldown_haste 1  # Darrowshire Strongguard -- qr ilvl 60: shield
+qr_15855 Y mastery 1  # Ring of Protection -- qr ilvl 60: finger
+qr_15704 Y mastery 1  # Hunter's Insignia Medal -- qr ilvl 60: neck
+qr_16993 R haste 1  # Smokey's Fireshooter -- qr ilvl 60: ranged
+qr_18398 Y crit 1  # Tidal Loop -- qr ilvl 60: finger
+qr_13982 RY crit 2  # Warblade of Caer Darrow -- qr ilvl 60: two-hand
+qr_15805 R crit 1  # Penelope's Rose -- qr ilvl 60: offhand
+qr_18022 Y haste 1  # Royal Seal of Alexis -- qr ilvl 60: finger
+qr_13811 B proc_chance 1  # Necklace of the Dawn -- qr ilvl 60: neck
+qr_18399 Y crit 1  # Ocean's Breeze -- qr ilvl 60: finger
+qr_13249 RY crit 2  # Argent Crusader -- qr ilvl 60: two-hand
+qr_12757 B dodge 1  # Breastplate of Bloodthirst -- qr ilvl 60: chest
+qr_12752 R crit 1  # Cap of the Scarlet Savant -- qr ilvl 60: head
+qr_18367 R mastery 1  # Gordok's Gauntlets -- qr ilvl 60: hands
+qr_15421 Y haste 1  # Shroud of the Exile -- qr ilvl 60: back
+qr_15861 R haste 1  # Swiftfoot Treads -- qr ilvl 60: feet
+qr_12543 Y mastery 1  # Songstone of Ironforge -- qr ilvl 60: finger
+qr_20649 Y versatility 1  # Sunprism Pendant -- qr ilvl 60: neck
+qr_21184 R haste 1  # Deeprock Bracers -- qr ilvl 60: wrist
+qr_13959 R haste 1  # Omokk's Girth Restrainer -- qr ilvl 60: waist
+qr_12756 R haste 1  # Leggings of Arcana -- qr ilvl 60: legs
+qr_15857 R mastery 1  # Magebane Scion -- qr ilvl 60: offhand
+qr_13961 R haste 1  # Halycon's Muzzle -- qr ilvl 60: shoulder
+qr_16058 Y crit 1  # Fordring's Seal -- qr ilvl 60: finger
+qr_18366 R haste 1  # Gordok's Handguards -- qr ilvl 60: hands
+qr_15854 R crit 1  # Dancing Sliver -- qr ilvl 60: two-hand
+qr_13986 R crit 1  # Crown of Caer Darrow -- qr ilvl 60: head
+qr_10778 Y mastery 1  # Necklace of Sanctuary -- qr ilvl 60: neck
+qr_19065 Y crit 1  # Emerald Circle -- qr ilvl 60: finger
+qr_15413 B parry 1  # Ornate Adamantium Breastplate -- qr ilvl 60: chest
+qr_21178 R crit 1  # Gloves of Earthen Power -- qr ilvl 60: hands
+qr_12545 Y mastery 1  # Eye of Orgrimmar -- qr ilvl 60: finger
+qr_13243 R haste 1  # Argent Defender -- qr ilvl 60: shield
+qr_17004 R crit 1  # Sarah's Guide -- qr ilvl 60: two-hand
+qr_12059 Y mastery 1  # Conqueror's Medallion -- qr ilvl 60: neck
+qr_13958 R crit 1  # Wyrmthalak's Shackles -- qr ilvl 60: wrist
+qr_20134 R haste 1  # Skyfury Helm -- qr ilvl 60: head
+qr_17045 Y mastery 1  # Blood of the Martyr -- qr ilvl 60: finger
+qr_15815 B proc_chance 1  # Hameya's Cloak -- qr ilvl 60: back
+qr_18368 R crit 1  # Gordok's Gloves -- qr ilvl 60: hands
+qr_12903 R crit 1  # Legguards of the Chromatic Defier -- qr ilvl 60: legs
+qr_17001 Y versatility 1  # Elemental Circle -- qr ilvl 60: finger
+qr_15856 B cooldown_haste 1  # Archlight Talisman -- qr ilvl 60: neck
+qr_18420 R haste 1  # Bonecrusher -- qr ilvl 60: two-hand
+qr_18807 R mastery 1  # Helm of Latent Power -- qr ilvl 60: head
+qr_12895 R mastery 1  # Breastplate of the Chromatic Flight -- qr ilvl 60: chest
+qr_21196 Y haste 1  # Signet Ring of the Bronze Dragonflight -- qr ilvl 60: finger
+qr_16994 R mastery 1  # Duskwing Gloves -- qr ilvl 60: hands
+qr_13962 B dodge 1  # Vosh'gajin's Strand -- qr ilvl 60: waist
+qr_15799 Y haste 1  # Heroic Commendation Medal -- qr ilvl 60: neck
+qr_18536 R mastery 1  # Milli's Lexicon -- qr ilvl 60: offhand
+qr_18424 R crit 1  # Sedge Boots -- qr ilvl 60: feet
+qr_12548 Y crit 1  # Magni's Will -- qr ilvl 60: finger
+dmaulq_strand_of_the_web R haste 1  # Strand of the Web -- dmaulq ilvl 60: back
+dmaulq_weavers_slippers R crit 1  # Weaver's Slippers -- dmaulq ilvl 60: feet
+gnomer_oscillating_power_hammer B dodge 0  # Oscillating Power Hammer -- 301105: one-hand
+gnomer_hotshot_pilots_gloves R haste 0  # Hotshot Pilot's Gloves -- 301105: hands
+gnomer_hazmat_drape R mastery 0  # Hazmat Drape -- 7079: back
+gnomer_caverndeep_trudgers R mastery 0  # Caverndeep Trudgers -- 7079: feet
+gnomer_hydrocane R crit 0  # Hydrocane -- 7079: two-hand
+gnomer_electrocutioner_lagnut Y crit 0  # Electrocutioner Lagnut -- 6235: finger
+gnomer_spidertank_oilrag R haste 0  # Spidertank Oilrag -- 6235: wrist
+gnomer_gyromatic_icemaker R haste 0  # Gyromatic Icemaker -- 301110: ranged
+gnomer_gnomeregan_amulet Y crit 0  # Gnomeregan Amulet -- 301110: neck
+gnomer_shock_absorber_pads B dodge 0  # Shock Absorber Pads -- gnomer ilvl 65: shoulder
+gnomer_gizmotron_megachopper RY haste 0  # Gizmotron Megachopper -- gnomer ilvl 65: two-hand
+gnomer_gnomebot_operating_boots R haste 0  # Gnomebot Operating Boots -- gnomer ilvl 65: feet
+gnomer_mekgineers_blast_visor = = 1  # Mekgineer's Blast Visor -- 7800: head
+gnomer_rolled_workshop_schematics R crit 1  # Rolled Workshop Schematics -- 7800: offhand
+gnomer_thermapluggs_central_core R haste 0  # Thermaplugg's Central Core -- 7800: shield
+gnomer_thermapluggs_left_arm RY crit 1  # Thermaplugg's Left Arm -- 7800: two-hand
+gnomer_emissary_cuffs R haste 0  # Emissary Cuffs -- 6228: wrist
+gnq_blueprint_readers_mitts R haste 1  # Blueprint Reader's Mitts -- gnq ilvl 40: hands
+gnq_retakers_leggings B dodge 1  # Retaker's Leggings -- gnq ilvl 40: legs
+gnq_retakers_pants R crit 1  # Retaker's Pants -- gnq ilvl 40: legs
+gnq_rigbreaker_gauntlets B parry 1  # Rigbreaker Gauntlets -- gnq ilvl 40: hands
+mara_reabsorbed_grips = = 1  # Reabsorbed Grips -- 13282: hands
+mara_noxxions_shackles R crit 1  # Noxxion's Shackles -- 13282: wrist
+mara_reaping_hook RY crit 2  # Reaping Hook -- 12258: two-hand
+mara_vinerot_sandals R haste 1  # Vinerot Sandals -- 12258: feet
+mara_smokeglass_band Y haste 1  # Smokeglass Band -- 12236: finger
+mara_satyrmane_sash R cooldown_haste 1  # Satyrmane Sash -- 12236: waist
+mara_bloomsprout_headpiece R crit 1  # Bloomsprout Headpiece -- 12237: head
+mara_fungus_shroud_armor R haste 1  # Fungus Shroud Armor -- 12237: chest
+mara_cursebreaker_pauldrons = = 1  # Cursebreaker Pauldrons -- 12225: shoulder
+mara_grovekeepers_drape R cooldown_haste 1  # Grovekeeper's Drape -- 12225: back
+mara_bloodwater_gauntlets = = 1  # Bloodwater Gauntlets -- 13596: hands
+mara_rotgrip_mantle R mastery 1  # Rotgrip Mantle -- 13596: shoulder
+mara_cloud_stone R crit 1  # Cloud Stone -- 12203: offhand
+mara_helm_of_the_mountain B dodge 1  # Helm of the Mountain -- 12203: head
+mara_minefield_stompers = = 1  # Minefield Stompers -- 13601: feet
+mara_gizlocks_hypertech_buckler R crit 0  # Gizlock's Hypertech Buckler -- 13601: shield
+mara_mourners_stone_mantle = = 1  # Mourner's Stone Mantle -- 12201: shoulder
+mara_gemshard_heart Y haste 1  # Gemshard Heart -- 12201: neck
+mara_elemental_rockridge_leggings R crit 1  # Elemental Rockridge Leggings -- 12201: legs
+mara_bracers_of_the_stone_princess R crit 1  # Bracers of the Stone Princess -- 12201: wrist
+maraq_keepers_insight_band Y crit 1  # Keeper's Insight Band -- maraq ilvl 50: finger
+maraq_carvingbreaker_cloak B dodge 1  # Carvingbreaker Cloak -- maraq ilvl 50: back
+maraq_graven_oath_legguards R crit 1  # Graven Oath Legguards -- maraq ilvl 50: legs
+maraq_bulwark_of_the_sleeping_seed B parry 1  # Bulwark of the Sleeping Seed -- maraq ilvl 55: shield
+maraq_moonglade_claymore RY crit 2  # Moonglade Claymore -- maraq ilvl 55: two-hand
+maraq_tombwater_slippers R haste 1  # Tombwater Slippers -- maraq ilvl 55: feet
+maraq_gearcrusher_bracers B parry 1  # Gearcrusher Bracers -- maraq ilvl 55: wrist
+maraq_seedkeepers_shawl R haste 1  # Seedkeeper's Shawl -- maraq ilvl 55: back
+mc_crimson_shocker R mastery 1  # Crimson Shocker -- 12118: ranged
+mc_heavy_dark_iron_ring B versatility 1  # Heavy Dark Iron Ring -- 12118: finger
+mc_medallion_of_steadfast_might Y haste 1  # Medallion of Steadfast Might -- 11982: neck
+mc_earthshaker R versatility 1  # Earthshaker -- 11982: two-hand
+mc_cloak_of_rained_ash R versatility 1  # Cloak of Rained Ash -- 12259: back
+mc_robe_of_volatile_power R crit 1  # Robe of Volatile Power -- 12259: chest
+mc_sabatons_of_the_flamewalker R mastery 1  # Sabatons of the Flamewalker -- 12259: feet
+mc_deep_earth_spaulders R cooldown_haste 1  # Deep Earth Spaulders -- 12057: shoulder
+mc_quick_strike_ring Y haste 1  # Quick Strike Ring -- 12057: finger
+mc_magma_tempered_boots R mastery 1  # Magma Tempered Boots -- 12057: feet
+mc_fire_runed_grimoire R mastery 1  # Fire Runed Grimoire -- 12264: offhand
+mc_helm_of_the_lifegiver R mastery 1  # Helm of the Lifegiver -- 12264: head
+mc_flameguard_gauntlets R crit 1  # Flameguard Gauntlets -- 12056: hands
+mc_cinderhide_wristwraps R mastery 1  # Cinderhide Wristwraps -- 12056: wrist
+mc_wristguards_of_stability R crit 1  # Wristguards of Stability -- 12098: wrist
+mc_drape_of_the_harbinger R versatility 1  # Drape of the Harbinger -- 12098: back
+mc_shadowstrike R cooldown_haste 1  # Shadowstrike -- 12098: two-hand
+mc_golemaggs_knuckle B dodge 1  # Golemagg's Knuckle -- 11988: one-hand
+mc_obsidian_edged_blade RY mastery 2  # Obsidian Edged Blade -- 11988: two-hand
+mc_staff_of_dominance RY versatility 2  # Staff of Dominance -- 11988: two-hand
+mc_gloves_of_the_hypnotic_flame R haste 1  # Gloves of the Hypnotic Flame -- 1702018: hands
+mc_wild_growth_spaulders R cooldown_haste 1  # Wild Growth Spaulders -- 1702018: shoulder
+mc_wristguards_of_true_flight R haste 1  # Wristguards of True Flight -- 1702018: wrist
+mc_cauterizing_band Y mastery 1  # Cauterizing Band -- 1702018: finger
+mc_finkles_lava_dredger RY mastery 2  # Finkle's Lava Dredger -- 1702018: two-hand
+mc_malistars_defender R cooldown_haste 1  # Malistar's Defender -- 11502: shield
+mc_choker_of_the_fire_lord Y mastery 1  # Choker of the Fire Lord -- 11502: neck
+mc_band_of_sulfuras Y versatility 1  # Band of Sulfuras -- 11502: finger
+mc_dragons_blood_cape B dodge 1  # Dragon's Blood Cape -- 11502: back
+mc_crown_of_destruction R crit 1  # Crown of Destruction -- 11502: head
+qr_4197 R haste 1  # Berylline Pads -- qr ilvl 35: shoulder
+qr_6742 R crit 1  # Stonefist Girdle -- qr ilvl 35: waist
+qr_3751 R haste 1  # Mercenary Leggings -- qr ilvl 35: legs
+qr_5614 R cooldown_haste 1  # Seraph's Strike -- qr ilvl 35: two-hand
+qr_7132 R cooldown_haste 1  # Brutal Legguards -- qr ilvl 35: legs
+qr_9604 R cooldown_haste 1  # Mechanic's Pipehammer -- qr ilvl 35: two-hand
+qr_6971 R crit 1  # Fire Hardened Coif -- qr ilvl 35: head
+qr_5814 R crit 1  # Snapbrook Armor -- qr ilvl 35: chest
+qr_10043 R proc_chance 1  # Pious Legwraps -- qr ilvl 35: legs
+qr_5813 R proc_chance 1  # Emil's Brand -- qr ilvl 35: two-hand
+qr_3556 R crit 1  # Dread Mage Hat -- qr ilvl 35: head
+qr_6973 R haste 1  # Fire Hardened Leggings -- qr ilvl 35: legs
+qr_3750 R crit 1  # Ribbed Breastplate -- qr ilvl 35: chest
+qr_1282 R cooldown_haste 1  # Sparkmetal Coif -- qr ilvl 35: head
+qr_4505 R proc_chance 1  # Swampland Trousers -- qr ilvl 35: legs
+qr_7130 R crit 1  # Brutal Helm -- qr ilvl 35: head
+qr_7133 R haste 1  # Brutal Hauberk -- qr ilvl 35: chest
+qr_6282 R crit 1  # Sacred Burial Trousers -- qr ilvl 35: legs
+qr_2954 R mastery 1  # Night Watch Pantaloons -- qr ilvl 35: legs
+qr_2933 Y crit 1  # Seal of Wrynn -- qr ilvl 40: finger
+qr_6792 R crit 1  # Sanguine Pauldrons -- qr ilvl 40: shoulder
+qr_4107 R versatility 1  # Tiger Hunter Gloves -- qr ilvl 40: hands
+qr_15104 R crit 1  # Wingborne Boots -- qr ilvl 40: feet
+qr_4123 R haste 1  # Frost Metal Pauldrons -- qr ilvl 40: shoulder
+qr_4980 R crit 1  # Prospector Gloves -- qr ilvl 40: hands
+qr_33245 R proc_chance 1  # Grimsby's Gaudy Girdle -- qr ilvl 40: waist
+qr_9518 R mastery 1  # Mud's Crushers -- qr ilvl 40: hands
+qr_9519 R versatility 1  # Durtfeet Stompers -- qr ilvl 40: feet
+qr_33248 R mastery 1  # Crested Shoulderpads -- qr ilvl 40: shoulder
+qr_16873 R haste 1  # Braidfur Gloves -- qr ilvl 40: hands
+qr_10359 R versatility 1  # Everlast Boots -- qr ilvl 40: feet
+qr_16793 R proc_chance 1  # Arcmetal Shoulders -- qr ilvl 40: shoulder
+qr_6732 R crit 1  # Gnomish Mechanic's Gloves -- qr ilvl 40: hands
+qr_15455 R proc_chance 1  # Dustfall Robes -- qr ilvl 40: chest
+qr_4443 R versatility 1  # Grim Pauldrons -- qr ilvl 40: shoulder
+qr_33249 R versatility 1  # Boots of the Skirmisher -- qr ilvl 40: feet
+qr_10824 Y haste 1  # Amberglow Talisman -- qr ilvl 40: neck
+qr_33229 R haste 1  # Mordant's Travel Tunic -- qr ilvl 40: chest
+qr_33247 R haste 1  # Swift Wind Spaulders -- qr ilvl 40: shoulder
+qr_6720 R crit 1  # Spirit Hunter Headdress -- qr ilvl 40: head
+qr_33258 R crit 1  # Protective Engineer's Leggings -- qr ilvl 40: legs
+qr_33257 R proc_chance 1  # Scaled Marshwalkers -- qr ilvl 40: feet
+qr_6900 R haste 1  # Enchanted Gold Bloodrobe -- qr ilvl 40: chest
+qr_33244 R cooldown_haste 1  # The Wanderer's Cover -- qr ilvl 40: head
+qr_9624 R crit 1  # Triprunner Dungarees -- qr ilvl 40: legs
+qr_33240 R crit 1  # Grimtotem Earthbinder's Tunic -- qr ilvl 40: chest
+qr_4139 R proc_chance 1  # Junglewalker Sandals -- qr ilvl 40: feet
+qr_33259 R haste 1  # Crimson Barbut -- qr ilvl 40: head
+qr_33230 R mastery 1  # Leggings of the Long Road -- qr ilvl 40: legs
+qr_4121 R proc_chance 1  # Gemmed Gloves -- qr ilvl 40: hands
+qr_17043 R haste 1  # Zealot's Robe -- qr ilvl 40: chest
+qr_33232 R cooldown_haste 1  # Journeyman's Cowl -- qr ilvl 40: head
+qr_4109 R proc_chance 1  # Excelsior Boots -- qr ilvl 40: feet
+qr_6737 R proc_chance 1  # Dryleaf Pants -- qr ilvl 40: legs
+qr_33251 R proc_chance 1  # Steel-banded Hauberk -- qr ilvl 40: chest
+qr_33243 R versatility 1  # Skirmisher's Cover -- qr ilvl 40: head
+qr_15456 R crit 1  # Lightstep Leggings -- qr ilvl 40: legs
+qr_33228 R crit 1  # Crimson Tunic -- qr ilvl 40: chest
+qr_33253 R haste 1  # Golden Helm -- qr ilvl 40: head
+qr_4741 R haste 1  # Stromgarde Cavalry Leggings -- qr ilvl 40: legs
+qr_33252 R crit 1  # Gleaming Scale Breastplate -- qr ilvl 40: chest
+qr_4124 R mastery 1  # Cap of Harmony -- qr ilvl 40: head
+qr_33242 R mastery 1  # Raptorhide Legguards -- qr ilvl 40: legs
+qr_9623 R haste 1  # Civinad Robes -- qr ilvl 40: chest
+qr_9625 B dodge 1  # Dual Reinforced Leggings -- qr ilvl 40: legs
+qr_6791 R proc_chance 1  # Hellion Boots -- qr ilvl 40: feet
+qr_5016 R crit 1  # Artisan's Trousers -- qr ilvl 40: legs
+qr_7513 R mastery 1  # Ragefire Wand -- qr ilvl 45: ranged
+qr_5249 R proc_chance 1  # Burning Sliver -- qr ilvl 45: ranged
+qr_4507 R mastery 1  # Pit Fighter's Shield -- qr ilvl 45: shield
+qr_11263 R haste 1  # Nether Force Wand -- qr ilvl 45: ranged
+qr_4547 R proc_chance 1  # Gnomish Zapper -- qr ilvl 45: ranged
+qr_7514 R crit 1  # Icefury Wand -- qr ilvl 45: ranged
+qr_5247 R versatility 1  # Rod of Sorrow -- qr ilvl 45: ranged
+qr_5253 R versatility 1  # Goblin Igniter -- qr ilvl 45: ranged
+qr_11262 R crit 1  # Orb of Lorica -- qr ilvl 45: offhand
+qr_6774 R crit 1  # Uthek's Finger -- qr ilvl 45: offhand
+qr_18585 Y haste 1  # Band of Allegiance -- qr ilvl 45: finger
+qr_18586 Y crit 1  # Lonetree's Circle -- qr ilvl 45: finger
+qr_6830 R crit 1  # Bonebiter -- qr ilvl 45: two-hand
+qr_6803 R mastery 1  # Prophetic Cane -- qr ilvl 45: offhand
+qr_9705 R versatility 1  # Tharg's Shoelace -- qr ilvl 45: waist
+qr_6975 R haste 1  # Whirlwind Axe -- qr ilvl 45: two-hand
+qr_33255 R versatility 1  # Rustproof Waistguard -- qr ilvl 45: waist
+qr_9521 R proc_chance 1  # Skullsplitter -- qr ilvl 45: two-hand
+qr_9627 R haste 1  # Explorers' League Lodestar -- qr ilvl 45: offhand
+qr_9682 R cooldown_haste 1  # Leather Chef's Belt -- qr ilvl 45: waist
+qr_9678 R crit 1  # Tok'kar's Murloc Basher -- qr ilvl 45: two-hand
+qr_7673 Y haste 1  # Talvash's Enhancing Necklace -- qr ilvl 45: neck
+qr_9679 R haste 1  # Tok'kar's Murloc Chopper -- qr ilvl 45: two-hand
+qr_10747 R haste 1  # Teacher's Sash -- qr ilvl 45: waist
+qr_9704 R mastery 1  # Rustler Gloves -- qr ilvl 45: hands
+qr_7888 Y haste 1  # Jarkal's Enhancing Necklace -- qr ilvl 45: neck
+qr_6727 R haste 1  # Razzeric's Racing Grips -- qr ilvl 45: hands
+qr_6976 R crit 1  # Whirlwind Warhammer -- qr ilvl 45: two-hand
+qr_4131 R versatility 1  # Belt of Corruption -- qr ilvl 45: waist
+qr_33256 R cooldown_haste 1  # Refitted Bruiser Gauntlets -- qr ilvl 45: hands
+qr_9626 R crit 1  # Dwarven Charge -- qr ilvl 45: two-hand
+qr_10711 Y crit 1  # Dragon's Blood Necklace -- qr ilvl 45: neck
+qr_6788 R mastery 1  # Magram Hunter's Belt -- qr ilvl 45: waist
+qr_4137 R versatility 1  # Darkspear Shoes -- qr ilvl 45: feet
+qr_33233 R proc_chance 1  # Cobalt-threaded Gloves -- qr ilvl 45: hands
+qr_33235 R haste 1  # Journeyman's Epaulets -- qr ilvl 45: shoulder
+qr_11265 R versatility 1  # Cragwood Maul -- qr ilvl 45: two-hand
+qr_6794 R mastery 1  # Stormfire Gauntlets -- qr ilvl 45: hands
+qr_6726 R crit 1  # Razzeric's Customized Seatbelt -- qr ilvl 45: waist
+qr_10701 R versatility 1  # Boots of Zua'tec -- qr ilvl 45: feet
+qr_4128 R crit 1  # Silver Spade -- qr ilvl 45: two-hand
+qr_3765 R versatility 1  # Brigand's Pauldrons -- qr ilvl 45: shoulder
+qr_4509 R versatility 1  # Seawolf Gloves -- qr ilvl 45: hands
+qr_4136 R mastery 1  # Darkspear Boots -- qr ilvl 45: feet
+qr_4548 R crit 1  # Servomechanic Sledgehammer -- qr ilvl 45: two-hand
+qr_6747 R versatility 1  # Enforcer Pauldrons -- qr ilvl 45: shoulder
+qr_10748 R mastery 1  # Wanderlust Boots -- qr ilvl 45: feet
+qr_9517 RY haste 2  # Celestial Stave -- qr ilvl 45: two-hand
+qr_4746 R crit 1  # Doomsayer's Robe -- qr ilvl 45: chest
+qr_4653 R versatility 1  # Ironheel Boots -- qr ilvl 45: feet
+qr_6977 R haste 1  # Whirlwind Sword -- qr ilvl 45: two-hand
+qr_33239 R proc_chance 1  # Marshwarden's Tunic -- qr ilvl 45: chest
+qr_17688 R crit 1  # Jungle Boots -- qr ilvl 45: feet
+qr_4508 R crit 1  # Blood-tinged Armor -- qr ilvl 45: chest
+qr_9662 R mastery 1  # Rushridge Boots -- qr ilvl 45: feet
+qr_4138 R cooldown_haste 1  # Blackwater Tunic -- qr ilvl 45: chest
+qr_4117 R haste 1  # Scorching Sash -- qr ilvl 45: waist
+qr_10702 R cooldown_haste 1  # Enormous Ogre Boots -- qr ilvl 45: feet
+qr_9635 B proc_chance 1  # Master Apothecary Cape -- qr ilvl 50: back
+qr_10704 R crit 1  # Chillnail Splinter -- qr ilvl 50: ranged
+qr_11860 R cooldown_haste 1  # Charged Lightning Rod -- qr ilvl 50: ranged
+qr_10739 B proc_chance 1  # Ring of Fortitude -- qr ilvl 50: finger
+qr_9533 Y haste 1  # Masons Fraternity Ring -- qr ilvl 50: finger
+qr_17768 Y mastery 1  # Woodseed Hoop -- qr ilvl 50: finger
+qr_9644 R mastery 1  # Thermotastic Egg Timer -- qr ilvl 50: offhand
+qr_11859 R versatility 1  # Jademoon Orb -- qr ilvl 50: offhand
+qr_10705 R haste 1  # Firwillow Wristbands -- qr ilvl 50: wrist
+qr_4125 R versatility 1  # Tranquil Orb -- qr ilvl 50: offhand
+qr_9631 R haste 1  # Pratt's Handcrafted Gloves -- qr ilvl 50: hands
+qr_34416 R crit 1  # Gloves of the Dune -- qr ilvl 50: hands
+qr_19125 R versatility 1  # Seared Mail Girdle -- qr ilvl 50: waist
+qr_19038 Y crit 1  # Ring of Subtlety -- qr ilvl 50: finger
+qr_16738 R cooldown_haste 1  # Witherseed Gloves -- qr ilvl 50: hands
+qr_9657 R versatility 1  # Vinehedge Cinch -- qr ilvl 50: waist
+qr_9531 R versatility 1  # Gemshale Pauldrons -- qr ilvl 50: shoulder
+qr_19126 R cooldown_haste 1  # Slagplate Gauntlets -- qr ilvl 50: hands
+qr_10706 R mastery 1  # Nightscale Girdle -- qr ilvl 50: waist
+qr_9632 R mastery 1  # Jangdor's Handcrafted Gloves -- qr ilvl 50: hands
+qr_16739 R proc_chance 1  # Rugwood Mantle -- qr ilvl 50: shoulder
+qr_9656 R mastery 1  # Granite Grips -- qr ilvl 50: hands
+qr_17778 R crit 1  # Sagebrush Girdle -- qr ilvl 50: waist
+qr_17191 RY crit 2  # Scepter of Celebras -- qr ilvl 50: two-hand
+qr_11502 R crit 1  # Loreskin Shoulders -- qr ilvl 50: shoulder
+qr_19041 R versatility 1  # Pratt's Handcrafted Tunic -- qr ilvl 50: chest
+qr_11857 R haste 1  # Sanctimonial Rod -- qr ilvl 50: two-hand
+qr_10827 R versatility 1  # Surveyor's Tunic -- qr ilvl 50: chest
+qr_17776 R cooldown_haste 1  # Sprightring Helm -- qr ilvl 50: head
+qr_9647 R proc_chance 1  # Failed Flying Experiment -- qr ilvl 50: shoulder
+qr_4134 RY crit 2  # Nimboya's Mystical Staff -- qr ilvl 50: two-hand
+qr_17775 R versatility 1  # Acumen Robes -- qr ilvl 50: chest
+qr_19039 R haste 1  # Zorbin's Water Resistant Hat -- qr ilvl 50: head
+qr_9630 R crit 1  # Pratt's Handcrafted Boots -- qr ilvl 50: feet
+qr_17779 R haste 1  # Hulkstone Pauldrons -- qr ilvl 50: shoulder
+qr_9527 R proc_chance 1  # Spellshifter Rod -- qr ilvl 50: two-hand
+qr_10750 R haste 1  # Lifeforce Dirk -- qr ilvl 55: one-hand
+qr_9686 R crit 1  # Spirit of the Faerie Dragon -- qr ilvl 55: one-hand
+qr_9684 R crit 1  # Force of the Hippogryph -- qr ilvl 55: one-hand
+qr_11915 R proc_chance 1  # Shizzle's Drizzle Blocker -- qr ilvl 55: shield
+qr_17523 Y versatility 1  # Smokey's Drape -- qr ilvl 55: back
+qr_9654 R crit 1  # Cairnstone Sliver -- qr ilvl 55: ranged
+qr_19121 Y haste 1  # Deep Woodlands Cloak -- qr ilvl 55: back
+qr_20082 R crit 1  # Woestave -- qr ilvl 55: ranged
+qr_15804 Y crit 1  # Cerise Drape -- qr ilvl 55: back
+qr_19118 R mastery 1  # Nature's Breath -- qr ilvl 55: ranged
+qr_11917 R haste 1  # Shizzle's Nozzle Wiper -- qr ilvl 55: wrist
+qr_12066 Y crit 1  # Shaleskin Cape -- qr ilvl 55: back
+qr_34418 R crit 1  # Scrying Wand -- qr ilvl 55: ranged
+qr_15796 R cooldown_haste 1  # Seaspray Bracers -- qr ilvl 55: wrist
+qr_11873 B proc_chance 1  # Ethereal Mist Cape -- qr ilvl 55: back
+qr_20505 Y crit 1  # Chivalrous Signet -- qr ilvl 55: finger
+qr_13475 B proc_chance 1  # Dalson Family Wedding Ring -- qr ilvl 55: finger
+qr_19982 Y crit 1  # Duskbat Drape -- qr ilvl 55: back
+qr_11962 R crit 1  # Manacle Cuffs -- qr ilvl 55: wrist
+qr_18402 Y crit 1  # Glowing Crystal Ring -- qr ilvl 55: finger
+qr_15703 Y haste 1  # Chemist's Smock -- qr ilvl 55: back
+qr_15797 R proc_chance 1  # Shining Armplates -- qr ilvl 55: wrist
+qr_9655 Y haste 1  # Seedtime Hoop -- qr ilvl 55: finger
+qr_12102 Y crit 1  # Ring of the Aristocrat -- qr ilvl 55: finger
+qr_15789 Y versatility 1  # Deep River Cloak -- qr ilvl 55: back
+qr_9638 R mastery 1  # Chelonian Cuffs -- qr ilvl 55: wrist
+qr_20006 Y crit 1  # Circle of Hope -- qr ilvl 55: finger
+qr_12112 R cooldown_haste 1  # Crypt Demon Bracers -- qr ilvl 55: wrist
+qr_11869 Y haste 1  # Sha'ni's Ring -- qr ilvl 55: finger
+qr_10708 R cooldown_haste 1  # Skullspell Orb -- qr ilvl 55: offhand
+qr_13812 Y crit 1  # Ring of the Dawn -- qr ilvl 55: finger
+qr_10746 R crit 1  # Runesteel Vambraces -- qr ilvl 55: wrist
+qr_19159 Y mastery 1  # Woven Ivy Necklace -- qr ilvl 55: neck
+qr_11868 Y crit 1  # Choking Band -- qr ilvl 55: finger
+qr_18762 R haste 1  # Shard of the Green Flame -- qr ilvl 55: offhand
+qr_15702 Y crit 1  # Chemist's Ring -- qr ilvl 55: finger
+qr_11875 R haste 1  # Breezecloud Bracers -- qr ilvl 55: wrist
+qr_4743 Y haste 1  # Pulsating Crystalline Shard -- qr ilvl 55: neck
+qr_18400 B cooldown_haste 1  # Ring of Living Stone -- qr ilvl 55: finger
+qr_15708 R crit 1  # Blight Leather Gloves -- qr ilvl 55: hands
+qr_10709 R proc_chance 1  # Pyrestone Orb -- qr ilvl 55: offhand
+qr_9642 Y crit 1  # Band of the Great Tortoise -- qr ilvl 55: finger
+qr_15786 R crit 1  # Fernpulse Jerkin -- qr ilvl 55: chest
+qr_15859 R haste 1  # Seapost Girdle -- qr ilvl 55: waist
+qr_11196 Y crit 1  # Mindburst Medallion -- qr ilvl 55: neck
+qr_11888 R mastery 1  # Quintis' Research Gloves -- qr ilvl 55: hands
+qr_11876 R mastery 1  # Plainstalker Tunic -- qr ilvl 55: chest
+qr_11867 R proc_chance 1  # Maddening Gauntlets -- qr ilvl 55: hands
+qr_11866 R haste 1  # Nagmara's Whipping Belt -- qr ilvl 55: waist
+qr_11870 R mastery 1  # Oblivion Orb -- qr ilvl 55: offhand
+qr_10745 R proc_chance 1  # Kaylari Shoulders -- qr ilvl 55: shoulder
+qr_11195 R proc_chance 1  # Warforged Chestplate -- qr ilvl 55: chest
+qr_20369 R haste 1  # Azurite Fists -- qr ilvl 55: hands
+qr_16623 Y versatility 1  # Opaline Medallion -- qr ilvl 55: neck
+qr_15709 R haste 1  # Gearforge Girdle -- qr ilvl 55: waist
+qr_9683 RY mastery 2  # Strength of the Treant -- qr ilvl 55: two-hand
+qr_11889 R versatility 1  # Bark Iron Pauldrons -- qr ilvl 55: shoulder
+qr_15825 R versatility 1  # Traphook Jerkin -- qr ilvl 55: chest
+qr_9665 R proc_chance 1  # Wingcrest Gloves -- qr ilvl 55: hands
+qr_34422 R haste 1  # Tempered Thorium Boots -- qr ilvl 55: feet
+qr_15813 R versatility 1  # Gold Link Belt -- qr ilvl 55: waist
+qr_12113 B proc_chance 1  # Sunborne Cape -- qr ilvl 55: back
+qr_15787 R haste 1  # Willow Band Hauberk -- qr ilvl 55: chest
+qr_15858 R crit 1  # Freewind Gloves -- qr ilvl 55: hands
+qr_17743 RY haste 2  # Resurgence Rod -- qr ilvl 55: two-hand
+qr_11913 R versatility 1  # Clayridge Helm -- qr ilvl 55: head
+qr_15792 R crit 1  # Plow Wood Spaulders -- qr ilvl 55: shoulder
+qr_20037 Y crit 1  # Arcane Crystal Pendant -- qr ilvl 55: neck
+qr_10707 R versatility 1  # Steelsmith Greaves -- qr ilvl 55: feet
+qr_12114 R crit 1  # Nightfall Gloves -- qr ilvl 55: hands
+qr_20530 R crit 1  # Robes of Servitude -- qr ilvl 55: chest
+qr_10462 R cooldown_haste 1  # Shadowy Belt -- qr ilvl 55: waist
+qr_20504 RY crit 2  # Lightforged Blade -- qr ilvl 55: two-hand
+qr_12110 Y mastery 1  # Raincaster Drape -- qr ilvl 55: back
+qr_10749 R crit 1  # Avenguard Helm -- qr ilvl 55: head
+qr_11963 R proc_chance 1  # Penance Spaulders -- qr ilvl 55: shoulder
+qr_12021 R versatility 1  # Shieldplate Sabatons -- qr ilvl 55: feet
+qr_12051 R versatility 1  # Brazen Gauntlets -- qr ilvl 55: hands
+qr_11194 R cooldown_haste 1  # Prismscale Hauberk -- qr ilvl 55: chest
+qr_9666 R crit 1  # Stronghorn Girdle -- qr ilvl 55: waist
+qr_13473 Y versatility 1  # Felstone Good Luck Charm -- qr ilvl 55: neck
+qr_12000 R crit 1  # Limb Cleaver -- qr ilvl 55: two-hand
+qr_11918 R mastery 1  # Grotslab Gloves -- qr ilvl 55: hands
+qr_11916 R crit 1  # Shizzle's Muzzle -- qr ilvl 55: shoulder
+qr_39320 Y crit 1  # Sky Darkener's Shroud of Blood -- qr ilvl 70: back
+qr_38664 Y crit 1  # Sky Darkener's Shroud of the Unholy -- qr ilvl 70: back
+qr_21198 Y haste 1  # Signet Ring of the Bronze Dragonflight -- qr ilvl 70: finger
+qr_38672 Y crit 1  # Keleseth's Signet Ring -- qr ilvl 70: finger
+qr_39322 Y crit 1  # Shroud of the North Wind -- qr ilvl 70: back
+qr_38666 R crit 1  # Plated Saronite Bracers -- qr ilvl 70: wrist
+qr_18403 Y crit 1  # Dragonslayer's Signet -- qr ilvl 70: finger
+qr_20600 Y crit 1  # Malfurion's Signet Ring -- qr ilvl 70: finger
+qr_22725 Y haste 1  # Band of Cenarius -- qr ilvl 70: finger
+qr_38671 Y mastery 1  # Valanar's Signet Ring -- qr ilvl 70: finger
+qr_38665 B parry 1  # Saronite War Plate -- qr ilvl 70: chest
+qr_29919 R versatility 1  # Adamantine Kite Shield -- qr ilvl 80: shield
+qr_29915 R proc_chance 1  # Desolation Rod -- qr ilvl 80: ranged
+qr_19366 R crit 1  # Master Dragonslayer's Orb -- qr ilvl 80: offhand
+qr_19383 Y mastery 1  # Master Dragonslayer's Medallion -- qr ilvl 80: neck
+qr_21197 Y haste 1  # Signet Ring of the Bronze Dragonflight -- qr ilvl 65: finger
+qr_21182 Y crit 1  # Band of Earthen Might -- qr ilvl 65: finger
+qr_21188 YY crit 2  # Fist of Cenarius -- qr ilvl 65: two-hand
+qr_38707 R mastery 1  # Runed Soulblade -- qr ilvl 65: two-hand
+qr_21199 Y haste 1  # Signet Ring of the Bronze Dragonflight -- qr ilvl 75: finger
+qr_21209 Y haste 1  # Signet Ring of the Bronze Dragonflight -- qr ilvl 75: finger
+qr_21204 Y crit 1  # Signet Ring of the Bronze Dragonflight -- qr ilvl 75: finger
+qr_21710 Y crit 1  # Cloak of the Fallen God -- qr ilvl 85: back
+qr_21709 Y haste 1  # Ring of the Fallen God -- qr ilvl 85: finger
+rfc_ring_of_the_cleft Y crit 0  # Ring of the Cleft -- 11517: finger
+rfc_borer_chased_treads R crit 0  # Borer-chased Treads -- 11517: feet
+rfc_invokers_staff_of_embers RY crit 0  # Invoker's Staff of Embers -- 11518: two-hand
+rfc_shadowstep_slippers R crit 0  # Shadowstep Slippers -- 11519: feet
+rfc_felhoof_kilt R crit 0  # Felhoof Kilt -- 11519: legs
+rfc_subterranean_cape R crit 0  # Subterranean Cape -- 11520: back
+rfd_captains_command_grips = = 1  # Captain's Command Grips -- 7356: hands
+rfd_the_chefs_tenderizer RY crit 1  # The Chef's Tenderizer -- 7356: two-hand
+rfd_ovenkeepers_legplates R cooldown_haste 1  # Ovenkeeper's Legplates -- 7356: legs
+rfd_strandwalker_slippers = = 1  # Strandwalker Slippers -- 7355: feet
+rfd_carapace_of_tutenkash B dodge 1  # Carapace of Tuten'kash -- 7355: chest
+rfd_flockburner_pauldrons = = 1  # Flockburner Pauldrons -- 7357: shoulder
+rfd_mordreshs_lifeless_skull R crit 1  # Mordresh's Lifeless Skull -- 7357: offhand
+rfd_deathmage_sash R haste 1  # Deathmage Sash -- 7357: waist
+rfd_fleshhide_shoulders R crit 1  # Fleshhide Shoulders -- 8567: shoulder
+rfd_xcaliboar RY mastery 1  # X'caliboar -- 7354: two-hand
+rfd_icemetal_barbute R crit 1  # Icemetal Barbute -- 7358: head
+rfd_bonefingers R haste 1  # Bonefingers -- 7358: hands
+rfdq_barrowbreaker_gauntlets R mastery 1  # Barrowbreaker Gauntlets -- rfdq ilvl 40: hands
+rfdq_gravewardens_legguards B dodge 1  # Gravewarden's Legguards -- rfdq ilvl 40: legs
+rfdq_mantle_of_the_broken_link R crit 1  # Mantle of the Broken Link -- rfdq ilvl 40: shoulder
+rfdq_wraps_of_the_quiet_downs R haste 1  # Wraps of the Quiet Downs -- rfdq ilvl 40: hands
+rfk_phlogiston_stained_apron R haste 0  # Phlogiston-stained Apron -- 6168: chest
+rfk_spirit_tether_loop Y crit 0  # Spirit-tether Loop -- 4428: finger
+rfk_death_speaker_mantle R crit 0  # Death Speaker Mantle -- 4428: shoulder
+rfk_thorncurse_wraps R haste 0  # Thorncurse Wraps -- 4424: wrist
+rfk_overlords_warblade B parry 0  # Overlord's Warblade -- 4420: one-hand
+rfk_wind_spirit_staff RY crit 0  # Wind Spirit Staff -- 4842: two-hand
+rfk_goreproof_girdle = = 1  # Goreproof Girdle -- 4422: waist
+rfk_boarhide_stompers B dodge 1  # Boarhide Stompers -- 4422: feet
+rfk_stygian_bone_amulet Y versatility 0  # Stygian Bone Amulet -- 4425: neck
+rfk_batwing_mantle R haste 0  # Batwing Mantle -- 4425: shoulder
+rfk_razorflanks_thornmail = = 1  # Razorflank's Thornmail -- 4421: chest
+rfk_charlgas_fetish R crit 1  # Charlga's Fetish -- 4421: offhand
+rfk_heart_of_agamaggan R haste 0  # Heart of Agamaggan -- 4421: shield
+rfk_oozeslick_cloak R crit 0  # Oozeslick Cloak -- 301898: back
+rfkq_crones_end_handwraps R crit 1  # Crone's End Handwraps -- rfkq ilvl 35: hands
+sm_interrogators_thumbscrews Y crit 0  # Interrogator's Thumbscrews -- 3983: finger
+sm_branded_leather_bracers R haste 0  # Branded Leather Bracers -- 3983: wrist
+sm_bonecrawler_boots = = 1  # Bonecrawler Boots -- 6489: feet
+sm_ironspines_fist B parry 0  # Ironspine's Fist -- 6489: one-hand
+sm_morbid_dawn = = 1  # Morbid Dawn -- 6488: two-hand
+sm_necrotic_wand R mastery 1  # Necrotic Wand -- 6488: ranged
+sm_blighted_leggings R haste 1  # Blighted Leggings -- 6488: legs
+sm_bloodmages_handwraps = = 1  # Bloodmage's Handwraps -- 4543: hands
+sm_orb_of_the_forgotten_seer R crit 1  # Orb of the Forgotten Seer -- 4543: offhand
+sm_bloodstained_cloak R crit 0  # Bloodstained Cloak -- 4543: back
+sm_dog_training_gloves B dodge 0  # Dog Training Gloves -- 3974: hands
+sm_dusty_mail_boots = = 1  # Dusty Mail Boots -- 300910: feet
+sm_necromancers_skull R haste 1  # Necromancer's Skull -- 300910: offhand
+sm_lectors_sash = = 1  # Lector's Sash -- 300913: waist
+sm_illusionary_rod = = 1  # Illusionary Rod -- 6487: two-hand
+sm_arcanists_cord R haste 1  # Arcanist's Cord -- 6487: waist
+sm_tempered_girdle = = 1  # Tempered Girdle -- 300940: waist
+sm_forge_tempered_buckler R haste 0  # Forge-tempered Buckler -- 300940: shield
+sm_drillmasters_girdle = = 1  # Drillmaster's Girdle -- 300942: waist
+sm_whirlwind_legplates = = 1  # Whirlwind Legplates -- 3975: legs
+sm_pendant_of_the_scarlet_champion Y crit 0  # Pendant of the Scarlet Champion -- 3975: neck
+sm_waterbearers_girdle = = 1  # Waterbearer's Girdle -- 300946: waist
+sm_pruning_scythe RY crit 1  # Pruning Scythe -- 300946: two-hand
+sm_captains_legguards = = 1  # Captain's Legguards -- sm ilvl 40: legs
+sm_mograines_might RY haste 1  # Mograine's Might -- sm ilvl 40: two-hand
+sm_cinch_of_the_faithful = = 1  # Cinch of the Faithful -- 3977: waist
+smq_argent_skirmishers_leggings R haste 1  # Argent Skirmisher's Leggings -- smq ilvl 35: legs
+scholo_wraithplate_leggings = = 2  # Wraithplate Leggings -- 10503: legs
+scholo_phantasmal_cloak R crit 1  # Phantasmal Cloak -- 10503: back
+scholo_staff_of_metanoia RY mastery 2  # Staff of Metanoia -- 10503: two-hand
+scholo_corpselight_greaves = = 1  # Corpselight Greaves -- 11622: feet
+scholo_skullsmoke_pants = = 2  # Skullsmoke Pants -- 10432: legs
+scholo_dark_advisors_pendant Y crit 1  # Dark Advisor's Pendant -- 10432: neck
+scholo_alannas_embrace = = 2  # Alanna's Embrace -- 10508: chest
+scholo_maelstrom_leggings = = 2  # Maelstrom Leggings -- 10508: legs
+scholo_intricately_runed_shield R versatility 1  # Intricately Runed Shield -- 10508: shield
+scholo_necropile_robe = = 2  # Necropile Robe -- 10505: chest
+scholo_dimly_opalescent_ring Y haste 1  # Dimly Opalescent Ring -- 10505: finger
+scholo_cadaverous_armor = = 2  # Cadaverous Armor -- 11261: chest
+scholo_deathbone_sabatons B block 1  # Deathbone Sabatons -- 11261: feet
+scholo_ghoul_skin_leggings = = 2  # Ghoul Skin Leggings -- 10901: legs
+scholo_bloodmail_bracers R crit 1  # Bloodmail Bracers -- 10901: wrist
+scholo_deathbone_chestplate = = 2  # Deathbone Chestplate -- 10507: chest
+scholo_necropile_boots R versatility 1  # Necropile Boots -- 10507: feet
+scholo_bloodmail_hauberk = = 2  # Bloodmail Hauberk -- 10504: chest
+scholo_bloodmail_legguards = = 2  # Bloodmail Legguards -- 10502: legs
+scholo_shroud_of_foresight R haste 1  # Shroud of Foresight -- 10502: back
+scholo_vigorsteel_vambraces = = 1  # Vigorsteel Vambraces -- 1853: wrist
+scholo_boots_of_the_shrieker = = 1  # Boots of the Shrieker -- 1853: feet
+scholo_bonecreeper_stylus R haste 1  # Bonecreeper Stylus -- 1853: ranged
+scholo_headmasters_charge R haste 1  # Headmaster's Charge -- 1853: two-hand
+sfk_silverlaines_family_seal Y mastery 0  # Silverlaine's Family Seal -- 3887: finger
+sfk_vambraces_of_the_fallen_commander R cooldown_haste 0  # Vambraces of the Fallen Commander -- 4278: wrist
+sfk_fenrus_hide B block 0  # Fenrus' Hide -- 4274: back
+stockade_chopping_block_legplates B parry 0  # Chopping Block Legplates -- 1696: legs
+stockade_the_last_word RB proc_chance 0  # The Last Word -- 1696: two-hand
+stockade_jimmied_handcuffs R haste 0  # Jimmied Handcuffs -- 1720: wrist
+stockade_wards_powder_pipe R mastery 0  # Ward's Powder Pipe -- 1663: ranged
+stockade_risen_inmates_manacle Y haste 0  # Risen Inmate's Manacle -- 1663: finger
+stockade_fuse_cord_belt R crit 0  # Fuse-cord Belt -- 1666: waist
+stockade_hamhocks_bone_necklace Y haste 0  # Hamhock's Bone Necklace -- 1717: neck
+stockade_tossed_guardsmans_cloak B parry 0  # Tossed Guardsman's Cloak -- 1717: back
+stockade_stonemasons_leggings R proc_chance 0  # Stonemason's Leggings -- 1716: legs
+stockade_insurgents_mantle R mastery 0  # Insurgent's Mantle -- 1716: shoulder
+strat_mask_of_the_unforgiven = = 1  # Mask of the Unforgiven -- 10516: head
+strat_wailing_nightbane_pauldrons B dodge 1  # Wailing Nightbane Pauldrons -- 10516: shoulder
+strat_rainbow_girdle = = 1  # Rainbow Girdle -- 10558: waist
+strat_plaguebat_fur_gloves R crit 1  # Plaguebat Fur Gloves -- 10558: hands
+strat_grimgore_noose = = 1  # Grimgore Noose -- 10808: waist
+strat_freeze_tag_mittens R haste 1  # Freeze Tag Mittens -- 10808: hands
+strat_gauntlets_of_the_zealot = = 1  # Gauntlets of the Zealot -- 11032: hands
+strat_helm_of_the_new_moon = = 1  # Helm of the New Moon -- 10997: head
+strat_dianas_pearl_necklace Y haste 1  # Diana's Pearl Necklace -- 10997: neck
+strat_mantle_of_the_scarlet_crusade R crit 1  # Mantle of the Scarlet Crusade -- 10997: shoulder
+strat_pyrewatch_coif = = 1  # Pyrewatch Coif -- 10811: head
+strat_archivist_cape R crit 1  # Archivist Cape -- 10811: back
+strat_demonshear = = 1  # Demonshear -- 10813: two-hand
+strat_grand_crusaders_helm = = 2  # Grand Crusader's Helm -- 10813: head
+strat_hammer_of_the_grand_crusader BB dodge 1  # Hammer of the Grand Crusader -- 10813: two-hand
+strat_shroud_of_the_nathrezim R crit 1  # Shroud of the Nathrezim -- 10813: shoulder
+strat_star_of_mystaria Y crit 1  # Star of Mystaria -- 10813: neck
+strat_crimson_felt_hat = = 1  # Crimson Felt Hat -- 10435: head
+strat_royal_tribunal_cloak B parry 1  # Royal Tribunal Cloak -- 10435: back
+strat_windshrieker_pauldrons = = 1  # Windshrieker Pauldrons -- 10436: shoulder
+strat_banshee_finger R haste 1  # Banshee Finger -- 10436: ranged
+strat_shadowy_laced_handwraps R mastery 1  # Shadowy Laced Handwraps -- 10436: hands
+strat_acid_etched_pauldrons = = 1  # Acid-etched Pauldrons -- 10437: shoulder
+strat_husk_of_nerubenkan R haste 1  # Husk of Nerub'enkan -- 10437: shield
+strat_darkbind_fingers = = 1  # Darkbind Fingers -- 10438: hands
+strat_skull_of_burning_shadows R versatility 1  # Skull of Burning Shadows -- 10438: offhand
+strat_flamescarred_girdle R versatility 1  # Flamescarred Girdle -- 10438: waist
+strat_soulstealer_mantle = = 1  # Soulstealer Mantle -- 10439: shoulder
+strat_band_of_flesh Y crit 1  # Band of Flesh -- 10439: finger
+strat_helm_of_the_executioner = = 2  # Helm of the Executioner -- 10440: head
+strat_runeblade_of_baron_rivendare = = 1  # Runeblade of Baron Rivendare -- 10440: two-hand
+strat_seal_of_rivendare Y crit 1  # Seal of Rivendare -- 10440: finger
+strat_cape_of_the_black_baron R haste 1  # Cape of the Black Baron -- 10440: back
+sunk_nightfall_drape B dodge 1  # Nightfall Drape -- 5721: back
+sunk_smoldering_claw R versatility 1  # Smoldering Claw -- 5721: two-hand
+sunk_drakeclaw_band Y mastery 1  # Drakeclaw Band -- 5720: finger
+sunk_drakestone R haste 1  # Drakestone -- 5720: offhand
+sunk_dawnspire_cord R haste 1  # Dawnspire Cord -- 5720: waist
+sunk_bloodfire_talons R haste 1  # Bloodfire Talons -- 5722: hands
+sunk_darkwater_bracers R haste 1  # Darkwater Bracers -- 8580: wrist
+sunk_headspike RY haste 2  # Headspike -- 8580: two-hand
+sunk_vestments_of_the_atalai_prophet R crit 1  # Vestments of the Atal'ai Prophet -- 5710: chest
+sunk_kilt_of_the_atalai_prophet R haste 1  # Kilt of the Atal'ai Prophet -- 5710: legs
+sunk_gloves_of_the_atalai_prophet R cooldown_haste 1  # Gloves of the Atal'ai Prophet -- 5710: hands
+sunk_bloodshot_greaves R crit 1  # Bloodshot Greaves -- 8443: feet
+sunk_warriors_embrace B dodge 1  # Warrior's Embrace -- 8443: chest
+sunk_bloodkeepers_maul RY haste 2  # Bloodkeeper's Maul -- 8443: two-hand
+sunk_featherskin_cape R crit 1  # Featherskin Cape -- 8443: back
+sunk_rod_of_corrosion R haste 1  # Rod of Corrosion -- 5709: ranged
+sunk_the_dragons_eye Y haste 1  # The Dragon's Eye -- 5709: neck
+sunk_horns_of_eranikus R crit 1  # Horns of Eranikus -- 5709: head
+sunk_atalai_wardens_gauntlets = = 1  # Atal'ai Warden's Gauntlets -- sunk ilvl 50: hands
+sunk_atalai_spaulders R crit 1  # Atal'ai Spaulders -- sunk ilvl 50: shoulder
+sunk_atalai_girdle B dodge 1  # Atal'ai Girdle -- sunk ilvl 50: waist
+sunk_slitherscale_boots R versatility 1  # Slitherscale Boots -- sunk ilvl 50: feet
+sunk_atalai_leggings R mastery 1  # Atal'ai Leggings -- sunk ilvl 50: legs
+sunkq_stonecircle_loop Y versatility 1  # Stonecircle Loop -- sunkq ilvl 55: finger
+sunkq_drape_of_the_emerald_watch R crit 1  # Drape of the Emerald Watch -- sunkq ilvl 55: back
+sunkq_exiles_carved_charm Y crit 1  # Exile's Carved Charm -- sunkq ilvl 55: neck
+sunkq_dreamwardens_wraps R haste 1  # Dreamwarden's Wraps -- sunkq ilvl 55: wrist
+uldaman_reveloshs_spaulders = = 1  # Revelosh's Spaulders -- 6910: shoulder
+uldaman_wand_of_the_wild_surge R crit 1  # Wand of the Wild Surge -- 6910: ranged
+uldaman_reveloshs_gloves R proc_chance 1  # Revelosh's Gloves -- 6910: hands
+uldaman_worn_running_boots = = 1  # Worn Running Boots -- 6906: feet
+uldaman_battered_viking_shield R haste 0  # Battered Viking Shield -- 6906: shield
+uldaman_horned_viking_helmet R crit 1  # Horned Viking Helmet -- 6906: head
+uldaman_girdle_of_the_makers_hammer = = 1  # Girdle of the Makers' Hammer -- 7228: waist
+uldaman_ironshod_bludgeon BB dodge 1  # Ironshod Bludgeon -- 7228: two-hand
+uldaman_glass_black_greaves = = 1  # Glass-black Greaves -- 7023: legs
+uldaman_reforged_splinter B cooldown_haste 1  # Reforged Splinter -- 7023: finger
+uldaman_rockshard_pauldrons = = 1  # Rockshard Pauldrons -- 7206: shoulder
+uldaman_duststorm_cloak R crit 1  # Duststorm Cloak -- 7206: back
+uldaman_shadowforge_blast_vest = = 1  # Shadowforge Blast Vest -- 7291: chest
+uldaman_emberscale_cape R crit 1  # Emberscale Cape -- 7291: back
+uldaman_fuse_cutters_girdle R haste 1  # Fuse-cutter's Girdle -- 7291: waist
+uldaman_totemcarvers_gloves = = 1  # Totemcarver's Gloves -- 4854: hands
+uldaman_jadespine_collar B proc_chance 1  # Jadespine Collar -- 4854: neck
+uldaman_oilskin_leggings R crit 1  # Oilskin Leggings -- 4854: legs
+uldaman_breastplate_of_the_restless_ring = = 1  # Breastplate of the Restless Ring -- uldaman ilvl 45: chest
+uldaman_granite_shell_bracers B parry 1  # Granite-shell Bracers -- uldaman ilvl 45: wrist
+uldaman_disk_keepers_helm = = 1  # Disk-keeper's Helm -- 2748: head
+uldaman_the_rockpounder RY crit 1  # The Rockpounder -- 2748: two-hand
+ulq_chamberscribes_drape R haste 1  # Chamberscribe's Drape -- ulq ilvl 45: back
+ulq_treasure_guards_girdle B parry 1  # Treasure-guard's Girdle -- ulq ilvl 45: waist
+ulq_chamberwalkers_jerkin R crit 1  # Chamberwalker's Jerkin -- ulq ilvl 45: chest
+ulq_cartographers_slippers R mastery 1  # Tomb Cartographer's Slippers -- ulq ilvl 45: feet
+wc_stormcallers_chain_hauberk R haste 0  # Stormcaller's Chain Hauberk -- 3670: chest
+wc_glowing_lizardscale_cloak R haste 0  # Glowing Lizardscale Cloak -- 3674: back
+wc_firebelcher R crit 0  # Firebelcher -- 5912: ranged
+wc_phase_shifted_bracers R crit 0  # Phase-shifted Bracers -- 5912: wrist
+wc_savage_trodders R haste 0  # Savage Trodders -- 3673: feet
+wc_verdans_fist RY crit 0  # Verdan's Fist -- 5775: two-hand
+wc_dreamseed_pendant Y haste 0  # Dreamseed Pendant -- 3671: neck
+wc_kreshs_back R crit 0  # Kresh's Back -- 3653: shield
+wc_ricochet_greaves R haste 0  # Ricochet Greaves -- 3653: feet
+wc_twin_soul_band Y crit 0  # Twin Soul Band -- 3669: finger
+wc_mutant_scale_breastplate R crit 0  # Mutant Scale Breastplate -- 3654: chest
+wc_nightmare_thorn RY crit 0  # Nightmare Thorn -- 3654: two-hand
+wbt1_cold_snap R crit 1  # Cold Snap -- 6109: ranged
+wbt1_typhoon BB dodge 2  # Typhoon -- 6109: two-hand
+wbt1_drape_of_benediction R crit 1  # Drape of Benediction -- 6109: back
+wbt1_crystal_adorned_crown R crit 1  # Crystal Adorned Crown -- 6109: head
+wbt1_blazefury_medallion Y crit 1  # Blazefury Medallion -- 12397: neck
+wbt1_flayed_doomguard_belt R crit 1  # Flayed Doomguard Belt -- 12397: waist
+wbt1_soulbinder_chain_spaulders R crit 1  # Soulbinder Chain Spaulders -- 12397: shoulder
+wbt1_ring_of_entropy Y crit 1  # Ring of Entropy -- 12397: finger
+wbt1_blacklight_bracer R crit 1  # Blacklight Bracer -- 12397: wrist
+stratq_bastion_gatekeepers_band B cooldown_haste 1  # Bastion Gatekeeper's Band -- stratq ilvl 60: finger
+stratq_zverenhoffs_reach RY crit 2  # Zverenhoff's Reach -- stratq ilvl 60: two-hand
+stratq_shroud_of_the_false_crusade R haste 1  # Shroud of the False Crusade -- stratq ilvl 60: back
+stratq_lightkeepers_wraps R crit 1  # Lightkeeper's Wraps -- stratq ilvl 60: wrist
+stratq_chain_of_the_unmasked Y crit 1  # Chain of the Unmasked -- stratq ilvl 60: neck
+stratq_gravewalkers_spaulders B parry 1  # Gravewalker's Spaulders -- stratq ilvl 55: shoulder
+scholoq_headmasters_seal Y mastery 1  # Headmaster's Seal -- scholoq ilvl 60: finger
+scholoq_greaves_of_caer_darrow B parry 1  # Greaves of Caer Darrow -- scholoq ilvl 60: legs
+scholoq_gandlings_lost_lecture R haste 1  # Gandling's Lost Lecture -- scholoq ilvl 60: offhand
+scholoq_hatchling_hide_gloves R crit 1  # Hatchling Hide Gloves -- scholoq ilvl 55: hands
+brsq_warchiefs_broken_oath Y haste 1  # Warchief's Broken Oath -- brsq ilvl 60: finger
+brsq_bracers_of_the_broken_war_council B parry 1  # Bracers of the Broken War Council -- brsq ilvl 60: wrist
+brsq_drape_of_the_blue_watch R crit 1  # Drape of the Blue Watch -- brsq ilvl 60: back
+brsq_silkspinners_mitts R haste 1  # Silkspinner's Mitts -- brsq ilvl 55: hands
+dmaulq60_kingsbane_band Y mastery 1  # Kingsbane Band -- dmaulq60 ilvl 60: finger
+dmaulq60_satyrhorn_pendant Y crit 1  # Satyrhorn Pendant -- dmaulq60 ilvl 60: neck
+dmaulq60_cape_of_the_new_king R mastery 1  # Cape of the New King -- dmaulq60 ilvl 60: back
+dmaulq60_bough_wardens_wraps R haste 1  # Bough-Warden's Wraps -- dmaulq60 ilvl 60: wrist
+dmaulq60_athenaeum_slippers R haste 1  # Athenaeum Slippers -- dmaulq60 ilvl 60: feet
+zf_carapace_of_the_martyr = = 1  # Carapace of the Martyr -- 7272: chest
+zf_blackmetal_cape R crit 1  # Blackmetal Cape -- 7272: back
+zf_scarab_shell_bracers R mastery 1  # Scarab-shell Bracers -- 7272: wrist
+zf_sullithuz_scale_coif = = 1  # Sul'lithuz Scale Coif -- 8127: head
+zf_sangthraze_the_deflector B parry 0  # Sang'thraze the Deflector -- 8127: one-hand
+zf_lifeblood_amulet Y mastery 1  # Lifeblood Amulet -- 8127: neck
+zf_soulbinders_mantle = = 1  # Soulbinder's Mantle -- 7271: shoulder
+zf_brainlash Y mastery 1  # Brainlash -- 7271: finger
+zf_zumrahs_vexing_cane RY mastery 2  # Zum'rah's Vexing Cane -- 7271: two-hand
+zf_gutchewers_girdle = = 1  # Gutchewer's Girdle -- 7275: waist
+zf_jinxed_hoodoo_kilt R crit 1  # Jinxed Hoodoo Kilt -- 7275: legs
+zf_the_minotaur RY crit 1  # The Minotaur -- 7275: two-hand
+zf_sergeants_dented_breastplate = = 1  # Sergeant's Dented Breastplate -- zf ilvl 45: chest
+zf_flaming_incinerator R crit 1  # Flaming Incinerator -- zf ilvl 45: ranged
+zf_desertwalker_cane R haste 1  # Desertwalker Cane -- zf ilvl 45: offhand
+zf_ravens_soft_step_gloves R crit 1  # Raven's Soft-step Gloves -- zf ilvl 45: hands
+zf_sandstalker_ankleguards R haste 1  # Sandstalker Ankleguards -- zf ilvl 45: feet
+zf_eyegouger BB dodge 2  # Eyegouger -- zf ilvl 45: two-hand
+zf_sandscalps_war_kilt = = 1  # Sandscalp's War Kilt -- 7267: legs
+zf_ruuzlus_bloodied_greaves R haste 1  # Ruuzlu's Bloodied Greaves -- 7267: feet
+zf_embrace_of_the_lycan R crit 1  # Embrace of the Lycan -- 7267: head
+zf_big_bad_pauldrons B dodge 1  # Big Bad Pauldrons -- 7267: shoulder
+zf_gauntlets_of_the_sacred_pool = = 1  # Gauntlets of the Sacred Pool -- 7273: hands
+zf_coil_of_the_electrified_scale Y crit 1  # Coil of the Electrified Scale -- 7273: finger
+zf_gahzrilla_scale_armor R mastery 1  # Gahz'rilla Scale Armor -- 7273: chest
+zf_stillwater_drape R mastery 1  # Stillwater Drape -- 7273: back
+zf_spellshock_leggings R haste 1  # Spellshock Leggings -- zf ilvl 50: legs
+zfq_pauldrons_of_mosharu R crit 1  # Pauldrons of Mosh'aru -- zfq ilvl 55: shoulder
+zfq_amice_of_mosharu R crit 1  # Amice of Mosh'aru -- zfq ilvl 55: shoulder
+zfq_dowsers_greaves B parry 1  # Dowser's Greaves -- zfq ilvl 50: feet
+zfq_shadras_silken_cuffs R haste 1  # Shadra's Silken Cuffs -- zfq ilvl 50: wrist
+zfq_scarabhide_belt R haste 1  # Scarabhide Belt -- zfq ilvl 50: waist
+zfq_dowsers_legplates R crit 1  # Dowser's Legplates -- zfq ilvl 50: legs
+zfq_gutchewers_bracers R crit 1  # Gutchewer's Bracers -- zfq ilvl 50: wrist
+zfq_shadras_chitin_vambraces R haste 1  # Shadra's Chitin Vambraces -- zfq ilvl 50: wrist
+zg_zulian_defender R haste 1  # Zulian Defender -- 14517: shield
+zg_primalists_band Y haste 1  # Primalist's Band -- 14517: finger
+zg_cloak_of_the_hakkari_worshippers R haste 1  # Cloak of the Hakkari Worshippers -- 14517: back
+zg_jekliks_opaline_talisman B cooldown_haste 1  # Jeklik's Opaline Talisman -- 14517: neck
+zg_zulian_headdress R mastery 1  # Zulian Headdress -- 14517: head
+zg_zulian_stone_axe RY haste 2  # Zulian Stone Axe -- 14507: two-hand
+zg_belt_of_untapped_power R crit 1  # Belt of Untapped Power -- 14507: waist
+zg_gloves_of_the_tormented R haste 1  # Gloves of the Tormented -- 14507: hands
+zg_marlis_touch R haste 1  # Mar'li's Touch -- 14510: ranged
+zg_broodmothers_carapace B dodge 1  # Broodmother's Carapace -- 14510: chest
+zg_spinners_silk_mantle R crit 1  # Spinner's Silk Mantle -- 14510: shoulder
+zg_band_of_servitude Y crit 1  # Band of Servitude -- 14510: finger
+zg_band_of_the_gurubashi_berserker B cooldown_haste 1  # Band of the Gurubashi Berserker -- 14509: finger
+zg_might_of_the_tribe B dodge 1  # Might of the Tribe -- 14509: back
+zg_seal_of_jin Y crit 1  # Seal of Jin -- 14509: finger
+zg_seafury_leggings R haste 1  # Seafury Leggings -- 14509: legs
+zg_arlokks_hoodoo_stick R crit 1  # Arlokk's Hoodoo Stick -- 14515: offhand
+zg_will_of_arlokk RY mastery 2  # Will of Arlokk -- 14515: two-hand
+zg_overlords_onyx_band Y mastery 1  # Overlord's Onyx Band -- 14515: finger
+zg_prowlers_hide_jerkin R crit 1  # Prowler's Hide Jerkin -- 14515: chest
+zg_bloodlords_defender B parry 1  # Bloodlord's Defender -- 11382: one-hand
+zg_primalists_seal Y mastery 1  # Primalist's Seal -- 11382: finger
+zg_animists_leggings R crit 1  # Animist's Leggings -- 11382: legs
+zg_zanzils_seal Y haste 1  # Zanzil's Seal -- 11382: finger
+zg_bloodsoaked_pauldrons B dodge 1  # Bloodsoaked Pauldrons -- 11382: shoulder
+zg_the_hexxers_cover R crit 1  # The Hexxer's Cover -- 11380: head
+zg_jindos_evil_eye Y haste 1  # Jin'do's Evil Eye -- 11380: neck
+zg_jindos_judgement RY haste 2  # Jin'do's Judgement -- 11380: two-hand
+zg_bloodtinged_gloves R mastery 1  # Bloodtinged Gloves -- 11380: hands
+zg_animists_boots R haste 1  # Animist's Boots -- 11380: feet
+zg_touch_of_chaos R proc_chance 1  # Touch of Chaos -- 14834: ranged
+zg_cloak_of_consumption R crit 1  # Cloak of Consumption -- 14834: back
+zg_soul_corrupters_necklace Y haste 1  # Soul Corrupter's Necklace -- 14834: neck
+zg_zinrokh_destroyer_of_worlds RY crit 2  # Zin'rokh, Destroyer of Worlds -- 14834: two-hand
+zg_bloodsoaked_legplates B dodge 1  # Bloodsoaked Legplates -- 14834: legs
+zg_peacekeeper_gauntlets R mastery 1  # Peacekeeper Gauntlets -- 14834: hands
+zg_forors_eyepatch R haste 1  # Foror's Eyepatch -- 15114: head
+zg_nat_pagles_fish_terminator RY haste 2  # Nat Pagle's Fish Terminator -- 15114: two-hand
+zg_fiery_retributer B dodge 1  # Fiery Retributer -- 15082: one-hand
+zg_thoughtblighter R cooldown_haste 1  # Thoughtblighter -- 15082: ranged
+zg_hazzarahs_dreamweave_shroud R mastery 1  # Hazza'rah's Dreamweave Shroud -- 15082: chest
+zg_grileks_carver RY crit 2  # Gri'lek's Carver -- 15082: two-hand
+zg_iron_blood_breastplate B dodge 1  # Iron Blood Breastplate -- 15082: chest
+smq2_forge_stokers_staff R haste 1  # Forge-Stoker's Staff -- smq2 ilvl 40: two-hand
+smq2_legguards_of_the_held_line B parry 1  # Legguards of the Held Line -- smq2 ilvl 40: legs
+smq2_leggings_of_answered_prayer R haste 1  # Leggings of Answered Prayer -- smq2 ilvl 40: legs
+smq2_trousers_of_the_empty_hall R haste 1  # Trousers of the Empty Hall -- smq2 ilvl 40: legs
+smq2_breeches_of_the_broken_blade R crit 1  # Breeches of the Broken Blade -- smq2 ilvl 40: legs
+smq2_legplates_of_the_last_bout R crit 1  # Legplates of the Last Bout -- smq2 ilvl 40: legs

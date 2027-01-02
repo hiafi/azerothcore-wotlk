@@ -12,7 +12,8 @@ Heroic 66 (Epic), then three empowered steps at 76, 86 and 96. Hard mode items a
 ladder one half step above: 71, 81, 91, 101. The empowered tiers are minted now, not deferred (decision 3); their loot
 wiring belongs to the empowered stage (dungeon-difficulties E4/E5).
 
-"Chthonic" spelling confirmed by the user 2026-11-06. Normal tiers carry no sockets (user 2026-11-06).
+"Chthonic" spelling confirmed by the user 2026-11-06. Normal tiers carry no sockets (user 2026-11-06)
+except what source/items/socket_picks.lock gives them from item level 35 up (user 2027-01-02, lib/socket_picks.py).
 
 `step=` is each tier's `item_budget_variant.tier` (R1 N1), the same number for the same step on every ladder:
 0 Normal, 1 Heroic, 2 / 3 / 4 the Molten / Draconic / Chthonic Empowered tiers. The hard mode ladder starts at Heroic,

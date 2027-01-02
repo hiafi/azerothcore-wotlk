@@ -139,7 +139,8 @@ class GemDeclarationTest(unittest.TestCase):
 
     def test_row_counts(self):
         self.assertEqual(len(self.dsl["gem_properties"]), 89)
-        self.assertEqual(len(self.dsl["spell_item_enchantments"]), 89 + len(T.SOCKET_BONUS_STATS))
+        self.assertEqual(len(self.dsl["spell_item_enchantments"]), 89 + len(T.SOCKET_BONUS_STATS)
+                         + len(T.LEVELING_SOCKET_BONUS_STATS))
         self.assertEqual(len(self.dsl["skill_line_abilities"]), 89)
         self.assertEqual(len(self.dsl["spells"]), 89 + 10)
         self.assertEqual(len(self.dsl["spell_procs"]), 3)
@@ -195,6 +196,9 @@ class GemDeclarationTest(unittest.TestCase):
         for index, stat in enumerate(T.SOCKET_BONUS_STATS):
             row = enchants[T.SOCKET_BONUS_ENCHANT + index]
             self.assertEqual((row["EffectArg_1"], row["EffectPointsMin_1"]), (stat, 4))
+        for index, stat in enumerate(T.LEVELING_SOCKET_BONUS_STATS):
+            row = enchants[T.LEVELING_SOCKET_BONUS_ENCHANT + index]
+            self.assertEqual((row["EffectArg_1"], row["EffectPointsMin_1"]), (stat, 2))
 
 
 class GemItemFilesTest(unittest.TestCase):
