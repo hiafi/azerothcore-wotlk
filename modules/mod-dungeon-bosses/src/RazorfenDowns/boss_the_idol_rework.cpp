@@ -1245,7 +1245,8 @@ private:
         MechanicRef ref = Mechanic::Zone(mouth, BossMechanics::Shapes::Cone(apex, Tune::kBreathAngleDeg,
             Tune::kBreathLengthYd), Ms(Tune::kBreathWarnMs));
         ref.Damage(pct).TankDamage(pct).School(SPELL_SCHOOL_FIRE).Spell(SPELL_BREATH).Weakened()
-            .ZTolerance(Tune::kBreathZToleranceYd).Within(FloorBounds(SLOT_IDOL)).Tag(BreathTag(_heroic));
+            .Persistent(Ms(Tune::kBreathLingerMs), Ms(0)).ZTolerance(Tune::kBreathZToleranceYd)
+            .Within(FloorBounds(SLOT_IDOL)).Tag(BreathTag(_heroic));
         mouth->SetFacingTo(facing);
         _breaths.push_back({ _now + Tune::kBreathWarnMs - Tune::kBreathLookLeadMs, facing });
         Log("breath", Acore::StringFormat("why={} mark={} facing={:.2f} pct={:.0f}", why, target->GetName(), facing,

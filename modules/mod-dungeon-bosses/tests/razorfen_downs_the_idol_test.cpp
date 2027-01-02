@@ -258,6 +258,9 @@ namespace
         // Every spot of the room box is inside that reach (the mouth is 11.5 yd up; the corners about 40 yd off).
         CHECK(SpitLaunchDelayMs(42.f) > 0);
         CHECK(Tune::kBreathAngleDeg == 30.f && Tune::kBreathLengthYd == 40.f && Tune::kBreathWarnMs == 2000);
+        // The drawn cone ends with the flame, not with the hit.
+        CHECK(Tune::kBreathWarnMs + Tune::kBreathLingerMs
+            == Tune::kBreathWarnMs - Tune::kBreathLookLeadMs + Tune::kBreathLookMs);
         CHECK(Tune::kBreathPct.normal == 40.f && Tune::kBreathPct.heroic == 60.f);
         CHECK(Tune::kStrikePct.normal == 30.f && Tune::kStrikeCastMs == 2000 && Tune::kStrikeEveryMs == 8000);
         CHECK(Tune::kCommandPct.normal == 50 && Tune::kCommandPct.heroic == 100 && Tune::kCommandRangeYd == 15.f);
