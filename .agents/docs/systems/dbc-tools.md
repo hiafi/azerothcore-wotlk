@@ -88,6 +88,8 @@ crafting stages C4 (suffixes), C5 (gems, metas) and C6 (enchants) do. Facts to k
   splits the secondary share. Content: `source/world/crafting_suffixes.py`.
 - Gems (crafting rework C5): the table is `lib/crafting_gems_data.py`, declared by `source/world/crafting_gems.py`;
   the gem items are hand-written rows from `write_gem_items.py` (rerun it after a table edit; the tests fail while stale).
+- Random dungeon bags: the table is `lib/lfg_bags_data.py`, rendered by `write_lfg_bags.py`. Its gear list is read from
+  the normal boss loot, so rerun it after changing a dungeon's loot; `lib/test_lfg_bags.py` fails while it is stale.
 - Enchants as items (crafting rework C6): the table is `lib/crafting_enchants_data.py`, declared by
   `source/world/crafting_enchants.py` (enchant, the item's on-use spell with effect 53 or the buckle's 156, the
   recipe, its SkillLineAbility and trainer row); the items are hand-written rows from `write_enchant_items.py` in the

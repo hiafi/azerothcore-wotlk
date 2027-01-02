@@ -1363,6 +1363,12 @@ reports stale files); that includes the two new raw gems, Ruby (red leveling) an
 drops are hand-written in `rev_crafting_c5_raw_gems_loot.sql`. Tests: `lib/test_crafting_gems.py`. Sockets on items
 are `item(..., sockets=, socket_bonus=)`.
 
+**Random dungeon bags.** What the bags of Random Classic and Random Classic Heroic hold is pure data in
+`lib/lfg_bags_data.py`. `write_lfg_bags.py` writes `rev_lfg_random_bags.sql` (the `lfg_bag*` tables, the repeat bags,
+their quests), the `items.csv` rows and `rev_lfg_random_bags_gear.sql`, the gear pieces from the dungeons' boss loot.
+Rerun it after a boss loot change too (about 100 s, 3 GB; `--no-gear` skips that part, `--check` reports stale files).
+The server side is `src/server/scripts/Custom/custom_lfg_bags.cpp`. Tests: `lib/test_lfg_bags.py`.
+
 **Enchants as items (crafting rework C6).** Every enchant is an item: a profession recipe creates it and its on-use
 spell applies the enchant to a gear piece (effect 53, permanent slot; the belt buckle's effect 156 adds a prismatic
 socket). The table is pure data in `lib/crafting_enchants_data.py`: a leveling and an endgame set of flat-stat enchants
