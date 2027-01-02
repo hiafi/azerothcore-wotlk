@@ -49,6 +49,7 @@
 #include "DungeonKitFields.h"
 #include "DungeonKitFlex.h"
 #include "DungeonKitLedger.h"
+#include "DungeonKitNormalHealth.h"
 #include "InstanceScript.h"
 #include "JammalanOgomLogic.h"
 #include "Map.h"
@@ -1002,7 +1003,7 @@ private:
         if (_bars.Armed())
             _bars.Cancel(me);
         _stage2 = true;
-        DungeonKit::Flex::SetHealth(me, Tune::kSurvivorHealth(_heroic), true);
+        DungeonKit::Flex::SetHealth(me, DungeonKit::NormalBossHealth(Tune::kSurvivorHealth(_heroic), _heroic), true);
         me->CastSpell(me, _jammalan ? uint32(SPELL_SHADOWFORM) : uint32(SPELL_OGOM_LIGHT), true);
         ArmKit();
         Log("stage-2", Acore::StringFormat("health={}", me->GetMaxHealth()));

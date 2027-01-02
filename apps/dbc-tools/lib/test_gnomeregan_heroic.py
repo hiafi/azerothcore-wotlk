@@ -42,7 +42,7 @@ sys.path.insert(0, str(TOOL_ROOT))
 
 import generate  # noqa: E402
 from lib import dbcfile, dbcfmt, dungeon_checks, dungeon_encounters, dungeon_heroic, heroic_templates  # noqa: E402
-from lib import lfg_dungeons, source, spawn_state, spell_tables, sqlcorpus, state  # noqa: E402
+from lib import lfg_dungeons, normal_boss_health, source, spawn_state, spell_tables, sqlcorpus, state  # noqa: E402
 from lib.dsl import registry  # noqa: E402
 
 GN_FILE = TOOL_ROOT / "source" / "world" / "dungeons" / "gnomeregan.py"
@@ -651,8 +651,10 @@ class ExpansionTest(unittest.TestCase):
         self.assertLessEqual(set(edit["_update_columns"]), {"HealthModifier", "DamageModifier", "difficulty_entry_1"})
         self.assertEqual((edit["HealthModifier"], edit["DamageModifier"]), (57.4, 3.0))
         # the stock 5 / 7.5 before the write run; once its rev is pending the replay already reads the new values
+        # (57.4, then the below-60 normal boss health scale's)
         self.assertIn((float(self.existing[AMBASSADOR]["HealthModifier"]),
-                       float(self.existing[AMBASSADOR]["DamageModifier"])), {(5.0, 7.5), (57.4, 3.0)})
+                       float(self.existing[AMBASSADOR]["DamageModifier"])),
+                      {(5.0, 7.5), (57.4, 3.0), (round(57.4 * normal_boss_health.HEALTH_SCALE, 4), 3.0)})
 
     def test_the_unscaled_adds(self):
         heroic_entry = self.entry["heroic_entries"]
