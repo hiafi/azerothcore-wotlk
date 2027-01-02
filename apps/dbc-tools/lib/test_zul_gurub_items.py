@@ -636,7 +636,7 @@ DOC_STATS = {"Strength": "Str", "Agility": "Agi", "Intellect": "Int", "Spirit": 
 PRIMARIES = {"Strength", "Agility", "Intellect", "Spirit"}
 STAT_TYPES = {3: "Agi", 4: "Str", 5: "Int", 6: "Spi", 7: "Sta", 13: "Dodge", 14: "Parry", 15: "Block", 22: "Mastery",
               23: "Vers", 24: "CDH", 32: "Crit", 33: "Proc", 36: "Haste", 45: "SP"}
-SOCKET_COST = 8  # item_gem_value_curve at item levels 66 and 76
+SOCKET_COST = {66: 8, 76: 6.5}  # item_gem_value_curve by item level
 
 # The doc's (type, slot) to the (class, subclass, InventoryType) triples it allows (see `allowed_triples`).
 ARMOR_SUBCLASS = {"cloth": 1, "leather": 2, "mail": 3, "plate": 4}
@@ -1123,7 +1123,7 @@ class ZulGurubItemsTest(unittest.TestCase):
 
     def test_sockets(self):
         """Z3 B: exactly the ten picks, one per boss, never jewelry, a weapon or a trinket, on both tiers, each with
-        its color, a stock +4 bonus and the 8 budget points."""
+        its color, a stock +4 bonus and the tier's socket cost."""
         socketed = {k: (d.sockets, d.socket_bonus) for k, d in self.decls.items() if d.sockets}
         self.assertEqual(socketed, SOCKETS)
         for key, decl in self.decls.items():
@@ -1135,8 +1135,8 @@ class ZulGurubItemsTest(unittest.TestCase):
                 self.assertEqual(int(built.row["socketBonus"]), SOCKETS[key][1] if key in SOCKETS else 0,
                                  f"{key} {tier}")
                 self.assertEqual(built.breakdown["socket_count"], 1 if key in SOCKETS else 0, f"{key} {tier}")
-                self.assertEqual(built.breakdown["socket_budget_cost"], SOCKET_COST if key in SOCKETS else 0,
-                                 f"{key} {tier}")
+                cost = SOCKET_COST[int(built.row["ItemLevel"])] if key in SOCKETS else 0
+                self.assertAlmostEqual(built.breakdown["socket_budget_cost"], cost, places=4, msg=f"{key} {tier}")
         self.assertEqual(len({LIST[k][0] for k in SOCKETS}), 10)
         self.assertFalse(set(SOCKETS) & (JEWELRY | RELICS | TRINKETS))
         for key in SOCKETS:

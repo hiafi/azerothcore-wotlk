@@ -86,6 +86,18 @@ class RowsTest(unittest.TestCase):
             self.assertTrue(any("socket" in error for error in expansion.errors), expansion.errors)
 
 
+class SocketCostTest(unittest.TestCase):
+    def test_a_rare_gem_and_the_bonus_repay_a_socket(self):
+        """An all-secondary piece is the worst case: each budget point is worth secondary_budget / budget points."""
+        from lib import item_variants
+
+        tables, _catalog = item_variants.load_itemization_tables()
+        for ilvl in (60, 66, *range(76, 102)):
+            curve = tables["item_budget_curve"][(ilvl,)]
+            cost = tables["item_gem_value_curve"][(ilvl,)]["gem_budget"]
+            self.assertLessEqual(cost * curve["secondary_budget"] / curve["budget"], 12.001, ilvl)
+
+
 class CommittedLockTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
