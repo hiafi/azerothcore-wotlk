@@ -86,7 +86,7 @@ from lib import build, dbcfile, dbcfmt, lint, mpq_writer, patch_out, resolve, so
 from lib import gcd_haste, header_gen, potency_sheet, spell_tables, superseded_ranks  # noqa: E402
 from lib import sqlcorpus, stale_overlay, trainer_pricing, trainer_state  # noqa: E402
 from lib import dungeon_checks, dungeon_heroic, heroic_templates, item_emit, item_ids, item_variants  # noqa: E402
-from lib import dungeon_encounters  # noqa: E402
+from lib import dungeon_encounters, normal_boss_health  # noqa: E402
 from lib import item_key_refs  # noqa: E402
 from lib import weapon_spell_power  # noqa: E402
 from lib import lfg_dungeons as lfg_finder  # noqa: E402
@@ -1525,6 +1525,12 @@ def _run(
     # spawn replay loads only when a heroic is declared.
     dungeon_expansion = None
     if not only_items:  # nothing of the dungeon rows reaches an item-only run
+        # The below-60 dungeons' normal boss health scale, on the declared rows before anything reads them.
+        scale_errors = normal_boss_health.apply(dsl_classes)
+        for error in scale_errors:
+            print(f"ERROR: {error}")
+        if scale_errors:
+            return 1
         # Scarlet Monastery build FD-SM: the declared DungeonEncounter rows (dungeon_encounter() / repoint_encounter())
         # first, so a heroic of the same map counts and copies them. Its ERRORs and notes ride on the dungeon expansion.
         encounter_expansion = dungeon_encounters.expand(dsl_classes, lambda: dungeon_encounters.load_inputs(

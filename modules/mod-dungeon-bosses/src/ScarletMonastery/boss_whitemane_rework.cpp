@@ -66,6 +66,7 @@
 #include "Creature.h"
 #include "DungeonKit.h"
 #include "DungeonKitBodies.h"
+#include "DungeonKitNormalHealth.h"
 #include "InstanceScript.h"
 #include "LastStandLogic.h"
 #include "Map.h"
@@ -1257,7 +1258,7 @@ private:
             return;
         MograineFight* f = MograineAI();
         std::optional<uint32> const custom = _hardMode ? _hardMode->RisenMaxHealth(*this) : std::nullopt;
-        uint32 const maxHealth = custom ? *custom : kMograineRisenHealth(_heroic);
+        uint32 const maxHealth = custom ? *custom : DungeonKit::NormalBossHealth(kMograineRisenHealth(_heroic), _heroic);
         if (!f || !f->Rise(maxHealth, 100.f, why))
         {
             if (_clockMs < _risingAt + kRaiseGiveUpMs + kRaiseGiveUpMs)
