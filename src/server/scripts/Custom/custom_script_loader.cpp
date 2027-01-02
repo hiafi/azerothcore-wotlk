@@ -148,6 +148,7 @@ void AddSC_custom_enchant_ally_marks();
 void AddSC_custom_enchant_pet_specials();
 void AddSC_custom_enchant_trap_damage();
 void AddSC_custom_set_tokens();
+void AddSC_custom_lfg_bags();
 
 // The name of this function should match:
 // void Add${NameOfDirectory}Scripts()
@@ -284,4 +285,5 @@ void AddCustomScripts()
     AddSC_custom_enchant_pet_specials();
     AddSC_custom_enchant_trap_damage();
     AddSC_custom_set_tokens();
+    AddSC_custom_lfg_bags();
 }
