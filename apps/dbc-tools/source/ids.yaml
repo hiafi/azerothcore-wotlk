@@ -551,7 +551,8 @@ quest:
 # tops out at 26034 apart from 90000 / 90001, and no pending SQL, source file, module or worktree names 90102-90199.
 # The level 60 set (stages Q60-A and Q60-B, 2026-12-28) takes the next five ids after the Sunken Temple's 90126, in
 # order: 90127 The Crusade's True Master (Stratholme), 90128 School's Out (Scholomance), 90129 The False Warchief
-# (Blackrock Spire), 90130 The Root of the Rot and 90131 A Crown for Nobody (Dire Maul). Next free: 90132.
+# (Blackrock Spire), 90130 The Root of the Rot and 90131 A Crown for Nobody (Dire Maul). 90132-90138 are the second
+# Scarlet Monastery set (rev_dungeon_quests_scarlet_monastery_2.sql). Next free: 90139.
 dungeon_quest:
   start: 90100
   end: 90199
@@ -1103,6 +1104,9 @@ reservations:
     gameobjectdisplayinfo: {start: 90060, end: 90069}
     creaturedisplayinfo: {start: 90800, end: 90829}
     creaturemodeldata: {start: 90800, end: 90829}
+    # Dungeon quests, second set (2027-01-02): the four quest items, items.csv rows 70940-70943. Checked free that day:
+    # no live item_template row, items.csv row or reservation. The 23 reward items are minted (`item_minted`, 77647 on).
+    item: {start: 70940, end: 70949}
   # Ragefire Chasm gear stage (.agents/plans/ragefire-gear/, 2026-11-24): the three Starving hard mode item effects
   # (source/items/ragefire_chasm_hard_mode_effects.py; their per-tier copies mint from `item_copies`). Checked free
   # 2026-11-24: no live spell_dbc row in 213500-218999, no live creature_template row in 300980-300999, no declaration,
