@@ -234,6 +234,15 @@ wired in `generate._loot_blocks` after the item expansion, so a full run and `--
 - Replay note: the replayed loot rows omit columns an INSERT left out; `loot_tables.load_live` fills the schema
   defaults so a declared row compares equal to the live one.
 
+### Item sockets: `socket_picks.lock`
+
+About half of each boss's standalone pieces carry a socket, from item level 35 up. Besides an `item()`'s own `sockets=`,
+the sockets come from `source/items/socket_picks.lock` (`lib/socket_picks.py`: format and rulings), which also says how
+many of them the Normal tier carries, over the ladder's `sockets=False`. After a new dungeon's items and loot are in,
+`python3 apps/dbc-tools/socket_picks_lock.py` prints the coverage and `--seed` appends the missing picks. Below item
+level 60 the socket bonus is +2, not +4. A socket change on shipped items needs a higher `version.cache_id`, or clients
+keep the cached item. Tests: `lib/test_socket_picks.py`.
+
 ### Item variants: ids, defaults and the deployed Item.dbc guard
 
 - **Tier steps.** Every `tier()` takes an explicit `step=` (`item_budget_variant.tier`): 0 Normal, 1 Heroic, 2.. the

@@ -39,7 +39,8 @@ ItemBudget.cpp) strips the shape's Spell Power, spreads its share over the other
 
 **Sockets** are the item's on every tier except a `tier(sockets=False)` one (user ruling 2026-11-06: the leveling
 Normal tier has none, they ate its whole budget), which writes no socket, no socket bonus and so gets no socket
-discount. On a stock entry the socket columns are owned only when declared or cleared that way.
+discount. A line of `source/items/socket_picks.lock` (`lib/socket_picks.py`) gives a tier its sockets instead. A stock
+item's live sockets are never inherited, and its socket columns are owned only when set or cleared here.
 
 **Durability.** A minted tier gets `ResolvedTier.max_durability` (the median of live items of its class, subclass,
 slot and quality near its item level, else the donor's; `lib/item_variants.py`), unless it declares `MaxDurability`.
@@ -192,13 +193,15 @@ def _tier_row(item: item_variants.ResolvedItem, tier: item_variants.ResolvedTier
     if flags != _int(row.get("Flags")) or not tier.stock:
         row["Flags"] = flags
         set_columns.append("Flags")
-    if not tier.sockets:
-        # tier(sockets=False): no sockets, no bonus, so no socket discount in the budget either.
-        if decl.sockets is not None or any(_int(row.get(c)) for c in SOCKET_COLUMNS):
-            row.update(_socket_columns((), None))
-            set_columns += SOCKET_COLUMNS
-    elif decl.sockets is not None:
-        row.update(_socket_columns(decl.sockets, decl.socket_bonus))
+    # Sockets come from a line of source/items/socket_picks.lock (lib/socket_picks.py), else from the declaration on a
+    # tier that takes them (not tier(sockets=False)). A base= item never inherits its live row's: an earlier run's
+    # pick sits there, and would outlive its line.
+    if tier.socket_colors is not None:
+        colors, bonus = tier.socket_colors, tier.socket_bonus
+    else:
+        colors, bonus = (decl.sockets, decl.socket_bonus) if tier.sockets and decl.sockets else ((), None)
+    if colors or decl.sockets is not None or any(_int(row.get(c)) for c in SOCKET_COLUMNS):
+        row.update(_socket_columns(colors, bonus))
         set_columns += SOCKET_COLUMNS
     if not tier.stock and tier.max_durability is not None:
         row["MaxDurability"] = tier.max_durability  # R1 S2: a minted tier's durability from live data

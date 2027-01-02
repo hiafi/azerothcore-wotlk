@@ -93,7 +93,7 @@ import statistics
 import sys
 from dataclasses import dataclass, field
 
-from . import item_ids, weapon_spell_power
+from . import item_ids, socket_picks, weapon_spell_power
 from .source import block_text, in_block
 from .dsl import items as items_dsl
 
@@ -195,6 +195,9 @@ class ResolvedTier:
     columns: dict  # explicit item_template columns of this tier (the item's, then the tier's overrides)
     baselines: dict = field(default_factory=dict)  # stamina / armor / dps / block of this tier, for the deltas
     sockets: bool = True  # False: this tier drops the item's sockets and socket bonus (tier(sockets=False))
+    # Set by a line of source/items/socket_picks.lock (lib/socket_picks.py): what this tier carries, over `sockets`.
+    socket_colors: tuple[int, ...] | None = None
+    socket_bonus: int | None = None
     number: int = 0  # item_budget_variant.tier: the tier's step= (0 Normal, 1 Heroic, 2.. empowered)
     max_durability: int | None = None  # MaxDurability of a minted tier (None: keep the row's); see the docstring
     vendor_price: tuple[int, int] | None = None  # (SellPrice, BuyPrice) to write (None: keep the row's); IV9
@@ -636,15 +639,12 @@ def _stock_spell_slots(row: dict) -> int:
     return sum(1 << (n - 1) for n in range(1, SPELL_SLOTS + 1) if _int(row.get(f"spellid_{n}")))
 
 
-def _socket_colors(row: dict) -> tuple[int, ...]:
-    return tuple(_int(row.get(f"socketColor_{n}")) for n in range(1, 4) if _int(row.get(f"socketColor_{n}")))
-
-
 def _resolve_item(
     decl: items_dsl.ItemDecl, live_rows: dict[int, dict], tables: dict, catalog: dict, shape_index: dict,
     columns: tuple[str, ...], errors: list[str], warnings: list[str],
     role_cells: RoleCells | FrozenRoleCells | None = None, durability: DurabilityIndex | None = None,
     spell_power_k: dict | None = None, prices: PriceIndex | None = None,
+    pick: socket_picks.SocketPick | None = None,
 ) -> tuple[ResolvedItem, list[dict]] | None:
     """The item-level checks and the per-tier plan (entries are filled in later). Returns None when a check failed
     in a way that stops the tier plan (the errors say why)."""
@@ -703,10 +703,7 @@ def _resolve_item(
             return None
     inv_type, item_class = _int(look.get("InventoryType")), _int(look.get("class"))
     subclass = _int(look.get("subclass"))
-    if decl.sockets is not None:
-        sockets = decl.sockets
-    else:
-        sockets = _socket_colors(source_row) if decl.base is not None else ()
+    sockets = decl.sockets or ()  # never the live row's: lib/item_emit.py `_tier_row`
 
     if (inv_type,) not in tables["item_slot_mult"]:
         errors.append(f"{where}: InventoryType {inv_type} has no item_slot_mult row, so the slot is not budgetable")
@@ -836,10 +833,14 @@ def _resolve_item(
                 f"{where}: tier {high['spec'].name!r} lowers the quality ({low['quality']} -> {high['quality']})"
             )
     for plan in plans:
+        # The sockets each tier carries: its socket pick's, else the item's on a tier that takes sockets.
+        plan["sockets"], plan["bonus"] = (
+            pick.tier_sockets(decl, plan["spec"].step, plan["ilvl"]) if pick is not None
+            else (tuple(sockets) if plan["spec"].sockets else (), None))
         if plan["spec"].deferred:
             continue
         for problem in _curve_problems(tables, plan["ilvl"], plan["quality"], inv_type, item_class, subclass,
-                                       len(sockets) if plan["spec"].sockets else 0):
+                                       len(plan["sockets"])):
             errors.append(f"{where} tier {plan['spec'].name!r}: {problem}")
     if len(errors) > start:
         return None
@@ -949,7 +950,7 @@ def _resolve_item(
         stand_in = {**look, **tier_columns, "entry": decl.base or 0, "ItemLevel": plan["ilvl"],
                     "Quality": plan["quality"]}
         for n in range(1, 4):
-            stand_in[f"socketColor_{n}"] = sockets[n - 1] if spec.sockets and n <= len(sockets) else 0
+            stand_in[f"socketColor_{n}"] = plan["sockets"][n - 1] if n <= len(plan["sockets"]) else 0
         try:
             if decl.free_dps and not (live_row is not None and plan["first"]):
                 if cell is None:
@@ -991,6 +992,7 @@ def _resolve_item(
             "spec": spec, "ilvl": plan["ilvl"], "quality": plan["quality"], "required": plan["required"],
             "first": plan["first"], "itemization": itemization, "columns": tier_columns, "baselines": base,
             "number": tier_number(decl.ladder, spec), "sockets": spec.sockets, "max_durability": max_durability,
+            "socket_colors": plan["sockets"] if pick is not None else None, "socket_bonus": plan["bonus"],
             "vendor_price": vendor_price, "budget_source": source, "spell_power_mult": spell_power_mult,
             # The materialized stat lines (stat type -> value, zero lines left out as the materializer does); the live
             # first tier of an itemization="live" item computes from its live row the same way.
@@ -1006,7 +1008,7 @@ def expand(
     items_csv_ids=(), item_template_decl_ids=(), tables_loader=load_itemization_tables,
     item_dbc_ids_loader=None, lock: item_ids.Lock | None = None, lock_path=None,
     today: str | None = None, labels_loader=None, cells_lock_text: str | None = None,
-    spell_power_k: dict | None = None,
+    spell_power_k: dict | None = None, socket_picks_text: str | None = None,
 ) -> ItemExpansion:
     """Resolves `declarations` (`dsl_classes["item_declarations"]`). `live_rows` are the live item_template rows by
     entry, `columns` its column names; `items_csv_ids` and `item_template_decl_ids` the entries other declarations
@@ -1016,8 +1018,17 @@ def expand(
     suggestion of a dropped tier. `cells_lock_text` is the frozen role cells lock; None reads `CELLS_LOCK_PATH` when
     `lock` is None too (the real run), else starts empty (a test passing its own id lock). `spell_power_k` is the
     weapon spell power constant table (None: `weapon_spell_power.K_SP`; tests pass theirs): every tier's
-    `spell_power_per_dps` is k_sp(slot) x the item's m (weapon scaling WS0b/WS0c)."""
+    `spell_power_per_dps` is k_sp(slot) x the item's m (weapon scaling WS0b/WS0c). `socket_picks_text` is the socket
+    picks lock (lib/socket_picks.py), defaulted like `cells_lock_text`."""
     out = ItemExpansion()
+    if socket_picks_text is None:
+        socket_picks_text = (socket_picks.LOCK_PATH.read_text(encoding="utf-8")
+                             if lock is None and socket_picks.LOCK_PATH.is_file() else "")
+    try:
+        picks = socket_picks.parse_lock(socket_picks_text)
+    except socket_picks.SocketPickError as error:
+        out.errors.append(f"items: {error}")
+        return out
     if cells_lock_text is None:
         cells_lock_text = (CELLS_LOCK_PATH.read_text(encoding="utf-8")
                            if lock is None and CELLS_LOCK_PATH.is_file() else "")
@@ -1103,8 +1114,12 @@ def expand(
         durability = build_durability_index(live_rows, excluded)
         prices = build_price_index(live_rows, excluded)
         for decl in decls:
+            pick = picks.get(decl.key)
+            if pick is not None and (problem := socket_picks.problem(pick, decl)):
+                out.errors.append(f"{decl.where}: {problem}")
+                continue
             result = _resolve_item(decl, live_rows, tables, catalog, shape_index, columns, out.errors, out.warnings,
-                                   role_cells, durability, spell_power_k, prices)
+                                   role_cells, durability, spell_power_k, prices, pick)
             if result is not None:
                 resolved_items.append(result)
 
@@ -1150,7 +1165,8 @@ def expand(
                 itemization=plan["itemization"], columns=plan["columns"], baselines=plan["baselines"],
                 number=plan["number"], sockets=plan["sockets"], max_durability=plan["max_durability"],
                 budget_source=plan["budget_source"], spell_power_mult=plan["spell_power_mult"],
-                vendor_price=plan.get("vendor_price"),
+                vendor_price=plan.get("vendor_price"), socket_colors=plan.get("socket_colors"),
+                socket_bonus=plan.get("socket_bonus"),
             ))
             if variant_base is None:
                 variant_base = entry

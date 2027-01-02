@@ -169,6 +169,10 @@ GEM_LEVEL_GATE = 60  # rare, epic and meta enchants (SpellItemEnchantment.MinLev
 # Socket bonuses for the stats stock has no +4 bonus for (decision 2 A: flat +4, unpriced).
 SOCKET_BONUS_STATS = (STRENGTH, AGILITY, INTELLECT, SPIRIT, MASTERY, VERSATILITY, COOLDOWN_HASTE, PROC_CHANCE)
 SOCKET_BONUS_AMOUNT = 4
+# The bonus of a socketed item below item level 60 (user rulings 2027-01-02, lib/socket_picks.py): +2 of the same stat.
+LEVELING_SOCKET_BONUS_ENCHANT = 5620
+LEVELING_SOCKET_BONUS_STATS = (CRIT, HASTE, MASTERY, VERSATILITY, COOLDOWN_HASTE, PROC_CHANCE, DODGE, PARRY, BLOCK)
+LEVELING_SOCKET_BONUS_AMOUNT = 2
 
 # item_template values per kind: (Quality, ItemLevel, BuyPrice, SellPrice)
 QUALITY_UNCOMMON, QUALITY_RARE, QUALITY_EPIC = 2, 3, 4

@@ -202,7 +202,8 @@ class EmissionRowsTest(unittest.TestCase):
         tier = stock.by_entry()[5187]
         self.assertIn("socketColor_1", tier.owned)
         self.assertEqual((tier.row["socketColor_1"], tier.row["socketBonus"]), (0, 0))
-        self.assertEqual(stock.by_entry()[71000].row["socketColor_1"], 2)
+        # Nor does the minted tier inherit them: sockets come from sockets= or socket_picks.lock only.
+        self.assertEqual(stock.by_entry()[71000].row["socketColor_1"], 0)
         with self.assertRaises(D.ItemDeclarationError):
             D.tier(step=0, label="Normal", sockets="no")
 
